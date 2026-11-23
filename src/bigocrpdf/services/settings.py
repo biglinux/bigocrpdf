@@ -522,6 +522,13 @@ class OcrSettings:
 
         return valid_files
 
+    def save_settings(self, destination_folder: str, save_in_same_folder: bool = False) -> bool:
+        """Set the output destination and save every setting; False when the file
+        could not be written, with the cause in ``save_error``."""
+        self.destination_folder = destination_folder
+        self.save_in_same_folder = save_in_same_folder
+        return self._save_all_settings()
+
     @property
     def save_error(self) -> str | None:
         """Why the settings could not be saved the last time, until a save succeeds."""

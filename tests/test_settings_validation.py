@@ -55,9 +55,7 @@ def test_settings_round_trip_preserves_flat_owner_values(
     settings.enable_deskew = False
     settings.quick_start_mode = False
 
-    settings.destination_folder = str(output_dir)
-    settings.save_in_same_folder = True
-    assert settings._save_all_settings() is True
+    settings.save_settings(str(output_dir), save_in_same_folder=True)
 
     managers["current"] = ConfigManager(str(config_path))
     reloaded = OcrSettings()
@@ -110,9 +108,7 @@ def test_reset_to_defaults_reinitializes_owners_and_preserves_saved_queue(
     settings.md_include_front_matter = True
     settings.page_layout = "custom-layout"
     settings.detection_full_resolution = not DEFAULT_DETECTION_FULL_RESOLUTION
-    settings.destination_folder = str(tmp_path)
-    settings.save_in_same_folder = False
-    assert settings._save_all_settings() is True
+    settings.save_settings(str(tmp_path), save_in_same_folder=False)
 
     settings.reset_to_defaults()
 
@@ -163,6 +159,18 @@ def test_selected_file_list_symlink_is_not_loaded(
     settings = OcrSettings()
 
     assert settings.selected_files == []
+
+
+def test_save_settings_reports_persistence_failure(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    tmp_path: Path,
+) -> None:
+    settings = OcrSettings()
+    settings._config.save = lambda: False
+
+    assert settings.save_settings(str(tmp_path)) is False
+    # The destination applies to this session even though it reached no file.
+    assert settings.destination_folder == str(tmp_path)
 
 
 def test_legacy_selected_file_list_still_loads(
