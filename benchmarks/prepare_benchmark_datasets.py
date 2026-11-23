@@ -114,26 +114,7 @@ def write_manifest(out_dir: Path, rows: list[dict[str, Any]]) -> Path:
     )
     if payload:
         payload += "\n"
-    temp_fd, temp_name = tempfile.mkstemp(
-        prefix=".manifest.",
-        suffix=".jsonl",
-        dir=out_dir,
-    )
-    temp_path = Path(temp_name)
-    try:
-        with os.fdopen(temp_fd, "w", encoding="utf-8") as manifest_file:
-            manifest_file.write(payload)
-            manifest_file.flush()
-            os.fsync(manifest_file.fileno())
-        os.replace(temp_path, manifest_path)
-        fsync_directory(out_dir)
-    except Exception:
-        try:
-            os.close(temp_fd)
-        except OSError:
-            pass
-        temp_path.unlink(missing_ok=True)
-        raise
+    write_text_atomically(manifest_path, payload)
     return manifest_path
 
 
@@ -282,7 +263,7 @@ def _publish_staged_rows(
                 )
             except FileNotFoundError:
                 _fsync_staged_tree(payload_dir)
-                os.rename(
+                os.rename(  # noqa: TID251  # publishes a dataset generation directory
                     payload_dir,
                     generation_name,
                     dst_dir_fd=generations_fd,

@@ -209,7 +209,7 @@ def publish_ocr_pdfs(
             # Another writer took one of these names: take this batch's parts
             # back and try the next suffix.
             for staged, target in installed:
-                os.rename(target, staged)
+                os.rename(target, staged)  # noqa: TID251  # takes back a part this batch published
             counter += 1
             continue
         return targets

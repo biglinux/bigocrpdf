@@ -6,7 +6,6 @@ import io
 import logging
 import math
 import os
-import stat
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,7 +17,7 @@ from bigocrpdf.constants import MIN_IMAGE_DIMENSION_PX
 from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
-from bigocrpdf.utils.durable_writes import publish_file_atomically
+from bigocrpdf.utils.durable_writes import write_file_atomically
 from bigocrpdf.utils.i18n import _
 
 logger = logging.getLogger(__name__)
@@ -91,39 +90,7 @@ class OperationResult:
 
 def _save_pdf_atomically(pdf: pikepdf.Pdf, output_path: Path, **save_options) -> None:
     """Save a PDF beside its destination and publish it only when complete."""
-    output_mode = None
-    try:
-        output_stat = output_path.lstat()
-    except FileNotFoundError:
-        pass
-    else:
-        if stat.S_ISREG(output_stat.st_mode):
-            output_mode = stat.S_IMODE(output_stat.st_mode)
-
-    descriptor, staged_name = tempfile.mkstemp(
-        prefix=f".{output_path.name}.",
-        suffix=".tmp",
-        dir=output_path.parent,
-    )
-    staged_path = Path(staged_name)
-    try:
-        if output_mode is not None:
-            os.fchmod(descriptor, output_mode)
-        os.close(descriptor)
-        descriptor = -1
-        pdf.save(str(staged_path), **save_options)
-        publish_file_atomically(
-            staged_path,
-            output_path,
-            overwrite=True,
-        )
-    finally:
-        if descriptor >= 0:
-            os.close(descriptor)
-        try:
-            staged_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+    write_file_atomically(output_path, lambda staged: pdf.save(str(staged), **save_options))
 
 
 def _save_and_close_pdf_atomically(pdf: pikepdf.Pdf, output_path: Path) -> None:

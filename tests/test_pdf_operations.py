@@ -17,6 +17,7 @@ from bigocrpdf.services.pdf_operations import (
     insert_pages,
     rotate_pages,
 )
+from bigocrpdf.utils import durable_writes
 
 
 def _create_test_pdf(path: str, num_pages: int = 3) -> str:
@@ -150,12 +151,12 @@ def test_atomic_pdf_save_cleans_staged_file_when_mode_copy_fails(tmp_path: Path)
     pdf = MagicMock()
 
     with (
-        patch.object(pdf_operations.os, "fchmod", side_effect=OSError("chmod failed")),
+        patch.object(durable_writes.os, "chmod", side_effect=OSError("chmod failed")),
         pytest.raises(OSError, match="chmod failed"),
     ):
         pdf_operations._save_pdf_atomically(pdf, destination)
 
-    pdf.save.assert_not_called()
+    assert destination.read_bytes() == b"existing"
     assert list(tmp_path.iterdir()) == [destination]
 
 

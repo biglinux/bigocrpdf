@@ -42,7 +42,10 @@ from benchmarks.ocr_metrics import (
 from benchmarks.validate_text_layer import build_report
 from bigocrpdf.services.ocr.ocr_document_io import load_ocr_document_json
 from bigocrpdf.services.ocr.ppocr_native import PLAN_FILES
-from bigocrpdf.utils.durable_writes import fsync_directory, write_text_atomically
+from bigocrpdf.utils.durable_writes import (
+    write_file_atomically,
+    write_text_atomically,
+)
 
 PROFILES: dict[str, dict[str, str]] = {
     "fast": {"dpi": "250", "full_resolution": "off"},
@@ -973,31 +976,11 @@ def _format_metric(value: Any) -> str:
 def _write_jsonl_atomically(path: Path, records: list[dict[str, Any]]) -> str:
     """Publish a complete benchmark result without truncating an older baseline."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp_fd, temp_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
+    payload = b"".join(
+        (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8") for record in records
     )
-    temp_path = Path(temp_name)
-    digest = hashlib.sha256()
-    try:
-        with os.fdopen(temp_fd, "wb") as output:
-            for record in records:
-                payload = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
-                digest.update(payload)
-                output.write(payload)
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temp_path, path)
-        fsync_directory(path.parent)
-        return digest.hexdigest()
-    except Exception:
-        try:
-            os.close(temp_fd)
-        except OSError:
-            pass
-        temp_path.unlink(missing_ok=True)
-        raise
+    write_file_atomically(path, lambda staged: staged.write_bytes(payload))
+    return hashlib.sha256(payload).hexdigest()
 
 
 def main() -> int:

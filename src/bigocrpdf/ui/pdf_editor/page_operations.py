@@ -1,8 +1,6 @@
 """PDF page rotation, deletion, reordering and OCR selection with pikepdf."""
 
 import math
-import os
-import stat
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -600,20 +598,9 @@ def publish_changes_to_pdf(doc: PDFDocument, output_path: str | Path) -> None:
     A replaced file keeps its access mode. Raises on failure, leaving any
     existing file at ``output_path`` untouched.
     """
-    from bigocrpdf.utils.durable_writes import publish_file_atomically
-    from bigocrpdf.utils.temp_manager import staging_directory
+    from bigocrpdf.utils.durable_writes import write_file_atomically
 
-    destination = Path(output_path)
-    try:
-        mode = stat.S_IMODE(destination.stat().st_mode)
-    except FileNotFoundError:
-        mode = None
-    with staging_directory(destination.parent, ".bigocr_edit_") as staging_name:
-        staged_path = Path(staging_name) / destination.name
-        write_changes_to_pdf(doc, str(staged_path))
-        if mode is not None:
-            os.chmod(staged_path, mode)
-        publish_file_atomically(staged_path, destination, overwrite=True)
+    write_file_atomically(output_path, lambda staged: write_changes_to_pdf(doc, str(staged)))
 
 
 def _append_active_pages_to_pdf(

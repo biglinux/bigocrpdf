@@ -9,6 +9,7 @@ defaults.
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import errno
 import os
@@ -20,6 +21,7 @@ from pathlib import Path
 from typing import TextIO
 
 TextWriter = Callable[[TextIO], object]
+PathWriter = Callable[[Path], object]
 
 _AT_FDCWD = -100
 _RENAME_NOREPLACE = 1
@@ -42,6 +44,32 @@ def read_regular_file_bytes(path: str | Path) -> bytes:
             os.close(descriptor)
 
 
+def write_file_atomically(
+    path: str | Path,
+    writer: PathWriter,
+    *,
+    overwrite: bool = True,
+    durable: bool = True,
+) -> Path:
+    """Let *writer* fill a private file beside *path*, then publish it; return the path used.
+
+    A file it replaces keeps its access mode. ``durable=False`` is for program
+    state: atomic, but never synced.
+    """
+    target = Path(path)
+    temp_path = _temp_beside(target)
+    try:
+        writer(temp_path)
+        if overwrite:
+            with contextlib.suppress(FileNotFoundError):
+                replaced = os.lstat(target)
+                if stat.S_ISREG(replaced.st_mode):
+                    os.chmod(temp_path, stat.S_IMODE(replaced.st_mode) & 0o777)
+        return publish_file_atomically(temp_path, target, overwrite=overwrite, durable=durable)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
 def write_text_file_atomically(
     path: str | Path,
     writer: TextWriter,
@@ -49,18 +77,13 @@ def write_text_file_atomically(
     overwrite: bool = True,
     durable: bool = True,
 ) -> Path:
-    """Write UTF-8 text through *writer* and publish it; return the path used.
+    """Write UTF-8 text through *writer* and publish it as ``write_file_atomically`` does."""
 
-    ``durable=False`` is for program state: atomic, but never synced.
-    """
-    target = Path(path)
-    temp_path = _temp_beside(target)
-    try:
+    def write(temp_path: Path) -> None:
         with open(temp_path, "w", encoding="utf-8") as stream:
             writer(stream)
-        return publish_file_atomically(temp_path, target, overwrite=overwrite, durable=durable)
-    finally:
-        temp_path.unlink(missing_ok=True)
+
+    return write_file_atomically(path, write, overwrite=overwrite, durable=durable)
 
 
 def write_text_atomically(
@@ -130,7 +153,7 @@ def _publish(staged: Path, target: Path, *, overwrite: bool, durable: bool) -> P
     if durable:
         _fsync_file(staged)
     if overwrite:
-        os.replace(staged, target)
+        os.replace(staged, target)  # noqa: TID251  # the owner of atomic publication
     else:
         counter = 0
         while True:
@@ -214,7 +237,7 @@ def _link_without_replacement(source: Path, target: Path) -> None:
             raise
         # No hard links: claim the name, then replace the empty placeholder.
         os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
-        os.replace(source, target)
+        os.replace(source, target)  # noqa: TID251  # the owner of atomic publication
         return
     source.unlink()
 
