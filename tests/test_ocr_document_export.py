@@ -822,6 +822,21 @@ def test_stale_sidecar_is_ignored_after_pdf_content_changes(
     assert _load_json(pdf_path) is None
 
 
+def test_same_size_foreign_sidecar_ignored(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "out.pdf"
+    _write_one_page_pdf(pdf_path)
+    _write_json(
+        OcrDocument(pages=[OcrPage(1, 100, 100, 300, native_text="stale text")]),
+        pdf_path,
+    )
+    # Same size, different bytes: only the SHA-256 tells the two PDFs apart.
+    content = pdf_path.read_bytes()
+    assert content.endswith(b"\n")
+    pdf_path.write_bytes(content[:-1] + b" ")
+
+    assert _load_json(pdf_path) is None
+
+
 def test_json_is_refused_when_it_does_not_cover_the_pdf_it_names(tmp_path: Path) -> None:
     """Page counts from the pipeline are a claim; the PDF's own pages are the fact.
 

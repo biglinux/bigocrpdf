@@ -103,6 +103,26 @@ def test_remove_dir_retries_after_transient_failure(tmp_path: Path, monkeypatch)
     assert str(path) not in temp_manager._tracked_dirs
 
 
+def test_sweep_keeps_other_users_runs(tmp_path: Path, monkeypatch) -> None:
+    import socket
+    import subprocess
+    import sys
+
+    dead = subprocess.Popen([sys.executable, "-c", ""])
+    dead.wait(timeout=30)
+    foreign = tmp_path / f".bigocr_ocr_bundle_{dead.pid}@{socket.gethostname()}@abc"
+    foreign.mkdir()
+    an_hour_ago = time.time() - 3600
+    os.utime(foreign, (an_hour_ago, an_hour_ago))
+    real_uid = os.getuid()
+    monkeypatch.setattr(temp_manager.os, "getuid", lambda: real_uid + 1)
+
+    with temp_manager.staging_directory(tmp_path, ".bigocr_stage_"):
+        pass
+
+    assert foreign.exists()
+
+
 def test_staging_sweep_removes_only_dead_runs_of_this_user(tmp_path: Path) -> None:
     import socket
     import subprocess
