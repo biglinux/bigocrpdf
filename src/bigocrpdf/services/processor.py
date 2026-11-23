@@ -521,7 +521,7 @@ class OcrProcessor:
             output_file = self._create_output_file_path(output_dir, base_name, index)
 
             return output_file
-        except Exception as e:
+        except OSError as e:
             logger.exception(_("Error creating output path for {0}: {1}").format(file_path, e))  # noqa: TRY401  # the translated message names the error
             return None
 

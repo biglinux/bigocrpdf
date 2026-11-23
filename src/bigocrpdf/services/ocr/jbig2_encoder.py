@@ -104,7 +104,7 @@ def encode_ccitt_g4(img: np.ndarray | None) -> tuple[bytes, int, int] | None:
         tiffinfo = TiffImagePlugin.ImageFileDirectory_v2()
         tiffinfo[278] = height  # RowsPerStrip = full image
         pil_img.save(buf, format="TIFF", compression="group4", tiffinfo=tiffinfo)
-    except Exception:
+    except (OSError, ValueError):
         logger.debug("CCITT G4 encoding failed", exc_info=True)
         return None
 

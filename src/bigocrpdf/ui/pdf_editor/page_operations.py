@@ -561,9 +561,11 @@ def apply_changes_to_pdf(doc: PDFDocument | None, output_path: str) -> bool:
     """Write the edited document to ``output_path``; False, logged, on failure."""
     if doc is None:
         return False
+    import pikepdf
+
     try:
         write_changes_to_pdf(doc, output_path)
-    except Exception:
+    except (pikepdf.PikepdfError, OSError, ValueError, IndexError):
         logger.exception("Failed to save PDF")
         return False
     return True

@@ -156,7 +156,7 @@ def detect_image_quality(img_path: str) -> int:
                 return quality
             return _lossless_or_default_quality(img.format)
 
-    except Exception:
+    except (OSError, ValueError):
         logger.debug("Could not detect image quality", exc_info=True)
     return 0  # Not detectable
 
@@ -228,7 +228,7 @@ def detect_original_format(img_path: str) -> str:
                 "PGM": "ppm",
             }
             return format_map.get(fmt, "unknown")
-    except Exception:
+    except (OSError, ValueError):
         logger.debug("Could not detect image format", exc_info=True)
     return "unknown"
 
@@ -298,7 +298,7 @@ def _apply_pdf_rotation(
             exif_orient = exif_data.get(274, 1)
             _exif_to_deg = {1: 0, 2: 0, 3: 180, 4: 180, 5: 90, 6: 90, 7: 270, 8: 270}
             exif_degrees = _exif_to_deg.get(exif_orient, 0)
-    except Exception:
+    except (OSError, ValueError):
         logger.debug("EXIF orientation read failed for page %d", page_num, exc_info=True)
 
     # The loaded pixels already carry the EXIF turn; a mirror reverses its sense.

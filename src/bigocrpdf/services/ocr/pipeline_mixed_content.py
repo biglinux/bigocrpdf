@@ -98,7 +98,7 @@ def _prefer_native_text(
                 "replaced with the exact native text underneath"
             )
         return verified
-    except Exception:
+    except (pikepdf.PikepdfError, OSError, subprocess.SubprocessError, ValueError):
         # Reading the native layer is an improvement, never a requirement.
         logger.debug(f"Page {page_num}: native text comparison unavailable", exc_info=True)
         return ocr_results

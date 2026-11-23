@@ -402,7 +402,9 @@ class TestTextLayerFontNamesDoNotCollide:
         page = pikepdf.open(self._draw(tmp_path / "page.pdf", self.PAGE_TEXT))
         layer = pikepdf.open(self._draw(tmp_path / "layer.pdf", self.LAYER_TEXT))
         monkeypatch.setattr(
-            type(page), "copy_foreign", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("no"))
+            type(page),
+            "copy_foreign",
+            lambda *_a, **_k: (_ for _ in ()).throw(pikepdf.ForeignObjectError("no")),
         )
 
         renames = merge_page_fonts(page.pages[0], layer.pages[0].resources, page)

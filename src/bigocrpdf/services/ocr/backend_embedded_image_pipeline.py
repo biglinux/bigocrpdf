@@ -124,7 +124,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 return None
             with source, source.convert("RGB") as rgb_image:
                 return np.array(rgb_image)
-        except Exception:
+        except (pikepdf.PikepdfError, OSError, ValueError):
             logger.debug(f"Could not extract {xobj_name}", exc_info=True)
             return None
 

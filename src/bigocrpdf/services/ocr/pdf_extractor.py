@@ -352,7 +352,7 @@ def has_native_text(pdf_path: Path) -> bool:
                 if _page_has_visible_text(page):
                     return True
         return False
-    except Exception:
+    except (pikepdf.PikepdfError, OSError):
         logger.warning("Could not check for native text", exc_info=True)
         return False
 
@@ -407,7 +407,7 @@ def get_pages_with_native_text(pdf_path: Path, total_pages: int) -> set[int]:
                     break
                 if _page_has_visible_text(page):
                     pages_with_text.add(page_num)
-    except Exception:
+    except (pikepdf.PikepdfError, OSError):
         logger.warning("Could not detect native text pages", exc_info=True)
     return pages_with_text
 

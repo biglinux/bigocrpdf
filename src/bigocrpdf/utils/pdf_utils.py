@@ -268,7 +268,7 @@ def _get_page_count_uncached(file_path: str) -> int:
         logger.warning(f"Timeout getting page count for {os.path.basename(file_path)}")
     except ValueError as e:
         logger.warning(f"Invalid page count value in {os.path.basename(file_path)}: {e}")
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         logger.exception(f"Error getting page count for {os.path.basename(file_path)}")
 
     return 0
@@ -517,7 +517,7 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
                     image = image.convert("RGB")
                     resources.callback(image.close)
                 images.append(image)
-            except Exception:
+            except (OSError, ValueError, Image.DecompressionBombError):
                 logger.exception(f"Failed to open image {path}")
 
         if not images:

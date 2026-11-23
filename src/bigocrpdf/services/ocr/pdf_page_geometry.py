@@ -151,7 +151,7 @@ def merge_page_fonts(
         )
         try:
             page_fonts[target] = original_pdf.copy_foreign(font_obj)
-        except Exception:
+        except pikepdf.PikepdfError:
             # Recorded only once the font is installed. A rename pointing at a
             # font that failed to copy would send the stream to a resource
             # that is not there, which is worse than the wrong font.

@@ -342,10 +342,7 @@ class ThumbnailRenderer:
         for request, callback in callbacks:
             if not request._claim_delivery():
                 continue
-            try:
-                callback(pixbuf)
-            except Exception:
-                logger.exception("Thumbnail callback failed")
+            callback(pixbuf)
         return False
 
     def _render_pdf_page_pdftoppm(
@@ -411,7 +408,7 @@ class ThumbnailRenderer:
             if process is not None:
                 self._terminate_and_reap(process)
             logger.warning(f"pdftoppm single-page timed out: {error}")
-        except Exception:
+        except (OSError, subprocess.SubprocessError, GLib.Error):
             logger.warning("pdftoppm single-page failed", exc_info=True)
         finally:
             if job is not None:

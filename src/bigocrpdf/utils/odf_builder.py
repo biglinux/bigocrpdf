@@ -674,7 +674,7 @@ def _render_odf_image(
         frame.addElement(OdfImage(href=href))
         img_p.addElement(frame)
         doc.text.addElement(img_p)
-    except Exception:
+    except (OSError, ValueError):
         logger.debug("Could not embed image", exc_info=True)
 
 

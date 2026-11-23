@@ -108,7 +108,7 @@ class PageThumbnailExporter:
         source = os.path.abspath(source)
         try:
             files = _page_tool_outputs(["pdfimages", "-all"], source, page_num, prefix, tmpdir)
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             logger.exception("pdfimages failed")
             return None, ".png"
 
