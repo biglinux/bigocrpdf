@@ -26,8 +26,9 @@ from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.ui.widgets import (
     failure_details,
     get_default_clipboard,
-    parse_clipboard_file_paths,
+    offers_copied_files,
     present_ocr_unavailable_dialog,
+    read_copied_files,
 )
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.adw_compat import build_shortcuts_dialog
@@ -69,8 +70,6 @@ class _ClipboardEncodeJob:
 
 class ImageOcrWindow(Adw.ApplicationWindow):
     """Standalone window that reads the text in an image or a screen capture."""
-
-    _MAX_CLIPBOARD_URI_BYTES = 64 * 1024
 
     def __init__(
         self,
@@ -355,14 +354,13 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                     cancellable,
                 ),
             )
-        elif formats.contain_mime_type("text/uri-list"):
-            clipboard.read_async(
-                ["text/uri-list"],
-                GLib.PRIORITY_DEFAULT,
+        elif offers_copied_files(formats):
+            read_copied_files(
+                clipboard,
                 cancellable,
-                lambda source, result: self._on_clipboard_uri_ready(
-                    source,
-                    result,
+                lambda file_paths, too_large: self._on_clipboard_files_ready(
+                    file_paths,
+                    too_large,
                     generation,
                     cancellable,
                 ),
@@ -591,132 +589,34 @@ class ImageOcrWindow(Adw.ApplicationWindow):
             if job is not None and job.cancellable is not None:
                 job.cancellable.cancel()
 
-    def _on_clipboard_uri_ready(
+    def _on_clipboard_files_ready(
         self,
-        clipboard: Gdk.Clipboard,
-        result: Gio.AsyncResult,
-        generation: int | None = None,
-        cancellable: Gio.Cancellable | None = None,
+        file_paths: list[str] | None,
+        too_large: bool,
+        generation: int,
+        cancellable: Gio.Cancellable,
     ) -> None:
-        """Handle clipboard URI read completion."""
-        stream = None
-        try:
-            stream = clipboard.read_finish(result)[0]
-            if not stream:
-                self._finish_input_operation(generation, cancellable)
-                return
-            if not self._is_current_input_operation(generation, cancellable):
-                self._close_stream_async(stream)
-                return
-            self._read_clipboard_uri_chunk(
-                stream,
-                bytearray(),
-                generation,
-                cancellable,
-            )
-        except Exception as e:
-            should_log = self._is_current_input_operation(generation, cancellable)
-            if stream is not None:
-                self._close_stream_async(stream)
-            if should_log:
-                logger.error(f"Clipboard URI paste error: {e}")
-            self._finish_input_operation(generation, cancellable)
-
-    def _read_clipboard_uri_chunk(
-        self,
-        stream: Gio.InputStream,
-        payload: bytearray,
-        generation: int | None,
-        cancellable: Gio.Cancellable | None,
-    ) -> None:
-        """Read URI text without blocking GTK and with a strict byte budget."""
+        """OCR the first image among the files copied in a file manager."""
         if not self._is_current_input_operation(generation, cancellable):
-            self._close_stream_async(stream)
             return
-        remaining = self._MAX_CLIPBOARD_URI_BYTES + 1 - len(payload)
-        stream.read_bytes_async(
-            min(8192, remaining),
-            GLib.PRIORITY_DEFAULT,
-            cancellable,
-            self._on_clipboard_uri_chunk_ready,
-            payload,
-            generation,
-            cancellable,
+        self._finish_input_operation(generation, cancellable)
+        if too_large:
+            self._toast_overlay.add_toast(Adw.Toast(title=_("Clipboard file list is too large")))
+            return
+        if file_paths is None:
+            return
+        image_path = next(
+            (
+                path
+                for path in file_paths
+                if os.path.splitext(path)[1].lower() in self._SUPPORTED_IMAGE_EXTENSIONS
+            ),
+            None,
         )
-
-    def _on_clipboard_uri_chunk_ready(
-        self,
-        stream: Gio.InputStream,
-        result: Gio.AsyncResult,
-        payload: bytearray,
-        generation: int | None,
-        cancellable: Gio.Cancellable | None,
-    ) -> None:
-        """Accumulate one async URI chunk and consume it at EOF."""
-        keep_open = False
-        try:
-            if not self._is_current_input_operation(generation, cancellable):
-                return
-            raw_data = stream.read_bytes_finish(result).get_data() or b""
-            if raw_data:
-                payload.extend(raw_data)
-                if len(payload) > self._MAX_CLIPBOARD_URI_BYTES:
-                    self._toast_overlay.add_toast(
-                        Adw.Toast(title=_("Clipboard file list is too large"))
-                    )
-                    return
-                self._read_clipboard_uri_chunk(
-                    stream,
-                    payload,
-                    generation,
-                    cancellable,
-                )
-                keep_open = True
-                return
-
-            data = bytes(payload).decode("utf-8", errors="replace")
-            paths = parse_clipboard_file_paths(data)
-            image_path = next(
-                (
-                    path
-                    for path in paths
-                    if os.path.splitext(path)[1].lower() in self._SUPPORTED_IMAGE_EXTENSIONS
-                ),
-                None,
-            )
-            self._finish_input_operation(generation, cancellable)
-            if image_path is not None:
-                self._start_processing(image_path)
-            else:
-                self._toast_overlay.add_toast(Adw.Toast(title=_("No image found in clipboard")))
-        except Exception as e:
-            if getattr(self, "_alive", True) and not (
-                cancellable is not None and cancellable.is_cancelled()
-            ):
-                logger.error(f"Clipboard URI paste error: {e}")
-        finally:
-            if not keep_open:
-                self._close_stream_async(stream)
-                self._finish_input_operation(generation, cancellable)
-
-    @staticmethod
-    def _close_stream_async(stream: Gio.InputStream) -> None:
-        """Close an input stream without blocking the GTK main loop."""
-
-        def on_closed(source: Gio.InputStream, result: Gio.AsyncResult) -> None:
-            try:
-                source.close_finish(result)
-            except GLib.Error:
-                pass
-
-        try:
-            stream.close_async(
-                GLib.PRIORITY_DEFAULT,
-                None,
-                on_closed,
-            )
-        except (AttributeError, TypeError):
-            stream.close(None)
+        if image_path is not None:
+            self._start_processing(image_path)
+        else:
+            self._toast_overlay.add_toast(Adw.Toast(title=_("No image found in clipboard")))
 
     def _build_source_buttons(self) -> Gtk.Box:
         """Build a fresh pair of source actions for one status page.

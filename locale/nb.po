@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 22:45-0300\n"
+"POT-Creation-Date: 2026-11-22 23:13-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Norwegian Bokmål\n"
@@ -1539,6 +1539,8 @@ msgid "Could not read the clipboard image"
 msgstr "Kunne ikke lese bildet fra utklippstavlen"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Clipboard file list is too large"
 msgstr "Fillisten på utklippstavlen er for stor"
 

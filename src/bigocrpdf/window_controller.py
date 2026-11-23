@@ -16,7 +16,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from bigocrpdf.ui.session_recovery_controller import SessionRecoveryController
 from bigocrpdf.ui.settings_reset_controller import SettingsResetController
 from bigocrpdf.ui.welcome_dialog_controller import WelcomeDialogController
-from bigocrpdf.ui.widgets import get_default_clipboard, parse_clipboard_file_paths
+from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import images_to_pdf, is_image_file
@@ -161,31 +161,20 @@ class WindowController:
             return
         formats = clipboard.get_formats()
 
-        # Prefer file URIs first (copied files from file manager)
-        # File managers use x-special/gnome-copied-files or text/uri-list
-        uri_mime_types = ["x-special/gnome-copied-files", "text/uri-list"]
-        has_uris = any(formats.contain_mime_type(m) for m in uri_mime_types)
-
-        if has_uris:
-            clipboard.read_async(
-                uri_mime_types,
-                GLib.PRIORITY_DEFAULT,
-                None,
-                self._on_clipboard_uris_ready,
-            )
-        # Then try image texture
+        if offers_copied_files(formats):
+            read_copied_files(clipboard, None, self._on_clipboard_files_ready)
         elif formats.contain_gtype(Gdk.Texture):
             clipboard.read_texture_async(None, self._on_clipboard_texture_ready)
         else:
             logger.debug("Clipboard has no image or file URI content")
 
-    def _on_clipboard_uris_ready(self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult) -> None:
-        """Handle clipboard data containing file URIs."""
-        raw = self._read_clipboard_uri_text(clipboard, result)
-        if raw is None or not self._is_queue_page():
+    def _on_clipboard_files_ready(self, file_paths: list[str] | None, too_large: bool) -> None:
+        """Queue the supported files among those copied in a file manager."""
+        if not self._is_queue_page():
             return
-
-        file_paths = parse_clipboard_file_paths(raw)
+        if too_large:
+            self.ui.show_toast(_("Clipboard file list is too large"))
+            return
         if not file_paths:
             logger.debug("Clipboard URIs contain no valid file paths")
             return
@@ -205,35 +194,6 @@ class WindowController:
                     added,
                 ).format(count=added)
             )
-
-    def _read_clipboard_uri_text(
-        self,
-        clipboard: Gdk.Clipboard,
-        result: Gio.AsyncResult,
-    ) -> str | None:
-        try:
-            stream, _mime = clipboard.read_finish(result)
-        except GLib.Error as error:
-            logger.error("Failed to read clipboard URIs: %s", error)
-            return None
-
-        if stream is None:
-            return None
-
-        try:
-            data = stream.read_bytes(1024 * 1024, None).get_data()
-            if data is None:
-                return None
-            raw = data.decode("utf-8", errors="replace")
-            return raw
-        except GLib.Error as error:
-            logger.error("Failed to read clipboard stream: %s", error)
-            return None
-        finally:
-            try:
-                stream.close(None)
-            except GLib.Error as error:
-                logger.error("Failed to close clipboard stream: %s", error)
 
     def _supported_clipboard_files(self, file_paths: list[str]) -> list[str]:
         return [p for p in file_paths if p.lower().endswith(".pdf") or is_image_file(p)]
