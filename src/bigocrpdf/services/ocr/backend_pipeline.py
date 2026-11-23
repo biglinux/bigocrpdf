@@ -253,7 +253,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         # Optimize bilevel images (JBIG2/CCITT re-encoding)
         self._optimize_bilevel_pages(merged_pdf, page_result_encodings, stats, progress_callback)
 
-        split_parts = self._finalize_output(merged_pdf, output_pdf, progress_callback)
+        split_parts = self._finalize_output(merged_pdf, output_pdf, stats, progress_callback)
         if split_parts:
             stats.split_output_files = [str(p) for p in split_parts]
 
@@ -327,6 +327,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         self,
         merged_pdf: Path,
         output_pdf: Path,
+        stats: ProcessingStats,
         progress_callback: Callable[[int, int, str], None] | None,
     ) -> list[Path]:
         """Finalize output PDF, optionally converting to PDF/A and splitting by size.
@@ -338,6 +339,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         Args:
             merged_pdf: Path to merged PDF
             output_pdf: Path for final output PDF
+            stats: Receives a note when the output could not be made PDF/A
             progress_callback: Optional progress callback
 
         Returns:
@@ -349,7 +351,11 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             if progress_callback:
                 progress_callback(90, 100, _("Converting to PDF/A..."))
             # PDF/A path sets /PageLayout inside convert_to_pdfa's careful save.
-            convert_to_pdfa(merged_pdf, output_pdf, self.config.page_layout)
+            fallback = convert_to_pdfa(merged_pdf, output_pdf, self.config.page_layout)
+            if fallback:
+                stats.output_notes.append(
+                    _("Saved as a regular PDF, not PDF/A: {reason}").format(reason=fallback)
+                )
         elif self.config.page_layout != "default":
             # Non-PDF/A: write /PageLayout into the catalog. Only re-save via
             # pikepdf when a non-default layout was requested; the common

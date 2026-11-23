@@ -82,8 +82,9 @@ class OcrProcessor:
         self._completed_input_count = 0
         self._successful_input_count = 0
         self._failures: list[tuple[str, str]] = []
-        # Published outputs that left some pages without their text, and why.
-        self._page_warnings: dict[str, str] = {}
+        # Published outputs and what the person should know about each: pages
+        # left without their text, a PDF/A request that produced a regular PDF.
+        self._output_notes: dict[str, str] = {}
 
         # Progress tracking (simplified)
         self._file_progress = 0.0  # Progress within current file (0.0-1.0)
@@ -187,7 +188,7 @@ class OcrProcessor:
             self._completed_input_count = 0
             self._successful_input_count = 0
             self._failures = []
-            self._page_warnings = {}
+            self._output_notes = {}
         # Store original file count before processing removes files from queue
         self._total_files_at_start = len(self.settings.selected_files)
         self.settings.processed_files = []
@@ -364,12 +365,8 @@ class OcrProcessor:
             logger.warning(
                 "%s: %s", requested_output_path.name, failed_pages_message(stats.failed_pages)
             )
-            with self._state_lock:
-                removed = omitted_pages(config.page_modifications)
-                for output, failed in _failed_pages_by_part(
-                    output_files, stats.failed_pages, removed
-                ):
-                    self._page_warnings[output] = failed_pages_message(failed)
+        if output_files:
+            self._record_output_notes(output_files, stats, config)
 
         self._total_pages += stats.pages_total
 
@@ -421,6 +418,22 @@ class OcrProcessor:
             source=source,
         )[0]
         return [str(published_output)]
+
+    def _record_output_notes(
+        self, output_files: list[str], stats: ProcessingStats, config: OCRConfig
+    ) -> None:
+        """Note on each published file the pages it holds without text and what
+        else the person should know about it."""
+        unread = {}
+        if stats.failed_pages:
+            removed = omitted_pages(config.page_modifications)
+            unread = dict(_failed_pages_by_part(output_files, stats.failed_pages, removed))
+        with self._state_lock:
+            for output in output_files:
+                notes = [failed_pages_message(unread[output])] if output in unread else []
+                notes += stats.output_notes
+                if notes:
+                    self._output_notes[output] = "\n".join(notes)
 
     def _make_progress_callback(self) -> Callable[[int, int, str], None]:
         def progress_callback(current: int, total: int, message: str) -> None:
@@ -581,11 +594,10 @@ class OcrProcessor:
         with self._state_lock:
             return list(self._failures)
 
-    def get_page_warnings(self) -> dict[str, str]:
-        """Get, for each output of this run that left pages without their text,
-        the pages and their causes."""
+    def get_output_notes(self) -> dict[str, str]:
+        """What the person should know about each published file, by its path."""
         with self._state_lock:
-            return dict(self._page_warnings)
+            return dict(self._output_notes)
 
     def get_successful_input_count(self) -> int:
         """Get the number of inputs that produced at least one output PDF."""

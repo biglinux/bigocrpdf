@@ -14,7 +14,7 @@ def save_text_file(
     extracted_text: str,
     separate_folder: str | None = None,
     ocr_boxes: list | None = None,
-) -> str | None:
+) -> str:
     """Save extracted text to a .txt file.
 
     When the OCR'd PDF is available, uses structured formatting
@@ -28,54 +28,52 @@ def save_text_file(
         ocr_boxes: Optional OCR boxes for spread detection
 
     Returns:
-        Path to the saved txt file, or None on failure
+        Path to the saved txt file
+
+    Raises:
+        OSError: the text file could not be written.
     """
-    try:
-        # Try structured export using pdftotext TSV pipeline
-        text_to_save = extracted_text
-        used_structured_text = False
-        if os.path.isfile(output_file) and output_file.lower().endswith(".pdf"):
-            try:
-                from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_text
+    # Try structured export using pdftotext TSV pipeline
+    text_to_save = extracted_text
+    used_structured_text = False
+    if os.path.isfile(output_file) and output_file.lower().endswith(".pdf"):
+        try:
+            from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_text
 
-                structured = convert_pdf_to_text(output_file)
-                if structured.strip():
-                    text_to_save = structured
-                    used_structured_text = True
-            except (OSError, subprocess.SubprocessError, ValueError):
-                logger.warning("Structured text extraction failed, using raw text", exc_info=True)
+            structured = convert_pdf_to_text(output_file)
+            if structured.strip():
+                text_to_save = structured
+                used_structured_text = True
+        except (OSError, subprocess.SubprocessError, ValueError):
+            logger.warning("Structured text extraction failed, using raw text", exc_info=True)
 
-        # Detect and split book spreads if OCR data is available
-        if not used_structured_text and ocr_boxes:
-            from bigocrpdf.utils.spread_detector import (
-                detect_and_split_spreads,
-                split_text_by_spreads,
-            )
+    # Detect and split book spreads if OCR data is available
+    if not used_structured_text and ocr_boxes:
+        from bigocrpdf.utils.spread_detector import (
+            detect_and_split_spreads,
+            split_text_by_spreads,
+        )
 
-            _split_boxes, split_map = detect_and_split_spreads(ocr_boxes)
-            if split_map:
-                text_to_save = split_text_by_spreads(extracted_text, ocr_boxes, split_map)
+        _split_boxes, split_map = detect_and_split_spreads(ocr_boxes)
+        if split_map:
+            text_to_save = split_text_by_spreads(extracted_text, ocr_boxes, split_map)
 
-        if separate_folder:
-            txt_dir = str(Path(separate_folder).resolve())
-            os.makedirs(txt_dir, exist_ok=True)
-        else:
-            txt_dir = os.path.dirname(output_file)
+    if separate_folder:
+        txt_dir = str(Path(separate_folder).resolve())
+        os.makedirs(txt_dir, exist_ok=True)
+    else:
+        txt_dir = os.path.dirname(output_file)
 
-        base_name = os.path.splitext(os.path.basename(output_file))[0]
-        txt_path = os.path.join(txt_dir, f"{base_name}.txt")
+    base_name = os.path.splitext(os.path.basename(output_file))[0]
+    txt_path = os.path.join(txt_dir, f"{base_name}.txt")
 
-        write_text_atomically(txt_path, text_to_save)
+    write_text_atomically(txt_path, text_to_save)
 
-        logger.info(_("Saved extracted text to: {0}").format(txt_path))
-        return txt_path
-
-    except OSError as e:
-        logger.error(_("Failed to save text file: {0}").format(e))
-        return None
+    logger.info(_("Saved extracted text to: {0}").format(txt_path))
+    return txt_path
 
 
-def save_odf_file(output_file: str, include_images: bool = True) -> str | None:
+def save_odf_file(output_file: str, include_images: bool = True) -> str:
     """Save an OCR'd PDF as a fixed-layout or reflowable structured ODF document.
 
     Uses pdftotext -tsv on the OCR'd PDF (output_file) to extract
@@ -87,24 +85,19 @@ def save_odf_file(output_file: str, include_images: bool = True) -> str | None:
         include_images: Whether to position editable text using PDF coordinates.
 
     Returns:
-        Path to the saved ODF file, or None on failure.
+        Path to the saved ODF file.
+
+    Raises:
+        OSError: the document could not be read or the ODF file written.
+        subprocess.SubprocessError: pdftotext did not finish.
     """
-    try:
-        odf_dir = os.path.dirname(output_file)
-        base_name = os.path.splitext(os.path.basename(output_file))[0]
-        odf_path = os.path.join(odf_dir, f"{base_name}.odt")
+    odf_dir = os.path.dirname(output_file)
+    base_name = os.path.splitext(os.path.basename(output_file))[0]
+    odf_path = os.path.join(odf_dir, f"{base_name}.odt")
 
-        from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_odf
+    from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_odf
 
-        convert_pdf_to_odf(output_file, odf_path, include_images=include_images)
+    convert_pdf_to_odf(output_file, odf_path, include_images=include_images)
 
-        logger.info(f"Saved ODF file to: {odf_path}")
-        return odf_path
-
-    except (OSError, ImportError, subprocess.SubprocessError) as e:
-        logger.error(f"Failed to save ODF file: {e}")
-        return None
-    except Exception:
-        # The ODF copy is extra: a converter bug must not stop the OCR result from publishing.
-        logger.exception("Unexpected error saving ODF file")
-        return None
+    logger.info(f"Saved ODF file to: {odf_path}")
+    return odf_path

@@ -532,7 +532,7 @@ def smart_merge_pdfs(
     return unmerged
 
 
-def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> None:
+def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> str | None:
     """Convert PDF to PDF/A-2b format using pikepdf metadata injection.
 
     Instead of re-rendering the entire PDF through Ghostscript (which
@@ -549,6 +549,10 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
         output_pdf: Path for PDF/A output
         page_layout: Viewer page-layout setting written to the catalog
             ``/PageLayout`` ("default" leaves it unset).
+
+    Returns:
+        None when ``output_pdf`` is PDF/A; otherwise why it is a copy of the
+        regular PDF.
     """
     import shutil
 
@@ -562,7 +566,7 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
     if not srgb_icc.exists():
         logger.warning("sRGB ICC profile not found, skipping PDF/A conversion")
         shutil.copy2(input_pdf, output_pdf)
-        return
+        return _("no sRGB color profile is installed")
 
     try:
         icc_data = srgb_icc.read_bytes()
@@ -610,9 +614,10 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
                 force_version="1.7",
             )
 
-        logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
-
-    except Exception:
-        logger.exception("PDF/A conversion failed")
+    except (pikepdf.PikepdfError, OSError, ValueError) as error:
+        logger.exception("PDF/A conversion failed; publishing the regular PDF")
         shutil.copy2(input_pdf, output_pdf)
-        logger.warning("Using non-PDF/A output due to conversion failure")
+        return str(error)
+
+    logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
+    return None

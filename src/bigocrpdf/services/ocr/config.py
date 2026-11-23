@@ -273,6 +273,9 @@ class ProcessingStats:
     warnings: list[str] = field(default_factory=list)
     # Pages left without text because OCR failed on them, with the cause.
     failed_pages: dict[int, str] = field(default_factory=dict)
+    # What the person should know about the published file beyond its pages,
+    # such as a PDF/A request that produced a regular PDF.
+    output_notes: list[str] = field(default_factory=list)
     full_text: str = ""
     ocr_boxes: list[OCRBoxData] = field(default_factory=list)
     ocr_document: OcrDocument = field(default_factory=OcrDocument)

@@ -151,7 +151,7 @@ def test_unread_pages_publish_with_a_warning(tmp_path: Path) -> None:
 
     assert success is True
     assert _pdf_page_count(target) == 3
-    assert processor.get_page_warnings() == {
+    assert processor.get_output_notes() == {
         primary_output: "Page 2 could not be read: image stream is corrupt"
     }
 
@@ -174,8 +174,36 @@ def test_split_parts_warn_their_own_pages(tmp_path: Path) -> None:
 
     _run_with_engine(processor, partly_read)
 
-    assert processor.get_page_warnings() == {
+    assert processor.get_output_notes() == {
         str(tmp_path / "out-part-2.pdf"): "Page 2 could not be read: image stream is corrupt"
+    }
+
+
+def test_output_notes_reach_every_part(tmp_path: Path) -> None:
+    target = tmp_path / "out.pdf"
+    processor = _processor(target)
+
+    def not_archival(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        first = staged.with_name("out-part-1.pdf")
+        second = staged.with_name("out-part-2.pdf")
+        _write_pdf(first, pages=1)
+        _write_pdf(second, pages=2)
+        return ProcessingStats(
+            pages_total=3,
+            pages_processed=3,
+            failed_pages={2: "image stream is corrupt"},
+            split_output_files=[str(first), str(second)],
+            output_notes=["Saved as a regular PDF, not PDF/A: no profile"],
+        )
+
+    _run_with_engine(processor, not_archival)
+
+    assert processor.get_output_notes() == {
+        str(tmp_path / "out-part-1.pdf"): "Saved as a regular PDF, not PDF/A: no profile",
+        str(tmp_path / "out-part-2.pdf"): (
+            "Page 1 could not be read: image stream is corrupt\n"
+            "Saved as a regular PDF, not PDF/A: no profile"
+        ),
     }
 
 
@@ -200,7 +228,7 @@ def test_warnings_skip_excluded_pages(tmp_path: Path) -> None:
 
     _run_with_engine(processor, partly_read)
 
-    assert processor.get_page_warnings() == {
+    assert processor.get_output_notes() == {
         str(tmp_path / "out-part-2.pdf"): "Page 2 could not be read: image stream is corrupt"
     }
 
