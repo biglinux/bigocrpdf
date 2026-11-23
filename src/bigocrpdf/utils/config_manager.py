@@ -371,23 +371,12 @@ class ConfigManager:
                     self._merge_defaults(published_config, DEFAULT_CONFIG)
                     published_config["version"] = DEFAULT_CONFIG["version"]
 
-                write_text_file_atomically(
-                    self.config_path,
-                    lambda config_file: json.dump(
-                        published_config,
-                        config_file,
-                        indent=2,
-                        ensure_ascii=False,
-                    ),
-                    durable=False,
-                )
+                self._write_config_file(published_config)
         except (OSError, TypeError, ValueError) as e:
             logger.error(f"Error saving config: {e}")
             return False
 
-        self._config = published_config
-        self._base_config = copy.deepcopy(published_config)
-        self._force_replace_digest = None
+        self._adopt_published(published_config)
         logger.debug("Configuration saved to JSON")
         return True
 
@@ -402,23 +391,26 @@ class ConfigManager:
         defaults = self._get_default_config()
         try:
             with self._exclusive_config_lock():
-                write_text_file_atomically(
-                    self.config_path,
-                    lambda config_file: json.dump(
-                        defaults,
-                        config_file,
-                        indent=2,
-                        ensure_ascii=False,
-                    ),
-                    durable=False,
-                )
+                self._write_config_file(defaults)
         except (OSError, TypeError, ValueError) as error:
             logger.error(f"Error resetting config: {error}")
             return False
-        self._config = defaults
-        self._base_config = copy.deepcopy(defaults)
-        self._force_replace_digest = None
+        self._adopt_published(defaults)
         return True
+
+    def _write_config_file(self, config: dict[str, Any]) -> None:
+        """Replace the settings file with *config*; the caller holds the config lock."""
+        write_text_file_atomically(
+            self.config_path,
+            lambda config_file: json.dump(config, config_file, indent=2, ensure_ascii=False),
+            durable=False,
+        )
+
+    def _adopt_published(self, config: dict[str, Any]) -> None:
+        """Make the settings just written the memory state and the base of the next merge."""
+        self._config = config
+        self._base_config = copy.deepcopy(config)
+        self._force_replace_digest = None
 
     @contextmanager
     def _exclusive_config_lock(self) -> Iterator[None]:
