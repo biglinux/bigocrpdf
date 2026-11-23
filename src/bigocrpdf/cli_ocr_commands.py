@@ -346,10 +346,10 @@ def _run_full_ocr(
 
         return 0
 
-    except Exception as e:
+    except Exception:
         elapsed = time.perf_counter() - t0
         print()
-        logger.error(f"Fatal error after {elapsed:.1f}s: {e}")
+        logger.exception(f"Fatal error after {elapsed:.1f}s")
         return 1
 
 

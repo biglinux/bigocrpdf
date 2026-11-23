@@ -334,10 +334,8 @@ class ImagePreprocessor:
         except InterruptedError:
             raise
         except Exception as exc:
-            logger.warning(f"Probmap dewarp failed: {exc}")
-            import traceback
+            logger.warning("Probmap dewarp failed", exc_info=True)
 
-            logger.debug(traceback.format_exc())
             step.reason = f"exception:{type(exc).__name__}"
             return image, None
 
@@ -368,8 +366,8 @@ class ImagePreprocessor:
             # Fall back to baseline-only dewarp
             return self._try_baseline_dewarp(image, step)
 
-        except Exception as e:
-            logger.warning(f"3D dewarp failed: {e}")
+        except Exception:
+            logger.warning("3D dewarp failed", exc_info=True)
             return self._try_baseline_dewarp(image, step)
 
     def _try_baseline_dewarp(self, image: np.ndarray, step: GeometryStep) -> np.ndarray:
@@ -398,7 +396,7 @@ class ImagePreprocessor:
             return image
 
         except Exception as e:
-            logger.warning(f"Baseline dewarp failed: {e}")
+            logger.warning("Baseline dewarp failed", exc_info=True)
             step.reason = f"exception:{type(e).__name__}"
             return image
 
@@ -430,10 +428,10 @@ class ImagePreprocessor:
             return result
 
         except Exception as e:
-            logger.warning(f"Perspective correction failed: {e}. Returning original image.")
-            import traceback
+            logger.warning(
+                "Perspective correction failed. Returning original image.", exc_info=True
+            )
 
-            logger.debug(traceback.format_exc())
             step.reason = f"exception:{type(e).__name__}"
             return image
 

@@ -308,8 +308,8 @@ class SettingsSidebarMixin:
         try:
             self._load_preprocessing_switch_values(settings)
             self._connect_preprocessing_switches()
-        except Exception as e:
-            logger.error(f"Error loading preprocessing settings: {e}")
+        except Exception:
+            logger.exception("Error loading preprocessing settings")
 
         self._update_corrections_subtitle()
 
@@ -365,8 +365,8 @@ class SettingsSidebarMixin:
             if not self._precision_signal_connected:
                 self.ocr_precision_combo.connect("notify::selected", self._on_ocr_precision_changed)
                 self._precision_signal_connected = True
-        except Exception as e:
-            logger.error(f"Error loading advanced OCR settings: {e}")
+        except Exception:
+            logger.exception("Error loading advanced OCR settings")
 
     def _on_ocr_precision_changed(self, combo: Adw.ComboRow, _pspec) -> None:
         """Handle OCR precision preset changes."""
@@ -390,8 +390,8 @@ class SettingsSidebarMixin:
             self._load_image_quality_combo(settings)
             self._load_pdfa_switch(settings)
             self._load_page_layout_combo(settings)
-        except Exception as e:
-            logger.error(f"Error loading image export settings: {e}")
+        except Exception:
+            logger.exception("Error loading image export settings")
         self._update_output_subtitle()
 
     def _load_image_quality_combo(self, settings) -> None:
@@ -495,8 +495,8 @@ class SettingsSidebarMixin:
                     selected_idx = idx
                     break
             self.max_size_combo.set_selected(selected_idx)
-        except Exception as e:
-            logger.error(f"Error loading max size setting: {e}")
+        except Exception:
+            logger.exception("Error loading max size setting")
 
     def _on_max_size_changed(self, combo: Adw.ComboRow, _pspec) -> None:
         """Handle maximum output size changes."""
@@ -515,8 +515,8 @@ class SettingsSidebarMixin:
             if not self._replace_ocr_signal_connected:
                 self._replace_ocr_signal_connected = True
                 self.replace_ocr_switch.connect("notify::active", self._on_replace_ocr_changed)
-        except Exception as e:
-            logger.error(f"Error loading replace OCR setting: {e}")
+        except Exception:
+            logger.exception("Error loading replace OCR setting")
 
     def _on_replace_ocr_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle replace existing OCR toggle."""
@@ -533,8 +533,8 @@ class SettingsSidebarMixin:
                 self.full_resolution_switch.connect(
                     "notify::active", self._on_full_resolution_changed
                 )
-        except Exception as e:
-            logger.error(f"Error loading full resolution setting: {e}")
+        except Exception:
+            logger.exception("Error loading full resolution setting")
 
     def _on_full_resolution_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle full resolution detection toggle."""
@@ -570,5 +570,5 @@ class SettingsSidebarMixin:
             elif switch_row == self.enhance_embedded_switch:
                 settings.enhance_embedded_images = switch_row.get_active()
             settings._save_all_settings()
-        except Exception as e:
-            logger.error(f"Error saving preprocessing setting: {e}")
+        except Exception:
+            logger.exception("Error saving preprocessing setting")

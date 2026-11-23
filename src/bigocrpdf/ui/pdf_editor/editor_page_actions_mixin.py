@@ -61,8 +61,8 @@ class EditorPageActionsMixin(EditorWindowHost):
 
             return self._add_files_to_document(valid_paths, "dropped") > 0
 
-        except Exception as e:
-            logger.error(f"Error handling dropped files: {e}")
+        except Exception:
+            logger.exception("Error handling dropped files")
             return False
 
     def _add_files_to_document(self, file_paths: list[str], origin: str = "opened") -> int:
@@ -91,7 +91,7 @@ class EditorPageActionsMixin(EditorWindowHost):
                         )
                     logger.info(f"Added {page_count} pages from: {path}")
             except Exception as e:
-                logger.error(f"Failed to add file {path}: {e}")
+                logger.exception(f"Failed to add file {path}")
                 self._show_error(
                     _("Failed to add file {}: {}").format(os.path.basename(path), str(e))
                 )
@@ -212,7 +212,7 @@ class EditorPageActionsMixin(EditorWindowHost):
         """Handle clipboard image texture in the editor."""
         try:
             texture = clipboard.read_texture_finish(result)
-        except Exception as e:
+        except GLib.Error as e:
             logger.error(f"Editor: failed to read clipboard image: {e}")
             return
 
@@ -229,7 +229,7 @@ class EditorPageActionsMixin(EditorWindowHost):
                 os.write(fd, png_data)
             finally:
                 os.close(fd)
-        except Exception as e:
+        except (GLib.Error, OSError) as e:
             logger.error(f"Editor: failed to save clipboard image: {e}")
             return
 

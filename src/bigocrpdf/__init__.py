@@ -205,7 +205,7 @@ def main() -> int:
         if os.path.exists(SELECTED_FILE_PATH):
             os.remove(SELECTED_FILE_PATH)
             logger.info("Cleared file queue at startup")
-    except Exception as e:
+    except OSError as e:
         logger.error(f"Error clearing file queue: {e}")
 
     # Run application
@@ -217,8 +217,8 @@ def main() -> int:
 
         # Run the application
         return run_quitting_on_termination(app)
-    except Exception as e:
-        logger.error(f"Critical error starting application: {e}")
+    except Exception:
+        logger.exception("Critical error starting application")
         return 1
 
 
@@ -246,8 +246,8 @@ def main_image() -> int:
     try:
         app = ImageOcrApp(ocr_dependency=ocr_dependency)
         return run_quitting_on_termination(app)
-    except Exception as e:
-        logger.error(f"Critical error starting Image OCR: {e}")
+    except Exception:
+        logger.exception("Critical error starting Image OCR")
         return 1
 
 

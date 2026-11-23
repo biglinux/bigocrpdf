@@ -650,7 +650,7 @@ class OcrSettings:
                 ).format(count=selected_count)
             )
         except Exception as e:
-            logger.error(_("Error saving selected files: {0}").format(e))
+            logger.exception(_("Error saving selected files: {0}").format(e))  # noqa: TRY401  # the translated message names the error
             return False
         return True
 

@@ -321,6 +321,7 @@ class EditorToolsController:
                 )
             )
         except Exception as e:
+            logger.exception("Split failed")
             self._owner._show_error(_("Split failed: {}").format(str(e)))
         finally:
             _rmfile(tmp_path)

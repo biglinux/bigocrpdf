@@ -155,7 +155,7 @@ class OcrProcessor:
         except Exception as e:
             if session_started:
                 self._rollback_failed_start()
-            logger.error(_("Error starting OCR processing: {0}").format(str(e)))
+            logger.exception(_("Error starting OCR processing: {0}").format(str(e)))  # noqa: TRY401  # the translated message names the error
             return False
 
     def _rollback_failed_start(self) -> None:
@@ -222,7 +222,7 @@ class OcrProcessor:
             self._finish_processing_run(checkpoint)
 
         except Exception as e:
-            logger.error(_("Processing thread error: {0}").format(e))
+            logger.exception(_("Processing thread error: {0}").format(e))  # noqa: TRY401  # the translated message names the error
             self._is_processing = False
         finally:
             current_thread = threading.current_thread()
@@ -248,7 +248,7 @@ class OcrProcessor:
         except MemoryError:
             logger.critical(_("Out of memory processing {0}").format(file_path))
             raise
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001  # _record_file_processing_error logs the failure with its traceback and reports it
             self._record_terminal_input(success=False)
             self._record_failure(file_path, str(e))
             self._record_file_processing_error(file_path, checkpoint, e)
@@ -305,7 +305,7 @@ class OcrProcessor:
             checkpoint.mark_file_failed(file_path, "Processing failed")
 
     def _record_file_processing_error(self, file_path: str, checkpoint, error: Exception) -> None:
-        logger.error(_("Error processing {0}: {1}").format(file_path, error))
+        logger.error(_("Error processing {0}: {1}").format(file_path, error), exc_info=error)
         checkpoint.mark_file_failed(file_path, str(error))
         if self.on_file_complete:
             self.on_file_complete(file_path, "", f"error: {error}", [])
@@ -522,7 +522,7 @@ class OcrProcessor:
 
             return output_file
         except Exception as e:
-            logger.error(_("Error creating output path for {0}: {1}").format(file_path, e))
+            logger.exception(_("Error creating output path for {0}: {1}").format(file_path, e))  # noqa: TRY401  # the translated message names the error
             return None
 
     def _get_output_directory(self, file_path: str) -> str | None:
@@ -665,8 +665,8 @@ class OcrProcessor:
 
             logger.info("OCR processor cleanup completed (non-blocking)")
 
-        except Exception as e:
-            logger.error(f"Error in cleanup: {e}")
+        except Exception:
+            logger.exception("Error in cleanup")
 
     def _atexit_cleanup(self) -> None:
         """Cleanup handler for abnormal termination (atexit)."""

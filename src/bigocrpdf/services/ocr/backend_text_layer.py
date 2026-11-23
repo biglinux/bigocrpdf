@@ -135,8 +135,8 @@ class BackendTextLayerMixin(OCRJobHost):
                     ocr_results, float(ocr_img_size[0])
                 )
                 stats.full_text += formatted_page_text + "\n\n"
-            except Exception as e:
-                logger.error(f"Error formatting text: {e}")
+            except Exception:
+                logger.exception("Error formatting text")
                 stats.full_text += " ".join(r.text for r in ocr_results) + "\n\n"
 
             # Collect structured OCR data (pixel coords + pixel dimensions

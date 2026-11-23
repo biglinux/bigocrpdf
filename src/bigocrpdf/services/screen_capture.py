@@ -404,7 +404,7 @@ class ScreenCaptureService:
         except ImageOcrCancelled:
             outcome = ImageOcrOutcome(ImageOcrStatus.CANCELLED)
         except Exception as e:
-            logger.error(f"Image OCR worker error: {e}")
+            logger.exception("Image OCR worker error")
             outcome = ImageOcrOutcome(
                 ImageOcrStatus.ERROR,
                 message=_("OCR processing failed."),
@@ -467,8 +467,8 @@ class ScreenCaptureService:
         except ImageInputError as e:
             logger.warning(f"Rejected captured image: {e}")
             outcome = ImageOcrOutcome(ImageOcrStatus.ERROR, message=str(e))
-        except Exception as e:
-            logger.error(f"Screenshot capture error: {e}")
+        except Exception:
+            logger.exception("Screenshot capture error")
             outcome = ImageOcrOutcome(
                 ImageOcrStatus.ERROR,
                 message=_("Screen capture failed. Please try again or open an image file."),

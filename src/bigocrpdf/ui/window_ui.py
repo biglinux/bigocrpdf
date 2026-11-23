@@ -291,15 +291,15 @@ class BigOcrPdfUI:
         """Clean up resources owned by page managers."""
         try:
             self.settings_page_manager.cleanup()
-        except Exception as error:
-            logger.error("Error cleaning settings page: %s", error)
+        except Exception:
+            logger.exception("Error cleaning settings page")
 
         try:
             self.terminal_page_manager.cleanup()
-        except Exception as error:
-            logger.error("Error cleaning terminal page: %s", error)
+        except Exception:
+            logger.exception("Error cleaning terminal page")
 
         try:
             self.conclusion_page_manager.reset_page()
-        except Exception as error:
-            logger.error("Error cleaning conclusion page: %s", error)
+        except Exception:
+            logger.exception("Error cleaning conclusion page")

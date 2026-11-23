@@ -42,8 +42,8 @@ def save_text_file(
                 if structured.strip():
                     text_to_save = structured
                     used_structured_text = True
-            except Exception as e:
-                logger.warning(f"Structured text extraction failed, using raw text: {e}")
+            except Exception:
+                logger.warning("Structured text extraction failed, using raw text", exc_info=True)
 
         # Detect and split book spreads if OCR data is available
         if not used_structured_text and ocr_boxes:
@@ -104,6 +104,6 @@ def save_odf_file(output_file: str, include_images: bool = True) -> str | None:
     except (OSError, ImportError, subprocess.SubprocessError) as e:
         logger.error(f"Failed to save ODF file: {e}")
         return None
-    except Exception as e:
-        logger.error(f"Unexpected error saving ODF file: {e}")
+    except Exception:
+        logger.exception("Unexpected error saving ODF file")
         return None

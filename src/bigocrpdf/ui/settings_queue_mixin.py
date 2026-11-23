@@ -508,8 +508,8 @@ class SettingsQueueMixin:
 
         try:
             metadata = future.result()
-        except Exception as error:
-            logger.warning("Could not read queue metadata for %s: %s", file_path, error)
+        except Exception:
+            logger.warning("Could not read queue metadata for %s", file_path, exc_info=True)
             metadata = (0, None)
 
         for callback in self._queue_metadata_waiters.pop(file_path, []):

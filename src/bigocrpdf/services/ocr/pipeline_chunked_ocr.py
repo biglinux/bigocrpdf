@@ -595,7 +595,7 @@ class ChunkedOCRMixin(OCRJobHost):
                 page_result_encodings[page_num] = result["original_encoding"]
             return confidence
         except Exception as page_err:
-            logger.error(f"Error processing page {page_num}: {page_err}")
+            logger.exception(f"Error processing page {page_num}")
             stats.failed_pages[page_num] = str(page_err)
             c.showPage()
             page_standalone_flags.append(False)

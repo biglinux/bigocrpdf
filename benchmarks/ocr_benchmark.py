@@ -533,7 +533,7 @@ def benchmark_row(
         try:
             validation = build_report(output_pdf, expected_path)
             record.update(validation)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # a sample's failure is recorded in its row and the run goes on
             record["text_layer_ok"] = False
             record["failure_reason"] = str(exc)
 

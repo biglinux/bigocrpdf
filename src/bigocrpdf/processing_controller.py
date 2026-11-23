@@ -302,8 +302,8 @@ class ProcessingController:
         """Stop callbacks and request non-blocking cleanup of the current worker."""
         try:
             self.ocr_processor.force_cleanup()
-        except Exception as error:
-            logger.error("Error during OCR processor cleanup: %s", error)
+        except Exception:
+            logger.exception("Error during OCR processor cleanup")
         else:
             logger.info("Cleaned OCR processor state")
 

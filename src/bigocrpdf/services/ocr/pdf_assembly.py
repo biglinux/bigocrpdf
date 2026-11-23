@@ -287,7 +287,7 @@ def strip_invisible_text(page: pikepdf.Page, pdf: pikepdf.Pdf) -> int:
 
     try:
         ops = list(pikepdf.parse_content_stream(page))
-    except Exception:
+    except pikepdf.PdfError:
         return 0
 
     filtered, removed = _filter_invisible_text_ops(ops)
@@ -306,7 +306,7 @@ def _page_may_have_invisible_text(page: pikepdf.Page) -> bool:
     try:
         streams = list(contents) if isinstance(contents, pikepdf.Array) else [contents]
         return any(may_hold_invisible_text(stream.read_bytes()) for stream in streams)
-    except Exception:
+    except pikepdf.PdfError:
         return True
 
 
@@ -450,11 +450,8 @@ def overlay_text_on_original(
         ):
             try:
                 merge_single_page(orig_page, text_page, original, page_num)
-            except Exception as e:
-                logger.warning(f"Failed to merge text layer for page {page_num + 1}: {e}")
-                import traceback
-
-                logger.debug(traceback.format_exc())
+            except Exception:
+                logger.warning(f"Failed to merge text layer for page {page_num + 1}", exc_info=True)
 
         original.save(
             output_pdf_path,
@@ -504,8 +501,8 @@ def smart_merge_pdfs(
             else:
                 try:
                     merge_single_page(original.pages[i], text_layer.pages[i], original, i)
-                except Exception as e:
-                    logger.warning(f"Failed to merge text layer for page {i + 1}: {e}")
+                except Exception:
+                    logger.warning(f"Failed to merge text layer for page {i + 1}", exc_info=True)
                 overlay_count += 1
 
         logger.info(
@@ -602,7 +599,7 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
 
         logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
 
-    except Exception as e:
-        logger.error(f"PDF/A conversion failed: {e}")
+    except Exception:
+        logger.exception("PDF/A conversion failed")
         shutil.copy2(input_pdf, output_pdf)
         logger.warning("Using non-PDF/A output due to conversion failure")

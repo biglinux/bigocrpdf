@@ -590,7 +590,7 @@ class PageThumbnail(Gtk.Box):
             self._page_state.thumbnail_pixbuf = new_pixbuf
             self._current_rotation = self._page_state.rotation
 
-        except Exception:
+        except GLib.Error:
             self.reload_thumbnail()
 
     @property

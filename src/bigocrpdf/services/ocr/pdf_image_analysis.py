@@ -2,6 +2,7 @@
 
 import math
 import os
+import subprocess
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -192,10 +193,7 @@ def _get_page_xobjects(page) -> dict[str, dict]:
     if "/Resources" in page and "/XObject" in page.Resources:
         for name, xobj in page.Resources.XObject.items():
             if xobj.get("/Subtype") == "/Image":
-                try:
-                    obj_num = int(xobj.objgen[0])
-                except Exception:
-                    obj_num = 0
+                obj_num = int(xobj.objgen[0])
                 xobjects[str(name)] = {
                     "width": int(xobj.get("/Width", 0)),
                     "height": int(xobj.get("/Height", 0)),
@@ -262,7 +260,7 @@ def extract_image_positions(pdf_path: Path) -> dict[int, list[ImagePosition]]:
 
             try:
                 commands = pikepdf.parse_content_stream(page)
-            except Exception as e:
+            except pikepdf.PdfError as e:
                 logger.debug(f"Failed to parse content stream for page {page_num}: {e}")
                 continue
 
@@ -319,7 +317,7 @@ def parse_pdfimages_list(
         )
         if result.returncode != 0:
             return {}, set()
-    except Exception as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         logger.warning(f"pdfimages -list failed: {exc}")
         return {}, set()
 

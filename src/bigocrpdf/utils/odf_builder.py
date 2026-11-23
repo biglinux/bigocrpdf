@@ -674,8 +674,8 @@ def _render_odf_image(
         frame.addElement(OdfImage(href=href))
         img_p.addElement(frame)
         doc.text.addElement(img_p)
-    except Exception as e:
-        logger.debug("Could not embed image: %s", e)
+    except Exception:
+        logger.debug("Could not embed image", exc_info=True)
 
 
 def _column_break_index(elements: list[DocElement]) -> int | None:

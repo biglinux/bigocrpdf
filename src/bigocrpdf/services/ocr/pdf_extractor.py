@@ -64,7 +64,7 @@ def _page_text_state(page: pikepdf.Page) -> tuple[bool, bool]:
     """Return ``(has_visible_text, has_invisible_ocr_text)`` for one page."""
     try:
         ops = list(pikepdf.parse_content_stream(page))
-    except Exception:
+    except pikepdf.PdfError:
         return _page_text_state_from_raw(page)
     return _scan_page_text_ops(ops)
 
@@ -235,7 +235,7 @@ def _page_has_substantial_vector_text(page: pikepdf.Page) -> bool:
             if isinstance(contents, pikepdf.Array)
             else bytes(contents.read_bytes())
         )
-    except Exception:
+    except pikepdf.PdfError:
         return False
     return raw.count(b"Tj") + raw.count(b"TJ") >= 20
 
@@ -352,8 +352,8 @@ def has_native_text(pdf_path: Path) -> bool:
                 if _page_has_visible_text(page):
                     return True
         return False
-    except Exception as e:
-        logger.warning(f"Could not check for native text: {e}")
+    except Exception:
+        logger.warning("Could not check for native text", exc_info=True)
         return False
 
 
@@ -407,8 +407,8 @@ def get_pages_with_native_text(pdf_path: Path, total_pages: int) -> set[int]:
                     break
                 if _page_has_visible_text(page):
                     pages_with_text.add(page_num)
-    except Exception as e:
-        logger.warning(f"Could not detect native text pages: {e}")
+    except Exception:
+        logger.warning("Could not detect native text pages", exc_info=True)
     return pages_with_text
 
 

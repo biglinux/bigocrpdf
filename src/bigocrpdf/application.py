@@ -239,7 +239,7 @@ class BigOcrPdfApp(Adw.Application):
             logger.info(_("Application started successfully"))
 
         except Exception as e:
-            logger.error(f"{_('Error activating application')}: {e}")
+            logger.exception(_("Error activating application"))
             error_dialog = Gtk.AlertDialog()
             error_dialog.set_message(_("Error starting application"))
             error_dialog.set_detail(str(e))
@@ -345,8 +345,8 @@ class BigOcrPdfApp(Adw.Application):
                         ).format(count=len(pdf_paths))
                     )
                     logger.info(f"Opened combined PDF editor with {len(pdf_paths)} files")
-                except Exception as e:
-                    logger.error(f"Failed to combine PDFs in editor: {e}")
+                except Exception:
+                    logger.exception("Failed to combine PDFs in editor")
                 return False
 
             GLib.timeout_add(200, add_remaining_files)
@@ -387,8 +387,8 @@ class BigOcrPdfApp(Adw.Application):
                             ).format(count=added)
                         )
                         win.ui.update_file_info()
-                except Exception as e:
-                    logger.error(f"Error adding files: {e}")
+                except Exception:
+                    logger.exception("Error adding files")
                 return False
 
             GLib.timeout_add(100, add_files_when_ready)
@@ -426,8 +426,8 @@ class BigOcrPdfApp(Adw.Application):
             if unsupported_paths:
                 GLib.idle_add(self._show_unsupported_files_dialog, unsupported_paths)
 
-        except Exception as e:
-            logger.error(f"{_('Error opening files')}: {e}")
+        except Exception:
+            logger.exception(_("Error opening files"))
 
     def _show_unsupported_files_dialog(self, paths: list[str]) -> bool:
         """Explain which command-line or file-manager inputs were rejected."""
@@ -517,10 +517,10 @@ class BigOcrPdfApp(Adw.Application):
 
             logger.info("Opened PDF editor with the first image")
 
-        except Exception as e:
+        except Exception:
             if tmp_pdf is not None and not transferred:
                 remove_file(tmp_pdf)
-            logger.error(f"Failed to open images in editor: {e}")
+            logger.exception("Failed to open images in editor")
 
     def _on_shortcuts_action(self, _action: Gio.SimpleAction, _param: Any) -> None:
         """Show the keyboard shortcuts dialog of the active window."""

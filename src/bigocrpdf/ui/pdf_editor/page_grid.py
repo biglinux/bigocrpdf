@@ -926,8 +926,8 @@ class PageGrid(Gtk.ScrolledWindow):
             if 0 <= source_pos < len(pages):
                 return self._move_single_page(source_pos, target_pos)
 
-        except Exception as e:
-            logger.error(f"Error reordering pages: {e}")
+        except Exception:
+            logger.exception("Error reordering pages")
 
         return False
 

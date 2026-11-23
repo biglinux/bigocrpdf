@@ -151,11 +151,11 @@ def merge_page_fonts(
         )
         try:
             page_fonts[target] = original_pdf.copy_foreign(font_obj)
-        except Exception as e:
+        except Exception:
             # Recorded only once the font is installed. A rename pointing at a
             # font that failed to copy would send the stream to a resource
             # that is not there, which is worse than the wrong font.
-            logger.debug(f"Could not copy font {font_name}: {e}")
+            logger.debug(f"Could not copy font {font_name}", exc_info=True)
             continue
         if target != font_name:
             renames[font_name] = target
@@ -207,6 +207,7 @@ def load_image_with_exif_rotation(
                 ):
                     img_rgb = np.array(rgb_image)
             except Exception:
+                logger.debug("Pillow could not decode %s; trying OpenCV", img_path, exc_info=True)
                 # OpenCV decodes whole: never for a file opened to decode reduced.
                 if scale > 1:
                     return None

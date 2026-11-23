@@ -44,8 +44,8 @@ def rotate_pages(doc: PDFDocument, page_indices: list[int], degrees: int) -> boo
         logger.info(f"Rotated {changed_pages} page(s) by {degrees}°")
         return True
 
-    except Exception as e:
-        logger.error(f"Failed to rotate pages: {e}")
+    except Exception:
+        logger.exception("Failed to rotate pages")
         return False
 
 
@@ -99,8 +99,8 @@ def delete_pages(
         logger.info(f"Deleted {changed_pages} page(s) (hard={hard_delete})")
         return True
 
-    except Exception as e:
-        logger.error(f"Failed to delete pages: {e}")
+    except Exception:
+        logger.exception("Failed to delete pages")
         return False
 
 
@@ -126,8 +126,8 @@ def select_all_for_ocr(doc: PDFDocument) -> bool:
         logger.info("Marked every page for OCR")
         return True
 
-    except Exception as e:
-        logger.error(f"Failed to mark every page for OCR: {e}")
+    except Exception:
+        logger.exception("Failed to mark every page for OCR")
         return False
 
 
@@ -153,8 +153,8 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
         logger.info("Cleared OCR selection on every page")
         return True
 
-    except Exception as e:
-        logger.error(f"Failed to clear OCR selection: {e}")
+    except Exception:
+        logger.exception("Failed to clear OCR selection")
         return False
 
 
@@ -583,8 +583,8 @@ def apply_changes_to_pdf(doc: PDFDocument | None, output_path: str) -> bool:
         return False
     try:
         write_changes_to_pdf(doc, output_path)
-    except Exception as e:
-        logger.error(f"Failed to save PDF: {e}")
+    except Exception:
+        logger.exception("Failed to save PDF")
         return False
     return True
 
