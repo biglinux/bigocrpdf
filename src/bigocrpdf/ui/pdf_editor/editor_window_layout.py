@@ -56,13 +56,13 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         return sidebar_toolbar
 
     def _create_sidebar_header(self, buttons_left: bool) -> Adw.HeaderBar:
-        from bigocrpdf.config import APP_ICON_NAME
+        from bigocrpdf.config import EDITOR_APP_ICON_NAME
 
         sidebar_header = Adw.HeaderBar()
         sidebar_header.add_css_class("sidebar")
         sidebar_header.set_show_title(True)
         sidebar_header.set_decoration_layout("close,maximize,minimize:menu" if buttons_left else "")
-        app_icon = Gtk.Image.new_from_icon_name(APP_ICON_NAME)
+        app_icon = Gtk.Image.new_from_icon_name(EDITOR_APP_ICON_NAME)
         app_icon.set_pixel_size(20)
         title_label = Gtk.Label(label=_("Edit PDF"))
         title_label.add_css_class("heading")

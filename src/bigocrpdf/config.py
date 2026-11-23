@@ -22,6 +22,7 @@ APP_ISSUES: Final[str] = "https://github.com/biglinux/bigocrpdf/issues"
 APP_DEVELOPERS: Final[list[str]] = ["BigLinux https://github.com/biglinux/bigocrpdf"]
 APP_ICON_NAME: Final[str] = "bigocrpdf"
 IMAGE_APP_ICON_NAME: Final[str] = "bigocrimage"
+EDITOR_APP_ICON_NAME: Final[str] = "bigocrpdf-editor"
 
 
 def get_app_description() -> str:
