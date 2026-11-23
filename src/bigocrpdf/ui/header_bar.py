@@ -172,11 +172,14 @@ class HeaderBar(Gtk.Box):
         """Toggle between list and grid view."""
         self._is_grid_view = not self._is_grid_view
         if self._is_grid_view:
+            label = _("Grid view (click for list)")
             button.set_icon_name("view-grid-symbolic")
-            button.set_tooltip_text(_("Grid view (click for list)"))
         else:
+            label = _("List view (click for grid)")
             button.set_icon_name("view-list-symbolic")
-            button.set_tooltip_text(_("List view (click for grid)"))
+        # The accessible name follows the view, so a screen reader hears the one shown.
+        button.set_tooltip_text(label)
+        set_a11y_label(button, label)
 
         # Notify the queue panel
         self.window.ui.settings_page_manager._on_view_mode_toggled(self._is_grid_view)
