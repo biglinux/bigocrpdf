@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from bigocrpdf.utils.durable_writes import publish_file_atomically
-from bigocrpdf.utils.logger import logger  # noqa: I001
+from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.tsv_parser import DocElement
 
 

@@ -196,7 +196,7 @@ class _RecordingBackend(MixedContentMixin):
         self.config = SimpleNamespace(replace_existing_ocr=False, enhance_embedded_images=False)
         self.calls: list[tuple[str, str]] = []
 
-    def _ocr_image_in_page(self, img_path, img_pos, *args, **kwargs):  # noqa: ANN002
+    def _ocr_image_in_page(self, img_path, img_pos, *args, **kwargs):
         self.calls.append((img_pos.name, Path(img_path).name))
         return []
 
