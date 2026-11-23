@@ -30,23 +30,18 @@ def rotate_pages(doc: PDFDocument, page_indices: list[int], degrees: int) -> boo
     if degrees == 0:
         return False
 
-    try:
-        changed_pages = 0
-        for idx in dict.fromkeys(page_indices):
-            page = doc.get_page_by_position(idx)
-            if page:
-                page.rotate(degrees)
-                changed_pages += 1
+    changed_pages = 0
+    for idx in dict.fromkeys(page_indices):
+        page = doc.get_page_by_position(idx)
+        if page:
+            page.rotate(degrees)
+            changed_pages += 1
 
-        if not changed_pages:
-            return False
-        doc.mark_modified()
-        logger.info(f"Rotated {changed_pages} page(s) by {degrees}°")
-        return True
-
-    except Exception:
-        logger.exception("Failed to rotate pages")
+    if not changed_pages:
         return False
+    doc.mark_modified()
+    logger.info(f"Rotated {changed_pages} page(s) by {degrees}°")
+    return True
 
 
 def delete_pages(
@@ -68,40 +63,35 @@ def delete_pages(
     if not page_indices or doc is None:
         return False
 
-    try:
-        if hard_delete:
-            # Remove pages from the list (in reverse order to maintain indices)
-            pages_to_remove = []
-            for idx in sorted(set(page_indices), reverse=True):
-                page = doc.get_page_by_position(idx)
-                if page:
-                    pages_to_remove.append(page)
+    if hard_delete:
+        # Remove pages from the list (in reverse order to maintain indices)
+        pages_to_remove = []
+        for idx in sorted(set(page_indices), reverse=True):
+            page = doc.get_page_by_position(idx)
+            if page:
+                pages_to_remove.append(page)
 
-            if not pages_to_remove:
-                return False
-            changed_pages = len(pages_to_remove)
-            for page in pages_to_remove:
-                doc.pages.remove(page)
+        if not pages_to_remove:
+            return False
+        changed_pages = len(pages_to_remove)
+        for page in pages_to_remove:
+            doc.pages.remove(page)
 
-            doc.update_positions()
-        else:
-            # Soft delete: mark pages as deleted
-            changed_pages = 0
-            for idx in dict.fromkeys(page_indices):
-                page = doc.get_page_by_position(idx)
-                if page and not page.deleted:
-                    page.deleted = True
-                    changed_pages += 1
-            if not changed_pages:
-                return False
+        doc.update_positions()
+    else:
+        # Soft delete: mark pages as deleted
+        changed_pages = 0
+        for idx in dict.fromkeys(page_indices):
+            page = doc.get_page_by_position(idx)
+            if page and not page.deleted:
+                page.deleted = True
+                changed_pages += 1
+        if not changed_pages:
+            return False
 
-        doc.mark_modified()
-        logger.info(f"Deleted {changed_pages} page(s) (hard={hard_delete})")
-        return True
-
-    except Exception:
-        logger.exception("Failed to delete pages")
-        return False
+    doc.mark_modified()
+    logger.info(f"Deleted {changed_pages} page(s) (hard={hard_delete})")
+    return True
 
 
 def select_all_for_ocr(doc: PDFDocument) -> bool:
@@ -113,22 +103,17 @@ def select_all_for_ocr(doc: PDFDocument) -> bool:
     Returns:
         True if successful
     """
-    try:
-        changed_pages = 0
-        for page in doc.pages:
-            if not page.deleted and not page.included_for_ocr:
-                page.included_for_ocr = True
-                changed_pages += 1
+    changed_pages = 0
+    for page in doc.pages:
+        if not page.deleted and not page.included_for_ocr:
+            page.included_for_ocr = True
+            changed_pages += 1
 
-        if not changed_pages:
-            return False
-        doc.mark_modified()
-        logger.info("Marked every page for OCR")
-        return True
-
-    except Exception:
-        logger.exception("Failed to mark every page for OCR")
+    if not changed_pages:
         return False
+    doc.mark_modified()
+    logger.info("Marked every page for OCR")
+    return True
 
 
 def deselect_all_for_ocr(doc: PDFDocument) -> bool:
@@ -140,22 +125,17 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
     Returns:
         True if successful
     """
-    try:
-        changed_pages = 0
-        for page in doc.pages:
-            if page.included_for_ocr:
-                page.included_for_ocr = False
-                changed_pages += 1
+    changed_pages = 0
+    for page in doc.pages:
+        if page.included_for_ocr:
+            page.included_for_ocr = False
+            changed_pages += 1
 
-        if not changed_pages:
-            return False
-        doc.mark_modified()
-        logger.info("Cleared OCR selection on every page")
-        return True
-
-    except Exception:
-        logger.exception("Failed to clear OCR selection")
+    if not changed_pages:
         return False
+    doc.mark_modified()
+    logger.info("Cleared OCR selection on every page")
+    return True
 
 
 def _add_image_page(source_file, page_state, new_pdf, resources: ExitStack):

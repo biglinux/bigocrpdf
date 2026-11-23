@@ -305,11 +305,8 @@ class SettingsSidebarMixin:
     def _load_preprocessing_settings(self) -> None:
         """Load preprocessing settings from OcrSettings."""
         settings = self.window.settings
-        try:
-            self._load_preprocessing_switch_values(settings)
-            self._connect_preprocessing_switches()
-        except Exception:
-            logger.exception("Error loading preprocessing settings")
+        self._load_preprocessing_switch_values(settings)
+        self._connect_preprocessing_switches()
 
         self._update_corrections_subtitle()
 
@@ -358,15 +355,12 @@ class SettingsSidebarMixin:
     def _load_advanced_ocr_settings(self) -> None:
         """Load advanced OCR settings from OcrSettings."""
         settings = self.window.settings
-        try:
-            self.ocr_precision_combo.set_can_focus(True)
-            precision_idx = self._get_precision_index_from_settings(settings)
-            self.ocr_precision_combo.set_selected(precision_idx)
-            if not self._precision_signal_connected:
-                self.ocr_precision_combo.connect("notify::selected", self._on_ocr_precision_changed)
-                self._precision_signal_connected = True
-        except Exception:
-            logger.exception("Error loading advanced OCR settings")
+        self.ocr_precision_combo.set_can_focus(True)
+        precision_idx = self._get_precision_index_from_settings(settings)
+        self.ocr_precision_combo.set_selected(precision_idx)
+        if not self._precision_signal_connected:
+            self.ocr_precision_combo.connect("notify::selected", self._on_ocr_precision_changed)
+            self._precision_signal_connected = True
 
     def _on_ocr_precision_changed(self, combo: Adw.ComboRow, _pspec) -> None:
         """Handle OCR precision preset changes."""
@@ -386,12 +380,9 @@ class SettingsSidebarMixin:
     def _load_image_export_settings(self) -> None:
         """Load image export settings from OcrSettings."""
         settings = self.window.settings
-        try:
-            self._load_image_quality_combo(settings)
-            self._load_pdfa_switch(settings)
-            self._load_page_layout_combo(settings)
-        except Exception:
-            logger.exception("Error loading image export settings")
+        self._load_image_quality_combo(settings)
+        self._load_pdfa_switch(settings)
+        self._load_page_layout_combo(settings)
         self._update_output_subtitle()
 
     def _load_image_quality_combo(self, settings) -> None:
@@ -486,17 +477,14 @@ class SettingsSidebarMixin:
 
     def _load_max_size_setting(self) -> None:
         """Load maximum output size setting from OcrSettings."""
-        try:
-            self.max_size_combo.set_can_focus(True)
-            current_val = self.window.settings.max_file_size_mb
-            selected_idx = 0
-            for idx, val in enumerate(self._max_size_values):
-                if val == current_val:
-                    selected_idx = idx
-                    break
-            self.max_size_combo.set_selected(selected_idx)
-        except Exception:
-            logger.exception("Error loading max size setting")
+        self.max_size_combo.set_can_focus(True)
+        current_val = self.window.settings.max_file_size_mb
+        selected_idx = 0
+        for idx, val in enumerate(self._max_size_values):
+            if val == current_val:
+                selected_idx = idx
+                break
+        self.max_size_combo.set_selected(selected_idx)
 
     def _on_max_size_changed(self, combo: Adw.ComboRow, _pspec) -> None:
         """Handle maximum output size changes."""
@@ -509,14 +497,11 @@ class SettingsSidebarMixin:
 
     def _load_replace_ocr_setting(self) -> None:
         """Load replace existing OCR setting from OcrSettings."""
-        try:
-            self.replace_ocr_switch.set_can_focus(True)
-            self.replace_ocr_switch.set_active(self.window.settings.replace_existing_ocr)
-            if not self._replace_ocr_signal_connected:
-                self._replace_ocr_signal_connected = True
-                self.replace_ocr_switch.connect("notify::active", self._on_replace_ocr_changed)
-        except Exception:
-            logger.exception("Error loading replace OCR setting")
+        self.replace_ocr_switch.set_can_focus(True)
+        self.replace_ocr_switch.set_active(self.window.settings.replace_existing_ocr)
+        if not self._replace_ocr_signal_connected:
+            self._replace_ocr_signal_connected = True
+            self.replace_ocr_switch.connect("notify::active", self._on_replace_ocr_changed)
 
     def _on_replace_ocr_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle replace existing OCR toggle."""
@@ -525,16 +510,11 @@ class SettingsSidebarMixin:
 
     def _load_full_resolution_setting(self) -> None:
         """Load full resolution detection setting from OcrSettings."""
-        try:
-            self.full_resolution_switch.set_can_focus(True)
-            self.full_resolution_switch.set_active(self.window.settings.detection_full_resolution)
-            if not self._full_res_signal_connected:
-                self._full_res_signal_connected = True
-                self.full_resolution_switch.connect(
-                    "notify::active", self._on_full_resolution_changed
-                )
-        except Exception:
-            logger.exception("Error loading full resolution setting")
+        self.full_resolution_switch.set_can_focus(True)
+        self.full_resolution_switch.set_active(self.window.settings.detection_full_resolution)
+        if not self._full_res_signal_connected:
+            self._full_res_signal_connected = True
+            self.full_resolution_switch.connect("notify::active", self._on_full_resolution_changed)
 
     def _on_full_resolution_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle full resolution detection toggle."""
@@ -556,19 +536,16 @@ class SettingsSidebarMixin:
     def _on_preprocessing_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle preprocessing option changes."""
         settings = self.window.settings
-        try:
-            if switch_row == self.deskew_switch:
-                settings.enable_deskew = switch_row.get_active()
-            elif switch_row == self.dewarp_switch:
-                settings.enable_baseline_dewarp = switch_row.get_active()
-            elif switch_row == self.perspective_switch:
-                settings.enable_perspective_correction = switch_row.get_active()
-            elif switch_row == self.orientation_switch:
-                settings.enable_orientation_detection = switch_row.get_active()
-            elif switch_row == self.scanner_switch:
-                settings.enable_scanner_effect = switch_row.get_active()
-            elif switch_row == self.enhance_embedded_switch:
-                settings.enhance_embedded_images = switch_row.get_active()
-            settings._save_all_settings()
-        except Exception:
-            logger.exception("Error saving preprocessing setting")
+        if switch_row == self.deskew_switch:
+            settings.enable_deskew = switch_row.get_active()
+        elif switch_row == self.dewarp_switch:
+            settings.enable_baseline_dewarp = switch_row.get_active()
+        elif switch_row == self.perspective_switch:
+            settings.enable_perspective_correction = switch_row.get_active()
+        elif switch_row == self.orientation_switch:
+            settings.enable_orientation_detection = switch_row.get_active()
+        elif switch_row == self.scanner_switch:
+            settings.enable_scanner_effect = switch_row.get_active()
+        elif switch_row == self.enhance_embedded_switch:
+            settings.enhance_embedded_images = switch_row.get_active()
+        settings._save_all_settings()

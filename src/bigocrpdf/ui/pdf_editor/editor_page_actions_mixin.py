@@ -54,16 +54,11 @@ class EditorPageActionsMixin(EditorWindowHost):
             ".avif",
         )
 
-        try:
-            valid_paths = _valid_external_drop_paths(value, supported_extensions)
-            if not valid_paths:
-                return False
-
-            return self._add_files_to_document(valid_paths, "dropped") > 0
-
-        except Exception:
-            logger.exception("Error handling dropped files")
+        valid_paths = _valid_external_drop_paths(value, supported_extensions)
+        if not valid_paths:
             return False
+
+        return self._add_files_to_document(valid_paths, "dropped") > 0
 
     def _add_files_to_document(self, file_paths: list[str], origin: str = "opened") -> int:
         """Add external files (PDFs or images) to the current document.

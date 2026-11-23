@@ -646,27 +646,23 @@ class OcrProcessor:
         The processing thread will exit on its own after finishing the
         current page.
         """
-        try:
-            self._stop_requested = True
+        self._stop_requested = True
 
-            # Signal the backend to stop between pages
-            with self._engine_lock:
-                if self._current_engine is not None:
-                    self._current_engine.cancel()
-                    logger.info("Cancelled the current OCR job")
+        # Signal the backend to stop between pages
+        with self._engine_lock:
+            if self._current_engine is not None:
+                self._current_engine.cancel()
+                logger.info("Cancelled the current OCR job")
 
-            self._is_processing = False
-            self._processing_started = False
+        self._is_processing = False
+        self._processing_started = False
 
-            # A cancelled run must not call back into a page the user has left.
-            self.on_file_complete = None
-            self.on_all_complete = None
-            self.on_progress = None
+        # A cancelled run must not call back into a page the user has left.
+        self.on_file_complete = None
+        self.on_all_complete = None
+        self.on_progress = None
 
-            logger.info("OCR processor cleanup completed (non-blocking)")
-
-        except Exception:
-            logger.exception("Error in cleanup")
+        logger.info("OCR processor cleanup completed (non-blocking)")
 
     def _atexit_cleanup(self) -> None:
         """Cleanup handler for abnormal termination (atexit)."""

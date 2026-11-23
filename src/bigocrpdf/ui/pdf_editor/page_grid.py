@@ -918,16 +918,12 @@ class PageGrid(Gtk.ScrolledWindow):
         if source_pos == target_pos or source_pos == target_pos - 1:
             return False
 
-        try:
-            pages = self._document.pages
-            if source_pos in self._selected_indices and len(self._selected_indices) > 1:
-                return self._move_selected_pages(target_pos)
+        pages = self._document.pages
+        if source_pos in self._selected_indices and len(self._selected_indices) > 1:
+            return self._move_selected_pages(target_pos)
 
-            if 0 <= source_pos < len(pages):
-                return self._move_single_page(source_pos, target_pos)
-
-        except Exception:
-            logger.exception("Error reordering pages")
+        if 0 <= source_pos < len(pages):
+            return self._move_single_page(source_pos, target_pos)
 
         return False
 
