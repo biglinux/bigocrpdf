@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Croatian\n"
@@ -86,10 +86,6 @@ msgid_plural "Opened {count} files"
 msgstr[0] "Otvorena je {count} datoteka"
 msgstr[1] "Otvorene su {count} datoteke"
 msgstr[2] "Otvoreno je {count} datoteka"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Pogreška pri otvaranju datoteka"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -625,6 +621,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "Obrađena datoteka {current}/{total}: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "Tekstna kopija (.txt) nije spremljena: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "ODF kopija (.odt) nije spremljena: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "Povratni poziv po završetku OCR obrade aktiviran."
 
@@ -635,13 +641,14 @@ msgstr ""
 "vjerojatno otkazan."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "Neke stranice nemaju tekst"
+msgid "Some files are incomplete"
+msgstr "Neke datoteke su nepotpune"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
+msgid "Every file was saved, but each one below is missing something."
 msgstr ""
-"Sve su datoteke spremljene, ali stranice u nastavku nije moguće pročitati."
+"Sve datoteke su spremljene, ali svakoj od navedenih u nastavku nešto "
+"nedostaje."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -653,8 +660,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Spremljeno, ali neke stranice nije moguće pročitati:"
+msgid "Saved, but incomplete:"
+msgstr "Spremljeno, ali nepotpuno:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -668,11 +675,6 @@ msgstr "Obrada OCR-a otkazana"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Izvučeni tekst spremljen je u: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Neuspješno spremanje tekstualne datoteke: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -722,7 +724,11 @@ msgid "Converting to PDF/A..."
 msgstr "Pretvaranje u PDF/A..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "Spremljeno kao obični PDF, a ne PDF/A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Dijeljenje PDF-a prema ograničenju veličine..."
 
@@ -730,6 +736,14 @@ msgstr "Dijeljenje PDF-a prema ograničenju veličine..."
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Nepodržana ili oštećena slikovna datoteka."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "nije moguće dodati tekstni sloj"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "nije instaliran sRGB profil boja"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -977,16 +991,6 @@ msgid "Adding valid file: {0}"
 msgstr "Dodavanje valjane datoteke: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Postavke su uspješno spremljene"
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Greška pri spremanju postavki: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1196,26 +1200,6 @@ msgid "Processing Summary"
 msgstr "Sažetak obrade"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "Obrađenih datoteka"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "Obrađenih stranica"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "Vrijeme obrade"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Veličina izlazne datoteke"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Promjena veličine datoteke"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Obrađene datoteke:"
 
@@ -1244,10 +1228,6 @@ msgid "Select files for bulk actions"
 msgstr "Odaberite datoteke za masovne radnje"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Izlazne datoteke"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Odabrano: 0"
 
@@ -1258,6 +1238,30 @@ msgstr "Odaberi sve"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Očisti"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "Obrađenih datoteka"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "Obrađenih stranica"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "Vrijeme obrade"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Veličina izlazne datoteke"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Promjena veličine datoteke"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Izlazne datoteke"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1932,10 +1936,6 @@ msgid "Pages per file:"
 msgstr "Stranica po datoteci:"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Podijeli"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Podijeli po veličini datoteke"
 
@@ -1946,6 +1946,10 @@ msgstr "Podijeli dokument tako da svaki dio bude najviše navedene veličine."
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Maks. veličina (MB):"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Podijeli"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2533,10 +2537,6 @@ msgstr "Dodaj HHMM nazivu datoteke"
 msgid "Select Folder for Text Files"
 msgstr "Odaberi mapu za tekstne datoteke"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "Postavke izlaza PDF-a spremljene"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Nastavi prethodnu sesiju?"
@@ -2826,6 +2826,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Ponovno postavi"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Greška pri spremanju postavki: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3230,8 +3235,20 @@ msgid "Main"
 msgstr "Glavni prikaz"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Pokušaj ponovno"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Rezultati"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Vaše postavke nisu spremljene i bit će izgubljene kada se aplikacija "
+"zatvori: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

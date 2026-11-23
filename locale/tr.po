@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Turkish\n"
@@ -78,10 +78,6 @@ msgstr[0] "Komut satırından {count} dosya eklendi"
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count} dosya açıldı"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Dosyalar açılırken hata oluştu"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -611,6 +607,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "İşlenen dosya {current}/{total}: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "Metin kopyası (.txt) kaydedilmedi: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "ODF kopyası (.odt) kaydedilmedi: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "OCR işleme tamamlanma geri çağrısı tetiklendi"
 
@@ -621,12 +627,13 @@ msgstr ""
 "iptal edildi."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "Bazı sayfalarda metin yok"
+msgid "Some files are incomplete"
+msgstr "Bazı dosyalarda eksikler var"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
-msgstr "Tüm dosyalar kaydedildi ancak aşağıdaki sayfalar okunamadı."
+msgid "Every file was saved, but each one below is missing something."
+msgstr ""
+"Tüm dosyalar kaydedildi ancak aşağıdakilerin her birinde bir şey eksik."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -638,8 +645,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Kaydedildi ancak bazı sayfalar okunamadı:"
+msgid "Saved, but incomplete:"
+msgstr "Kaydedildi ancak eksikleri var:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -653,11 +660,6 @@ msgstr "OCR işleme iptal edildi"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Çıkarılan metin kaydedildi: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Metin dosyası kaydedilemedi: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -703,7 +705,11 @@ msgid "Converting to PDF/A..."
 msgstr "PDF/A'ya dönüştürülüyor..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "PDF/A değil, normal PDF olarak kaydedildi: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "PDF boyut sınırına göre bölünüyor..."
 
@@ -711,6 +717,14 @@ msgstr "PDF boyut sınırına göre bölünüyor..."
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Desteklenmeyen veya bozuk görüntü dosyası."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "metin katmanı eklenemedi"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "sRGB renk profili yüklü değil"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -953,16 +967,6 @@ msgid "Adding valid file: {0}"
 msgstr "Geçerli dosya ekleniyor: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Ayarlar başarıyla kaydedildi."
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Ayarlar kaydedilirken hata: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1168,26 +1172,6 @@ msgid "Processing Summary"
 msgstr "İşlem özeti"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "İşlenen dosyalar"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "İşlenen sayfalar"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "İşleme süresi"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Çıkış dosya boyutu"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Dosya boyutu değişimi"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "İşlenen dosyalar:"
 
@@ -1216,10 +1200,6 @@ msgid "Select files for bulk actions"
 msgstr "Toplu işlemler için dosyaları seçin"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Çıkış dosyaları"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Seçilen: 0"
 
@@ -1230,6 +1210,30 @@ msgstr "Tümünü Seç"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Temizle"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "İşlenen dosyalar"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "İşlenen sayfalar"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "İşleme süresi"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Çıkış dosya boyutu"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Dosya boyutu değişimi"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Çıkış dosyaları"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1891,10 +1895,6 @@ msgid "Pages per file:"
 msgstr "Dosya başına sayfa:"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Böl"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Dosya boyutuna göre böl"
 
@@ -1905,6 +1905,10 @@ msgstr "Belgeyi her parça en fazla belirtilen boyutta olacak şekilde böl."
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Maksimum boyut (MB):"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Böl"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2487,10 +2491,6 @@ msgstr "Dosya adına HHMM ekle"
 msgid "Select Folder for Text Files"
 msgstr "Metin dosyaları için klasör seç"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "PDF çıktı ayarları kaydedildi"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Önceki oturuma devam edilsin mi?"
@@ -2773,6 +2773,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Sıfırla"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Ayarlar kaydedilirken hata: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3157,8 +3162,19 @@ msgid "Main"
 msgstr "Ana"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Yeniden Dene"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Sonuçlar"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Ayarlarınız kaydedilmedi ve uygulama kapatıldığında kaybolacak: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

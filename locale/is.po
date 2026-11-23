@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Icelandic\n"
@@ -81,10 +81,6 @@ msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "Opnaði {count} skrá"
 msgstr[1] "Opnaði {count} skrár"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Villa við að opna skrár"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -615,6 +611,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "Unnin skrá {current}/{total}: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "Textaafritið (.txt) var ekki vistað: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "ODF-afritið (.odt) var ekki vistað: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "Afturkall vegna lokinnar OCR-vinnslu var virkjað"
 
@@ -623,13 +629,14 @@ msgid "Processing complete but no longer on terminal page, likely cancelled"
 msgstr "Vinnslu lokið en stöðusíðan er ekki lengur virk; líklega var hætt við."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "Sumar síður eru án texta"
+msgid "Some files are incomplete"
+msgstr "Sumar skrár eru ófullgerðar"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
+msgid "Every file was saved, but each one below is missing something."
 msgstr ""
-"Allar skrár voru vistaðar en ekki tókst að lesa síðurnar hér fyrir neðan."
+"Allar skrár voru vistaðar, en eitthvað vantar í hverja þeirra hér fyrir "
+"neðan."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -641,8 +648,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Vistað, en ekki tókst að lesa sumar síður:"
+msgid "Saved, but incomplete:"
+msgstr "Vistað, en ófullgert:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -656,11 +663,6 @@ msgstr "Hætt við OCR-vinnslu"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Útdreginn texti vistaður í: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Ekki tókst að vista textaskrá: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -708,7 +710,11 @@ msgid "Converting to PDF/A..."
 msgstr "Að breyta í PDF/A..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "Vistað sem venjulegt PDF, ekki PDF/A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Að skipta PDF eftir stærðarmörkum..."
 
@@ -716,6 +722,14 @@ msgstr "Að skipta PDF eftir stærðarmörkum..."
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Óstudd eða skemmd myndaskrá."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "ekki tókst að bæta við textalagi"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "ekkert sRGB-litasnið er uppsett"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -958,16 +972,6 @@ msgid "Adding valid file: {0}"
 msgstr "Bæti við gildri skrá: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Stillingar vistaðar með góðum árangri"
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Villa við að vista stillingar: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1175,26 +1179,6 @@ msgid "Processing Summary"
 msgstr "Samantekt vinnslu"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "Skrár unnar"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "Síður unnar"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "Vinnslutími"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Stærð úttaksskrár"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Breyting á skráarstærð"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Skrár unnar:"
 
@@ -1223,10 +1207,6 @@ msgid "Select files for bulk actions"
 msgstr "Velja skrár fyrir fjöldaaðgerðir"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Úttaksskrár"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Valið: 0"
 
@@ -1237,6 +1217,30 @@ msgstr "Veldu allt"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Tæma"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "Skrár unnar"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "Síður unnar"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "Vinnslutími"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Stærð úttaksskrár"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Breyting á skráarstærð"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Úttaksskrár"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1897,10 +1901,6 @@ msgid "Pages per file:"
 msgstr "Síður í hverri skrá:"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Skipta"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Skipta eftir skráarstærð"
 
@@ -1911,6 +1911,10 @@ msgstr "Skipta skjalinu þannig að hver hluti sé ekki stærri en tilgreind mö
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Hámarksstærð (MB):"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Skipta"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2495,10 +2499,6 @@ msgstr "Bættu HHMM við skráarnafnið"
 msgid "Select Folder for Text Files"
 msgstr "Veldu möppu fyrir textaskrár"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "PDF-úttaksstillingar vistaðar"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Halda áfram fyrri lotu?"
@@ -2783,6 +2783,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Endurstilla"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Villa við að vista stillingar: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3172,8 +3177,20 @@ msgid "Main"
 msgstr "Aðalsýn"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Reyna aftur"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Niðurstöður"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Stillingarnar þínar voru ekki vistaðar og glatast þegar forritinu er lokað: "
+"{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

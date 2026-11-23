@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Finnish\n"
@@ -82,10 +82,6 @@ msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "Avattiin {count} tiedosto"
 msgstr[1] "Avattiin {count} tiedostoa"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Virhe tiedostoja avattaessa"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -616,6 +612,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "Käsitelty tiedosto {current}/{total}: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "Tekstikopiota (.txt) ei tallennettu: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "ODF-kopiota (.odt) ei tallennettu: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "OCR-käsittelyn valmistumisen takaisinkutsu käynnistettiin"
 
@@ -626,13 +632,14 @@ msgstr ""
 "todennäköisesti peruttiin."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "Joillakin sivuilla ei ole tekstiä"
+msgid "Some files are incomplete"
+msgstr "Jotkin tiedostot ovat puutteellisia"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
+msgid "Every file was saved, but each one below is missing something."
 msgstr ""
-"Kaikki tiedostot tallennettiin, mutta alla olevia sivuja ei voitu lukea."
+"Kaikki tiedostot tallennettiin, mutta jokaisesta alla luetellusta puuttuu "
+"jotain."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -644,8 +651,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Tallennettu, mutta joitakin sivuja ei voitu lukea:"
+msgid "Saved, but incomplete:"
+msgstr "Tallennettu, mutta puutteellisina:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -659,11 +666,6 @@ msgstr "OCR-käsittely peruutettu"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Poimittu teksti tallennettu kohteeseen: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Tekstitiedoston tallennus epäonnistui: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -711,7 +713,11 @@ msgid "Converting to PDF/A..."
 msgstr "Muunnetaan PDF/A:ksi..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "Tallennettu tavallisena PDF:nä, ei PDF/A:na: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Jaetaan PDF kokorajan mukaan…"
 
@@ -719,6 +725,14 @@ msgstr "Jaetaan PDF kokorajan mukaan…"
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Kuvatiedostoa ei tueta tai se on vioittunut."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "tekstikerrosta ei voitu lisätä"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "sRGB-väriprofiilia ei ole asennettu"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -962,16 +976,6 @@ msgid "Adding valid file: {0}"
 msgstr "Lisätään kelvollinen tiedosto: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Asetukset tallennettu onnistuneesti"
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Virhe tallennettaessa asetuksia: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1180,26 +1184,6 @@ msgid "Processing Summary"
 msgstr "Käsittelyn yhteenveto"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "Käsiteltyjä tiedostoja"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "Käsiteltyjä sivuja"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "Käsittelyaika"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Tulostiedoston koko"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Tiedostokoon muutos"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Käsitellyt tiedostot:"
 
@@ -1228,10 +1212,6 @@ msgid "Select files for bulk actions"
 msgstr "Valitse tiedostot massatoimintoja varten"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Tulostetiedostot"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Valittu: 0"
 
@@ -1242,6 +1222,30 @@ msgstr "Valitse kaikki"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Tyhjennä"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "Käsiteltyjä tiedostoja"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "Käsiteltyjä sivuja"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "Käsittelyaika"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Tulostiedoston koko"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Tiedostokoon muutos"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Tulostetiedostot"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1910,10 +1914,6 @@ msgid "Pages per file:"
 msgstr "Sivuja per tiedosto:"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Jaa"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Jaa tiedostokoon mukaan"
 
@@ -1924,6 +1924,10 @@ msgstr "Jaa asiakirja niin, että kukin osa on enintään määritetyn kokoinen.
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Enimmäiskoko (MB):"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Jaa"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2508,10 +2512,6 @@ msgstr "Lisää HHMM tiedoston nimeen"
 msgid "Select Folder for Text Files"
 msgstr "Valitse kansio tekstiedostoille"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "PDF-tulosteen asetukset tallennettu"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Jatka edellistä istuntoa?"
@@ -2795,6 +2795,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Nollaa"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Virhe tallennettaessa asetuksia: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3191,8 +3196,19 @@ msgid "Main"
 msgstr "Päänäkymä"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Yritä uudelleen"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Tulokset"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Asetuksiasi ei tallennettu ja ne menetetään, kun sovellus suljetaan: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

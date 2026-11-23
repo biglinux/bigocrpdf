@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: French\n"
@@ -82,10 +82,6 @@ msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count} fichier ouvert"
 msgstr[1] "{count} fichiers ouverts"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Erreur lors de l’ouverture des fichiers"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -622,6 +618,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "Fichier traité {current}/{total} : {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "La copie texte (.txt) n’a pas été enregistrée : {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "La copie ODF (.odt) n’a pas été enregistrée : {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "Rappel de fin du traitement OCR déclenché"
 
@@ -632,14 +638,14 @@ msgstr ""
 "l’opération a probablement été annulée."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "Certaines pages n’ont pas de texte"
+msgid "Some files are incomplete"
+msgstr "Certains fichiers sont incomplets"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
+msgid "Every file was saved, but each one below is missing something."
 msgstr ""
-"Tous les fichiers ont été enregistrés, mais les pages ci-dessous n’ont pas "
-"pu être lues."
+"Tous les fichiers ont été enregistrés, mais il manque quelque chose à chacun "
+"de ceux ci-dessous."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -651,8 +657,8 @@ msgid "{file}: {reason}"
 msgstr "{file} : {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Enregistrés, mais certaines pages n’ont pas pu être lues :"
+msgid "Saved, but incomplete:"
+msgstr "Enregistrés, mais incomplets :"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -666,11 +672,6 @@ msgstr "Traitement OCR annulé"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Texte extrait enregistré dans : {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Échec de l’enregistrement du fichier texte : {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -718,7 +719,11 @@ msgid "Converting to PDF/A..."
 msgstr "Conversion en PDF/A..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "Enregistré en PDF standard, et non en PDF/A : {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Division du PDF selon la limite de taille…"
 
@@ -726,6 +731,14 @@ msgstr "Division du PDF selon la limite de taille…"
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Fichier image non pris en charge ou endommagé."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "la couche de texte n’a pas pu être ajoutée"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "aucun profil de couleur sRGB n’est installé"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -974,16 +987,6 @@ msgid "Adding valid file: {0}"
 msgstr "Ajout d’un fichier valide : {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Paramètres enregistrés avec succès"
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Erreur lors de l’enregistrement des paramètres : {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1194,26 +1197,6 @@ msgid "Processing Summary"
 msgstr "Récapitulatif du traitement"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "Fichiers traités"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "Pages traitées"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "Temps de traitement"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Taille du fichier de sortie"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Changement de taille du fichier"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Fichiers traités :"
 
@@ -1242,10 +1225,6 @@ msgid "Select files for bulk actions"
 msgstr "Sélectionnez des fichiers pour des actions groupées"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Fichiers de sortie"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Sélectionné : 0"
 
@@ -1256,6 +1235,30 @@ msgstr "Tout sélectionner"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Effacer"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "Fichiers traités"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "Pages traitées"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "Temps de traitement"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Taille du fichier de sortie"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Changement de taille du fichier"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Fichiers de sortie"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1930,10 +1933,6 @@ msgid "Pages per file:"
 msgstr "Pages par fichier :"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Diviser"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Diviser par taille de fichier"
 
@@ -1946,6 +1945,10 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Taille max. (Mo) :"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Diviser"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2534,10 +2537,6 @@ msgstr "Ajouter HHMM au nom de fichier"
 msgid "Select Folder for Text Files"
 msgstr "Sélectionner le dossier pour les fichiers texte"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "Paramètres de sortie PDF enregistrés"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Reprendre la session précédente ?"
@@ -2825,6 +2824,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Réinitialiser"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Erreur lors de l’enregistrement des paramètres : {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3222,8 +3226,20 @@ msgid "Main"
 msgstr "Principal"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Réessayer"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Résultats"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Vos paramètres n’ont pas été enregistrés et seront perdus à la fermeture de "
+"l’application : {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

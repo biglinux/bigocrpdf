@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Dutch\n"
@@ -82,10 +82,6 @@ msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count} bestand geopend"
 msgstr[1] "{count} bestanden geopend"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Fout bij het openen van bestanden"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -620,6 +616,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "Verwerkt bestand {current}/{total}: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "De tekstkopie (.txt) is niet opgeslagen: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "De ODF-kopie (.odt) is niet opgeslagen: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "Callback voor voltooide OCR-verwerking geactiveerd"
 
@@ -630,14 +636,14 @@ msgstr ""
 "bewerking is waarschijnlijk geannuleerd."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "Sommige pagina's hebben geen tekst"
+msgid "Some files are incomplete"
+msgstr "Sommige bestanden zijn onvolledig"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
+msgid "Every file was saved, but each one below is missing something."
 msgstr ""
-"Alle bestanden zijn opgeslagen, maar de onderstaande pagina's konden niet "
-"worden gelezen."
+"Alle bestanden zijn opgeslagen, maar aan elk van de onderstaande bestanden "
+"ontbreekt iets."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -649,8 +655,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Opgeslagen, maar sommige pagina's konden niet worden gelezen:"
+msgid "Saved, but incomplete:"
+msgstr "Opgeslagen, maar onvolledig:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -664,11 +670,6 @@ msgstr "OCR-verwerking geannuleerd"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Geëxtraheerde tekst opgeslagen in: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Kon tekstbestand niet opslaan: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -716,7 +717,11 @@ msgid "Converting to PDF/A..."
 msgstr "Converteren naar PDF/A..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "Opgeslagen als gewone PDF, niet als PDF/A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "PDF splitsen volgens de groottelimiet…"
 
@@ -724,6 +729,14 @@ msgstr "PDF splitsen volgens de groottelimiet…"
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Niet-ondersteund of beschadigd afbeeldingsbestand."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "de tekstlaag kon niet worden toegevoegd"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "er is geen sRGB-kleurprofiel geïnstalleerd"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -975,16 +988,6 @@ msgid "Adding valid file: {0}"
 msgstr "Toevoegen van geldig bestand: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Instellingen succesvol opgeslagen"
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Fout bij het opslaan van instellingen: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1192,26 +1195,6 @@ msgid "Processing Summary"
 msgstr "Verwerkingssamenvatting"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "Bestanden verwerkt"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "Pagina's verwerkt"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "Verwerkingstijd"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Grootte uitvoerbestand"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Wijziging bestandsgrootte"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Verwerkte bestanden:"
 
@@ -1240,10 +1223,6 @@ msgid "Select files for bulk actions"
 msgstr "Selecteer bestanden voor bulkacties"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Uitvoerbestanden"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Geselecteerd: 0"
 
@@ -1254,6 +1233,30 @@ msgstr "Alles selecteren"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Wissen"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "Bestanden verwerkt"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "Pagina's verwerkt"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "Verwerkingstijd"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Grootte uitvoerbestand"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Wijziging bestandsgrootte"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Uitvoerbestanden"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1920,10 +1923,6 @@ msgid "Pages per file:"
 msgstr "Pagina's per bestand:"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Splitsen"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Splitsen op bestandsgrootte"
 
@@ -1935,6 +1934,10 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Max. grootte (MB):"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Splitsen"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2521,10 +2524,6 @@ msgstr "Tijd (HHMM) toevoegen aan de bestandsnaam"
 msgid "Select Folder for Text Files"
 msgstr "Selecteer map voor tekstbestanden"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "PDF-uitvoerinstellingen opgeslagen"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Vorige sessie hervatten?"
@@ -2812,6 +2811,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Resetten"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Fout bij het opslaan van instellingen: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3207,8 +3211,20 @@ msgid "Main"
 msgstr "Hoofdweergave"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Opnieuw proberen"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Resultaten"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Uw instellingen zijn niet opgeslagen en gaan verloren wanneer de toepassing "
+"wordt gesloten: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

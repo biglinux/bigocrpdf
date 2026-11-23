@@ -457,7 +457,7 @@ def overlay_text_on_original(
                 merge_single_page(orig_page, text_page, original, page_num)
             except (pikepdf.PikepdfError, ValueError):
                 logger.warning(f"Failed to merge text layer for page {page_num + 1}", exc_info=True)
-                unmerged[page_num + 1] = _("its text layer could not be added")
+                unmerged[page_num + 1] = _("the text layer could not be added")
 
         original.save(
             output_pdf_path,
@@ -514,7 +514,7 @@ def smart_merge_pdfs(
                     merge_single_page(original.pages[i], text_layer.pages[i], original, i)
                 except (pikepdf.PikepdfError, ValueError):
                     logger.warning(f"Failed to merge text layer for page {i + 1}", exc_info=True)
-                    unmerged[i + 1] = _("its text layer could not be added")
+                    unmerged[i + 1] = _("the text layer could not be added")
                 overlay_count += 1
 
         logger.info(
