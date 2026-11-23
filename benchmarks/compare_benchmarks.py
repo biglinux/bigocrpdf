@@ -7,11 +7,14 @@ import argparse
 import hashlib
 import json
 import math
-import os
 import statistics
-import tempfile
+import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from bigocrpdf.utils.durable_writes import write_text_atomically
 
 RecordIdentity = tuple[str, str, str, int, int]
 COMPARABILITY_FIELDS = (
@@ -583,35 +586,6 @@ def render_markdown(
     return "\n".join(lines) + "\n", failed
 
 
-def _write_text_atomically(path: Path, payload: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp_fd, temp_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
-    )
-    temp_path = Path(temp_name)
-    try:
-        with os.fdopen(temp_fd, "w", encoding="utf-8") as output:
-            output.write(payload)
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temp_path, path)
-        directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
-        directory_fd = os.open(path.parent, directory_flags)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
-    except Exception:
-        try:
-            os.close(temp_fd)
-        except OSError:
-            pass
-        temp_path.unlink(missing_ok=True)
-        raise
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
@@ -641,7 +615,8 @@ def main() -> int:
             ]
         )
         if args.out:
-            _write_text_atomically(args.out, markdown)
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            write_text_atomically(args.out, markdown)
         else:
             print(markdown, end="")
         return 1
@@ -655,7 +630,8 @@ def main() -> int:
         candidate_sha256=candidate_sha256,
     )
     if args.out:
-        _write_text_atomically(args.out, markdown)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        write_text_atomically(args.out, markdown)
     else:
         print(markdown, end="")
     return 1 if failed else 0

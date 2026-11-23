@@ -42,6 +42,7 @@ from benchmarks.ocr_metrics import (
 from benchmarks.validate_text_layer import build_report
 from bigocrpdf.services.ocr.ocr_document_io import load_ocr_document_json
 from bigocrpdf.services.ocr.ppocr_native import PLAN_FILES
+from bigocrpdf.utils.durable_writes import fsync_directory, write_text_atomically
 
 PROFILES: dict[str, dict[str, str]] = {
     "fast": {"dpi": "250", "full_resolution": "off"},
@@ -824,7 +825,8 @@ def write_summary_csv(
         output_row = {column: summary.get(column) for column in SUMMARY_COLUMNS}
         output_row["source_jsonl_sha256"] = source_sha256 or ""
         writer.writerow(output_row)
-    _write_text_atomically(path, csv_output.getvalue())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text_atomically(path, csv_output.getvalue())
 
 
 def write_summary_markdown(
@@ -850,7 +852,8 @@ def write_summary_markdown(
             "",
         ]
     )
-    _write_text_atomically(path, "\n".join(lines))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text_atomically(path, "\n".join(lines))
 
 
 def write_group_summary_markdown(
@@ -872,7 +875,8 @@ def write_group_summary_markdown(
     for summary in summaries:
         lines.append(_summary_markdown_row(summary, include_group=True))
     lines.append("")
-    _write_text_atomically(path, "\n".join(lines))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text_atomically(path, "\n".join(lines))
 
 
 def write_group_summary_csv(
@@ -966,40 +970,6 @@ def _format_metric(value: Any) -> str:
     return str(value)
 
 
-def _fsync_directory(directory: Path) -> None:
-    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
-    directory_fd = os.open(directory, flags)
-    try:
-        os.fsync(directory_fd)
-    finally:
-        os.close(directory_fd)
-
-
-def _write_text_atomically(path: Path, payload: str) -> None:
-    """Replace a generated report without following the destination symlink."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp_fd, temp_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
-    )
-    temp_path = Path(temp_name)
-    try:
-        with os.fdopen(temp_fd, "w", encoding="utf-8", newline="") as output:
-            output.write(payload)
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temp_path, path)
-        _fsync_directory(path.parent)
-    except Exception:
-        try:
-            os.close(temp_fd)
-        except OSError:
-            pass
-        temp_path.unlink(missing_ok=True)
-        raise
-
-
 def _write_jsonl_atomically(path: Path, records: list[dict[str, Any]]) -> str:
     """Publish a complete benchmark result without truncating an older baseline."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1019,7 +989,7 @@ def _write_jsonl_atomically(path: Path, records: list[dict[str, Any]]) -> str:
             output.flush()
             os.fsync(output.fileno())
         os.replace(temp_path, path)
-        _fsync_directory(path.parent)
+        fsync_directory(path.parent)
         return digest.hexdigest()
     except Exception:
         try:

@@ -32,10 +32,10 @@ from benchmarks.degradations import (
 )
 from benchmarks.prepare_benchmark_datasets import (
     _publish_staged_rows,
-    _write_text_atomically,
     save_deterministic_image_pdf,
     write_manifest,
 )
+from bigocrpdf.utils.durable_writes import write_text_atomically
 
 SAMPLES = [
     (
@@ -335,7 +335,8 @@ def generate_degraded_rows(
 
 
 def _write_generated_readme(out_dir: Path) -> None:
-    _write_text_atomically(
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_text_atomically(
         out_dir / "README.generated.md",
         (
             "# BigOCRPDF synthetic benchmark fixtures\n\n"
