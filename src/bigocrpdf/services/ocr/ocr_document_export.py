@@ -14,6 +14,12 @@ from bigocrpdf.services.ocr.config import (
     OCRResult,
     OcrWord,
 )
+from bigocrpdf.services.ocr.ocr_document_structure import (
+    WORD_GAP_PX,
+    ocr_result_bbox,
+    ocr_result_sort_key,
+    spread_by_characters,
+)
 from bigocrpdf.utils.odf_builder import ExportCancelled, create_odf
 from bigocrpdf.utils.tsv_odf_converter import (
     _build_front_matter,
@@ -24,7 +30,6 @@ from bigocrpdf.utils.tsv_odf_converter import (
 )
 from bigocrpdf.utils.tsv_parser import DocElement, Word
 
-_WORD_GAP_PX = 6.0
 _FORM_FIELD_GAP_PX = 120.0
 _SYNTHETIC_WORD_HEIGHT = 12.0
 _SYNTHETIC_WORD_WIDTH = 8.0
@@ -34,7 +39,7 @@ _SYNTHETIC_LINE_GAP = 18.0
 @dataclass(frozen=True)
 class _OcrToken:
     text: str
-    gap_after: float = _WORD_GAP_PX
+    gap_after: float = WORD_GAP_PX
 
 
 def ocr_document_to_pages_elements(document: OcrDocument) -> list[list[DocElement]]:
@@ -135,7 +140,7 @@ def _page_words(text_results: list[OCRResult]) -> list[Word]:
         result
         for _original_index, result in sorted(
             enumerate(text_results),
-            key=lambda indexed_result: _ocr_result_sort_key(*indexed_result),
+            key=lambda indexed_result: ocr_result_sort_key(*indexed_result),
         )
     ]
     words: list[Word] = []
@@ -249,22 +254,8 @@ def _structured_word_to_words(word: OcrWord, fallback_top: float) -> list[Word]:
     if not word.bbox:
         return _synthetic_words(tokens, fallback_top)
 
-    left, top, right, bottom = word.bbox
-    width = max(float(right) - float(left), 1.0)
-    height = max(float(bottom) - float(top), 1.0)
-    if len(tokens) == 1:
-        return [Word(tokens[0].text, float(left), float(top), width, height)]
-
-    total_gap = sum(token.gap_after for token in tokens[:-1])
-    available_width = max(width - total_gap, float(len(tokens)))
-    total_chars = max(sum(len(token.text) for token in tokens), 1)
-    cursor = float(left)
-    words: list[Word] = []
-    for token in tokens:
-        token_width = max(1.0, available_width * len(token.text) / total_chars)
-        words.append(Word(token.text, cursor, float(top), token_width, height))
-        cursor += token_width + token.gap_after
-    return words
+    left, top, right, bottom = (float(value) for value in word.bbox)
+    return _words_across(tokens, left, top, max(right - left, 1.0), max(bottom - top, 1.0))
 
 
 def _bbox_left(bbox: list[float]) -> float:
@@ -282,14 +273,6 @@ def _box_from_bbox(bbox: list[float]) -> list[list[float]]:
     return [[left, top], [right, top], [right, bottom], [left, bottom]]
 
 
-def _ocr_result_sort_key(original_index: int, result: OCRResult) -> tuple[float, float, int]:
-    bounds = _ocr_result_bounds(result)
-    if bounds is None:
-        return (0.0, 0.0, original_index)
-    left, top, _width, _height = bounds
-    return (top, left, original_index)
-
-
 def _ocr_result_words(result: OCRResult, fallback_top: float) -> list[Word]:
     text = result.text.strip()
     if not text:
@@ -298,37 +281,24 @@ def _ocr_result_words(result: OCRResult, fallback_top: float) -> list[Word]:
     if not tokens:
         return []
 
-    bounds = _ocr_result_bounds(result)
-    if bounds is None:
+    bbox = ocr_result_bbox(result)
+    if not bbox:
         return _synthetic_words(tokens, fallback_top)
 
-    left, top, width, height = bounds
-    if len(tokens) == 1:
-        return [Word(tokens[0].text, left, top, max(width, 1.0), max(height, 1.0))]
-
-    total_gap = sum(token.gap_after for token in tokens[:-1])
-    available_width = max(width - total_gap, float(len(tokens)))
-    total_chars = max(sum(len(token.text) for token in tokens), 1)
-    cursor = left
-    words: list[Word] = []
-    for token in tokens:
-        token_width = max(1.0, available_width * len(token.text) / total_chars)
-        words.append(Word(token.text, cursor, top, token_width, max(height, 1.0)))
-        cursor += token_width + token.gap_after
-    return words
+    left, top, right, bottom = bbox
+    return _words_across(tokens, left, top, right - left, max(bottom - top, 1.0))
 
 
-def _ocr_result_bounds(result: OCRResult) -> tuple[float, float, float, float] | None:
-    if not result.box:
-        return None
-    points = [(float(point[0]), float(point[1])) for point in result.box if len(point) >= 2]
-    if not points:
-        return None
-    xs = [point[0] for point in points]
-    ys = [point[1] for point in points]
-    left = min(xs)
-    top = min(ys)
-    return (left, top, max(xs) - left, max(ys) - top)
+def _words_across(
+    tokens: list[_OcrToken], left: float, top: float, width: float, height: float
+) -> list[Word]:
+    spans = spread_by_characters(
+        [token.text for token in tokens], [token.gap_after for token in tokens], left, width
+    )
+    return [
+        Word(token.text, x, top, token_width, height)
+        for token, (x, token_width) in zip(tokens, spans, strict=True)
+    ]
 
 
 def _split_form_tokens(text: str) -> list[_OcrToken]:
