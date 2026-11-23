@@ -235,7 +235,9 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         if progress_callback:
             progress_callback(85, 100, _("Merging text layer..."))
 
-        self._merge_text_layer_pdf(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
+        stats.failed_pages.update(
+            self._merge_text_layer_pdf(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
+        )
 
         # OCR images within native text pages (editor-merged files)
         self._process_native_text_pages(merged_pdf, native_text_pages, stats, progress_callback)
@@ -261,17 +263,18 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         text_layer_pdf: Path,
         merged_pdf: Path,
         page_standalone_flags: list[bool],
-    ) -> None:
+    ) -> dict[int, str]:
+        """Write the merged PDF; return the pages left without their text layer."""
         any_standalone = any(page_standalone_flags) if page_standalone_flags else False
         all_standalone = all(page_standalone_flags) if page_standalone_flags else False
         if self.config.image_export_format not in ("original", "") or all_standalone:
             import shutil
 
             shutil.copy2(text_layer_pdf, merged_pdf)
-        elif any_standalone:
-            smart_merge_pdfs(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
-        else:
-            overlay_text_on_original(input_pdf, text_layer_pdf, merged_pdf)
+            return {}
+        if any_standalone:
+            return smart_merge_pdfs(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
+        return overlay_text_on_original(input_pdf, text_layer_pdf, merged_pdf)
 
     def _process_native_text_pages(
         self,
