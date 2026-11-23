@@ -12,10 +12,10 @@ import pytest
 
 from bigocrpdf.services import pdf_operations
 from bigocrpdf.services.pdf_operations import (
-    page_groups_within_size,
     PDFInfo,
     get_pdf_info,
     insert_pages,
+    page_groups_within_size,
     rotate_pages,
 )
 from bigocrpdf.utils import durable_writes
