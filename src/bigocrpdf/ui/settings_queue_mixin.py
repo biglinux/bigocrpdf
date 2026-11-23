@@ -440,34 +440,7 @@ class SettingsQueueMixin:
 
         box.append(btn_box)
 
-        box.set_cursor(Gdk.Cursor.new_from_name("pointer", None))
-
-        # Right-click context menu
-        right_click = Gtk.GestureClick()
-        right_click.set_button(3)
-        right_click.connect(
-            "released",
-            lambda g, _n, _x, _y, b=box, i=idx: self._show_item_popover(b, i),
-        )
-        box.add_controller(right_click)
-
-        # Drag-to-reorder
-        drag = Gtk.DragSource()
-        drag.set_actions(Gdk.DragAction.MOVE)
-        drag.connect(
-            "prepare",
-            lambda src, x, y, i=idx: Gdk.ContentProvider.new_for_value(
-                GObject.Value(GObject.TYPE_STRING, str(i))
-            ),
-        )
-        box.add_controller(drag)
-
-        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
-        drop.connect(
-            "drop",
-            lambda _tgt, val, _x, _y, ti=idx: self._on_reorder_drop(int(val), ti),
-        )
-        box.add_controller(drop)
+        self._attach_queue_item_controllers(box, idx)
 
         # Load thumbnail asynchronously
         self._load_grid_thumbnail(file_path, image)
@@ -578,6 +551,35 @@ class SettingsQueueMixin:
 
         renderer.render_page_thumbnail_async(file_path, 0, _on_loaded, self._GRID_THUMB_SIZE)
 
+    def _attach_queue_item_controllers(self, widget: Gtk.Widget, idx: int) -> None:
+        """The pointer, context menu and drag-to-reorder of a queued file, in the grid and the list alike."""
+        widget.set_cursor(Gdk.Cursor.new_from_name("pointer", None))
+
+        right_click = Gtk.GestureClick()
+        right_click.set_button(3)
+        right_click.connect(
+            "released",
+            lambda _gesture, _n, _x, _y: self._show_item_popover(widget, idx),
+        )
+        widget.add_controller(right_click)
+
+        drag = Gtk.DragSource()
+        drag.set_actions(Gdk.DragAction.MOVE)
+        drag.connect(
+            "prepare",
+            lambda _source, _x, _y: Gdk.ContentProvider.new_for_value(
+                GObject.Value(GObject.TYPE_STRING, str(idx))
+            ),
+        )
+        widget.add_controller(drag)
+
+        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
+        drop.connect(
+            "drop",
+            lambda _target, value, _x, _y: self._on_reorder_drop(int(value), idx),
+        )
+        widget.add_controller(drop)
+
     def _create_file_row(self, file_path: str, idx: int) -> None:
         """Create a row for a single file in the list."""
         row = Adw.ActionRow()
@@ -614,34 +616,7 @@ class SettingsQueueMixin:
         remove_button.connect("clicked", lambda _b, i=idx: self._remove_single_file(i))
         row.add_prefix(remove_button)
 
-        row.set_cursor(Gdk.Cursor.new_from_name("pointer", None))
-
-        # Right-click context menu
-        right_click = Gtk.GestureClick()
-        right_click.set_button(3)
-        right_click.connect(
-            "released",
-            lambda g, _n, _x, _y, r=row, i=idx: self._show_item_popover(r, i),
-        )
-        row.add_controller(right_click)
-
-        # Drag-to-reorder
-        drag = Gtk.DragSource()
-        drag.set_actions(Gdk.DragAction.MOVE)
-        drag.connect(
-            "prepare",
-            lambda src, x, y, i=idx: Gdk.ContentProvider.new_for_value(
-                GObject.Value(GObject.TYPE_STRING, str(i))
-            ),
-        )
-        row.add_controller(drag)
-
-        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
-        drop.connect(
-            "drop",
-            lambda _tgt, val, _x, _y, ti=idx: self._on_reorder_drop(int(val), ti),
-        )
-        row.add_controller(drop)
+        self._attach_queue_item_controllers(row, idx)
 
         self.file_list_box.append(row)
         self._load_queue_metadata(
