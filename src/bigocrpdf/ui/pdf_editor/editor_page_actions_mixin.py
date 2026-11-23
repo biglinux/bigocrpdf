@@ -22,37 +22,15 @@ from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 
 
-def _valid_external_drop_paths(value, supported_extensions: tuple[str, ...]) -> list[str]:
+def _valid_external_drop_paths(
+    files: Gdk.FileList, supported_extensions: tuple[str, ...]
+) -> list[str]:
+    paths = (file.get_path() for file in files.get_files())
     return [
         path
-        for path in _external_drop_paths(value)
-        if os.path.exists(path) and path.lower().endswith(supported_extensions)
+        for path in paths
+        if path and os.path.exists(path) and path.lower().endswith(supported_extensions)
     ]
-
-
-def _external_drop_paths(value) -> list[str]:
-    if isinstance(value, Gio.File):
-        path = value.get_path()
-        return [path] if path else []
-
-    if hasattr(value, "get_files"):
-        return _gio_file_paths(value.get_files())
-
-    if hasattr(value, "__iter__"):
-        return _gio_file_paths(
-            [file_value for file_value in value if isinstance(file_value, Gio.File)]
-        )
-
-    return []
-
-
-def _gio_file_paths(files) -> list[str]:
-    paths = []
-    for file_value in files:
-        path = file_value.get_path()
-        if path:
-            paths.append(path)
-    return paths
 
 
 class EditorPageActionsMixin:
