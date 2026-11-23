@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import gi
 
@@ -19,6 +19,9 @@ from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, rea
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import mkstemp, remove_file
+
+if TYPE_CHECKING:
+    from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
 
 
 def _valid_external_drop_paths(
@@ -294,63 +297,35 @@ class EditorPageActionsMixin(EditorWindowHost):
 
     def _rotate_selected_pages(self, degrees: int) -> None:
         """Rotate selected pages by degrees. If none selected, rotate all included."""
-        thumbnails = self._page_grid.thumbnails
-        selected = self._page_grid.selected_indices
-        if selected:
-            targets = [
-                thumbnails[idx]
-                for idx in selected
-                if 0 <= idx < len(thumbnails) and not thumbnails[idx].page_state.deleted
-            ]
-        else:
-            targets = [thumb for thumb in thumbnails if not thumb.page_state.deleted]
-
-        if not targets or degrees % 360 == 0 or self._document is None:
+        pages, target = _pages_to_transform(self._page_grid)
+        if not pages or degrees % 360 == 0 or self._document is None:
             return
 
         self._push_undo()
-        for thumb in targets:
-            thumb.page_state.rotate(degrees)
-
-        rotated = len(targets)
-        if rotated > 0:
-            self._document.mark_modified()
-            self._page_grid.refresh()
-            self._update_status_bar()
-            target = "selected" if selected else "included"
-            logger.info(f"Rotated {rotated} {target} page(s) by {degrees}°")
+        for page in pages:
+            page.rotate(degrees)
+        self._document.mark_modified()
+        self._page_grid.refresh()
+        self._update_status_bar()
+        logger.info(f"Rotated {len(pages)} {target} page(s) by {degrees}°")
 
     def _flip_selected_pages(self, horizontal: bool = True) -> None:
         """Flip selected pages. If none selected, flip all included."""
-        thumbnails = self._page_grid.thumbnails
-        selected = self._page_grid.selected_indices
-        if selected:
-            targets = [
-                thumbnails[idx]
-                for idx in selected
-                if 0 <= idx < len(thumbnails) and not thumbnails[idx].page_state.deleted
-            ]
-        else:
-            targets = [thumb for thumb in thumbnails if not thumb.page_state.deleted]
-
-        if not targets or self._document is None:
+        pages, target = _pages_to_transform(self._page_grid)
+        if not pages or self._document is None:
             return
 
         self._push_undo()
-        for thumb in targets:
+        for page in pages:
             if horizontal:
-                thumb.page_state.toggle_flip_horizontal()
+                page.toggle_flip_horizontal()
             else:
-                thumb.page_state.toggle_flip_vertical()
-
-        flipped = len(targets)
-        if flipped > 0:
-            self._document.mark_modified()
-            self._page_grid.refresh()
-            self._update_status_bar()
-            target = "selected" if selected else "included"
-            direction = "horizontally" if horizontal else "vertically"
-            logger.info(f"Flipped {flipped} {target} page(s) {direction}")
+                page.toggle_flip_vertical()
+        self._document.mark_modified()
+        self._page_grid.refresh()
+        self._update_status_bar()
+        direction = "horizontally" if horizontal else "vertically"
+        logger.info(f"Flipped {len(pages)} {target} page(s) {direction}")
 
     def _move_selected_pages(self, direction: int) -> None:
         """Move selected pages up or down by one position."""
@@ -389,3 +364,18 @@ class EditorPageActionsMixin(EditorWindowHost):
         self._page_grid.swap_pages_in_grid(swaps)
         self._update_status_bar()
         logger.info(f"Moved {len(selected)} page(s) {'up' if direction < 0 else 'down'}")
+
+
+def _pages_to_transform(page_grid: PageGrid) -> tuple[list[PageState], str]:
+    """The selected pages still in the document, or every included page without a selection.
+
+    The second value names which of the two it was, for the log.
+    """
+    thumbnails = page_grid.thumbnails
+    selected = page_grid.selected_indices
+    if selected:
+        chosen = [thumbnails[idx] for idx in selected if 0 <= idx < len(thumbnails)]
+    else:
+        chosen = thumbnails
+    pages = [thumb.page_state for thumb in chosen if not thumb.page_state.deleted]
+    return pages, "selected" if selected else "included"
