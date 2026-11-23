@@ -106,6 +106,13 @@ Available subcommands are `ocr`, `split`, `merge`, `compress`, `rotate`, `delete
 without that option, ODT paragraphs, tables, and columns remain reflowable. Run
 `bigocrpdf-cli COMMAND --help` for the current options of a specific operation.
 
+| Exit status | Meaning |
+|-------------|---------|
+| 0 | Success, including an OCR run that published the PDF with some pages left without text (logged as a warning) |
+| 1 | The command failed |
+| 2 | The command line is invalid |
+| 128 + N | Stopped by signal N: 130 for Ctrl+C, 143 for SIGTERM |
+
 ### File-manager integration
 
 The files under [`usr/share`](usr/share/) provide:
@@ -144,8 +151,10 @@ portal and then supported screenshot tools installed on the system.
 ### OCR pipeline
 
 - PP-OCRv6 small, using one unified model for supported languages
-- [ppocr-native](https://github.com/biglinux/ppocr-native) as the engine: PP-OCRv6 in plain
-  Rust on the CPU, reading a page's lines on one thread per physical core
+- [ppocr-native](https://github.com/biglinux/ppocr-native) as the engine: PP-OCRv6 in Rust, on
+  the graphics card through Vulkan when one is usable and otherwise on the processor, one
+  thread per physical core; **Use the Graphics Card** in the advanced settings and
+  `bigocrpdf-cli ocr --no-gpu` keep it on the processor
 - Automatic worker selection for parallel OCR
 - Four detection-threshold presets in the graphical settings
 - Invisible Unicode text layers for searchable and selectable output
@@ -163,13 +172,14 @@ application requires ppocr-native and its plans at startup.
 - Perspective correction for photographed documents
 - Deskew and baseline dewarping
 - 90°/180°/270° orientation detection
-- Contrast and brightness correction
-- Denoising and dark-border cleanup
+- Contrast and brightness correction (`bigocrpdf-cli ocr --auto-contrast --auto-brightness`)
+- Denoising and dark-border cleanup (`--denoise`, `--border-clean`)
 - Background whitening through the scanner-effect option
 - Optional correction of embedded images on mixed-content pages
 
-Geometric corrections are enabled by default. Most color enhancements remain opt-in so the
-user can choose between preserving the source appearance and applying stronger cleanup.
+Geometric corrections are enabled by default. The graphical settings offer the geometric
+corrections and the scanner effect; contrast, brightness, denoising and border cleanup are
+opt-in options of `bigocrpdf-cli ocr`.
 The scanner effect only changes page images the program rewrites into the PDF; OCR always
 reads the page without it, because whitening textured paper costs the recognizer more text
 than it gains.
@@ -228,7 +238,7 @@ of those formats depends on the image loaders available on the system.
 - Keyboard shortcuts for common queue, editor, image, and application actions
 
 Gettext catalogs are maintained for `be`, `bg`, `cs`, `da`, `de`, `el`, `en`, `es`, `et`,
-`fi`, `fr`, `he`, `hr`, `hu`, `is`, `it`, `ja`, `ko`, `nl`, `no`, `pl`, `pt`, `pt_BR`,
+`fi`, `fr`, `he`, `hr`, `hu`, `is`, `it`, `ja`, `ko`, `nb`, `nl`, `pl`, `pt`, `pt_BR`,
 `ro`, `ru`, `sk`, `sv`, `tr`, `uk`, `zh`, `zh_CN`, and `zh_TW`.
 
 ---
