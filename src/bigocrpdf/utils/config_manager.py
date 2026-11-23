@@ -5,14 +5,13 @@ import fcntl
 import hashlib
 import json
 import os
-import stat
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
-from bigocrpdf.utils.durable_writes import write_text_file_atomically
+from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
 # Configuration directory - defined locally to avoid circular imports
@@ -436,20 +435,7 @@ class ConfigManager:
 
     def _read_raw_config(self) -> str | None:
         try:
-            with open(
-                self.config_path,
-                encoding="utf-8",
-                opener=lambda path, flags: os.open(
-                    path,
-                    flags
-                    | getattr(os, "O_CLOEXEC", 0)
-                    | getattr(os, "O_NOFOLLOW", 0)
-                    | getattr(os, "O_NONBLOCK", 0),
-                ),
-            ) as config_file:
-                if not stat.S_ISREG(os.fstat(config_file.fileno()).st_mode):
-                    raise OSError("configuration path is not a regular file")
-                return config_file.read()
+            return read_regular_file_bytes(self.config_path).decode("utf-8")
         except FileNotFoundError:
             return None
 

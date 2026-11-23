@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 import time
 from copy import deepcopy
 from typing import Any
@@ -43,6 +42,7 @@ from bigocrpdf.services.ocr.config import (
     OCRConfig,
 )
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, get_config_manager
+from bigocrpdf.utils.durable_writes import read_regular_file_bytes
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 
@@ -662,20 +662,7 @@ class OcrSettings:
         self.pages_count = 0
 
         try:
-            with open(
-                SELECTED_FILE_PATH,
-                encoding="utf-8",
-                opener=lambda path, flags: os.open(
-                    path,
-                    flags
-                    | getattr(os, "O_CLOEXEC", 0)
-                    | getattr(os, "O_NOFOLLOW", 0)
-                    | getattr(os, "O_NONBLOCK", 0),
-                ),
-            ) as selected_file:
-                if not stat.S_ISREG(os.fstat(selected_file.fileno()).st_mode):
-                    raise OSError("selected-file list is not a regular file")
-                raw = selected_file.read()
+            raw = read_regular_file_bytes(SELECTED_FILE_PATH).decode("utf-8")
             try:
                 payload = json.loads(raw)
             except json.JSONDecodeError:
