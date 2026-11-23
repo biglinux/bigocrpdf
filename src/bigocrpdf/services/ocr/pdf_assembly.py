@@ -532,6 +532,38 @@ def smart_merge_pdfs(
     return unmerged
 
 
+def _declare_pdfa(pdf: pikepdf.Pdf, icc_data: bytes) -> None:
+    """Add the sRGB output intent and the XMP conformance claim PDF/A-2b needs."""
+    # 1. Create and embed sRGB ICC stream
+    icc_stream = pdf.make_stream(icc_data)
+    icc_stream[pikepdf.Name.N] = 3  # Number of color components (RGB)
+
+    # 2. Build OutputIntent dictionary
+    output_intent = pikepdf.Dictionary(
+        Type=pikepdf.Name.OutputIntent,
+        S=pikepdf.Name("/GTS_PDFA1"),
+        OutputConditionIdentifier=pikepdf.String("sRGB IEC61966-2.1"),
+        RegistryName=pikepdf.String("http://www.color.org"),
+        Info=pikepdf.String("sRGB IEC61966-2.1"),
+        DestOutputProfile=icc_stream,
+    )
+
+    # 3. Add OutputIntents array to document catalog
+    pdf.Root.OutputIntents = pikepdf.Array([output_intent])
+
+    # 4. Set XMP metadata with PDF/A-2b conformance
+    with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+        meta["pdfaid:part"] = "2"
+        meta["pdfaid:conformance"] = "B"
+        # Preserve existing title/author or set sensible defaults
+        if "/Title" in pdf.docinfo:
+            meta["dc:title"] = str(pdf.docinfo["/Title"])
+        if "/Author" in pdf.docinfo:
+            meta["dc:creator"] = [str(pdf.docinfo["/Author"])]
+        meta["xmp:CreatorTool"] = "BigOCRPDF"
+        meta["pdf:Producer"] = "BigOCRPDF (pikepdf)"
+
+
 def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> str | None:
     """Convert PDF to PDF/A-2b format using pikepdf metadata injection.
 
@@ -572,39 +604,12 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
         icc_data = srgb_icc.read_bytes()
 
         with pikepdf.open(input_pdf) as pdf:
-            # 0. Apply viewer page layout (no-op for "default")
+            # Apply viewer page layout (no-op for "default")
             pdf_utils.set_root_page_layout(pdf, page_layout)
 
-            # 1. Create and embed sRGB ICC stream
-            icc_stream = pdf.make_stream(icc_data)
-            icc_stream[pikepdf.Name.N] = 3  # Number of color components (RGB)
+            _declare_pdfa(pdf, icc_data)
 
-            # 2. Build OutputIntent dictionary
-            output_intent = pikepdf.Dictionary(
-                Type=pikepdf.Name.OutputIntent,
-                S=pikepdf.Name("/GTS_PDFA1"),
-                OutputConditionIdentifier=pikepdf.String("sRGB IEC61966-2.1"),
-                RegistryName=pikepdf.String("http://www.color.org"),
-                Info=pikepdf.String("sRGB IEC61966-2.1"),
-                DestOutputProfile=icc_stream,
-            )
-
-            # 3. Add OutputIntents array to document catalog
-            pdf.Root.OutputIntents = pikepdf.Array([output_intent])
-
-            # 4. Set XMP metadata with PDF/A-2b conformance
-            with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
-                meta["pdfaid:part"] = "2"
-                meta["pdfaid:conformance"] = "B"
-                # Preserve existing title/author or set sensible defaults
-                if "/Title" in pdf.docinfo:
-                    meta["dc:title"] = str(pdf.docinfo["/Title"])
-                if "/Author" in pdf.docinfo:
-                    meta["dc:creator"] = [str(pdf.docinfo["/Author"])]
-                meta["xmp:CreatorTool"] = "BigOCRPDF"
-                meta["pdf:Producer"] = "BigOCRPDF (pikepdf)"
-
-            # 5. Save preserving all streams as-is (no image re-encoding)
+            # Save preserving all streams as-is (no image re-encoding)
             #    force_version="1.7" sets PDF header to 1.7 (PDF/A-2 requires ≥1.7)
             pdf.save(
                 output_pdf,
