@@ -194,6 +194,7 @@ class SettingsQueueMixin:
         self.file_list_box.set_margin_top(3)
         self.file_list_box.set_margin_bottom(6)
         self.file_list_box.connect("row-activated", self._on_list_row_activated)
+        self._listen_for_item_menu_keys(self.file_list_box)
         set_a11y_label(self.file_list_box, _("File queue"))
 
         self.placeholder = Adw.StatusPage()
@@ -234,6 +235,7 @@ class SettingsQueueMixin:
         self._file_grid_box.set_valign(Gtk.Align.START)
         self._file_grid_box.set_activate_on_single_click(True)
         self._file_grid_box.connect("child-activated", self._on_grid_child_activated)
+        self._listen_for_item_menu_keys(self._file_grid_box)
         set_a11y_label(self._file_grid_box, _("File queue"))
 
         grid_scroll.set_child(self._file_grid_box)
@@ -563,6 +565,12 @@ class SettingsQueueMixin:
         )
         widget.add_controller(right_click)
 
+        # A touch screen has no right button: a long press opens the same menu.
+        long_press = Gtk.GestureLongPress()
+        long_press.set_touch_only(True)
+        long_press.connect("pressed", lambda _gesture, _x, _y: self._show_item_popover(widget, idx))
+        widget.add_controller(long_press)
+
         drag = Gtk.DragSource()
         drag.set_actions(Gdk.DragAction.MOVE)
         drag.connect(
@@ -579,6 +587,30 @@ class SettingsQueueMixin:
             lambda _target, value, _x, _y: self._on_reorder_drop(int(value), idx),
         )
         widget.add_controller(drop)
+
+    def _listen_for_item_menu_keys(self, container: Gtk.ListBox | Gtk.FlowBox) -> None:
+        """Open the focused file's menu with the Menu key or Shift+F10, as a right click does."""
+        controller = Gtk.EventControllerKey()
+        controller.connect("key-pressed", self._on_item_menu_key, container)
+        container.add_controller(controller)
+
+    def _on_item_menu_key(
+        self,
+        _controller: Gtk.EventControllerKey,
+        keyval: int,
+        _keycode: int,
+        state: Gdk.ModifierType,
+        container: Gtk.ListBox | Gtk.FlowBox,
+    ) -> bool:
+        shift_f10 = keyval == Gdk.KEY_F10 and bool(state & Gdk.ModifierType.SHIFT_MASK)
+        if keyval != Gdk.KEY_Menu and not shift_f10:
+            return False
+        item = container.get_focus_child()
+        if not isinstance(item, Gtk.ListBoxRow | Gtk.FlowBoxChild):
+            return False
+        anchor = item.get_child() if isinstance(item, Gtk.FlowBoxChild) else item
+        self._show_item_popover(anchor or item, item.get_index())
+        return True
 
     def _create_file_row(self, file_path: str, idx: int) -> None:
         """Create a row for a single file in the list."""
