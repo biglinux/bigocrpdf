@@ -52,9 +52,10 @@ def encode_jbig2_with_globals(img: np.ndarray) -> tuple[bytes, bytes] | None:
 
         try:
             # Symbol mode: -s -p creates output.sym + output.0000 files
-            result = subprocess.run(
+            result = subprocess.run(  # noqa: TID251  # encodes images this job rendered
                 ["jbig2", "-s", "-p", "-b", str(Path(tmpdir) / "output"), str(input_path)],
                 capture_output=True,
+                check=False,
                 cwd=tmpdir,
                 timeout=JBIG2_ENCODER_TIMEOUT_SECS,
             )

@@ -8,10 +8,9 @@ import csv
 import io
 import os
 import re
-import subprocess
 from dataclasses import dataclass, field
 
-from bigocrpdf.utils.pdf_utils import confined
+from bigocrpdf.utils.pdf_utils import run_confined
 
 
 @dataclass
@@ -104,14 +103,7 @@ PARA_INDENT_MAX = 60.0  # max_x shift; beyond this, it's not a first-line indent
 def parse_tsv_pages(pdf_path: str) -> dict[int, list[Word]]:
     """Parse pdftotext -tsv output into words per page."""
     source = os.path.abspath(pdf_path)
-    result = subprocess.run(
-        confined(["pdftotext", "-tsv", source, "-"], read=[source]),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-        timeout=60,
-    )
+    result = run_confined(["pdftotext", "-tsv", source, "-"], read=[source], timeout=60, check=True)
 
     pages: dict[int, list[Word]] = {}
     reader = csv.reader(io.StringIO(result.stdout), delimiter="\t", quoting=csv.QUOTE_NONE)

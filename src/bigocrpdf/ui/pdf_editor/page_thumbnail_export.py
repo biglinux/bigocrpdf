@@ -12,7 +12,7 @@ from gi.repository import Gio, GLib, Gtk
 
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined, is_regular_file
+from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 
 if TYPE_CHECKING:
     from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
@@ -67,20 +67,14 @@ class PageThumbnailExporter:
 
     @staticmethod
     def _count_page_images(source: str, page_num: int) -> int:
-        import subprocess
 
         try:
             source = os.path.abspath(source)
-            result = subprocess.run(
-                confined(
-                    ["pdfimages", "-list", "-f", str(page_num), "-l", str(page_num), source],
-                    read=[source],
-                ),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                check=False,
+            result = run_confined(
+                ["pdfimages", "-list", "-f", str(page_num), "-l", str(page_num), source],
+                read=[source],
                 timeout=10,
+                check=False,
             )
         except Exception:
             return 0
@@ -93,29 +87,26 @@ class PageThumbnailExporter:
         tmpdir: str,
     ) -> tuple[str | None, str]:
         import glob
-        import subprocess
 
         prefix = os.path.join(os.path.abspath(tmpdir), "img")
         source = os.path.abspath(source)
         try:
-            subprocess.run(
-                confined(
-                    [
-                        "pdfimages",
-                        "-all",
-                        "-f",
-                        str(page_num),
-                        "-l",
-                        str(page_num),
-                        source,
-                        prefix,
-                    ],
-                    read=[source],
-                    write=[tmpdir],
-                ),
-                check=True,
+            run_confined(
+                [
+                    "pdfimages",
+                    "-all",
+                    "-f",
+                    str(page_num),
+                    "-l",
+                    str(page_num),
+                    source,
+                    prefix,
+                ],
+                read=[source],
+                write=[tmpdir],
                 timeout=30,
-                capture_output=True,
+                check=True,
+                text=False,
             )
         except Exception as e:
             logger.error(f"pdfimages failed: {e}")
@@ -146,26 +137,24 @@ class PageThumbnailExporter:
             dpi = select_pdf_page_render_dpi(
                 source, page_num, _PAGE_IMAGE_DPI, DEFAULT_MAX_RENDER_MEGAPIXELS
             )
-            subprocess.run(
-                confined(
-                    [
-                        "pdftoppm",
-                        "-png",
-                        "-r",
-                        str(dpi),
-                        "-f",
-                        str(page_num),
-                        "-l",
-                        str(page_num),
-                        source,
-                        prefix,
-                    ],
-                    read=[source],
-                    write=[tmpdir],
-                ),
-                check=True,
+            run_confined(
+                [
+                    "pdftoppm",
+                    "-png",
+                    "-r",
+                    str(dpi),
+                    "-f",
+                    str(page_num),
+                    "-l",
+                    str(page_num),
+                    source,
+                    prefix,
+                ],
+                read=[source],
+                write=[tmpdir],
                 timeout=30,
-                capture_output=True,
+                check=True,
+                text=False,
             )
         except (OSError, ValueError, subprocess.SubprocessError) as e:
             logger.error(f"pdftoppm failed: {e}")

@@ -19,6 +19,7 @@ from bigocrpdf.utils.pdf_utils import (
     is_jpeg,
     is_regular_file,
     open_jpeg_within,
+    run_confined,
     sandbox_state,
 )
 
@@ -27,6 +28,15 @@ needs_sandbox = pytest.mark.skipif(sandbox_state()[0] is None, reason="no usable
 
 def _run(argv: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(argv, capture_output=True, text=True, check=False, timeout=30)
+
+
+def test_confined_output_decodes_damaged_utf8() -> None:
+    # printf writes the raw bytes a damaged document could make a tool print.
+    text = run_confined(["printf", r"a\377b"], timeout=10, check=True)
+    raw = run_confined(["printf", r"a\377b"], timeout=10, check=True, text=False)
+
+    assert text.stdout == "a\N{REPLACEMENT CHARACTER}b"
+    assert raw.stdout == b"a\xffb"
 
 
 def test_pdf_info_uses_one_snapshot_for_pages_and_metadata(tmp_path) -> None:

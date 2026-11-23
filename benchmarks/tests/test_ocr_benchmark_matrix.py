@@ -271,7 +271,7 @@ def test_atomic_jsonl_hash_cannot_be_relabelled_by_concurrent_replacement(
     destination = tmp_path / "baseline.jsonl"
     expected = b'{"owner": "first"}\n'
     replacement = b'{"owner": "second"}\n'
-    real_replace = os.replace  # noqa: TID251  # the race wraps the real rename
+    real_replace = os.replace
 
     def replace_then_race(source, target):
         real_replace(source, target)

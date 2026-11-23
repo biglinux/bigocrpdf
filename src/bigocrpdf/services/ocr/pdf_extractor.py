@@ -27,7 +27,7 @@ from bigocrpdf.services.ocr.pdf_validation import classify_text_layer
 from bigocrpdf.services.ocr.resource_manager import select_render_dpi_for_page
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined, is_regular_file, open_jpeg_within
+from bigocrpdf.utils.pdf_utils import is_regular_file, open_jpeg_within, run_confined
 
 __all__ = [
     "ImagePosition",
@@ -350,13 +350,11 @@ def has_native_text(pdf_path: Path) -> bool:
 def extract_native_text_for_quality(pdf_path: Path) -> str:
     """Extract native PDF text for trust classification."""
     try:
-        result = subprocess.run(
-            confined(["pdftotext", "-layout", os.path.abspath(pdf_path), "-"], read=[pdf_path]),
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
+        result = run_confined(
+            ["pdftotext", "-layout", os.path.abspath(pdf_path), "-"],
+            read=[pdf_path],
             timeout=60,
+            check=False,
         )
     except (FileNotFoundError, subprocess.SubprocessError, OSError) as exc:
         logger.warning(f"Could not extract native text for quality check: {exc}")
@@ -540,14 +538,8 @@ class PDFImageExtractor:
         cmd.extend(["-all", os.path.abspath(pdf_path), str(output_dir / "obj")])
 
         try:
-            subprocess.run(
-                confined(cmd, read=[pdf_path], write=[output_dir]),
-                check=True,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=PDF_TOOL_TIMEOUT_SECS,
+            run_confined(
+                cmd, read=[pdf_path], write=[output_dir], timeout=PDF_TOOL_TIMEOUT_SECS, check=True
             )
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
             logger.error(f"pdfimages failed: {e.stderr}")
@@ -701,14 +693,12 @@ class PDFImageExtractor:
                 prefix,
             ]
             try:
-                subprocess.run(
-                    confined(cmd, read=[pdf_path], write=[output_dir]),
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
+                run_confined(
+                    cmd,
+                    read=[pdf_path],
+                    write=[output_dir],
                     timeout=PDF_TOOL_TIMEOUT_SECS,
+                    check=True,
                 )
             except subprocess.TimeoutExpired:
                 logger.error(f"pdftoppm fallback timed out for page {page_num}")
@@ -764,14 +754,7 @@ class PDFImageExtractor:
             cmd.extend(["-f", str(page_range[0]), "-l", str(page_range[1])])
         cmd.append(os.path.abspath(pdf_path))
         try:
-            result = subprocess.run(
-                confined(cmd, read=[pdf_path]),
-                check=True,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=PDF_TOOL_TIMEOUT_SECS,
-            )
+            result = run_confined(cmd, read=[pdf_path], timeout=PDF_TOOL_TIMEOUT_SECS, check=True)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             return {}, set()
 

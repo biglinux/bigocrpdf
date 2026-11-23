@@ -25,7 +25,7 @@ from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.durable_writes import copy_file_atomically
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined, is_regular_file
+from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 
 if TYPE_CHECKING:
     from bigocrpdf.window import BigOcrPdfWindow
@@ -37,13 +37,11 @@ def _run_pdf_info_command(command: list[str], timeout: int) -> str:
     try:
         environment = os.environ.copy()
         environment["LC_ALL"] = "C"
-        result = subprocess.run(
-            confined([*command[:-1], pdf_path], read=[pdf_path]),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
+        result = run_confined(
+            [*command[:-1], pdf_path],
+            read=[pdf_path],
             timeout=timeout,
+            check=False,
             env=environment,
         )
     except (OSError, subprocess.SubprocessError) as error:
@@ -1102,15 +1100,13 @@ class SettingsQueueMixin:
             prefix = os.path.join(tmpdir, "img")
             source = os.path.abspath(pdf_path)
             try:
-                subprocess.run(
-                    confined(
-                        ["pdfimages", "-all", "-f", page, "-l", page, source, prefix],
-                        read=[source],
-                        write=[tmpdir],
-                    ),
-                    check=True,
+                run_confined(
+                    ["pdfimages", "-all", "-f", page, "-l", page, source, prefix],
+                    read=[source],
+                    write=[tmpdir],
                     timeout=30,
-                    capture_output=True,
+                    check=True,
+                    text=False,
                 )
             except (OSError, subprocess.SubprocessError) as error:
                 logger.error("pdfimages extraction failed: %s", error)

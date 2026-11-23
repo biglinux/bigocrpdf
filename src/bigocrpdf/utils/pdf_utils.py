@@ -6,7 +6,7 @@ import shutil
 import stat
 import subprocess
 import threading
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from contextlib import ExitStack
 from functools import cache, lru_cache
 from typing import TYPE_CHECKING, Any
@@ -148,7 +148,7 @@ def _probe_sandbox() -> tuple[str | None, str]:
     else:
         probe = _sandboxed(bwrap, os.path.realpath(pdfinfo), ["-v"], (), ())
         try:
-            result = subprocess.run(probe, capture_output=True, text=True, check=False, timeout=10)
+            result = subprocess.run(probe, capture_output=True, text=True, check=False, timeout=10)  # noqa: TID251  # probes bwrap itself
         except (OSError, subprocess.SubprocessError) as error:
             reason = f"bwrap failed: {error}"
         else:
@@ -180,6 +180,34 @@ def confined(
     if tool is None:
         return argv
     return _sandboxed(bwrap, os.path.realpath(tool), argv[1:], read, write)
+
+
+def run_confined(
+    argv: list[str],
+    *,
+    read: Iterable[str | os.PathLike[str]] = (),
+    write: Iterable[str | os.PathLike[str]] = (),
+    timeout: float,
+    check: bool = False,
+    text: bool = True,
+    env: Mapping[str, str] | None = None,
+) -> subprocess.CompletedProcess:
+    """Run a Poppler tool in its sandbox (``confined``) and capture its output.
+
+    Text output is decoded as UTF-8, Poppler's output encoding, with
+    undecodable bytes replaced, so a malformed document cannot raise here.
+    """
+    encoding = "utf-8" if text else None
+    errors = "replace" if text else None
+    return subprocess.run(  # noqa: TID251  # the owner of Poppler subprocesses
+        confined(argv, read=read, write=write),
+        capture_output=True,
+        timeout=timeout,
+        check=check,
+        encoding=encoding,
+        errors=errors,
+        env=env,
+    )
 
 
 def is_regular_file(path: str | os.PathLike[str]) -> bool:
@@ -230,14 +258,7 @@ def _get_page_count_uncached(file_path: str) -> int:
     """
     try:
         source = os.path.abspath(file_path)
-        result = subprocess.run(
-            confined(["pdfinfo", source], read=[source]),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
-            timeout=10,  # Prevent hanging on corrupted files
-        )
+        result = run_confined(["pdfinfo", source], read=[source], timeout=10, check=False)
 
         for line in result.stdout.split("\n"):
             if line.startswith("Pages:"):
@@ -299,14 +320,7 @@ def get_pdf_info(file_path: str) -> dict[str, Any]:
     # Get page count and metadata from one pdfinfo snapshot.
     try:
         source = os.path.abspath(file_path)
-        result = subprocess.run(
-            confined(["pdfinfo", source], read=[source]),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
-            timeout=10,
-        )
+        result = run_confined(["pdfinfo", source], read=[source], timeout=10, check=False)
 
         for line in result.stdout.split("\n"):
             if ":" in line:
@@ -345,11 +359,8 @@ def render_pdf_page_to_png(
     page = str(page_num + 1)
     command = ["pdftoppm", "-png", "-scale-to", str(size), "-f", page, "-l", page, "-singlefile"]
     try:
-        result = subprocess.run(
-            confined([*command, source], read=[source]),
-            capture_output=True,
-            check=False,
-            timeout=30,
+        result = run_confined(
+            [*command, source], read=[source], timeout=30, check=False, text=False
         )
     except (OSError, subprocess.SubprocessError) as e:
         logger.error(f"Error rendering PDF page: {e}")

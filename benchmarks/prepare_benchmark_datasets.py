@@ -357,7 +357,7 @@ def prepare_synthetic_dataset(out_dir: Path, max_samples: int) -> list[dict[str,
         dir=out_dir.parent,
     ) as stage_name:
         stage_dir = Path(stage_name)
-        subprocess.run(
+        subprocess.run(  # noqa: TID251  # benchmark tool over fixed datasets
             [
                 sys.executable,
                 str(generator),

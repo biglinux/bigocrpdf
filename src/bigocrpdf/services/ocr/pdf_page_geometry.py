@@ -18,11 +18,11 @@ from bigocrpdf.services.ocr.resource_manager import (
 )
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import (
-    confined,
     is_jpeg,
     is_regular_file,
     open_image,
     open_jpeg_within,
+    run_confined,
 )
 
 
@@ -56,14 +56,12 @@ def render_pdf_page_to_ppm(
         os.path.abspath(prefix),
     ]
     try:
-        subprocess.run(
-            confined(command, read=[pdf_path], write=[os.path.dirname(os.path.abspath(prefix))]),
-            check=True,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
+        run_confined(
+            command,
+            read=[pdf_path],
+            write=[os.path.dirname(os.path.abspath(prefix))],
             timeout=PDF_TOOL_TIMEOUT_SECS,
+            check=True,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
         rendered.unlink(missing_ok=True)
@@ -245,14 +243,7 @@ def get_page_image_encodings(
     cmd.append(os.path.abspath(pdf_path))
 
     try:
-        result = subprocess.run(
-            confined(cmd, read=[pdf_path]),
-            check=True,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=30,
-        )
+        result = run_confined(cmd, read=[pdf_path], timeout=30, check=True)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return {}
 

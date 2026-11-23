@@ -11,7 +11,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from bigocrpdf.services.ocr.config import OcrLine, OCRResult, OcrWord
-from bigocrpdf.utils.pdf_utils import confined
+from bigocrpdf.utils.pdf_utils import run_confined
 
 _MIN_OVERLAP_RATIO = 0.20
 _MIN_TEXT_SIMILARITY = 0.45
@@ -65,25 +65,20 @@ def extract_native_text_spans(
 ) -> list[NativeTextSpan]:
     """Extract native text spans for one page using Poppler bbox output."""
     try:
-        result = subprocess.run(
-            confined(
-                [
-                    "pdftotext",
-                    "-bbox-layout",
-                    "-f",
-                    str(page_num),
-                    "-l",
-                    str(page_num),
-                    os.path.abspath(pdf_path),
-                    "-",
-                ],
-                read=[pdf_path],
-            ),
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
+        result = run_confined(
+            [
+                "pdftotext",
+                "-bbox-layout",
+                "-f",
+                str(page_num),
+                "-l",
+                str(page_num),
+                os.path.abspath(pdf_path),
+                "-",
+            ],
+            read=[pdf_path],
             timeout=timeout,
+            check=False,
         )
     except (FileNotFoundError, subprocess.SubprocessError, OSError):
         return []

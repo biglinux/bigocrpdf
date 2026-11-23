@@ -135,7 +135,7 @@ def load_font(
     last: ImageFont.FreeTypeFont | ImageFont.ImageFont | None = None
     for family in _FONT_FAMILIES.get(language, ()) + _FALLBACK_FAMILIES:
         try:
-            result = subprocess.run(
+            result = subprocess.run(  # noqa: TID251  # benchmark tool over fixed datasets
                 ["fc-match", "--format=%{file}", family],
                 check=True,
                 capture_output=True,

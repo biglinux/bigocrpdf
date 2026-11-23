@@ -322,7 +322,7 @@ def test_a_staged_file_on_another_filesystem_is_copied_beside_the_target(
     source = tmp_path / ".staged"
     source.write_text("new", encoding="utf-8")
     target = tmp_path / "out.pdf"
-    real_replace = os.replace  # noqa: TID251  # the fault wraps the real rename
+    real_replace = os.replace
 
     def cross_device_once(src, dst):
         if Path(src) == source:

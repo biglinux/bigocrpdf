@@ -14,7 +14,7 @@ def test_empty_pdftotext_output_returns_no_pages() -> None:
         stderr="",
     )
 
-    with patch("bigocrpdf.utils.tsv_parser.subprocess.run", return_value=result):
+    with patch("bigocrpdf.utils.tsv_parser.run_confined", return_value=result):
         assert parse_tsv_pages("empty.pdf") == {}
 
 
@@ -31,7 +31,7 @@ def test_malformed_word_row_does_not_discard_later_words() -> None:
         stderr="",
     )
 
-    with patch("bigocrpdf.utils.tsv_parser.subprocess.run", return_value=result):
+    with patch("bigocrpdf.utils.tsv_parser.run_confined", return_value=result):
         pages = parse_tsv_pages("malformed.pdf")
 
     assert [word.text for word in pages[2]] == ["valid"]

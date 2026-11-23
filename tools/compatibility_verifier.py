@@ -219,7 +219,7 @@ def generate_snapshot(root: Path) -> dict[str, Any]:
                 "PYTHONNOUSERSITE": "1",
             }
         )
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: TID251  # development tool
             [sys.executable, "-c", _PROBE],
             check=False,
             capture_output=True,

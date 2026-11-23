@@ -24,7 +24,7 @@ from bigocrpdf.services.ocr.pdf_validation import validate_searchable_pdf_text
 def extract_text_with_pdftotext(pdf_path: Path) -> str | None:
     if shutil.which("pdftotext") is None:
         return None
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: TID251  # benchmark tool over fixed datasets
         ["pdftotext", "-layout", str(pdf_path), "-"],
         check=False,
         capture_output=True,
@@ -73,7 +73,7 @@ def extract_pdf_text_with_method(pdf_path: Path) -> tuple[str, str, str]:
 def _extractor_version(method: str) -> str:
     if method == "pdftotext":
         try:
-            result = subprocess.run(
+            result = subprocess.run(  # noqa: TID251  # benchmark tool over fixed datasets
                 ["pdftotext", "-v"],
                 check=False,
                 capture_output=True,

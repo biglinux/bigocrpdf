@@ -48,7 +48,7 @@ from bigocrpdf.services.ocr.pipeline_mixed_content_pages import (
 from bigocrpdf.services.ocr.ppocr_native import Worker
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined, is_regular_file
+from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 from bigocrpdf.utils.temp_manager import staging_directory
 
 
@@ -629,12 +629,8 @@ class MixedContentMixin(OCRJobHost):
         post-processes with conservative reflow for mid-sentence joins.
         """
         try:
-            result = subprocess.run(
-                confined(["pdftotext", os.path.abspath(input_pdf), "-"], read=[input_pdf]),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=60,
+            result = run_confined(
+                ["pdftotext", os.path.abspath(input_pdf), "-"], read=[input_pdf], timeout=60
             )
             if result.returncode != 0:
                 return ""
@@ -670,14 +666,8 @@ class MixedContentMixin(OCRJobHost):
         source = os.path.abspath(input_pdf)
         cmd = ["pdfimages", "-all", source, str(images_dir / "img")]
         try:
-            subprocess.run(
-                confined(cmd, read=[source], write=[images_dir]),
-                check=True,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=PDF_TOOL_TIMEOUT_SECS,
+            run_confined(
+                cmd, read=[source], write=[images_dir], timeout=PDF_TOOL_TIMEOUT_SECS, check=True
             )
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
             logger.error(f"pdfimages failed: {e.stderr}")
@@ -702,14 +692,12 @@ class MixedContentMixin(OCRJobHost):
             # Re-extract without -all: produces PBM/PPM/PGM (universally readable)
             cmd_pbm = ["pdfimages", source, str(images_dir / "img")]
             try:
-                subprocess.run(
-                    confined(cmd_pbm, read=[source], write=[images_dir]),
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
+                run_confined(
+                    cmd_pbm,
+                    read=[source],
+                    write=[images_dir],
                     timeout=PDF_TOOL_TIMEOUT_SECS,
+                    check=True,
                 )
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
                 logger.error(f"pdfimages fallback failed: {e.stderr}")
