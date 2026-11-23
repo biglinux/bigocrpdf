@@ -90,7 +90,7 @@ class TestOptimizeBilevelImages(_PdfTestCase):
         with pikepdf.open(pdf_path) as pdf:
             page = pdf.pages[0]
             xobjects = cast(pikepdf.Dictionary, page.Resources.XObject)
-            for _, obj in xobjects.items():
+            for obj in xobjects.values():
                 if obj.get("/Subtype") == Name.Image:
                     self.assertEqual(obj.get("/Filter"), Name.JBIG2Decode)
                     self.assertEqual(int(obj.get("/BitsPerComponent", 0)), 1)
@@ -117,7 +117,7 @@ class TestOptimizeBilevelImages(_PdfTestCase):
         with pikepdf.open(pdf_path) as pdf:
             page = pdf.pages[0]
             xobjects = cast(pikepdf.Dictionary, page.Resources.XObject)
-            for _, obj in xobjects.items():
+            for obj in xobjects.values():
                 if obj.get("/Subtype") == Name.Image:
                     self.assertEqual(obj.get("/Filter"), Name.CCITTFaxDecode)
                     self.assertEqual(int(obj.get("/BitsPerComponent", 0)), 1)

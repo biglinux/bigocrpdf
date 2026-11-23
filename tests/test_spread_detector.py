@@ -92,7 +92,7 @@ class TestDetectAndSplitSpreads:
             _make_box(15, 70, page_num=1),
             _make_box(10, 80, page_num=1),
         ]
-        result_boxes, split_map = detect_and_split_spreads(boxes)
+        _result_boxes, split_map = detect_and_split_spreads(boxes)
         assert split_map == {}
 
     def test_spread_detected(self):
@@ -102,7 +102,7 @@ class TestDetectAndSplitSpreads:
             _make_box(55, 15, page_num=1),  # right: center=62.5
             _make_box(60, 12, page_num=1),  # right: center=66
         ]
-        result_boxes, split_map = detect_and_split_spreads(boxes)
+        _result_boxes, split_map = detect_and_split_spreads(boxes)
         assert 1 in split_map
         left_num, right_num = split_map[1]
         assert left_num < right_num
@@ -121,7 +121,7 @@ class TestDetectAndSplitSpreads:
             _make_box(10, 80, page_num=2),
         ]
         boxes = page1 + page2
-        result_boxes, split_map = detect_and_split_spreads(boxes)
+        _result_boxes, split_map = detect_and_split_spreads(boxes)
         assert 1 in split_map
         assert 2 not in split_map
 

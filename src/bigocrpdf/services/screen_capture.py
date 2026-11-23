@@ -1193,21 +1193,23 @@ class ScreenCaptureService:
 
         assert source_fd is not None
         assert destination_fd is not None
-        with os.fdopen(source_fd, "rb") as source_stream:
-            with os.fdopen(destination_fd, "wb") as destination_stream:
-                initial_stat = os.fstat(source_stream.fileno())
-                if not stat.S_ISREG(initial_stat.st_mode) or initial_stat.st_size <= 0:
-                    raise ImageInputError(_("Could not load image file."))
-                if initial_stat.st_size > MAX_IMAGE_FILE_BYTES:
-                    raise ImageInputError(_("Image file is too large to process safely."))
-                ScreenCaptureService._copy_image_snapshot(
-                    source_stream,
-                    destination_stream,
-                )
-                ScreenCaptureService._ensure_unchanged_file(
-                    initial_stat,
-                    os.fstat(source_stream.fileno()),
-                )
+        with (
+            os.fdopen(source_fd, "rb") as source_stream,
+            os.fdopen(destination_fd, "wb") as destination_stream,
+        ):
+            initial_stat = os.fstat(source_stream.fileno())
+            if not stat.S_ISREG(initial_stat.st_mode) or initial_stat.st_size <= 0:
+                raise ImageInputError(_("Could not load image file."))
+            if initial_stat.st_size > MAX_IMAGE_FILE_BYTES:
+                raise ImageInputError(_("Image file is too large to process safely."))
+            ScreenCaptureService._copy_image_snapshot(
+                source_stream,
+                destination_stream,
+            )
+            ScreenCaptureService._ensure_unchanged_file(
+                initial_stat,
+                os.fstat(source_stream.fileno()),
+            )
 
     @staticmethod
     def _copy_image_snapshot(

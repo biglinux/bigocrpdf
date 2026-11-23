@@ -295,8 +295,8 @@ def generate_degraded_rows(
         sample_id = str(base_row["id"]).removeprefix("synthetic_")
         if wanted is not None and sample_id not in wanted:
             continue
-        with Image.open(out_dir / str(base_row["image"])) as clean:
-            clean = clean.convert("RGB")
+        with Image.open(out_dir / str(base_row["image"])) as opened:
+            clean = opened.convert("RGB")
 
             for axis in spec["axes"]:
                 for level in spec["levels"]:

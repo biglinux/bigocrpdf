@@ -11,8 +11,7 @@ from unittest.mock import MagicMock, call, patch
 import pytest
 
 import bigocrpdf
-import bigocrpdf.config as config
-from bigocrpdf import OcrDependencyState
+from bigocrpdf import OcrDependencyState, config
 from bigocrpdf.application import BigOcrPdfApp
 from bigocrpdf.image_application import ImageOcrApp
 from bigocrpdf.services.ocr.config import OCRConfig

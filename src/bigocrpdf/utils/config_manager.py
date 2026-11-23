@@ -5,7 +5,7 @@ import fcntl
 import hashlib
 import json
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -413,7 +413,7 @@ class ConfigManager:
         self._force_replace_digest = None
 
     @contextmanager
-    def _exclusive_config_lock(self) -> Iterator[None]:
+    def _exclusive_config_lock(self) -> Generator[None]:
         lock_path = f"{self.config_path}.lock"
         flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
         flags |= getattr(os, "O_NOFOLLOW", 0)

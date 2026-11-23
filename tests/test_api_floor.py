@@ -84,9 +84,12 @@ def _attribute_receivers(tree: ast.AST) -> dict[str, str]:
 def _receiver_name(node: ast.Attribute) -> str | None:
     if isinstance(node.value, ast.Name):
         return node.value.id
-    if isinstance(node.value, ast.Attribute) and isinstance(node.value.value, ast.Name):
-        if node.value.value.id == "self":
-            return f"self.{node.value.attr}"
+    if (
+        isinstance(node.value, ast.Attribute)
+        and isinstance(node.value.value, ast.Name)
+        and node.value.value.id == "self"
+    ):
+        return f"self.{node.value.attr}"
     return None
 
 

@@ -661,9 +661,9 @@ def _is_plausible_heading_text(text: str) -> bool:
     digits = sum(character.isdigit() for character in text)
     if digits and digits / max(len(letters) + digits, 1) >= 0.1:
         return False
-    if len(text.split()) == 1 and letters and not re.search(r"[AEIOUY]", text, re.IGNORECASE):
-        return False
-    return True
+    return not (
+        len(text.split()) == 1 and letters and not re.search(r"[AEIOUY]", text, re.IGNORECASE)
+    )
 
 
 def _ensure_blank_line(lines: list[str]) -> None:

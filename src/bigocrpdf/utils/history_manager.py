@@ -59,7 +59,7 @@ class HistoryEntry:
         input_path = data.get("input_path")
         output_path = data.get("output_path")
         if not isinstance(input_path, str) or not isinstance(output_path, str):
-            raise ValueError("history paths must be strings")
+            raise ValueError("history paths must be strings")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
 
         timestamp = _history_number(data.get("timestamp", time.time()), "timestamp")
         input_size = _history_integer(data.get("input_size_bytes", 0), "input_size_bytes")
@@ -72,7 +72,7 @@ class HistoryEntry:
         success = data.get("success", True)
         error_message = data.get("error_message", "")
         if not isinstance(language, str) or not isinstance(error_message, str):
-            raise ValueError("history language and error_message must be strings")
+            raise ValueError("history language and error_message must be strings")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
         if type(success) is not bool:
             raise ValueError("history success must be a boolean")
 
@@ -103,10 +103,10 @@ class HistoryManager:
         try:
             data = json.loads(read_regular_file_bytes(HISTORY_FILE).decode("utf-8"))
             if not isinstance(data, dict):
-                raise ValueError("history root must be an object")
+                raise ValueError("history root must be an object")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
             raw_entries = data.get("entries", [])
             if not isinstance(raw_entries, list):
-                raise ValueError("history entries must be a list")
+                raise ValueError("history entries must be a list")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
 
             entries: list[HistoryEntry] = []
             for index, raw_entry in enumerate(raw_entries):

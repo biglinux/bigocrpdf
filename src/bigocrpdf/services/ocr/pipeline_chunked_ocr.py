@@ -629,9 +629,7 @@ class ChunkedOCRMixin(OCRJobHost):
             page_num = abs_idx + 1
             rot = page_rotations[abs_idx]
 
-            if page_num in native_text_pages:
-                effective_path = None
-            elif rot.deleted or not rot.included_for_ocr:
+            if page_num in native_text_pages or rot.deleted or not rot.included_for_ocr:
                 effective_path = None
             else:
                 effective_path = img_path

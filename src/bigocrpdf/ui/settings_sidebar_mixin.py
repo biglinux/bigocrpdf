@@ -27,12 +27,12 @@ class SettingsSidebarMixin:
         folder_entry_box: Gtk.Box | None
 
     # Precision presets: (text_score, box_thresh)
-    PRECISION_PRESETS: list[tuple[float, float]] = [
+    PRECISION_PRESETS: tuple[tuple[float, float], ...] = (
         (0.1, 0.3),  # Low Precision
         (0.3, 0.5),  # Standard
         (0.5, 0.6),  # Precise
         (0.7, 0.7),  # Very Precise
-    ]
+    )
 
     def _create_config_panel(self) -> Gtk.Widget:
         """Create the configuration panel for the left sidebar."""

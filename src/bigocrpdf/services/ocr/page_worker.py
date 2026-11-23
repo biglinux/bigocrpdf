@@ -166,7 +166,7 @@ def _detect_jpeg_quality_from_tables(img: Image.Image) -> int:
     if not qtables:
         return 0
 
-    first_table = list(qtables.values())[0] if isinstance(qtables, dict) else qtables[0]
+    first_table = next(iter(qtables.values())) if isinstance(qtables, dict) else qtables[0]
     scaling_factors = [
         (actual * 100.0) / base
         for actual, base in zip(first_table, _IJG_LUMA_BASE, strict=False)
@@ -177,9 +177,9 @@ def _detect_jpeg_quality_from_tables(img: Image.Image) -> int:
 
     avg_scaling = _median(scaling_factors)
     if avg_scaling < 100:
-        quality = int(round((200 - avg_scaling) / 2))
+        quality = round((200 - avg_scaling) / 2)
     else:
-        quality = int(round(5000.0 / avg_scaling))
+        quality = round(5000.0 / avg_scaling)
     return max(1, min(100, quality))
 
 

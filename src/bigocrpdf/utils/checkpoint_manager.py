@@ -357,7 +357,7 @@ class CheckpointManager:
 def _checkpoint_from_document(document: object) -> CheckpointData:
     """Validate and migrate a checkpoint JSON document."""
     if not isinstance(document, dict):
-        raise ValueError("checkpoint root must be an object")
+        raise ValueError("checkpoint root must be an object")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
 
     session_id = document.get("session_id")
     if not isinstance(session_id, str) or not session_id:
@@ -444,7 +444,7 @@ def _object_mapping(value: object, field_name: str) -> dict[str, Any]:
 
 def _object(value: object, field_name: str) -> dict[str, Any]:
     if not isinstance(value, dict):
-        raise ValueError(f"checkpoint {field_name} must be an object")
+        raise ValueError(f"checkpoint {field_name} must be an object")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
     return dict(value)
 
 

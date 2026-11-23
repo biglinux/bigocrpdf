@@ -10,7 +10,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, cast
 
 import gi
@@ -152,6 +152,8 @@ class SettingsQueueMixin:
 
     if TYPE_CHECKING:
         window: BigOcrPdfWindow
+        # The host clears the selection with None.
+        _selected_file_idx: int | None
 
         def _on_folder_type_changed(
             self, combo: Adw.ComboRow, _param: GObject.ParamSpec
@@ -871,7 +873,9 @@ class SettingsQueueMixin:
 
         try:
             mtime = os.path.getmtime(file_path)
-            modified = datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M:%S")
+            modified = (
+                datetime.fromtimestamp(mtime, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+            )
             all_info.append(("", _("Modified (local)"), modified))
         except OSError:
             pass

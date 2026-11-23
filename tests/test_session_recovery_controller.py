@@ -26,7 +26,7 @@ def _controller(*, resumable: bool = True, resumed: bool = True, discarded: bool
 
 
 def test_check_presents_recovery_with_controller_owned_callbacks() -> None:
-    controller, processor, ui = _controller()
+    controller, processor, _ui = _controller()
 
     with patch("bigocrpdf.ui.session_recovery_controller.Adw.AlertDialog") as dialog_type:
         controller.check()

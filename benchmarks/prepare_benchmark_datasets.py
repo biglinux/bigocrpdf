@@ -70,8 +70,8 @@ def load_manifest_rows(manifest_path: Path) -> list[dict[str, Any]]:
     if not manifest_path.exists():
         return rows
     with manifest_path.open(encoding="utf-8") as manifest_file:
-        for line in manifest_file:
-            line = line.strip()
+        for raw_line in manifest_file:
+            line = raw_line.strip()
             if line:
                 rows.append(json.loads(line))
     return rows

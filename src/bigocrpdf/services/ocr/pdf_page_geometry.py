@@ -201,9 +201,11 @@ def load_image_with_exif_rotation(
                     f"configured limit is {limit:.1f} MP"
                 )
             try:
-                with ImageOps.exif_transpose(source) as oriented:
-                    with oriented.convert("RGB") as rgb_image:
-                        img_rgb = np.array(rgb_image)
+                with (
+                    ImageOps.exif_transpose(source) as oriented,
+                    oriented.convert("RGB") as rgb_image,
+                ):
+                    img_rgb = np.array(rgb_image)
             except Exception:
                 # OpenCV decodes whole: never for a file opened to decode reduced.
                 if scale > 1:

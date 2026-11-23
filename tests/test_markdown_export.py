@@ -316,12 +316,14 @@ class TestConvertPdfToMarkdown:
         event = threading.Event()
         event.set()
         fake_words = {1: ["w1"], 2: ["w2"]}
-        with patch(
-            "bigocrpdf.utils.tsv_odf_converter.parse_tsv_pages",
-            return_value=fake_words,
+        with (
+            patch(
+                "bigocrpdf.utils.tsv_odf_converter.parse_tsv_pages",
+                return_value=fake_words,
+            ),
+            pytest.raises(ExportCancelled),
         ):
-            with pytest.raises(ExportCancelled):
-                convert_pdf_to_markdown(_mock_pdf_path("x.pdf"), cancel_event=event)
+            convert_pdf_to_markdown(_mock_pdf_path("x.pdf"), cancel_event=event)
 
     def test_cancel_event_set_during_last_page_raises(self):
         event = threading.Event()
@@ -340,9 +342,9 @@ class TestConvertPdfToMarkdown:
                 "bigocrpdf.utils.tsv_odf_converter.process_page",
                 side_effect=process_last_page,
             ),
+            pytest.raises(ExportCancelled),
         ):
-            with pytest.raises(ExportCancelled):
-                convert_pdf_to_markdown(_mock_pdf_path("x.pdf"), cancel_event=event)
+            convert_pdf_to_markdown(_mock_pdf_path("x.pdf"), cancel_event=event)
 
     def test_cancel_event_unset_runs_normally(self):
         event = threading.Event()  # not set

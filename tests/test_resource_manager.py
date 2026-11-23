@@ -52,10 +52,12 @@ class TestDetectResources:
         mock_psutil = MagicMock()
         mock_psutil.virtual_memory.return_value = mock_mem
 
-        with patch.dict("sys.modules", {"psutil": mock_psutil}):
-            with patch("builtins.open", side_effect=OSError):
-                with patch("os.sched_getaffinity", return_value=set(range(8))):
-                    profile = detect_resources()
+        with (
+            patch.dict("sys.modules", {"psutil": mock_psutil}),
+            patch("builtins.open", side_effect=OSError),
+            patch("os.sched_getaffinity", return_value=set(range(8))),
+        ):
+            profile = detect_resources()
 
         assert profile.available_ram_mb == 4096
         assert profile.total_ram_mb == 16384
@@ -70,10 +72,12 @@ class TestDetectResources:
         mock_psutil = MagicMock()
         mock_psutil.virtual_memory.return_value = mock_mem
 
-        with patch.dict("sys.modules", {"psutil": mock_psutil}):
-            with patch("builtins.open", side_effect=OSError):
-                with patch("os.sched_getaffinity", return_value=set(range(4))):
-                    profile = detect_resources()
+        with (
+            patch.dict("sys.modules", {"psutil": mock_psutil}),
+            patch("builtins.open", side_effect=OSError),
+            patch("os.sched_getaffinity", return_value=set(range(4))),
+        ):
+            profile = detect_resources()
 
         assert profile.tier == ResourceTier.CONSTRAINED
 
@@ -85,10 +89,12 @@ class TestDetectResources:
         mock_psutil = MagicMock()
         mock_psutil.virtual_memory.return_value = mock_mem
 
-        with patch.dict("sys.modules", {"psutil": mock_psutil}):
-            with patch("builtins.open", side_effect=OSError):
-                with patch("os.sched_getaffinity", return_value=set(range(16))):
-                    profile = detect_resources()
+        with (
+            patch.dict("sys.modules", {"psutil": mock_psutil}),
+            patch("builtins.open", side_effect=OSError),
+            patch("os.sched_getaffinity", return_value=set(range(16))),
+        ):
+            profile = detect_resources()
 
         assert profile.tier == ResourceTier.ABUNDANT
 
@@ -120,12 +126,14 @@ class TestDetectResources:
                     return meminfo_cm
                 raise OSError("not available")
 
-            with patch("builtins.open", side_effect=_open_side_effect):
-                with patch("os.sched_getaffinity", return_value=set(range(4))):
-                    profile = detect_resources()
-                    assert profile.available_ram_mb == 5000000 // 1024
-                    assert profile.total_ram_mb == 16384000 // 1024
-                    assert profile.cpu_count == 4
+            with (
+                patch("builtins.open", side_effect=_open_side_effect),
+                patch("os.sched_getaffinity", return_value=set(range(4))),
+            ):
+                profile = detect_resources()
+                assert profile.available_ram_mb == 5000000 // 1024
+                assert profile.total_ram_mb == 16384000 // 1024
+                assert profile.cpu_count == 4
 
 
 class TestComputePipelineConfig:

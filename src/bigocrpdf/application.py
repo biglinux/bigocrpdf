@@ -245,7 +245,9 @@ class BigOcrPdfApp(Adw.Application):
             error_dialog.set_detail(str(e))
             error_dialog.show()
 
-    _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"}
+    _IMAGE_EXTENSIONS = frozenset(
+        {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"}
+    )
 
     @staticmethod
     def _categorize_files(files) -> tuple[list[str], list[str], list[str]]:

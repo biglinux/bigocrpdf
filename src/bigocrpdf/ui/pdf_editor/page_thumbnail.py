@@ -3,6 +3,7 @@ deletion overlay.
 """
 
 from collections.abc import Callable
+from typing import ClassVar
 
 import gi
 
@@ -42,7 +43,7 @@ class PageThumbnail(Gtk.Box):
         rotate-right-clicked: Emitted when rotate right button is clicked
     """
 
-    __gsignals__ = {
+    __gsignals__: ClassVar[dict[str, tuple]] = {
         "ocr-toggled": (GObject.SignalFlags.RUN_FIRST, None, (bool,)),
         "thumbnail-clicked": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "rotate-left-clicked": (GObject.SignalFlags.RUN_FIRST, None, ()),

@@ -205,8 +205,10 @@ def _resolve_source_rotation(src_page) -> int:
                 return int(node["/Rotate"])
             parent = node.get("/Parent")
             node = parent if parent is not None else None
-    except Exception:
-        pass
+    except (TypeError, ValueError):
+        # A /Rotate that is no number, or a parent that is no dictionary, leaves
+        # the page upright, as PDF readers show it.
+        return 0
     return 0
 
 
@@ -426,15 +428,10 @@ def _transform_annotation_appearances(
         return
     wrapped_appearances = pikepdf.Dictionary()
     for key, value in appearances.items():
-        if str(key) in {"/N", "/R", "/D"}:
-            value = _wrap_appearance_value(
-                new_pdf,
-                value,
-                old_rect,
-                new_rect,
-                matrix,
-            )
-        wrapped_appearances[key] = value
+        wraps = str(key) in {"/N", "/R", "/D"}
+        wrapped_appearances[key] = (
+            _wrap_appearance_value(new_pdf, value, old_rect, new_rect, matrix) if wraps else value
+        )
     annotation.AP = wrapped_appearances
 
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """BigOcrPdf CLI entry point."""
 
 import logging

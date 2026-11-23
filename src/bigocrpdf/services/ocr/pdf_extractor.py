@@ -163,8 +163,9 @@ def _page_raw_content_streams(page: pikepdf.Page) -> list[bytes]:
     for stream in streams:
         try:
             raw_parts.append(stream.read_bytes())
-        except Exception:
-            pass
+        except pikepdf.PdfError:
+            # A stream qpdf cannot decode holds no text this check could read.
+            continue
     return raw_parts
 
 

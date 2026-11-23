@@ -4,16 +4,12 @@ import locale
 import os
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
-
-if TYPE_CHECKING:
-    pass
 
 from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
 from bigocrpdf.utils.a11y import set_a11y_label

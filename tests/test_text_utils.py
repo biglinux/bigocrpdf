@@ -58,12 +58,14 @@ class TestReadTextFromSidecar:
             os.unlink(path)
 
     def test_unexpected_read_error_is_not_hidden(self):
-        with patch(
-            "bigocrpdf.utils.text_utils.read_regular_file_bytes",
-            side_effect=RuntimeError("broken reader"),
+        with (
+            patch(
+                "bigocrpdf.utils.text_utils.read_regular_file_bytes",
+                side_effect=RuntimeError("broken reader"),
+            ),
+            pytest.raises(RuntimeError, match="broken reader"),
         ):
-            with pytest.raises(RuntimeError, match="broken reader"):
-                read_text_from_sidecar("sidecar.txt")
+            read_text_from_sidecar("sidecar.txt")
 
     def test_reads_latin1_fallback(self):
         with tempfile.NamedTemporaryFile(mode="wb", suffix=".txt", delete=False) as f:

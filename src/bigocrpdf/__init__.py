@@ -253,8 +253,8 @@ def main_image() -> int:
 
 __all__ = [
     "OcrDependencyState",
+    "__version__",
     "main",
     "main_image",
-    "__version__",
     "setup_i18n",
 ]

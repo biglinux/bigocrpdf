@@ -17,8 +17,8 @@ def _absolute_path(text: str) -> Path:
 def _parse_page_list(text: str) -> list[int]:
     """Parse a page specification string into sorted 1-indexed numbers."""
     pages: set[int] = set()
-    for part in text.split(","):
-        part = part.strip()
+    for raw_part in text.split(","):
+        part = raw_part.strip()
         if not part:
             continue
         try:
@@ -44,8 +44,8 @@ def _parse_page_list(text: str) -> list[int]:
 def _parse_ranges(text: str) -> list[tuple[int, int]]:
     """Parse a range specification into 1-indexed inclusive tuples."""
     ranges: list[tuple[int, int]] = []
-    for part in text.split(","):
-        part = part.strip()
+    for raw_part in text.split(","):
+        part = raw_part.strip()
         if not part:
             continue
         try:

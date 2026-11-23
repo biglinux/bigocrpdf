@@ -206,7 +206,8 @@ def _extract_baselines(prob: np.ndarray) -> list:
         try:
             spl = UnivariateSpline(tx, ty, s=_SPLINE_SMOOTH_MULT * len(tx), k=3)
             baselines.append((float(np.mean(ty)), spl, float(tx[0]), float(tx[-1])))
-        except Exception:
+        except ValueError:
+            # A line whose points cannot hold a cubic spline gives no baseline.
             continue
 
     baselines.sort(key=lambda b: b[0])
@@ -248,7 +249,7 @@ def scale_baselines(baselines: list, scale_x: float, scale_y: float) -> list:
         try:
             spl_full = UnivariateSpline(x_full, y_full, s=len(x_full) * 0.01, k=3)
             scaled.append((yc * scale_y, spl_full, xs * scale_x, xe * scale_x))
-        except Exception:
+        except ValueError:
             continue
 
     return scaled

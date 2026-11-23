@@ -51,7 +51,7 @@ def _args(source: Path, output: Path, sidecar_json: str | None = None) -> argpar
 
 
 def _logger() -> logging.Logger:
-    logger = logging.Logger("test")
+    logger = logging.Logger("test")  # noqa: LOG001  # isolated: reaches no root handler
     logger.addHandler(logging.NullHandler())
     return logger
 
@@ -398,7 +398,7 @@ def test_cli_warns_of_unread_pages(tmp_path: Path) -> None:
             pages_total=3, pages_processed=3, failed_pages={2: "image stream is corrupt"}
         )
 
-    logger = logging.Logger("test")
+    logger = logging.Logger("test")  # noqa: LOG001  # isolated: reaches no root handler
     with (
         patch(
             "bigocrpdf.services.ocr.backend.ProfessionalPDFOCR",
@@ -422,7 +422,7 @@ def test_dewarp_only_fails_without_images(tmp_path: Path) -> None:
     args = argparse.Namespace(input=source, save_preprocessed=None)
     extraction = Extraction(images=[None], unreadable_pages={1: "the page could not be rendered"})
 
-    logger = logging.Logger("test")
+    logger = logging.Logger("test")  # noqa: LOG001  # isolated: reaches no root handler
     with (
         patch(
             "bigocrpdf.services.ocr.pdf_extractor.PDFImageExtractor.extract",

@@ -260,13 +260,13 @@ class TestFixedLayoutOdtPlacesTextWhereItWas:
     XML we happened to write.
     """
 
-    TOKENS = [
+    TOKENS = (
         ("TITULOCENTRAL", 240.0, 720.0),
         ("ESQUERDAUM", 72.0, 660.0),
         ("DIREITAUM", 380.0, 660.0),
         ("CORPOPRIMEIRO", 72.0, 560.0),
         ("RODAPEFINAL", 72.0, 120.0),
-    ]
+    )
     # The frame carries a little internal padding above its text, which is a
     # property of the format, not a placement error.
     TOLERANCE_PT = 2.0

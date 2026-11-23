@@ -2,7 +2,7 @@
 
 import math
 from collections.abc import Callable
-from typing import cast
+from typing import ClassVar, cast
 
 import gi
 
@@ -30,7 +30,7 @@ class PageGrid(Gtk.ScrolledWindow):
     - Enhanced Drag-and-Drop with visual feedback
     """
 
-    __gsignals__ = {
+    __gsignals__: ClassVar[dict[str, tuple]] = {
         "selection-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "page-ocr-toggled": (GObject.SignalFlags.RUN_FIRST, None, (int, bool)),
     }
@@ -1001,7 +1001,7 @@ class PageGrid(Gtk.ScrolledWindow):
         flowbox_y = y - 12
 
         # Check if we hit a thumbnail
-        idx, child = self._find_child_at_flowbox_coords(flowbox_x, flowbox_y)
+        _idx, child = self._find_child_at_flowbox_coords(flowbox_x, flowbox_y)
         if child:
             # Clicked on a thumbnail - don't start rubberband
             gesture.set_state(Gtk.EventSequenceState.DENIED)
@@ -1122,8 +1122,7 @@ class PageGrid(Gtk.ScrolledWindow):
             ):
                 # Toggle: if was in initial, remove it. If not, add it.
                 if i in self._rubberband_initial_selection:
-                    if i in new_selection:
-                        new_selection.remove(i)
+                    new_selection.discard(i)
                 else:
                     new_selection.add(i)
 

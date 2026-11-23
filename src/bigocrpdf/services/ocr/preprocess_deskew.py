@@ -195,7 +195,7 @@ def _extract_text_line_angles(
     text_y_positions: list[float] = []
     for cnt in contours:
         area = cv2.contourArea(cnt)
-        x, y, bw, bh = cv2.boundingRect(cnt)
+        _x, y, bw, bh = cv2.boundingRect(cnt)
         if (
             bw > w // _TEXT_LINE_WIDTH_DIVISOR
             and bh < h // _TEXT_LINE_HEIGHT_DIVISOR

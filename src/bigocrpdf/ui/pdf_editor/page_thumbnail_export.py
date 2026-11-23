@@ -39,7 +39,7 @@ def _page_tool_outputs(
 
 
 class PageThumbnailExporter:
-    _COMMON_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
+    _COMMON_IMAGE_EXTS = frozenset({".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"})
 
     def __init__(self, thumbnail: "PageThumbnail") -> None:
         self._thumbnail = thumbnail

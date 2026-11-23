@@ -42,7 +42,7 @@ def _args(source: Path, output: Path, pages: str) -> argparse.Namespace:
 
 
 def _logger() -> logging.Logger:
-    logger = logging.Logger("test-page-selection")
+    logger = logging.Logger("test-page-selection")  # noqa: LOG001  # isolated: reaches no root handler
     logger.addHandler(logging.NullHandler())
     return logger
 

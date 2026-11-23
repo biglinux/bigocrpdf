@@ -10,7 +10,7 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
@@ -269,7 +269,7 @@ class TextLayerRenderer:
     """
 
     # Register fonts as class variable to avoid re-registration
-    _registered_fonts: dict[str, TTFont] = {}
+    _registered_fonts: ClassVar[dict[str, TTFont]] = {}
     _missing_cjk_logged = False
 
     def __init__(self, config: "OCRConfig") -> None:
