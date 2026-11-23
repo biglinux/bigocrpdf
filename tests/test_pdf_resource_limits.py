@@ -90,7 +90,6 @@ def test_image_only_fallback_budget_accounts_for_user_unit(tmp_path: Path) -> No
         assert _page_dimensions(pdf.pages[0]) == (1224.0, 1584.0)
     rotation_dicts = [{"mediabox": rotations[0].mediabox, "page_rotation": rotations[0]}]
 
-    assert rotations[0].pdf_dimensions == (1224.0, 1584.0)
     assert _chunk_result_render_size(0, rotation_dicts) == (1224.0, 1584.0)
 
 

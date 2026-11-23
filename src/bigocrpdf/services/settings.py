@@ -213,7 +213,6 @@ class OcrSettings:
         self.processed_files: list[str] = []
         self.original_file_paths: dict[str, str] = {}
         self.file_modifications: dict[str, dict[str, Any]] = {}
-        self.pages_count = 0
 
         self.parallel_workers = DEFAULT_WORKERS
         for attribute, (_key, default) in _PERSISTED_SETTINGS.items():
@@ -659,7 +658,6 @@ class OcrSettings:
         """Load selected files from configuration"""
         # Initialize selected files as empty list to ensure it's always iterable
         self.selected_files = []
-        self.pages_count = 0
 
         try:
             raw = read_regular_file_bytes(SELECTED_FILE_PATH).decode("utf-8")

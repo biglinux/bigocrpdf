@@ -44,33 +44,6 @@ class PageRotation:
         """
         return (self.original_pdf_rotation + self.editor_rotation) % 360
 
-    @property
-    def ocr_image_rotation(self) -> int:
-        """Rotation needed to make extracted image upright for OCR.
-
-        When we extract an image from a PDF, the image data is stored
-        without rotation - the rotation is only metadata. So if the PDF
-        says /Rotate 90, the image pixels are sideways and we need to
-        rotate it for OCR to work correctly.
-
-        Returns the rotation in degrees (0, 90, 180, 270) to apply to
-        the extracted image before OCR.
-        """
-        return self.original_pdf_rotation
-
-    @property
-    def pdf_dimensions(self) -> tuple[float, float]:
-        """Get PDF page dimensions from mediabox.
-
-        Returns the physical (width, height) in effective PDF points.
-        """
-        if self.mediabox:
-            return (
-                abs(self.mediabox[2] - self.mediabox[0]) * self.user_unit,
-                abs(self.mediabox[3] - self.mediabox[1]) * self.user_unit,
-            )
-        return (595.0, 842.0)  # Default A4
-
 
 def extract_page_rotations(pdf_path: Path) -> list[PageRotation]:
     """Extract rotation info from all pages in a PDF.

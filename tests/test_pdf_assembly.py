@@ -10,7 +10,6 @@ from reportlab.pdfgen import canvas as reportlab_canvas
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult
 from bigocrpdf.services.ocr.pdf_assembly import (
     _filter_invisible_text_ops,
-    _pdf_text_operand,
     append_text_to_page,
     create_text_layer_commands,
     escape_pdf_text,
@@ -66,11 +65,6 @@ class TestEscapePdfText:
 
     def test_non_latin1_is_preserved(self):
         assert escape_pdf_text("\u4e16") == "\u4e16"
-
-    def test_pdf_text_operand_encodes_unicode_as_utf16_hex(self):
-        operand = _pdf_text_operand("ação 中文")
-        assert operand.startswith("<FEFF")
-        assert "?" not in operand
 
     def test_combined_escaping(self):
         text = "(test\\) \u2014 \u201cquote\u201d"

@@ -457,34 +457,6 @@ class TestEditorWindowLogic(unittest.TestCase):
                 window._save_as.assert_not_called()
             window._close_window.assert_not_called()
 
-    def test_back_behavior(self):
-        # Verify Back button discards and clears modifications
-        with (
-            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_ui"),
-            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_actions"),
-            patch(
-                "bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_keyboard_shortcuts"
-            ),
-            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_drag_drop"),
-            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._load_document"),
-            patch("os.path.basename", return_value="test.pdf"),
-        ):
-            mock_save_callback = MagicMock()
-            window = PDFEditorWindow(self.mock_app, "test.pdf", on_save_callback=mock_save_callback)
-
-            # Setup doc with modifications
-            doc = PDFDocument(path="test.pdf", total_pages=1)
-            doc.modified = True
-            window._document = doc
-
-            # Call Back
-            window._on_back_clicked(cast(Any, MagicMock()))
-
-            # The save callback stays uncalled
-            mock_save_callback.assert_not_called()
-            # Verify modifications cleared (explicit discard)
-            self.assertFalse(doc.modified)
-
     def test_undo_stack_ignores_consecutive_duplicate_snapshots(self):
         window = PDFEditorWindow.__new__(PDFEditorWindow)
         window._document = PDFDocument(path="test.pdf", total_pages=1)

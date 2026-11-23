@@ -50,14 +50,6 @@ class PageState:
             )
         self.rotation = (self.rotation + degrees) % 360
 
-    def rotate_left(self) -> None:
-        """Rotate page 90 degrees counter-clockwise."""
-        self.rotate(-90)
-
-    def rotate_right(self) -> None:
-        """Rotate page 90 degrees clockwise."""
-        self.rotate(90)
-
     def toggle_flip_horizontal(self) -> None:
         """Toggle horizontal flip state."""
         self.flip_horizontal = not self.flip_horizontal
