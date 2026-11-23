@@ -16,6 +16,12 @@ from bigocrpdf.ui.pdf_editor.page_thumbnail_export import PageThumbnailExporter
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRequest, get_thumbnail_renderer
 from bigocrpdf.utils.i18n import _
 
+_PIXBUF_ROTATIONS = {
+    90: GdkPixbuf.PixbufRotation.CLOCKWISE,
+    180: GdkPixbuf.PixbufRotation.UPSIDEDOWN,
+    270: GdkPixbuf.PixbufRotation.COUNTERCLOCKWISE,
+}
+
 
 class PageThumbnail(Gtk.Box):
     """Widget representing a single PDF page thumbnail.
@@ -549,33 +555,12 @@ class PageThumbnail(Gtk.Box):
         Args:
             degrees: Rotation angle (90, 180, 270, or -90)
         """
-        if self._page_state.thumbnail_pixbuf is None:
-            self.reload_thumbnail()
-            return
-
-        try:
-            pixbuf = self._page_state.thumbnail_pixbuf
-
-            angle = degrees % 360
-            if angle == 90:
-                new_pixbuf = pixbuf.rotate_simple(GdkPixbuf.PixbufRotation.CLOCKWISE)
-            elif angle == 180:
-                new_pixbuf = pixbuf.rotate_simple(GdkPixbuf.PixbufRotation.UPSIDEDOWN)
-            elif angle == 270:
-                new_pixbuf = pixbuf.rotate_simple(GdkPixbuf.PixbufRotation.COUNTERCLOCKWISE)
-            else:
-                return
-
-            if new_pixbuf is None:
+        rotation = _PIXBUF_ROTATIONS.get(degrees % 360)
+        if rotation is None:
+            if self._page_state.thumbnail_pixbuf is None:
                 self.reload_thumbnail()
-                return
-            texture = Gdk.Texture.new_for_pixbuf(new_pixbuf)
-            self._image.set_paintable(texture)
-            self._page_state.thumbnail_pixbuf = new_pixbuf
-            self._current_rotation = self._page_state.rotation
-
-        except Exception:
-            self.reload_thumbnail()
+            return
+        self._transform_thumbnail(lambda pixbuf: pixbuf.rotate_simple(rotation))
 
     def flip_thumbnail_in_place(self, horizontal: bool = True) -> None:
         """Flip the existing thumbnail image in memory.
@@ -583,14 +568,19 @@ class PageThumbnail(Gtk.Box):
         Args:
             horizontal: True for horizontal flip, False for vertical flip
         """
-        if self._page_state.thumbnail_pixbuf is None:
+        self._transform_thumbnail(lambda pixbuf: pixbuf.flip(horizontal))
+
+    def _transform_thumbnail(
+        self, transform: Callable[[GdkPixbuf.Pixbuf], GdkPixbuf.Pixbuf | None]
+    ) -> None:
+        """Show *transform* of the current thumbnail, or render the page again when it fails."""
+        pixbuf = self._page_state.thumbnail_pixbuf
+        if pixbuf is None:
             self.reload_thumbnail()
             return
 
         try:
-            pixbuf = self._page_state.thumbnail_pixbuf
-            new_pixbuf = pixbuf.flip(horizontal)
-
+            new_pixbuf = transform(pixbuf)
             if new_pixbuf is None:
                 self.reload_thumbnail()
                 return
