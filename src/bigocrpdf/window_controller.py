@@ -303,16 +303,6 @@ class WindowController:
             return Gdk.DragAction.COPY
         return Gdk.DragAction(0)
 
-    def window_buttons_on_left(self) -> bool:
-        """Detect if window buttons (close/min/max) are on the left side."""
-        settings = Gtk.Settings.get_default()
-        if settings is None:
-            return False
-
-        layout = settings.get_property("gtk-decoration-layout") or ""
-        left, separator, _right = layout.partition(":")
-        return bool(separator and "close" in left.split(","))
-
     def clear_file_queue(self) -> None:
         """Clear all files from the queue and repaint the queue from the model.
 

@@ -28,9 +28,6 @@ class EditorWindowHost(_WindowBase):
         _saving: bool
         _standalone: bool
 
-        @staticmethod
-        def _window_buttons_on_left() -> bool: ...
-
         def _show_error(self, message: str) -> None: ...
 
         def _push_undo(self) -> None: ...

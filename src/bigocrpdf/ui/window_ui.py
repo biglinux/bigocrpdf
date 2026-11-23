@@ -14,6 +14,7 @@ from bigocrpdf.ui.dialogs_manager import DialogsManager
 from bigocrpdf.ui.header_bar import HeaderBar
 from bigocrpdf.ui.settings_page import SettingsPageManager
 from bigocrpdf.ui.terminal_page import TerminalPageManager
+from bigocrpdf.ui.widgets import window_buttons_on_left
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.adw_compat import enable_view_stack_transitions
 from bigocrpdf.utils.i18n import _, ngettext
@@ -122,7 +123,7 @@ class BigOcrPdfUI:
         left_toolbar_view.add_css_class("sidebar")
 
         # Detect window button layout
-        window_buttons_left = self.window.actions.window_buttons_on_left()
+        window_buttons_left = window_buttons_on_left()
 
         left_header = Adw.HeaderBar()
         left_header.add_css_class("sidebar")
@@ -167,7 +168,7 @@ class BigOcrPdfUI:
         right_toolbar_view = Adw.ToolbarView()
 
         # Detect window button layout
-        window_buttons_left = self.window.actions.window_buttons_on_left()
+        window_buttons_left = window_buttons_on_left()
 
         self.custom_header_bar = HeaderBar(self.window, window_buttons_left)
         right_toolbar_view.add_top_bar(self.custom_header_bar)

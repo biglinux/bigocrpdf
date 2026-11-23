@@ -27,6 +27,17 @@ _ILLUSTRATIONS_DIR = os.path.join(os.path.dirname(__file__), "..", "resources", 
 _css_provider: Gtk.CssProvider | None = None
 
 
+def window_buttons_on_left() -> bool:
+    """Whether the desktop puts the close button on the left of the title bar."""
+    settings = Gtk.Settings.get_default()
+    if settings is None:
+        return False
+
+    layout = settings.get_property("gtk-decoration-layout") or ""
+    left, separator, _right = layout.partition(":")
+    return bool(separator and "close" in left.split(","))
+
+
 def get_default_clipboard() -> Gdk.Clipboard | None:
     """Return the current display clipboard when a graphical display exists."""
     display = Gdk.Display.get_default()

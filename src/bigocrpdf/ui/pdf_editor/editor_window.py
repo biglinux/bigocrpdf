@@ -659,20 +659,6 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         if page_grid is not None:
             page_grid.cancel_thumbnail_requests()
 
-    @staticmethod
-    def _window_buttons_on_left() -> bool:
-        """Detect if window buttons (close/min/max) are on the left side."""
-        try:
-            settings = Gio.Settings.new("org.gnome.desktop.wm.preferences")
-            layout = settings.get_string("button-layout")
-            if layout and ":" in layout:
-                left, _right = layout.split(":", 1)
-                if "close" in left:
-                    return True
-        except Exception:
-            pass
-        return False
-
     def _on_close_request(self, window: Adw.Window) -> bool:
         """Handle window close request."""
         self._save_editor_window_size()

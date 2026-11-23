@@ -12,7 +12,7 @@ from bigocrpdf.ui.header_bar import HeaderBar
 from bigocrpdf.ui.image_ocr_window import ImageOcrWindow
 from bigocrpdf.ui.settings_reset_controller import SettingsResetController
 from bigocrpdf.ui.terminal_page import TerminalPageManager
-from bigocrpdf.ui.widgets import parse_clipboard_file_paths
+from bigocrpdf.ui.widgets import parse_clipboard_file_paths, window_buttons_on_left
 from bigocrpdf.ui.window_ui import BigOcrPdfUI, Gtk
 from bigocrpdf.window_controller import Gdk, WindowController
 
@@ -367,15 +367,11 @@ def test_clear_file_queue_repaints_from_the_model_not_from_zero():
     ),
 )
 def test_window_button_position_uses_gtk_decoration_layout(layout, buttons_on_left):
-    controller = _make_window_controller()
     gtk_settings = MagicMock()
     gtk_settings.get_property.return_value = layout
 
-    with patch(
-        "bigocrpdf.window_controller.Gtk.Settings.get_default",
-        return_value=gtk_settings,
-    ):
-        assert controller.window_buttons_on_left() is buttons_on_left
+    with patch("bigocrpdf.ui.widgets.Gtk.Settings.get_default", return_value=gtk_settings):
+        assert window_buttons_on_left() is buttons_on_left
 
     gtk_settings.get_property.assert_called_once_with("gtk-decoration-layout")
 
@@ -622,14 +618,10 @@ def test_toast_message_is_plain_text():
 def test_left_sidebar_preserves_system_button_layout():
     toolbar = MagicMock()
     header = MagicMock()
-    controller = SimpleNamespace(
-        window=SimpleNamespace(
-            actions=SimpleNamespace(window_buttons_on_left=MagicMock(return_value=True))
-        ),
-        split_view=MagicMock(),
-    )
+    controller = SimpleNamespace(split_view=MagicMock())
 
     with (
+        patch("bigocrpdf.ui.window_ui.window_buttons_on_left", return_value=True),
         patch("bigocrpdf.ui.window_ui.Adw.ToolbarView", return_value=toolbar),
         patch("bigocrpdf.ui.window_ui.Adw.HeaderBar", return_value=header),
         patch("bigocrpdf.ui.window_ui.Gtk.Box", return_value=MagicMock()),
