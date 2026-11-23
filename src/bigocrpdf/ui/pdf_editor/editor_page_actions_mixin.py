@@ -1,6 +1,4 @@
 """Page manipulation actions for PDFEditorWindow: rotate, flip, move, drop, keyboard."""
-# Host attributes are supplied by PDFEditorWindow's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 from __future__ import annotations
 
@@ -14,6 +12,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
+from bigocrpdf.ui.pdf_editor.editor_window_host import EditorWindowHost
 from bigocrpdf.ui.pdf_editor.page_model import PageState
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
 from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
@@ -33,7 +32,7 @@ def _valid_external_drop_paths(
     ]
 
 
-class EditorPageActionsMixin:
+class EditorPageActionsMixin(EditorWindowHost):
     """Mixin providing page-level actions for the PDF editor."""
 
     def _on_external_file_drop(

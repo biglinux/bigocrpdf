@@ -1,6 +1,4 @@
 """Mixed-content PDF processing mixin: PDFs with both text and images."""
-# Host attributes are supplied by ProfessionalPDFOCR's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 import os
 import subprocess
@@ -13,6 +11,7 @@ import pikepdf
 
 from bigocrpdf.constants import MIN_IMAGE_BOX_SIZE_PX, PDF_TOOL_TIMEOUT_SECS
 from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.native_text_verification import (
     extract_native_text_spans,
     verify_ocr_results_with_native_spans,
@@ -121,7 +120,7 @@ def _record_skipped_page(stats: ProcessingStats, page_num: int) -> None:
     )
 
 
-class MixedContentMixin:
+class MixedContentMixin(OCRJobHost):
     """Mixin providing mixed-content PDF processing (text + image pages)."""
 
     def _run_mixed_ocr_pass(

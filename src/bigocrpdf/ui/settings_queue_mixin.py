@@ -1,6 +1,4 @@
 """File queue panel, drag-and-drop, and file management for SettingsPageManager."""
-# Host attributes are supplied by SettingsPageManager's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 from __future__ import annotations
 
@@ -13,7 +11,7 @@ from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import gi
 
@@ -28,6 +26,9 @@ from bigocrpdf.utils.durable_writes import copy_file_atomically
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import confined, is_regular_file
+
+if TYPE_CHECKING:
+    from bigocrpdf.window import BigOcrPdfWindow
 
 
 def _run_pdf_info_command(command: list[str], timeout: int) -> str:
@@ -150,6 +151,15 @@ def _is_unreadable_pdf(file_path: str, pages: int) -> bool:
 
 class SettingsQueueMixin:
     """Mixin providing file queue panel, drag-and-drop, and file actions."""
+
+    if TYPE_CHECKING:
+        window: BigOcrPdfWindow
+
+        def _on_folder_type_changed(
+            self, combo: Adw.ComboRow, _param: GObject.ParamSpec
+        ) -> None: ...
+
+        def refresh_queue_status(self) -> None: ...
 
     def _display_name(self, file_path: str) -> str:
         """Return a user-friendly display name for a queued file."""
@@ -576,7 +586,6 @@ class SettingsQueueMixin:
         # File names and folders are text, not Pango markup.
         row.set_use_markup(False)
         row.set_activatable(True)
-        row._file_idx = idx
 
         file_name = self._display_name(file_path)
         row.set_title(file_name)
@@ -672,10 +681,11 @@ class SettingsQueueMixin:
             page_label.add_css_class("warning")
             page_label.set_visible(True)
 
-    def _on_list_row_activated(self, _listbox: Gtk.ListBox, row) -> None:
+    def _on_list_row_activated(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
         """Handle list row activation (Enter key): open the file editor."""
-        idx = getattr(row, "_file_idx", None)
-        if idx is not None and 0 <= idx < len(self.window.settings.selected_files):
+        # The list holds one row per queued file, in queue order.
+        idx = row.get_index()
+        if 0 <= idx < len(self.window.settings.selected_files):
             self._on_edit_file(self.window.settings.selected_files[idx])
 
     def _on_grid_child_activated(self, _flowbox: Gtk.FlowBox, child) -> None:

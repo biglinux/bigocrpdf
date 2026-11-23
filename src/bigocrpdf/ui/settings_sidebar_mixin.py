@@ -1,10 +1,9 @@
 """Sidebar UI creation and settings callbacks for SettingsPageManager."""
-# Host attributes are supplied by SettingsPageManager's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import gi
 
@@ -16,9 +15,16 @@ from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 
+if TYPE_CHECKING:
+    from bigocrpdf.window import BigOcrPdfWindow
+
 
 class SettingsSidebarMixin:
     """Mixin providing sidebar config panel creation and settings callbacks."""
+
+    if TYPE_CHECKING:
+        window: BigOcrPdfWindow
+        folder_entry_box: Gtk.Box | None
 
     # Precision presets: (text_score, box_thresh)
     PRECISION_PRESETS: list[tuple[float, float]] = [
@@ -137,7 +143,7 @@ class SettingsSidebarMixin:
         parts = []
         idx = self.image_quality_combo.get_selected()
         model = self.image_quality_combo.get_model()
-        if model and idx < model.get_n_items():
+        if isinstance(model, Gtk.StringList) and idx < model.get_n_items():
             parts.append(model.get_string(idx))
         if self.pdfa_switch_row.get_active():
             parts.append("PDF/A")
@@ -222,14 +228,13 @@ class SettingsSidebarMixin:
         parts = []
         idx = self.ocr_precision_combo.get_selected()
         model = self.ocr_precision_combo.get_model()
-        if model and idx < model.get_n_items():
+        if isinstance(model, Gtk.StringList) and idx < model.get_n_items():
             parts.append(model.get_string(idx))
         active = sum(
             1
             for k in ("replace_ocr", "full_resolution")
-            if self._advanced_widgets.get(k)
-            and isinstance(self._advanced_widgets[k], Adw.SwitchRow)
-            and self._advanced_widgets[k].get_active()
+            if isinstance(widget := self._advanced_widgets.get(k), Adw.SwitchRow)
+            and widget.get_active()
         )
         if active:
             parts.append(
@@ -292,7 +297,8 @@ class SettingsSidebarMixin:
         """Handle folder type combo change."""
         selected = combo.get_selected()
         use_custom_folder = selected == 1
-        self.folder_entry_box.set_visible(use_custom_folder)
+        if self.folder_entry_box is not None:
+            self.folder_entry_box.set_visible(use_custom_folder)
         self.window.settings.save_in_same_folder = not use_custom_folder
         self.window.settings._save_all_settings()
 

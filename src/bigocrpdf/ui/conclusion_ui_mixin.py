@@ -1,6 +1,4 @@
 """Conclusion page statistics and generated-file list."""
-# Host attributes are supplied by the conclusion page's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 import locale
 import os
@@ -15,15 +13,14 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
 if TYPE_CHECKING:
-    from bigocrpdf.window import BigOcrPdfWindow
+    pass
 
+from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.comparison import PDFComparisonResult, get_batch_statistics
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import get_pdf_page_count
-
-OutputFile = tuple[str, int, int, PDFComparisonResult | None]
 
 
 def _icon_button(icon_name: str, tooltip: str, on_click: Callable[[], None]) -> Gtk.Button:
@@ -36,33 +33,8 @@ def _icon_button(icon_name: str, tooltip: str, on_click: Callable[[], None]) -> 
     return button
 
 
-class ConclusionStatsFileListMixin:
+class ConclusionStatsFileListMixin(ConclusionPageState):
     """Mixin providing conclusion page statistics update and file list management."""
-
-    def __init__(self, window: "BigOcrPdfWindow"):
-        """Initialize the conclusion page manager
-
-        Args:
-            window: Reference to the main application window
-        """
-        self.window = window
-
-        # UI component references for results display
-        self.result_file_count = None
-        self.result_page_count = None
-        self.result_time = None
-        self.result_file_size = None
-        self.result_size_change = None
-        self.output_list_box = None
-
-        # Bulk-selection state (set by the page builder).
-        self._selection_toggle_btn: Gtk.ToggleButton | None = None
-        self._selection_action_bar: Gtk.Box | None = None
-        self._selection_count_label: Gtk.Label | None = None
-        self._bulk_export_button: Gtk.MenuButton | None = None
-        self._selection_mode: bool = False
-        self._selected_files: set[str] = set()
-        self._output_files: list[OutputFile] = []
 
     def update_conclusion_page(self) -> None:
         """Update statistics and rows from one consistent output snapshot."""
@@ -102,9 +74,6 @@ class ConclusionStatsFileListMixin:
 
     def _update_size_change(self, total_output: int) -> None:
         """Update the aggregate input/output size comparison."""
-        if not self.result_size_change:
-            return
-
         self.result_size_change.remove_css_class("success")
         self.result_size_change.remove_css_class("warning")
         results = self.window.settings.comparison_results

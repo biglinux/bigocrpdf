@@ -80,7 +80,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
     def __init__(
         self,
-        application: Gtk.Application,
+        application: Gtk.Application | None,
         pdf_path: str | None = None,
         on_save_callback: Callable[[PDFDocument], bool | None] | None = None,
         on_close_callback: Callable[[], None] | None = None,

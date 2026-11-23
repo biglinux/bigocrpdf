@@ -1,6 +1,4 @@
 """Chunked OCR pipeline mixin: image extraction, preprocessing, and OCR."""
-# Host attributes are supplied by ProfessionalPDFOCR's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 import contextlib
 import dataclasses
@@ -17,6 +15,7 @@ from typing import Any
 from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.ocr_postprocess import (
     apply_ocr_box_offset,
     choose_better_ocr_result,
@@ -84,7 +83,7 @@ def _record_ocr_image_size(result: dict, image_path: str) -> None:
         result["ocr_img_w"], result["ocr_img_h"] = image.size
 
 
-class ChunkedOCRMixin:
+class ChunkedOCRMixin(OCRJobHost):
     """Mixin providing the chunked OCR pipeline for image-only PDFs."""
 
     def _ocr_chunk_result(

@@ -1,0 +1,80 @@
+"""The contract between ProfessionalPDFOCR and the pipeline mixins it is built from."""
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    import numpy as np
+    import pikepdf
+    from reportlab.pdfgen import canvas
+
+    from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
+    from bigocrpdf.services.ocr.pdf_extractor import PDFImageExtractor
+    from bigocrpdf.services.ocr.ppocr_native import Worker
+    from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
+    from bigocrpdf.services.ocr.renderer import TextLayerRenderer
+    from bigocrpdf.services.ocr.text_formatting_controller import TextFormattingController
+
+
+class OCRJobHost:
+    """The job state and the steps one mixin calls in another.
+
+    ProfessionalPDFOCR or one of its mixins sets or defines each; the
+    declarations exist for the type checker alone, so a definition that drifts
+    from its declaration is a type error and the class adds nothing at run time.
+    """
+
+    if TYPE_CHECKING:
+        config: OCRConfig
+        extractor: PDFImageExtractor
+        preprocessor: ImagePreprocessor
+        renderer: TextLayerRenderer
+        _text_formatting: TextFormattingController
+
+        def _raise_if_cancelled(self) -> None: ...
+
+        def _start_ocr_worker(self, threads: int | None = None) -> Worker: ...
+
+        def _determine_page_mode(
+            self, result: dict, proc_w: int, proc_h: int
+        ) -> tuple[bool, bool]: ...
+
+        def _process_page_result(
+            self,
+            c: canvas.Canvas,
+            result: dict,
+            work_item: dict,
+            page_rotations: list[dict],
+            page_num: int,
+            stats: ProcessingStats,
+            force_overlay: bool = False,
+        ) -> tuple[float, bool]: ...
+
+        @staticmethod
+        def _ocr_via_persistent(
+            image: np.ndarray,
+            ocr_worker: Worker,
+            stats: ProcessingStats,
+            page_num: int,
+            image_of: tuple[int, int] = (1, 1),
+        ) -> list[OCRResult]: ...
+
+        def _ocr_image_in_page(
+            self,
+            img_path: Path,
+            img_pos,
+            pdf: pikepdf.Pdf,
+            page: pikepdf.Page,
+            page_num: int,
+            page_width: float,
+            page_height: float,
+            stats: ProcessingStats,
+            ocr_worker: Worker,
+            skip_preprocessing: bool = False,
+            image_of: tuple[int, int] = (1, 1),
+        ) -> list[str]: ...
+
+        def _calculate_final_stats(self, stats: ProcessingStats, start_time: float) -> None: ...
+
+        def _split_pdf_by_size(self, output_pdf: Path, max_mb: int) -> list[Path]: ...

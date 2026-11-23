@@ -1,6 +1,4 @@
 """Embedded-image OCR helpers for the PDF pipeline."""
-# Host attributes are supplied by ProfessionalPDFOCR's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 from pathlib import Path
 
@@ -10,6 +8,7 @@ import pikepdf
 
 from bigocrpdf.constants import MIN_TEXT_BOX_HEIGHT_PX, MIN_TEXT_BOX_WIDTH_PX
 from bigocrpdf.services.ocr.config import OCRBoxData, OCRResult, ProcessingStats
+from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.ocr_document_pages import record_ocr_page
 from bigocrpdf.services.ocr.ocr_postprocess import read_refined
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
@@ -35,7 +34,7 @@ from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
 
-class BackendEmbeddedImagePipelineMixin:
+class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     """OCR images embedded inside otherwise native-text PDF pages."""
 
     @staticmethod
