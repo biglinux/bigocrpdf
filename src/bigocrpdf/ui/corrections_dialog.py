@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Adw", "1")
-from gi.repository import Adw, GObject, Gtk
+from gi.repository import Gtk
 
-from bigocrpdf.ui.widgets import load_svg_picture
-from bigocrpdf.utils.a11y import set_a11y_label
+from bigocrpdf.ui.illustrated_settings_dialog import show_illustrated_settings_dialog
 from bigocrpdf.utils.i18n import _
-
-if TYPE_CHECKING:
-    pass
 
 _CORRECTIONS = [
     {
@@ -80,104 +75,15 @@ _CORRECTIONS = [
 CORRECTION_TITLES = {correction["key"]: correction["title"] for correction in _CORRECTIONS}
 
 
-def show_image_corrections_dialog(
-    parent: Gtk.Widget,
-    switches: dict[str, Adw.SwitchRow],
-) -> None:
-    """Show the image corrections configuration dialog.
-
-    Args:
-        parent: Parent widget for the dialog
-        switches: Dict mapping correction key to its SwitchRow widget
-    """
-    dialog = Adw.Dialog()
-    dialog.set_title(_("Image Corrections"))
-    dialog.set_content_width(600)
-    dialog.set_content_height(600)
-
-    toolbar = Adw.ToolbarView()
-    header = Adw.HeaderBar()
-    toolbar.add_top_bar(header)
-
-    scroll = Gtk.ScrolledWindow()
-    scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-
-    content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-    content.set_margin_top(16)
-    content.set_margin_bottom(24)
-    content.set_margin_start(24)
-    content.set_margin_end(24)
-
-    intro = Gtk.Label()
-    intro.set_text(
+def show_image_corrections_dialog(parent: Gtk.Widget, switches: Mapping[str, Gtk.Widget]) -> None:
+    """Show the Image Corrections settings, each with its illustration."""
+    show_illustrated_settings_dialog(
+        parent,
+        _("Image Corrections"),
         _(
             "These corrections automatically improve your scanned "
             "or photographed documents. Each one fixes a specific problem."
-        )
+        ),
+        _CORRECTIONS,
+        switches,
     )
-    intro.set_wrap(True)
-    intro.set_xalign(0)
-    intro.set_margin_bottom(20)
-    intro.add_css_class("dim-label")
-    content.append(intro)
-
-    for correction in _CORRECTIONS:
-        key = correction["key"]
-        switch_row = switches.get(key)
-        if not switch_row:
-            continue
-
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        card.add_css_class("card")
-        card.set_margin_bottom(12)
-
-        # Horizontal layout: [SVG] [text] [switch]
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        row.set_margin_top(16)
-        row.set_margin_bottom(16)
-        row.set_margin_start(16)
-        row.set_margin_end(16)
-
-        # Left: SVG illustration
-        picture = load_svg_picture(correction["svg"])
-        picture.set_valign(Gtk.Align.CENTER)
-        row.append(picture)
-
-        # Center: title + description
-        text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        text_box.set_hexpand(True)
-        text_box.set_valign(Gtk.Align.CENTER)
-
-        title_label = Gtk.Label(label=correction["title"])
-        title_label.add_css_class("heading")
-        title_label.set_halign(Gtk.Align.START)
-        title_label.set_wrap(True)
-        text_box.append(title_label)
-
-        desc = Gtk.Label(label=correction["description"])
-        desc.set_wrap(True)
-        desc.set_xalign(0)
-        desc.add_css_class("dim-label")
-        text_box.append(desc)
-
-        row.append(text_box)
-
-        # Right: switch
-        toggle = Gtk.Switch()
-        toggle.set_valign(Gtk.Align.CENTER)
-        set_a11y_label(toggle, correction["title"])
-        switch_row.bind_property(
-            "active",
-            toggle,
-            "active",
-            GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE,
-        )
-        row.append(toggle)
-
-        card.append(row)
-        content.append(card)
-
-    scroll.set_child(content)
-    toolbar.set_content(scroll)
-    dialog.set_child(toolbar)
-    dialog.present(parent)
