@@ -1,6 +1,7 @@
 import contextlib
 import math
 import os
+import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -98,7 +99,7 @@ def _update_page_text_scan_state(
             state.invisible_stack.pop() if state.invisible_stack else False
         )
         return
-    if op == "gs" and _is_ocr_invisible_graphics_state(operands):
+    if op == "gs" and is_ocr_invisible_graphics_state(operands):
         state.graphics_state_is_invisible = True
         return
     if op == "BT":
@@ -123,24 +124,32 @@ def _record_page_text_operator(state: _PageTextScanState) -> None:
         state.has_visible_text = True
 
 
-def _is_ocr_invisible_graphics_state(operands: list) -> bool:
-    return bool(operands) and str(operands[0]) == "/GSOcrInvisible"
+# The graphics state our text layer sets; another producer's OCR layer uses text render mode 3.
+OCR_INVISIBLE_GRAPHICS_STATE = "/GSOcrInvisible"
+_INVISIBLE_TEXT_MARK = re.compile(
+    rb"\b3\s+Tr\b|" + re.escape(OCR_INVISIBLE_GRAPHICS_STATE.encode())
+)
+
+
+def is_ocr_invisible_graphics_state(operands: list) -> bool:
+    return bool(operands) and str(operands[0]) == OCR_INVISIBLE_GRAPHICS_STATE
+
+
+def may_hold_invisible_text(raw_content: bytes) -> bool:
+    """Whether a raw content stream may draw invisible text: a quick filter before parsing it."""
+    return _INVISIBLE_TEXT_MARK.search(raw_content) is not None
 
 
 def _page_text_state_from_raw(page: pikepdf.Page) -> tuple[bool, bool]:
-    import re
-
     has_visible_text = False
     has_invisible_ocr_text = False
     for raw in _page_raw_content_streams(page):
         text = raw.decode("latin-1", errors="ignore")
-        has_invisible_ocr_text = has_invisible_ocr_text or bool(
-            re.search(r"\b3\s+Tr\b", text) or "/GSOcrInvisible" in text
-        )
+        has_invisible_ocr_text = has_invisible_ocr_text or may_hold_invisible_text(raw)
         for match in re.finditer(r"BT\b(.*?)ET\b", text, re.DOTALL):
             block = match.group(1)
             if re.search(r"\bTj\b|\bTJ\b", block) and not re.search(r"\b3\s+Tr\b", block):
-                has_visible_text = has_visible_text or "/GSOcrInvisible" not in text
+                has_visible_text = has_visible_text or OCR_INVISIBLE_GRAPHICS_STATE not in text
     return has_visible_text, has_invisible_ocr_text
 
 

@@ -9,7 +9,10 @@ import pikepdf
 
 from bigocrpdf.services.ocr.config import OCRResult
 from bigocrpdf.services.ocr.pdf_extractor import (
+    OCR_INVISIBLE_GRAPHICS_STATE,
     extract_content_streams,
+    is_ocr_invisible_graphics_state,
+    may_hold_invisible_text,
     merge_page_fonts,
 )
 from bigocrpdf.services.ocr.renderer import (
@@ -87,7 +90,7 @@ def _emit_line_commands(line_boxes: list[TextBox]) -> list[str]:
     """Build BT/ET PDF commands for one text line, left to right."""
     run = line_run(line_boxes, "Helvetica")
     return [
-        "/GSOcrInvisible gs",
+        f"{OCR_INVISIBLE_GRAPHICS_STATE} gs",
         "BT",
         f"1 0 0 1 {run.x:.2f} {run.y:.2f} Tm",
         f"/FOcr {run.font_size:.1f} Tf",
@@ -148,8 +151,8 @@ def append_text_to_page(pdf: pikepdf.Pdf, page: pikepdf.Page, text_commands: lis
                 "/Encoding": pikepdf.Name("/WinAnsiEncoding"),
             }
         )
-    if "/GSOcrInvisible" not in page.Resources.ExtGState:
-        page.Resources.ExtGState["/GSOcrInvisible"] = pikepdf.Dictionary(
+    if OCR_INVISIBLE_GRAPHICS_STATE not in page.Resources.ExtGState:
+        page.Resources.ExtGState[OCR_INVISIBLE_GRAPHICS_STATE] = pikepdf.Dictionary(
             {
                 "/Type": pikepdf.Name("/ExtGState"),
                 "/CA": 0,
@@ -210,7 +213,7 @@ def _is_invisible_text_group(group: list[Any]) -> bool:
 
     for g_operands, g_operator in group:
         g_op = str(g_operator)
-        if g_op == "gs" and _is_ocr_invisible_graphics_state(g_operands):
+        if g_op == "gs" and is_ocr_invisible_graphics_state(g_operands):
             graphics_state_is_invisible = True
         elif g_op == "BT":
             in_bt = True
@@ -228,10 +231,6 @@ def _is_invisible_text_group(group: list[Any]) -> bool:
             has_visible_content = True
 
     return has_invisible_text and not has_visible_content
-
-
-def _is_ocr_invisible_graphics_state(operands: list) -> bool:
-    return bool(operands) and str(operands[0]) == "/GSOcrInvisible"
 
 
 def _collect_bt_block(ops: list[Any], start: int) -> tuple[list[Any], int]:
@@ -306,10 +305,7 @@ def _page_may_have_invisible_text(page: pikepdf.Page) -> bool:
 
     try:
         streams = list(contents) if isinstance(contents, pikepdf.Array) else [contents]
-        return any(
-            b"3 Tr" in (raw := stream.read_bytes()) or b"/GSOcrInvisible" in raw
-            for stream in streams
-        )
+        return any(may_hold_invisible_text(stream.read_bytes()) for stream in streams)
     except Exception:
         return True
 
