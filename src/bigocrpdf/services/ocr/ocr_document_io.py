@@ -146,8 +146,11 @@ def publish_ocr_pdfs(
     *,
     overwrite: bool,
     family_root: Path | None = None,
+    source: Path | None = None,
 ) -> list[Path]:
     """Publish staged OCR PDFs to their requested paths and return the paths used.
+
+    Outputs in the folder of *source*, the document OCR read, take its access mode.
 
     Each publication is ``(staged_pdf, requested_pdf)``, staged in the
     destination directory. More than one publication is a split output family:
@@ -173,8 +176,11 @@ def publish_ocr_pdfs(
         if canonical_family_root.parent != directory:
             raise ValueError("OCR output family must use the publication directory")
 
+    source_mode = _mode_of_regular_file_in(source, directory) if source is not None else None
     for index, (staged_pdf, _requested) in enumerate(items):
         _validated_pdf_page_count(staged_pdf)
+        if source_mode is not None:
+            os.chmod(staged_pdf, source_mode)
         if canonical_family_root is not None and len(items) > 1:
             _write_split_family(
                 staged_pdf,
@@ -255,6 +261,18 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
             compress_streams=True,
             force_version="1.7",
         )
+
+
+def _mode_of_regular_file_in(path: Path, directory: Path) -> int | None:
+    """The access mode of *path* when it is a regular file directly in *directory*."""
+    try:
+        path_stat = os.lstat(path)
+        in_directory = Path(path).parent.resolve(strict=True) == directory
+    except OSError:
+        return None
+    if not in_directory or not stat.S_ISREG(path_stat.st_mode):
+        return None
+    return stat.S_IMODE(path_stat.st_mode) & 0o777
 
 
 def _read_split_family(pdf_path: Path) -> _SplitFamily | None:

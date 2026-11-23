@@ -65,6 +65,29 @@ def test_engine_failure_leaves_no_partial_output(tmp_path: Path) -> None:
     assert list(tmp_path.glob(".bigocr_stage_*")) == []
 
 
+@pytest.mark.parametrize("same_folder", (True, False))
+def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) -> None:
+    source = tmp_path / "scan.pdf"
+    _write_pdf(source)
+    source.chmod(0o604)
+    output_dir = tmp_path if same_folder else tmp_path / "elsewhere"
+    output_dir.mkdir(exist_ok=True)
+    target = output_dir / "scan-ocr.pdf"
+    processor = _processor(target)
+    engine = MagicMock()
+
+    def succeed(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged)
+        return ProcessingStats(pages_total=1, pages_processed=1, full_text="text")
+
+    engine.process.side_effect = succeed
+    with patch("bigocrpdf.services.processor.ProfessionalPDFOCR", return_value=engine):
+        success, _text, _boxes, _output = processor._process_single_file(str(source), 0)
+
+    assert success is True
+    assert (target.stat().st_mode & 0o777 == 0o604) is same_folder
+
+
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)

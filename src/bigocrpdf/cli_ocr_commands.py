@@ -310,6 +310,7 @@ def _run_full_ocr(
                     ],
                     overwrite=True,
                     family_root=requested_output,
+                    source=Path(args.input),
                 )
                 stats.split_output_files = [str(path) for path in published_outputs]
             else:
@@ -322,6 +323,7 @@ def _run_full_ocr(
                     [(staged_output, requested_output)],
                     overwrite=True,
                     family_root=requested_output,
+                    source=Path(args.input),
                 )
         elapsed = time.perf_counter() - t0
         print()  # newline after progress
