@@ -140,7 +140,7 @@ class TestConfigManager:
 
         monkeypatch.setattr(cm, "_write_config_file", refuse)
         assert cm.save() is False
-        assert cm.save_error == str(error)
+        assert cm.save_error == f"No space left on device: {cm.config_path}"
 
         monkeypatch.undo()
         assert cm.save() is True

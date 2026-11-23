@@ -9,7 +9,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw
 
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, describe_error
 from bigocrpdf.utils.logger import logger
 
 if TYPE_CHECKING:
@@ -62,7 +62,7 @@ class SettingsResetController:
             self._settings.reset_to_defaults()
         except OSError as error:
             logger.error("Failed to reset settings: %s", error)
-            self._show_toast(_("Error saving settings: {0}").format(error))
+            self._show_toast(_("Error saving settings: {0}").format(describe_error(error)))
             return
         finally:
             self._settings.selected_files = selected_files

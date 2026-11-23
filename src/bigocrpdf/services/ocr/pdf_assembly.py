@@ -23,7 +23,7 @@ from bigocrpdf.services.ocr.renderer import (
     text_lines,
 )
 from bigocrpdf.utils import pdf_utils
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, describe_error
 
 logger = logging.getLogger(__name__)
 
@@ -622,7 +622,7 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
     except (pikepdf.PikepdfError, OSError, ValueError) as error:
         logger.exception("PDF/A conversion failed; publishing the regular PDF")
         shutil.copy2(input_pdf, output_pdf)
-        return str(error)
+        return describe_error(error)
 
     logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
     return None

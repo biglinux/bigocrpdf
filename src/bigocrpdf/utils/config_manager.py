@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
+from bigocrpdf.utils.i18n import describe_error
 from bigocrpdf.utils.logger import logger
 
 # Configuration directory - defined locally to avoid circular imports
@@ -376,7 +377,7 @@ class ConfigManager:
                 self._write_config_file(published_config)
         except (OSError, TypeError, ValueError) as e:
             logger.error(f"Error saving config: {e}")
-            self.save_error = str(e)
+            self.save_error = describe_error(e)
             return False
 
         self.save_error = None

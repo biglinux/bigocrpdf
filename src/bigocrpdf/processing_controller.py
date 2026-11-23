@@ -20,7 +20,7 @@ from bigocrpdf.services.export_service import save_odf_file, save_text_file
 from bigocrpdf.services.processor import OcrProcessor
 from bigocrpdf.ui.widgets import failure_details
 from bigocrpdf.utils.comparison import compare_pdfs
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import check_disk_space, check_writable
 from bigocrpdf.utils.timer import safe_remove_source
@@ -370,14 +370,22 @@ class ProcessingController:
                 save_text_file(output_file, extracted_text, separate, boxes)
             except OSError as error:
                 logger.exception("Could not save the text copy of %s", output_file)
-                notes.append(_("The text copy (.txt) was not saved: {error}").format(error=error))
+                notes.append(
+                    _("The text copy (.txt) was not saved: {error}").format(
+                        error=describe_error(error)
+                    )
+                )
         if self.settings.save_odf and extracted_text:
             try:
                 save_odf_file(output_file, include_images=self.settings.odf_include_images)
             except Exception as error:
                 # A converter bug costs the copy, never the OCR result it is made from.
                 logger.exception("Could not save the ODF copy of %s", output_file)
-                notes.append(_("The ODF copy (.odt) was not saved: {error}").format(error=error))
+                notes.append(
+                    _("The ODF copy (.odt) was not saved: {error}").format(
+                        error=describe_error(error)
+                    )
+                )
         return notes
 
     def _result_notes(self) -> dict[str, str]:

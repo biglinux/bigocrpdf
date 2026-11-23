@@ -19,7 +19,7 @@ from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
 
 
@@ -384,7 +384,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
                 return
             self._close_after_save = False
             self._show_error(
-                _("Could not save {name}: {error}").format(name=name, error=error)
+                _("Could not save {name}: {error}").format(name=name, error=describe_error(error))
                 + "\n\n"
                 + _(
                     "Your changes are still in the editor. Check that the source files "

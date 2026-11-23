@@ -1,4 +1,4 @@
-"""Gettext bindings and explicit process-locale setup."""
+"""Gettext bindings, explicit process-locale setup, and error text for a person."""
 
 import gettext
 import locale
@@ -15,6 +15,16 @@ def _(text: str) -> str:
 
 def ngettext(singular: str, plural: str, count: int) -> str:
     return gettext.dngettext(_DOMAIN, singular, plural, count)
+
+
+def describe_error(error: Exception) -> str:
+    """The failure as a person reads it: the system's own localized words and the
+    file they concern, without Python's ``[Errno N]`` prefix and quoting."""
+    if isinstance(error, OSError) and error.strerror:
+        # A rename names its source first; the destination is the file the person chose.
+        path = error.filename2 or error.filename
+        return f"{error.strerror}: {os.fsdecode(path)}" if path else error.strerror
+    return str(error)
 
 
 def _locale_dir_candidates() -> list[Path]:
