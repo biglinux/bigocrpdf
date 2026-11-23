@@ -29,6 +29,18 @@ def _subprocess_environment() -> dict[str, str]:
     return environment
 
 
+def test_unwritable_folder_error_names_target(tmp_path: Path) -> None:
+    folder = tmp_path / "read-only"
+    folder.mkdir()
+    folder.chmod(0o555)
+    target = folder / "document.txt"
+
+    with pytest.raises(PermissionError) as raised:
+        write_text_atomically(target, "text")
+
+    assert raised.value.filename == str(target)
+
+
 def test_writer_failure_preserves_target_and_removes_temporary_file(tmp_path: Path) -> None:
     target = tmp_path / "settings.json"
     target.write_text("original", encoding="utf-8")
