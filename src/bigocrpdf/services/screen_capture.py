@@ -866,6 +866,26 @@ class ScreenCaptureService:
         fd = os.open(temp_path, flags)
         os.close(fd)
 
+    def _run_capture_tool(
+        self, cmd: list[str], request: ImageOcrRequest
+    ) -> tuple[int, bytes, bytes] | None:
+        """Exit status, stdout and stderr of a screenshot tool, or None when it timed out.
+
+        The request can cancel the tool while it runs; a tool past its timeout is
+        killed and reaped.
+        """
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        request.bind_process(proc)
+        try:
+            stdout, stderr = self._communicate_process(proc, request, timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            return None
+        finally:
+            request.unbind_process(proc)
+        return proc.returncode, stdout, stderr
+
     def _run_flameshot(
         self,
         cmd: list[str],
@@ -881,24 +901,17 @@ class ScreenCaptureService:
         Returns:
             Explicit result based on exit status and emitted PNG bytes.
         """
-        request = request or ImageOcrRequest()
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        request.bind_process(proc)
-        try:
-            stdout, stderr = self._communicate_process(proc, request, timeout=60)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.communicate()
+        finished = self._run_capture_tool(cmd, request or ImageOcrRequest())
+        if finished is None:
             return CliCaptureStatus.FAILED
-        finally:
-            request.unbind_process(proc)
-        if proc.returncode == 0 and stdout:
+        returncode, stdout, stderr = finished
+        if returncode == 0 and stdout:
             with open(temp_path, "wb") as f:
                 f.write(stdout)
             return CliCaptureStatus.SUCCESS
-        if proc.returncode in {0, 2}:
+        if returncode in {0, 2}:
             return CliCaptureStatus.CANCELLED
-        logger.debug(f"Flameshot exited with code {proc.returncode}: {stderr.decode().strip()}")
+        logger.debug(f"Flameshot exited with code {returncode}: {stderr.decode().strip()}")
         return CliCaptureStatus.FAILED
 
     def _run_standard_tool(
@@ -915,29 +928,20 @@ class ScreenCaptureService:
         Returns:
             Explicit result based on availability, exit status, and output.
         """
-        request = request or ImageOcrRequest()
         tool_name = cmd[0]
         if shutil.which(tool_name) is None:
             return CliCaptureStatus.UNAVAILABLE
 
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        request.bind_process(proc)
-        try:
-            _stdout, stderr = self._communicate_process(proc, request, timeout=60)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.communicate()
+        finished = self._run_capture_tool(cmd, request or ImageOcrRequest())
+        if finished is None:
             return CliCaptureStatus.FAILED
-        finally:
-            request.unbind_process(proc)
+        returncode, _stdout, stderr = finished
         # Spectacle has been observed to crash on exit after writing a complete PNG,
         # so the bytes on disk decide the outcome before the exit status does.
         if os.path.getsize(temp_path) > 0:
             return CliCaptureStatus.SUCCESS
-        if proc.returncode != 0:
-            logger.debug(
-                f"{tool_name} exited with code {proc.returncode}: {stderr.decode().strip()}"
-            )
+        if returncode != 0:
+            logger.debug(f"{tool_name} exited with code {returncode}: {stderr.decode().strip()}")
             return CliCaptureStatus.FAILED
         return CliCaptureStatus.CANCELLED
 
