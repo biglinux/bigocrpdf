@@ -429,7 +429,7 @@ class TestEditorWindowLogic(unittest.TestCase):
         os.mkdir(scans)
         return scans
 
-    def test_pdf_built_from_one_image_saves_beside_the_image(self):
+    def test_single_image_pdf_saves_beside_image(self):
         scans = self._folders()
         temp_pdf = os.path.join(self._temp_dir, "bigocr_images_x1y2.pdf")
 
