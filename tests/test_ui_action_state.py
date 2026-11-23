@@ -141,7 +141,8 @@ def test_unavailable_processing_stops_before_validation_or_processor_io():
 def test_settings_sync_clears_stale_custom_destination():
     settings = SimpleNamespace(
         destination_folder="/old/output",
-        save_settings=MagicMock(),
+        save_in_same_folder=True,
+        _save_all_settings=MagicMock(return_value=False),
     )
     settings_page = SimpleNamespace(
         dest_entry=SimpleNamespace(get_text=MagicMock(return_value="")),
@@ -149,7 +150,7 @@ def test_settings_sync_clears_stale_custom_destination():
     )
     processing = SimpleNamespace(
         settings=settings,
-        ui=SimpleNamespace(settings_page_manager=settings_page),
+        ui=SimpleNamespace(settings_page_manager=settings_page, report_settings_saved=MagicMock()),
         ocr_processor=MagicMock(),
     )
     processing.get_save_in_same_folder = ProcessingController.get_save_in_same_folder.__get__(
@@ -159,7 +160,8 @@ def test_settings_sync_clears_stale_custom_destination():
     ProcessingController._get_settings_from_ui(processing)
 
     assert settings.destination_folder == ""
-    settings.save_settings.assert_called_once_with("", False)
+    assert settings.save_in_same_folder is False
+    processing.ui.report_settings_saved.assert_called_once_with(False)
 
 
 def test_cancelled_capture_restores_stable_page_without_showing_error():

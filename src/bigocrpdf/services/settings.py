@@ -522,29 +522,10 @@ class OcrSettings:
 
         return valid_files
 
-    def save_settings(
-        self,
-        destination_folder: str,
-        save_in_same_folder: bool = False,
-    ) -> None:
-        """Save current settings to configuration files
-
-        Args:
-            destination_folder: Path to save output files
-            save_in_same_folder: Whether to save in same folder as original
-        """
-        try:
-            self.destination_folder = destination_folder
-            self.save_in_same_folder = save_in_same_folder
-
-            if not self._save_all_settings():
-                raise OSError("Could not persist settings")
-
-            logger.info(_("Settings saved successfully"))
-
-        except Exception as e:
-            logger.error(_("Error saving settings: {0}").format(e))
-            raise
+    @property
+    def save_error(self) -> str | None:
+        """Why the settings could not be saved the last time, until a save succeeds."""
+        return self._config.save_error
 
     def _save_all_settings(self) -> bool:
         """Save all settings to JSON configuration."""

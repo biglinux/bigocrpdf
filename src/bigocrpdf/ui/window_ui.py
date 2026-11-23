@@ -173,6 +173,14 @@ class BigOcrPdfUI:
         self.custom_header_bar = HeaderBar(self.window, window_buttons_left)
         right_toolbar_view.add_top_bar(self.custom_header_bar)
 
+        # Stays until the settings reach the disk, by Try Again or a later save.
+        self.settings_banner = Adw.Banner(use_markup=False, button_label=_("Try Again"))
+        self.settings_banner.connect(
+            "button-clicked",
+            lambda _banner: self.report_settings_saved(self.window.settings._save_all_settings()),
+        )
+        right_toolbar_view.add_top_bar(self.settings_banner)
+
         help_action = Gio.SimpleAction.new("help", None)
         help_action.connect("activate", lambda *_: self.window.actions.welcome.show())
         self.window.add_action(help_action)
@@ -286,6 +294,18 @@ class BigOcrPdfUI:
         current_page = stack.get_visible_child_name()
         self.window.actions.sync_for_page(current_page)
         logger.debug(f"Main stack changed to: {current_page}")
+
+    def report_settings_saved(self, saved: bool) -> None:
+        """Show the settings banner while the saved settings lag behind the window."""
+        if saved:
+            self.settings_banner.set_revealed(False)
+            return
+        self.settings_banner.set_title(
+            _("Your settings were not saved and will be lost when the app closes: {error}").format(
+                error=self.window.settings.save_error
+            )
+        )
+        self.settings_banner.set_revealed(True)
 
     def cleanup(self) -> None:
         """Clean up every page manager; one that fails does not stop the others,

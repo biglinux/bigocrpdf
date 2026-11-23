@@ -84,7 +84,8 @@ class PDFOptionsController:
         self._settings = settings
 
     def show_pdf_options_dialog(self, callback: Callable[[bool], None]) -> None:
-        """Present the PDF output settings dialog."""
+        """Present the PDF output settings dialog; ``callback`` gets whether the
+        applied options were also saved."""
         dialog = Adw.Dialog(
             title=_("PDF Output Options"),
             content_width=550,
@@ -519,8 +520,7 @@ class PDFOptionsController:
         self._settings.date_format_order = (
             _DATE_POSITIONS[selected] if selected < len(_DATE_POSITIONS) else _DATE_POSITIONS[0]
         ).copy()
-        if not self._settings._save_all_settings():
-            return
-        logger.info(_("PDF output settings saved"))
+        # The options apply to this session either way; the caller reports a failed save.
+        saved = self._settings._save_all_settings()
         dialog.close()
-        callback(True)
+        callback(saved)

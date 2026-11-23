@@ -203,10 +203,9 @@ class ProcessingController:
         if settings_page.dest_entry is not None:
             self.settings.destination_folder = settings_page.dest_entry.get_text()
 
-        self.settings.save_settings(
-            self.settings.destination_folder,
-            save_in_same_folder,
-        )
+        self.settings.save_in_same_folder = save_in_same_folder
+        # A failed save is reported, never a reason to refuse the run.
+        self.ui.report_settings_saved(self.settings._save_all_settings())
 
     def start(self, _button: Gtk.Button | None = None) -> bool:
         """Process the selected files with OCR.

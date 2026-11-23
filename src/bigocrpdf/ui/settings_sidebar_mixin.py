@@ -300,7 +300,10 @@ class SettingsSidebarMixin:
         if self.folder_entry_box is not None:
             self.folder_entry_box.set_visible(use_custom_folder)
         self.window.settings.save_in_same_folder = not use_custom_folder
-        self.window.settings._save_all_settings()
+        self._save_settings()
+
+    def _save_settings(self) -> None:
+        self.window.ui.report_settings_saved(self.window.settings._save_all_settings())
 
     def _load_preprocessing_settings(self) -> None:
         """Load preprocessing settings from OcrSettings."""
@@ -375,7 +378,7 @@ class SettingsSidebarMixin:
             f"OCR precision changed to: {precision_names[selected]} "
             f"(text_score={text_score}, box_thresh={box_thresh})"
         )
-        self.window.settings._save_all_settings()
+        self._save_settings()
 
     def _load_image_export_settings(self) -> None:
         """Load image export settings from OcrSettings."""
@@ -456,14 +459,14 @@ class SettingsSidebarMixin:
             self.window.settings.image_export_quality = quality
             self.window.settings.force_bilevel_compression = False
             logger.info(f"Image quality changed to: {quality}%")
-        self.window.settings._save_all_settings()
+        self._save_settings()
 
     def _on_pdfa_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle PDF/A toggle changes."""
         pdfa_enabled = switch_row.get_active()
         self.window.settings.convert_to_pdfa = pdfa_enabled
         logger.info(f"PDF/A export changed to: {pdfa_enabled}")
-        self.window.settings._save_all_settings()
+        self._save_settings()
 
     def _on_page_layout_changed(self, combo: Adw.ComboRow, _pspec) -> None:
         """Handle page-layout (viewer /PageLayout) selection changes."""
@@ -473,7 +476,7 @@ class SettingsSidebarMixin:
         layout = self._page_layout_values[selected]
         self.window.settings.page_layout = layout
         logger.info(f"Page layout changed to: {layout}")
-        self.window.settings._save_all_settings()
+        self._save_settings()
 
     def _load_max_size_setting(self) -> None:
         """Load maximum output size setting from OcrSettings."""
@@ -493,7 +496,7 @@ class SettingsSidebarMixin:
             size_mb = self._max_size_values[selected]
             self.window.settings.max_file_size_mb = size_mb
             logger.info(f"Maximum output size changed to: {size_mb} MB (0=no limit)")
-            self.window.settings._save_all_settings()
+            self._save_settings()
 
     def _load_replace_ocr_setting(self) -> None:
         """Load replace existing OCR setting from OcrSettings."""
@@ -506,7 +509,7 @@ class SettingsSidebarMixin:
     def _on_replace_ocr_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle replace existing OCR toggle."""
         self.window.settings.replace_existing_ocr = switch_row.get_active()
-        self.window.settings._save_all_settings()
+        self._save_settings()
 
     def _load_full_resolution_setting(self) -> None:
         """Load full resolution detection setting from OcrSettings."""
@@ -519,7 +522,7 @@ class SettingsSidebarMixin:
     def _on_full_resolution_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle full resolution detection toggle."""
         self.window.settings.detection_full_resolution = switch_row.get_active()
-        self.window.settings._save_all_settings()
+        self._save_settings()
 
     def _load_use_gpu_setting(self) -> None:
         """Load the graphics card setting from OcrSettings."""
@@ -531,7 +534,7 @@ class SettingsSidebarMixin:
     def _on_use_gpu_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle the graphics card toggle."""
         self.window.settings.use_gpu = switch_row.get_active()
-        self.window.settings._save_all_settings()
+        self._save_settings()
 
     def _on_preprocessing_changed(self, switch_row: Adw.SwitchRow, _pspec) -> None:
         """Handle preprocessing option changes."""
@@ -548,4 +551,4 @@ class SettingsSidebarMixin:
             settings.enable_scanner_effect = switch_row.get_active()
         elif switch_row == self.enhance_embedded_switch:
             settings.enhance_embedded_images = switch_row.get_active()
-        settings._save_all_settings()
+        self._save_settings()
