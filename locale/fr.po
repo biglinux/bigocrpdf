@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-07 01:57-0300\n"
+"POT-Creation-Date: 2026-11-22 22:45-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: French\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/bigocrpdf/__init__.py:103
+#: src/bigocrpdf/__init__.py
 #, python-brace-format
 msgid ""
 "The OCR engine, {worker}, is not installed, or its model files are missing "
@@ -27,76 +27,76 @@ msgstr ""
 "Le moteur OCR {worker} n’est pas installé, ou ses fichiers de modèle sont "
 "absents de {path}."
 
-#: src/bigocrpdf/application.py:54 src/bigocrpdf/cli_parser.py:79
-#: src/bigocrpdf/config.py:84 src/bigocrpdf/image_application.py:50
+#: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
+#: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
 msgstr "Afficher les informations de version et quitter"
 
-#: src/bigocrpdf/application.py:62 src/bigocrpdf/config.py:96
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
 msgid "Open files directly in the PDF editor"
 msgstr "Ouvrir les fichiers directement dans l’éditeur PDF"
 
-#: src/bigocrpdf/application.py:72 src/bigocrpdf/config.py:86
-#: src/bigocrpdf/image_application.py:60
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
+#: src/bigocrpdf/image_application.py
 msgid "Enable debug mode"
 msgstr "Activer le mode débogage"
 
-#: src/bigocrpdf/application.py:80 src/bigocrpdf/config.py:87
-#: src/bigocrpdf/image_application.py:68
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
+#: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Activer la sortie détaillée"
 
-#: src/bigocrpdf/application.py:239
+#: src/bigocrpdf/application.py
 msgid "Application started successfully"
 msgstr "Application démarrée"
 
-#: src/bigocrpdf/application.py:242
+#: src/bigocrpdf/application.py
 msgid "Error activating application"
 msgstr "Erreur lors de l’activation de l’application"
 
-#: src/bigocrpdf/application.py:244
+#: src/bigocrpdf/application.py
 msgid "Error starting application"
 msgstr "Erreur de démarrage de l’application"
 
-#: src/bigocrpdf/application.py:337
+#: src/bigocrpdf/application.py
 msgid "PDF Editor - Combined PDF"
 msgstr "Éditeur PDF - PDF combiné"
 
-#: src/bigocrpdf/application.py:340
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "PDF combiné ({count} fichier)"
 msgstr[1] "PDF combiné ({count} fichiers)"
 
-#: src/bigocrpdf/application.py:382
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Added {count} file from command line"
 msgid_plural "Added {count} files from command line"
 msgstr[0] "Ajout de {count} fichier depuis la ligne de commande"
 msgstr[1] "Ajout de {count} fichiers depuis la ligne de commande"
 
-#: src/bigocrpdf/application.py:419
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count} fichier ouvert"
 msgstr[1] "{count} fichiers ouverts"
 
-#: src/bigocrpdf/application.py:428
+#: src/bigocrpdf/application.py
 msgid "Error opening files"
 msgstr "Erreur lors de l’ouverture des fichiers"
 
-#: src/bigocrpdf/application.py:434 src/bigocrpdf/services/settings.py:510
+#: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Unsupported file type: {0}"
 msgstr "Type de fichier non pris en charge : {0}"
 
-#: src/bigocrpdf/application.py:438 src/bigocrpdf/ui/image_ocr_window.py:333
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Unsupported file format"
 msgstr "Format de fichier non pris en charge"
 
-#: src/bigocrpdf/application.py:440
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid ""
 "{files}\n"
@@ -109,81 +109,78 @@ msgstr ""
 "Big OCR PDF ouvre les documents PDF et les images PNG, JPEG, WebP, BMP, TIFF "
 "et AVIF."
 
-#: src/bigocrpdf/application.py:444 src/bigocrpdf/processing_controller.py:464
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:177
-#: src/bigocrpdf/ui/text_viewer_controller.py:221
-#: src/bigocrpdf/ui/text_viewer_controller.py:223
-#: src/bigocrpdf/ui/widgets.py:115
+#: src/bigocrpdf/application.py src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Close"
 msgstr "Fermer"
 
-#: src/bigocrpdf/application.py:534 src/bigocrpdf/ui/image_ocr_window.py:46
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Fichier"
 
-#: src/bigocrpdf/application.py:536
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:249
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Add files"
 msgstr "Ajouter des fichiers"
 
-#: src/bigocrpdf/application.py:537 src/bigocrpdf/ui/image_ocr_window.py:48
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:109
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Paste from clipboard"
 msgstr "Coller depuis le presse-papiers"
 
-#: src/bigocrpdf/application.py:538 src/bigocrpdf/ui/header_bar.py:120
-#: src/bigocrpdf/ui/image_ocr_window.py:49
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:277
-#: src/bigocrpdf/ui/window_ui.py:266
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Quitter"
 
-#: src/bigocrpdf/application.py:542 src/bigocrpdf/ui/image_ocr_window.py:53
-#: src/bigocrpdf/ui/window_ui.py:209
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Processing"
 msgstr "Traitement"
 
-#: src/bigocrpdf/application.py:544 src/bigocrpdf/processing_controller.py:249
-#: src/bigocrpdf/processing_controller.py:281 src/bigocrpdf/ui/header_bar.py:88
-#: src/bigocrpdf/ui/header_bar.py:93 src/bigocrpdf/ui/header_bar.py:208
+#: src/bigocrpdf/application.py src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR"
 msgstr "Démarrer l’OCR"
 
-#: src/bigocrpdf/application.py:545 src/bigocrpdf/ui/image_ocr_window.py:54
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Cancel processing"
 msgstr "Annuler le traitement"
 
-#: src/bigocrpdf/application.py:546
+#: src/bigocrpdf/application.py
 msgid "Clear file queue"
 msgstr "Vider la file d’attente"
 
-#: src/bigocrpdf/application.py:550 src/bigocrpdf/ui/image_ocr_window.py:56
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "General"
 msgstr "Général"
 
-#: src/bigocrpdf/application.py:552 src/bigocrpdf/ui/image_ocr_window.py:56
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
-#: src/bigocrpdf/application.py:553 src/bigocrpdf/ui/header_bar.py:118
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:275
-#: src/bigocrpdf/ui/window_ui.py:264
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Aide"
 
-#: src/bigocrpdf/application.py:572 src/bigocrpdf/image_application.py:177
+#: src/bigocrpdf/application.py src/bigocrpdf/image_application.py
 msgid "BigLinux Team"
 msgstr "Équipe BigLinux"
 
-#: src/bigocrpdf/application.py:580
+#: src/bigocrpdf/application.py
 msgid "Interface"
 msgstr "Interface"
 
-#: src/bigocrpdf/application.py:586
+#: src/bigocrpdf/application.py
 msgid "Third-party Components"
 msgstr "Composants tiers"
 
-#: src/bigocrpdf/application.py:588
+#: src/bigocrpdf/application.py
 msgid ""
 "The OCR engine and other libraries used by this application are independent "
 "projects, each distributed under its own license."
@@ -191,72 +188,66 @@ msgstr ""
 "Le moteur OCR et d’autres bibliothèques utilisées par cette application sont "
 "des projets indépendants, chacun distribué sous sa propre licence."
 
-#: src/bigocrpdf/application.py:598
+#: src/bigocrpdf/application.py
 msgid "Developers"
 msgstr "Développeurs"
 
-#: src/bigocrpdf/application.py:602
+#: src/bigocrpdf/application.py
 msgid "Powered by"
 msgstr "Avec la technologie de"
 
-#: src/bigocrpdf/cli_parser.py:81
+#: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Journalisation détaillée (DEBUG)"
 
-#: src/bigocrpdf/cli_parser.py:82
+#: src/bigocrpdf/cli_parser.py
 msgid "Available commands"
 msgstr "Commandes disponibles"
 
-#: src/bigocrpdf/cli_parser.py:91
+#: src/bigocrpdf/cli_parser.py
 msgid "OCR processing for PDF files"
 msgstr "Traitement OCR pour fichiers PDF"
 
-#: src/bigocrpdf/cli_parser.py:92 src/bigocrpdf/cli_parser.py:266
-#: src/bigocrpdf/cli_parser.py:271 src/bigocrpdf/cli_parser.py:300
-#: src/bigocrpdf/cli_parser.py:322 src/bigocrpdf/cli_parser.py:343
-#: src/bigocrpdf/cli_parser.py:354 src/bigocrpdf/cli_parser.py:394
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF file"
 msgstr "Fichier PDF d’entrée"
 
-#: src/bigocrpdf/cli_parser.py:94 src/bigocrpdf/cli_parser.py:294
-#: src/bigocrpdf/cli_parser.py:302 src/bigocrpdf/cli_parser.py:324
-#: src/bigocrpdf/cli_parser.py:345 src/bigocrpdf/cli_parser.py:356
-#: src/bigocrpdf/cli_parser.py:367 src/bigocrpdf/cli_parser.py:396
+#: src/bigocrpdf/cli_parser.py
 msgid "Output PDF file"
 msgstr "Fichier PDF de sortie"
 
-#: src/bigocrpdf/cli_parser.py:100
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
 msgstr "Pages à traiter (ex. « 7 », « 3-10 », « 1,3,7 »). Par défaut : toutes."
 
-#: src/bigocrpdf/cli_parser.py:103
+#: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
 msgstr "Processus parallèles (0 = auto). Par défaut : 0."
 
-#: src/bigocrpdf/cli_parser.py:106
+#: src/bigocrpdf/cli_parser.py
 msgid "DPI for extraction (default: 300)"
 msgstr "DPI pour l’extraction (par défaut : 300)"
 
-#: src/bigocrpdf/cli_parser.py:116
+#: src/bigocrpdf/cli_parser.py
 msgid "OCR behavior"
 msgstr "Comportement de l’OCR"
 
-#: src/bigocrpdf/cli_parser.py:121
+#: src/bigocrpdf/cli_parser.py
 msgid "Re-OCR pages that already have text (default: skip them)."
 msgstr ""
 "Refaire l’OCR des pages ayant déjà du texte (par défaut : les ignorer)."
 
-#: src/bigocrpdf/cli_parser.py:127
+#: src/bigocrpdf/cli_parser.py
 msgid "Process all pages as image-only (for editor-merged files)."
 msgstr ""
 "Traiter toutes les pages comme images (pour fichiers fusionnés dans "
 "l’éditeur)."
 
-#: src/bigocrpdf/cli_parser.py:133
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF text handling mode (default: auto)."
 msgstr "Mode de gestion de texte PDF (par défaut : auto)."
 
-#: src/bigocrpdf/cli_parser.py:141 src/bigocrpdf/ui/advanced_dialog.py:49
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Analyzes the image at full resolution for text detection. Finds more text in "
 "high-resolution scans but takes longer. The faster mode is good enough for "
@@ -266,7 +257,7 @@ msgstr ""
 "de texte dans les numérisations haute résolution mais prend plus de temps. "
 "Le mode rapide suffit pour la plupart des documents."
 
-#: src/bigocrpdf/cli_parser.py:152 src/bigocrpdf/ui/advanced_dialog.py:60
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Runs text recognition on the graphics card when the computer has one, which "
 "is faster and leaves the processor free. Turn it off if the graphics driver "
@@ -276,90 +267,89 @@ msgstr ""
 "l’ordinateur en possède une, ce qui est plus rapide et libère le processeur. "
 "Désactivez cette option si le pilote graphique pose problème."
 
-#: src/bigocrpdf/cli_parser.py:160
+#: src/bigocrpdf/cli_parser.py
 msgid "Geometric corrections"
 msgstr "Corrections géométriques"
 
-#: src/bigocrpdf/cli_parser.py:162
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable curvature correction"
 msgstr "Désactiver la correction de courbure"
 
-#: src/bigocrpdf/cli_parser.py:164
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable skew correction"
 msgstr "Désactiver la correction d’inclinaison"
 
-#: src/bigocrpdf/cli_parser.py:166
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable perspective correction"
 msgstr "Désactiver la correction de perspective"
 
-#: src/bigocrpdf/cli_parser.py:169
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable orientation detection"
 msgstr "Désactiver la détection d’orientation"
 
-#: src/bigocrpdf/cli_parser.py:174
+#: src/bigocrpdf/cli_parser.py
 msgid "Image enhancements"
 msgstr "Améliorations d’image"
 
-#: src/bigocrpdf/cli_parser.py:179
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable scanner effect (whitens background)."
 msgstr "Activer l’effet scanner (blanchit le fond)."
 
-#: src/bigocrpdf/cli_parser.py:181
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable scanner effect."
 msgstr "Désactiver l’effet scanner."
 
-#: src/bigocrpdf/cli_parser.py:182
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable CLAHE contrast"
 msgstr "Activer le contraste CLAHE"
 
-#: src/bigocrpdf/cli_parser.py:183
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable auto brightness"
 msgstr "Activer la luminosité automatique"
 
-#: src/bigocrpdf/cli_parser.py:184
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable denoising"
 msgstr "Activer la réduction de bruit"
 
-#: src/bigocrpdf/cli_parser.py:185
+#: src/bigocrpdf/cli_parser.py
 msgid "Remove dark borders"
 msgstr "Supprimer les bordures sombres"
 
-#: src/bigocrpdf/cli_parser.py:186
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable vintage look (sepia/BW)."
 msgstr "Activer l’aspect vintage (sépia/N&B)."
 
-#: src/bigocrpdf/cli_parser.py:187
+#: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
 msgstr "Vintage en noir et blanc"
 
-#: src/bigocrpdf/cli_parser.py:191 src/bigocrpdf/ui/settings_queue_mixin.py:307
-#: src/bigocrpdf/ui/settings_queue_mixin.py:309
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Output options"
 msgstr "Options de sortie"
 
-#: src/bigocrpdf/cli_parser.py:198
+#: src/bigocrpdf/cli_parser.py
 msgid "Convert output to PDF/A-2b (default)"
 msgstr "Convertir la sortie en PDF/A-2b (par défaut)"
 
-#: src/bigocrpdf/cli_parser.py:204
+#: src/bigocrpdf/cli_parser.py
 msgid "Create a regular PDF instead of PDF/A-2b"
 msgstr "Créer un PDF standard au lieu d’un PDF/A-2b"
 
-#: src/bigocrpdf/cli_parser.py:211
+#: src/bigocrpdf/cli_parser.py
 msgid "Viewer page layout (/PageLayout) in output PDF. Default: default."
 msgstr ""
 "Disposition des pages de la visionneuse (/PageLayout) dans le PDF de sortie. "
 "Par défaut : default."
 
-#: src/bigocrpdf/cli_parser.py:218
+#: src/bigocrpdf/cli_parser.py
 msgid "Image format in output PDF. Default: original."
 msgstr "Format d’image dans le PDF de sortie. Par défaut : original."
 
-#: src/bigocrpdf/cli_parser.py:225
+#: src/bigocrpdf/cli_parser.py
 msgid "Image quality for JPEG/WebP (1-95, default: 85)."
 msgstr "Qualité d’image pour JPEG/WebP (1-95, par défaut : 85)."
 
-#: src/bigocrpdf/cli_parser.py:234
+#: src/bigocrpdf/cli_parser.py
 msgid ""
 "Also write structured OCR data (text, word boxes, confidence, layout) as "
 "JSON. Nothing is written without this option. If FILE is omitted, the name "
@@ -369,170 +359,169 @@ msgstr ""
 "mise en page) au format JSON. Rien n’est écrit sans cette option. Si FILE "
 "est omis, le nom est celui du PDF de sortie avec le suffixe .bigocr.json."
 
-#: src/bigocrpdf/cli_parser.py:242
+#: src/bigocrpdf/cli_parser.py
 msgid "Debugging"
 msgstr "Débogage"
 
-#: src/bigocrpdf/cli_parser.py:247
+#: src/bigocrpdf/cli_parser.py
 msgid "Save preprocessed images to this directory."
 msgstr "Enregistrer les images prétraitées dans ce répertoire."
 
-#: src/bigocrpdf/cli_parser.py:252
+#: src/bigocrpdf/cli_parser.py
 msgid "Only run preprocessing (dewarp/deskew), save images, skip OCR."
 msgstr ""
 "Exécuter uniquement le prétraitement (correction de courbure/inclinaison), "
 "enregistrer les images et ignorer l’OCR."
 
-#: src/bigocrpdf/cli_parser.py:265
+#: src/bigocrpdf/cli_parser.py
 msgid "Show PDF metadata and page count"
 msgstr "Afficher les métadonnées et le nombre de pages du PDF"
 
-#: src/bigocrpdf/cli_parser.py:270
+#: src/bigocrpdf/cli_parser.py
 msgid "Split PDF into smaller files"
 msgstr "Diviser le PDF en fichiers plus petits"
 
-#: src/bigocrpdf/cli_parser.py:273
+#: src/bigocrpdf/cli_parser.py
 msgid "Output directory"
 msgstr "Répertoire de sortie"
 
-#: src/bigocrpdf/cli_parser.py:276
+#: src/bigocrpdf/cli_parser.py
 msgid "Split every N pages"
 msgstr "Diviser toutes les N pages"
 
-#: src/bigocrpdf/cli_parser.py:278
+#: src/bigocrpdf/cli_parser.py
 msgid "Maximum file size per part in megabytes"
 msgstr "Taille maximale par partie en mégaoctets"
 
-#: src/bigocrpdf/cli_parser.py:281
+#: src/bigocrpdf/cli_parser.py
 msgid "Explicit ranges (e.g. '1-5,6-10,11-15')"
 msgstr "Plages explicites (ex. « 1-5,6-10,11-15 »)"
 
-#: src/bigocrpdf/cli_parser.py:284
+#: src/bigocrpdf/cli_parser.py
 msgid "Filename prefix for output parts"
 msgstr "Préfixe du nom pour les parties de sortie"
 
-#: src/bigocrpdf/cli_parser.py:289
+#: src/bigocrpdf/cli_parser.py
 msgid "Merge multiple PDFs into one"
 msgstr "Fusionner plusieurs PDF en un seul"
 
-#: src/bigocrpdf/cli_parser.py:291
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF files (in order)"
 msgstr "Fichiers PDF d’entrée (dans l’ordre)"
 
-#: src/bigocrpdf/cli_parser.py:299
+#: src/bigocrpdf/cli_parser.py
 msgid "Compress PDF to reduce file size"
 msgstr "Compresser le PDF pour réduire la taille"
 
-#: src/bigocrpdf/cli_parser.py:309
+#: src/bigocrpdf/cli_parser.py
 msgid "JPEG quality for images (1-95, default: 60)"
 msgstr "Qualité JPEG des images (1-95, par défaut : 60)"
 
-#: src/bigocrpdf/cli_parser.py:316
+#: src/bigocrpdf/cli_parser.py
 msgid "Target DPI for images (default: 150)"
 msgstr "DPI cible pour les images (par défaut : 150)"
 
-#: src/bigocrpdf/cli_parser.py:321
+#: src/bigocrpdf/cli_parser.py
 msgid "Rotate pages in a PDF"
 msgstr "Pivoter les pages d’un PDF"
 
-#: src/bigocrpdf/cli_parser.py:331
+#: src/bigocrpdf/cli_parser.py
 msgid "Rotation angle in degrees (clockwise)"
 msgstr "Angle de rotation en degrés (sens horaire)"
 
-#: src/bigocrpdf/cli_parser.py:337
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to rotate (e.g. '1,3,5' or '1-5'). Default: all."
 msgstr "Pages à pivoter (ex. « 1,3,5 » ou « 1-5 »). Par défaut : toutes."
 
-#: src/bigocrpdf/cli_parser.py:342
+#: src/bigocrpdf/cli_parser.py
 msgid "Remove pages from a PDF"
 msgstr "Supprimer des pages d’un PDF"
 
-#: src/bigocrpdf/cli_parser.py:348
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to delete (e.g. '3,5,7' or '2-4')"
 msgstr "Pages à supprimer (ex. « 3,5,7 » ou « 2-4 »)"
 
-#: src/bigocrpdf/cli_parser.py:353
+#: src/bigocrpdf/cli_parser.py
 msgid "Extract pages to a new PDF"
 msgstr "Extraire des pages vers un nouveau PDF"
 
-#: src/bigocrpdf/cli_parser.py:359
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to extract (e.g. '3-5' or '1,3,7')"
 msgstr "Pages à extraire (ex. « 3-5 » ou « 1,3,7 »)"
 
-#: src/bigocrpdf/cli_parser.py:364
+#: src/bigocrpdf/cli_parser.py
 msgid "Insert pages from another PDF"
 msgstr "Insérer des pages d’un autre PDF"
 
-#: src/bigocrpdf/cli_parser.py:365
+#: src/bigocrpdf/cli_parser.py
 msgid "Target PDF file"
 msgstr "Fichier PDF de destination"
 
-#: src/bigocrpdf/cli_parser.py:375
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF file to insert pages from"
 msgstr "Fichier PDF source des pages à insérer"
 
-#: src/bigocrpdf/cli_parser.py:382
+#: src/bigocrpdf/cli_parser.py
 msgid "Insert at this page position (1-indexed, 0 = append). Default: append."
 msgstr ""
 "Insérer à cette position (commence à 1, 0 = à la fin). Par défaut : à la fin."
 
-#: src/bigocrpdf/cli_parser.py:388
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to insert from the source (e.g. '1-3'). Default: all."
 msgstr "Pages à insérer depuis la source (ex. « 1-3 »). Par défaut : toutes."
 
-#: src/bigocrpdf/cli_parser.py:393
+#: src/bigocrpdf/cli_parser.py
 msgid "Reorder or reverse pages"
 msgstr "Réordonner ou inverser les pages"
 
-#: src/bigocrpdf/cli_parser.py:400
+#: src/bigocrpdf/cli_parser.py
 msgid "New page order (e.g. '3,1,2,5,4')"
 msgstr "Nouvel ordre des pages (ex. « 3,1,2,5,4 »)"
 
-#: src/bigocrpdf/cli_parser.py:402
+#: src/bigocrpdf/cli_parser.py
 msgid "Reverse the page order"
 msgstr "Inverser l’ordre des pages"
 
-#: src/bigocrpdf/cli_parser.py:406
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF file (must have text layer)"
 msgstr "Fichier PDF d’entrée (doit avoir une couche de texte)"
 
-#: src/bigocrpdf/cli_parser.py:410
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as ODF document"
 msgstr "Exporter le PDF OCR en document ODF"
 
-#: src/bigocrpdf/cli_parser.py:412
+#: src/bigocrpdf/cli_parser.py
 msgid "Output ODF file (default: same name as input with .odt)"
 msgstr "Fichier ODF de sortie (par défaut : même nom avec .odt)"
 
-#: src/bigocrpdf/cli_parser.py:417
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:36
-#: src/bigocrpdf/ui/pdf_options_controller.py:233
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preserve Text Layout"
 msgstr "Préserver la disposition du texte"
 
-#: src/bigocrpdf/cli_parser.py:422
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as formatted text"
 msgstr "Exporter le PDF OCR en texte formaté"
 
-#: src/bigocrpdf/cli_parser.py:424
+#: src/bigocrpdf/cli_parser.py
 msgid "Output text file (default: same name as input with .txt)"
 msgstr "Fichier texte de sortie (par défaut : même nom avec .txt)"
 
-#: src/bigocrpdf/cli_parser.py:429
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as Markdown"
 msgstr "Exporter le PDF OCR en Markdown"
 
-#: src/bigocrpdf/cli_parser.py:431
+#: src/bigocrpdf/cli_parser.py
 msgid "Output Markdown file (default: same name as input with .md)"
 msgstr ""
 "Fichier Markdown de sortie (par défaut : même nom que l’entrée avec .md)"
 
-#: src/bigocrpdf/cli_parser.py:436
+#: src/bigocrpdf/cli_parser.py
 msgid "Prepend YAML front-matter (title, source, page count, date)."
 msgstr ""
 "Ajouter un en-tête YAML au début (titre, source, nombre de pages, date)."
 
-#: src/bigocrpdf/cli_parser.py:458
+#: src/bigocrpdf/cli_parser.py
 msgid ""
 "Export from structured OCR JSON written earlier by 'ocr --sidecar-json', "
 "instead of reading the PDF text layer."
@@ -540,226 +529,219 @@ msgstr ""
 "Exporter depuis le JSON OCR structuré écrit précédemment par « ocr --sidecar-"
 "json », au lieu de lire la couche de texte du PDF."
 
-#: src/bigocrpdf/cli_parser.py:466
+#: src/bigocrpdf/cli_parser.py
 msgid "Open interactive GUI editor"
 msgstr "Ouvrir l’éditeur graphique interactif"
 
-#: src/bigocrpdf/cli_parser.py:467
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF file to edit"
 msgstr "Fichier PDF à modifier"
 
-#: src/bigocrpdf/config.py:19
+#: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr ""
 "Ajoutez l’OCR à vos documents PDF pour pouvoir y effectuer des recherches"
 
-#: src/bigocrpdf/config.py:91
+#: src/bigocrpdf/config.py
 msgid "Start in image conversion mode"
 msgstr "Commencer en mode de conversion d’image"
 
-#: src/bigocrpdf/config.py:98
+#: src/bigocrpdf/config.py
 msgid "PDF files to process"
 msgstr "Fichiers PDF à traiter"
 
-#: src/bigocrpdf/image_application.py:178
+#: src/bigocrpdf/image_application.py
 msgid "Extract text from images using OCR"
 msgstr "Extraire du texte à partir d’images à l’aide de l’OCR"
 
-#: src/bigocrpdf/processing_controller.py:68
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete"
 msgstr "Traitement OCR terminé"
 
-#: src/bigocrpdf/processing_controller.py:70
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "OCR processing completed successfully for {count} file"
 msgid_plural "OCR processing completed successfully for {count} files"
 msgstr[0] "Traitement OCR terminé avec succès pour {count} fichier"
 msgstr[1] "Traitement OCR terminé avec succès pour {count} fichiers"
 
-#: src/bigocrpdf/processing_controller.py:82
+#: src/bigocrpdf/processing_controller.py
 msgid "Some files were not processed"
 msgstr "Certains fichiers n’ont pas été traités"
 
-#: src/bigocrpdf/processing_controller.py:83
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:733
+#: src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Enregistrés : {ok} ; échecs : {n}"
 
-#: src/bigocrpdf/processing_controller.py:91
-#: src/bigocrpdf/services/screen_capture.py:410
-#: src/bigocrpdf/services/screen_capture.py:994
-#: src/bigocrpdf/ui/image_ocr_window.py:937
+#: src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "OCR processing failed."
 msgstr "Le traitement OCR a échoué."
 
-#: src/bigocrpdf/processing_controller.py:93
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "{count} file could not be processed."
 msgid_plural "{count} files could not be processed."
 msgstr[0] "{count} fichier n’a pas pu être traité."
 msgstr[1] "{count} fichiers n’ont pas pu être traités."
 
-#: src/bigocrpdf/processing_controller.py:149
-#: src/bigocrpdf/processing_controller.py:150
+#: src/bigocrpdf/processing_controller.py
 msgid "No files selected for processing"
 msgstr "Aucun fichier sélectionné pour le traitement."
 
-#: src/bigocrpdf/processing_controller.py:156
+#: src/bigocrpdf/processing_controller.py
 msgid "No destination folder selected"
 msgstr "Aucun dossier de destination sélectionné"
 
-#: src/bigocrpdf/processing_controller.py:157
+#: src/bigocrpdf/processing_controller.py
 msgid "Please select a destination folder"
 msgstr "Veuillez sélectionner un dossier de destination."
 
-#: src/bigocrpdf/processing_controller.py:223
-#: src/bigocrpdf/processing_controller.py:247
-#: src/bigocrpdf/processing_controller.py:248
+#: src/bigocrpdf/processing_controller.py
 msgid "Failed to start OCR processing"
 msgstr "Échec du démarrage du traitement OCR"
 
-#: src/bigocrpdf/processing_controller.py:234
+#: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Démarrage…"
 
-#: src/bigocrpdf/processing_controller.py:258
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
 msgstr "Traitement OCR démarré"
 
-#: src/bigocrpdf/processing_controller.py:259
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started using Python API"
 msgstr "Traitement OCR démarré en utilisant l’API Python."
 
-#: src/bigocrpdf/processing_controller.py:354
-#: src/bigocrpdf/ui/terminal_page.py:201
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processed file {current}/{total}: {filename}"
 msgstr "Fichier traité {current}/{total} : {filename}"
 
-#: src/bigocrpdf/processing_controller.py:375
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "Rappel de fin du traitement OCR déclenché"
 
-#: src/bigocrpdf/processing_controller.py:380
+#: src/bigocrpdf/processing_controller.py
 msgid "Processing complete but no longer on terminal page, likely cancelled"
 msgstr ""
 "Le traitement est terminé, mais la page de traitement n’est plus active ; "
 "l’opération a probablement été annulée."
 
-#: src/bigocrpdf/processing_controller.py:415
+#: src/bigocrpdf/processing_controller.py
 msgid "Some pages have no text"
 msgstr "Certaines pages n’ont pas de texte"
 
-#: src/bigocrpdf/processing_controller.py:416
+#: src/bigocrpdf/processing_controller.py
 msgid "Every file was saved, but the pages below could not be read."
 msgstr ""
 "Tous les fichiers ont été enregistrés, mais les pages ci-dessous n’ont pas "
 "pu être lues."
 
-#: src/bigocrpdf/processing_controller.py:462
+#: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
 msgstr "Retour à la file d’attente"
 
-#: src/bigocrpdf/processing_controller.py:470
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "{file}: {reason}"
 msgstr "{file} : {reason}"
 
-#: src/bigocrpdf/processing_controller.py:475
+#: src/bigocrpdf/processing_controller.py
 msgid "Saved, but some pages could not be read:"
 msgstr "Enregistrés, mais certaines pages n’ont pas pu être lues :"
 
-#: src/bigocrpdf/processing_controller.py:483
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
 msgstr "Traitement OCR annulé par l’utilisateur"
 
-#: src/bigocrpdf/processing_controller.py:484
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled"
 msgstr "Traitement OCR annulé"
 
-#: src/bigocrpdf/services/export_service.py:70
+#: src/bigocrpdf/services/export_service.py
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Texte extrait enregistré dans : {0}"
 
-#: src/bigocrpdf/services/export_service.py:74
+#: src/bigocrpdf/services/export_service.py
 #, python-brace-format
 msgid "Failed to save text file: {0}"
 msgstr "Échec de l’enregistrement du fichier texte : {0}"
 
-#: src/bigocrpdf/services/ocr/backend.py:47
+#: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
 msgid "Page {pages} could not be read: {cause}"
 msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "Impossible de lire la page {pages} : {cause}"
 msgstr[1] "Impossible de lire les pages {pages} : {cause}"
 
-#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py:253
-#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py:526
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
 msgid "Processing page {0}/{1}..."
 msgstr "Traitement de la page {0}/{1}..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:151
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:308
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Done!"
 msgstr "Terminé !"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:170
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Analyzing PDF..."
 msgstr "Analyse du PDF..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:237
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Merging text layer..."
 msgstr "Fusion du calque de texte…"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:287
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Processing text page images..."
 msgstr "Traitement des images de pages de texte…"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:305
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Optimizing image compression..."
 msgstr "Optimisation de la compression d’image..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:318
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 #, python-brace-format
 msgid "{count} page re-encoded with JBIG2"
 msgid_plural "{count} pages re-encoded with JBIG2"
 msgstr[0] "{count} page réencodée avec JBIG2"
 msgstr[1] "{count} pages réencodées avec JBIG2"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:348
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "Conversion en PDF/A..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:373
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:613
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Splitting PDF by size limit..."
 msgstr "Division du PDF selon la limite de taille…"
 
-#: src/bigocrpdf/services/ocr/backend_text_layer.py:329
-#: src/bigocrpdf/services/screen_capture.py:1061
-#: src/bigocrpdf/services/screen_capture.py:1140
-#: src/bigocrpdf/services/screen_capture.py:1247
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Fichier image non pris en charge ou endommagé."
 
-#: src/bigocrpdf/services/ocr/pdf_extractor.py:668
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:553
+#: src/bigocrpdf/services/ocr/pdf_extractor.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "the page could not be rendered"
 msgstr "impossible d’effectuer le rendu de la page"
 
-#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py:300
+#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 msgid "Starting OCR..."
 msgstr "Démarrage de l’OCR..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:64
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "image {number} of {count}: {cause}"
 msgstr "image {number} sur {count} : {cause}"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:118
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid ""
 "Page {page} already has an OCR text layer and was left unchanged. Enable "
@@ -768,139 +750,136 @@ msgstr ""
 "La page {page} contient déjà une couche de texte OCR et a été laissée "
 "inchangée. Activez « Remplacer l’OCR existant » pour la traiter à nouveau."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:167
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Extracting images..."
 msgstr "Extraction des images..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:198
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "Analyse de la structure du PDF..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:283
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
 msgstr "Enregistrement du PDF..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:389
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "OCR page {0}..."
 msgstr "OCR de la page {0}…"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:538
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "OCR page {0} (rendered)..."
 msgstr "OCR de la page {0} (rendue)…"
 
-#: src/bigocrpdf/services/pdf_operations.py:65
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Fichier introuvable. A-t-il été déplacé ou supprimé ?"
 
-#: src/bigocrpdf/services/pdf_operations.py:67
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Impossible d’écrire dans ce dossier. Choisissez un autre emplacement."
 
-#: src/bigocrpdf/services/pdf_operations.py:69
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "This PDF is password-protected. Remove the password first."
 msgstr ""
 "Ce PDF est protégé par mot de passe. Supprimez le mot de passe d’abord."
 
-#: src/bigocrpdf/services/pdf_operations.py:71
+#: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
 msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "Le fichier PDF semble endommagé ou invalide : {error}"
 
-#: src/bigocrpdf/services/pdf_operations.py:457
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Aucun fichier d’entrée fourni."
 
-#: src/bigocrpdf/services/pdf_operations.py:486
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No readable input files were provided."
 msgstr "Aucun fichier d’entrée lisible n’a été fourni."
 
-#: src/bigocrpdf/services/processor.py:143
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Started OCR processing for {count} file"
 msgid_plural "Started OCR processing for {count} files"
 msgstr[0] "Traitement OCR démarré pour {count} fichier"
 msgstr[1] "Traitement OCR démarré pour {count} fichiers"
 
-#: src/bigocrpdf/services/processor.py:158
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error starting OCR processing: {0}"
 msgstr "Erreur lors du démarrage du traitement OCR : {0}"
 
-#: src/bigocrpdf/services/processor.py:171
+#: src/bigocrpdf/services/processor.py
 msgid "No files to process"
 msgstr "Aucun fichier à traiter"
 
-#: src/bigocrpdf/services/processor.py:216
+#: src/bigocrpdf/services/processor.py
 msgid "Processing stopped by user"
 msgstr "Traitement arrêté par l’utilisateur"
 
-#: src/bigocrpdf/services/processor.py:225
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processing thread error: {0}"
 msgstr "Erreur de thread de traitement : {0}"
 
-#: src/bigocrpdf/services/processor.py:246
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "Le traitement a été annulé par l’utilisateur pendant le traitement du "
 "fichier : {0}"
 
-#: src/bigocrpdf/services/processor.py:249
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Out of memory processing {0}"
 msgstr "Mémoire insuffisante lors du traitement de {0}"
 
-#: src/bigocrpdf/services/processor.py:260
+#: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."
 msgstr "Aucune page n’a pu être traitée."
 
-#: src/bigocrpdf/services/processor.py:308
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error processing {0}: {1}"
 msgstr "Erreur lors du traitement de {0} : {1}"
 
-#: src/bigocrpdf/services/processor.py:333
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error: File not found or invalid: {0}"
 msgstr "Erreur : Fichier non trouvé ou invalide : {0}"
 
-#: src/bigocrpdf/services/processor.py:376
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "{filename} traité : Pages : {pages} · Mots : {words}"
 
-#: src/bigocrpdf/services/processor.py:514
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Impossible de déterminer le répertoire de sortie pour {0}"
 
-#: src/bigocrpdf/services/processor.py:521
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error creating output path for {0}: {1}"
 msgstr "Erreur lors de la création du chemin de sortie pour {0} : {1}"
 
-#: src/bigocrpdf/services/processor.py:634
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Removed processed file from queue: {0}"
 msgstr "Fichier traité retiré de la file d’attente : {0}"
 
-#: src/bigocrpdf/services/screen_capture.py:474
-#: src/bigocrpdf/services/screen_capture.py:549
-#: src/bigocrpdf/ui/image_ocr_window.py:1040
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Screen capture failed. Please try again or open an image file."
 msgstr "La capture d’écran a échoué. Réessayez ou ouvrez un fichier image."
 
-#: src/bigocrpdf/services/screen_capture.py:475
-#: src/bigocrpdf/services/screen_capture.py:545
-#: src/bigocrpdf/services/screen_capture.py:550
-#: src/bigocrpdf/ui/image_ocr_window.py:1042
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not capture the screen"
 msgstr "Impossible de capturer l’écran"
 
-#: src/bigocrpdf/services/screen_capture.py:542
+#: src/bigocrpdf/services/screen_capture.py
 msgid ""
 "No screenshot tool available. Please install spectacle, gnome-screenshot, or "
 "flameshot."
@@ -908,11 +887,11 @@ msgstr ""
 "Aucun outil de capture d’écran disponible. Veuillez installer spectacle, "
 "gnome-screenshot ou flameshot."
 
-#: src/bigocrpdf/services/screen_capture.py:953
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Could not prepare the image for OCR."
 msgstr "Impossible de préparer l’image pour l’OCR."
 
-#: src/bigocrpdf/services/screen_capture.py:964
+#: src/bigocrpdf/services/screen_capture.py
 #, python-brace-format
 msgid ""
 "The OCR engine stopped with an error. If the details name a model file, "
@@ -921,125 +900,116 @@ msgstr ""
 "Le moteur OCR s’est arrêté sur une erreur. Si les détails mentionnent un "
 "fichier de modèle, réinstallez le paquet {package}."
 
-#: src/bigocrpdf/services/screen_capture.py:986
+#: src/bigocrpdf/services/screen_capture.py
 msgid "OCR engine not available. Please check your installation."
 msgstr "Moteur OCR indisponible. Vérifiez l’installation."
 
-#: src/bigocrpdf/services/screen_capture.py:1047
-#: src/bigocrpdf/services/screen_capture.py:1053
-#: src/bigocrpdf/services/screen_capture.py:1059
-#: src/bigocrpdf/services/screen_capture.py:1145
-#: src/bigocrpdf/services/screen_capture.py:1168
-#: src/bigocrpdf/services/screen_capture.py:1176
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Could not load image file."
 msgstr "Impossible de charger le fichier image."
 
-#: src/bigocrpdf/services/screen_capture.py:1063
-#: src/bigocrpdf/services/screen_capture.py:1178
-#: src/bigocrpdf/services/screen_capture.py:1205
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file is too large to process safely."
 msgstr ""
 "Le fichier image est trop volumineux pour être traité en toute sécurité."
 
-#: src/bigocrpdf/services/screen_capture.py:1079
+#: src/bigocrpdf/services/screen_capture.py
 msgid "No supported image decoder is available."
 msgstr "Aucun décodeur d’image compatible n’est disponible."
 
-#: src/bigocrpdf/services/screen_capture.py:1099
-#: src/bigocrpdf/services/screen_capture.py:1249
-#: src/bigocrpdf/ui/image_ocr_window.py:433
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image dimensions exceed the configured safety limit."
 msgstr "Les dimensions de l’image dépassent la limite de sécurité configurée."
 
-#: src/bigocrpdf/services/screen_capture.py:1244
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported image format."
 msgstr "Format d’image non pris en charge."
 
-#: src/bigocrpdf/services/screen_capture.py:1255
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr ""
 "Les images animées ou comportant plusieurs pages ne sont pas prises en "
 "charge."
 
-#: src/bigocrpdf/services/screen_capture.py:1276
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Le fichier image a été modifié pendant sa lecture. Réessayez."
 
-#: src/bigocrpdf/services/settings.py:305
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Attempting to add {count} file"
 msgid_plural "Attempting to add {count} files"
 msgstr[0] "Tentative d’ajout de {count} fichier"
 msgstr[1] "Tentative d’ajout de {count} fichiers"
 
-#: src/bigocrpdf/services/settings.py:327
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Successfully added {count} file"
 msgid_plural "Successfully added {count} files"
 msgstr[0] "{count} fichier a bien été ajouté"
 msgstr[1] "{count} fichiers ont bien été ajoutés"
 
-#: src/bigocrpdf/services/settings.py:333
+#: src/bigocrpdf/services/settings.py
 msgid "No valid files were found to add"
 msgstr "Aucun fichier valide n’a été trouvé à ajouter."
 
-#: src/bigocrpdf/services/settings.py:489
+#: src/bigocrpdf/services/settings.py
 msgid "Empty file path provided"
 msgstr "Chemin de fichier vide fourni"
 
-#: src/bigocrpdf/services/settings.py:494
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File does not exist: {0}"
 msgstr "Le fichier n’existe pas : {0}"
 
-#: src/bigocrpdf/services/settings.py:516
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Fichier déjà dans la liste : {0}"
 
-#: src/bigocrpdf/services/settings.py:520
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Ajout d’un fichier valide : {0}"
 
-#: src/bigocrpdf/services/settings.py:544
+#: src/bigocrpdf/services/settings.py
 msgid "Settings saved successfully"
 msgstr "Paramètres enregistrés avec succès"
 
-#: src/bigocrpdf/services/settings.py:547
-#: src/bigocrpdf/ui/settings_reset_controller.py:65
+#: src/bigocrpdf/services/settings.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
 #, python-brace-format
 msgid "Error saving settings: {0}"
 msgstr "Erreur lors de l’enregistrement des paramètres : {0}"
 
-#: src/bigocrpdf/services/settings.py:648
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
 msgstr[0] "{count} fichier sélectionné a été enregistré"
 msgstr[1] "{count} fichiers sélectionnés ont été enregistrés"
 
-#: src/bigocrpdf/services/settings.py:654
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Error saving selected files: {0}"
 msgstr "Erreur lors de l’enregistrement des fichiers sélectionnés : {0}"
 
-#: src/bigocrpdf/services/settings.py:702
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Error loading selected files: {0}"
 msgstr "Erreur de chargement des fichiers sélectionnés : {0}"
 
-#: src/bigocrpdf/services/settings.py:752
+#: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
 msgstr "État du traitement réinitialisé"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:25
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:247
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:248
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "OCR Precision"
 msgstr "Précision OCR"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:27
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "How carefully the program reads text from your documents. Lower precision "
 "finds more text (good for blurry pages), while higher precision makes fewer "
@@ -1050,12 +1020,12 @@ msgstr ""
 "pages floues), tandis qu’une précision plus élevée réduit les erreurs, mais "
 "peut omettre du texte pâle."
 
-#: src/bigocrpdf/ui/advanced_dialog.py:36
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:259
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Replace Existing OCR"
 msgstr "Remplacer l’OCR existant"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:38
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "When enabled, redoes the text recognition even if the PDF already has "
 "searchable text. Use this when the existing text layer is incorrect or of "
@@ -1065,22 +1035,22 @@ msgstr ""
 "même si le PDF contient déjà du texte permettant une recherche. Utilisez-la "
 "si la couche de texte existante est incorrecte ou de mauvaise qualité."
 
-#: src/bigocrpdf/ui/advanced_dialog.py:47
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:262
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Full Resolution Detection"
 msgstr "Détection en pleine résolution"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:58
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:265
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Use the Graphics Card"
 msgstr "Utiliser la carte graphique"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:79
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:63
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Advanced"
 msgstr "Avancé"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:99
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Fine-tune how OCR text recognition works. The default settings work well for "
 "most documents."
@@ -1088,259 +1058,240 @@ msgstr ""
 "Ajustez finement le fonctionnement de la reconnaissance OCR. Les paramètres "
 "par défaut fonctionnent bien pour la plupart des documents."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:33
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:94
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export to OpenDocument"
 msgstr "Exporter au format OpenDocument"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:37
-#: src/bigocrpdf/ui/pdf_options_controller.py:234
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Turn off for easier paragraph, table, and column editing"
 msgstr ""
 "Désactivez pour modifier plus facilement les paragraphes, tableaux et "
 "colonnes"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:48
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:367
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Open after export"
 msgstr "Ouvrir après l’exportation"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:49
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:368
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Open file in the default application"
 msgstr "Ouvrir le fichier dans l’application par défaut"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:96
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "OpenDocument Text (*.odt)"
 msgstr "Texte OpenDocument (*.odt)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:118
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting to OpenDocument…"
 msgstr "Exportation vers OpenDocument…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:158
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:164
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export"
 msgstr "Exporter"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:215
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:504
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:550
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:584
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export failed"
 msgstr "L’exportation a échoué."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:221
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:555
-#: src/bigocrpdf/ui/file_save_controller.py:69
-#: src/bigocrpdf/ui/file_selection_manager.py:97
-#: src/bigocrpdf/ui/file_selection_manager.py:181
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Remote locations are not supported"
 msgstr "Les emplacements distants ne sont pas pris en charge."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:303
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:308
-#: src/bigocrpdf/ui/file_save_controller.py:84
-#: src/bigocrpdf/ui/header_bar.py:158 src/bigocrpdf/ui/image_ocr_window.py:789
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:89
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:171
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:250
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:282
-#: src/bigocrpdf/ui/pdf_options_controller.py:55
-#: src/bigocrpdf/ui/pdf_options_controller.py:165
-#: src/bigocrpdf/ui/session_recovery_controller.py:59
-#: src/bigocrpdf/ui/settings_reset_controller.py:43
-#: src/bigocrpdf/ui/terminal_page.py:81 src/bigocrpdf/ui/terminal_page.py:86
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Cancel"
 msgstr "Annuler"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:318
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:319
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
 msgstr "Annulation…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:320
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Finishing current step…"
 msgstr "Fin de l’étape en cours…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:352
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:406
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export to Markdown"
 msgstr "Exporter en Markdown"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:355
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Include YAML front-matter"
 msgstr "Inclure l’en-tête YAML"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:356
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Adds title, source path, page count and date"
 msgstr "Ajoute le titre, le chemin source, le nombre de pages et la date."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:408
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Markdown (*.md)"
 msgstr "Markdown (*.md)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:436
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting to Markdown…"
 msgstr "Exportation vers Markdown…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:498
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export cancelled"
 msgstr "Exportation annulée"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:500
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Exported to {}"
 msgstr "Exporté vers {}"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:514
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:318
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "OpenDocument (.odt)"
 msgstr "OpenDocument (.odt)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:515
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:319
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Markdown (.md)"
 msgstr "Markdown (.md)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:519
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export selected files"
 msgstr "Exporter les fichiers sélectionnés"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:541
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Choose destination folder"
 msgstr "Choisissez le dossier de destination"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:571
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Destination folder not found"
 msgstr "Dossier de destination introuvable"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:574
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Destination folder is not writable"
 msgstr "Le dossier de destination n’est pas accessible en écriture."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:589
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting selected files…"
 msgstr "Exportation des fichiers sélectionnés…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:729
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Cancelled — saved {ok} of {total}"
 msgstr "Annulé — fichiers enregistrés : {ok} sur {total}"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:741
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {count} file to {folder}"
 msgid_plural "Saved {count} files to {folder}"
 msgstr[0] "{count} fichier enregistré dans {folder}"
 msgstr[1] "{count} fichiers enregistrés dans {folder}"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:31
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing Summary"
 msgstr "Récapitulatif du traitement"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:61
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed"
 msgstr "Fichiers traités"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:63
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Pages processed"
 msgstr "Pages traitées"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:65
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing time"
 msgstr "Temps de traitement"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:67
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output file size"
 msgstr "Taille du fichier de sortie"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:69
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "File size change"
 msgstr "Changement de taille du fichier"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:76
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Fichiers traités :"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:79
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Total pages:"
 msgstr "Pages totales :"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:80
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing time:"
 msgstr "Temps de traitement :"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:85
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output size:"
 msgstr "Taille de sortie :"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:92
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Size change:"
 msgstr "Changement de taille :"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:120
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Generated Files"
 msgstr "Fichiers générés"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:128
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Select files for bulk actions"
 msgstr "Sélectionnez des fichiers pour des actions groupées"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:149
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output files"
 msgstr "Fichiers de sortie"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:162
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Sélectionné : 0"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:169
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Select all"
 msgstr "Tout sélectionner"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:173
-#: src/bigocrpdf/ui/header_bar.py:159
+#: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Effacer"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:238
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
 msgid "Selected: {count}"
 msgstr "Sélectionnés : {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:258
-#: src/bigocrpdf/ui/settings_queue_mixin.py:555
-#: src/bigocrpdf/ui/settings_queue_mixin.py:667
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
 msgstr[0] "{count} page"
 msgstr[1] "{count} pages"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:288
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Open the processed file"
 msgstr "Ouvrir le fichier traité"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:297
-#: src/bigocrpdf/ui/settings_queue_mixin.py:714
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Show in file manager"
 msgstr "Afficher dans le gestionnaire de fichiers"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:304
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "View the text found in this document"
 msgstr "Voir le texte trouvé dans ce document"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:323
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:325
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Export to other formats"
 msgstr "Exporter vers d’autres formats"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:24
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Straighten Pages"
 msgstr "Redresser les pages"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:26
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Fixes pages that were scanned at a slight angle. The text lines become "
 "perfectly horizontal."
@@ -1348,11 +1299,11 @@ msgstr ""
 "Corrige les pages numérisées avec un léger angle. Les lignes de texte "
 "deviennent parfaitement horizontales."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:33
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Curved Text"
 msgstr "Corriger le texte courbé"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:35
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Corrects wavy or curved text that appears when photographing a book or a "
 "bent document."
@@ -1360,11 +1311,11 @@ msgstr ""
 "Corrige le texte ondulé ou courbé qui apparaît lors de la photographie d’un "
 "livre ou d’un document plié."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:42
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Perspective"
 msgstr "Corriger la perspective"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:44
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Corrects pages that look like a trapezoid because the photo was taken at an "
 "angle instead of straight above."
@@ -1372,11 +1323,11 @@ msgstr ""
 "Corrige les pages qui paraissent trapézoïdales parce que la photo a été "
 "prise de biais plutôt que directement au-dessus."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:51
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Page Direction"
 msgstr "Corriger l’orientation des pages"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:53
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Detects and fixes pages that are upside-down or sideways, automatically "
 "rotating them to the correct orientation."
@@ -1384,11 +1335,11 @@ msgstr ""
 "Détecte et corrige les pages à l’envers ou de côté, les faisant pivoter "
 "automatiquement vers la bonne orientation."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:60
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
 msgstr "Améliorer la lisibilité"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:62
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Makes text darker and the background lighter, producing a cleaner result "
 "similar to a high-quality scan."
@@ -1396,11 +1347,11 @@ msgstr ""
 "Rend le texte plus sombre et le fond plus clair, produisant un résultat plus "
 "propre similaire à une numérisation de haute qualité."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:69
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Embedded Images"
 msgstr "Améliorer les images intégrées"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:71
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Apply image corrections (deskew, dewarp, perspective) to images inside pages "
 "that already contain text. Normally skipped because these images are already "
@@ -1411,12 +1362,12 @@ msgstr ""
 "sont normalement ignorées, car les images sont déjà bien alignées. Ne les "
 "activez que si les images intégrées paraissent de travers ou déformées."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:94
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:47
+#: src/bigocrpdf/ui/corrections_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Image Corrections"
 msgstr "Corrections d’image"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:114
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "These corrections automatically improve your scanned or photographed "
 "documents. Each one fixes a specific problem."
@@ -1424,91 +1375,88 @@ msgstr ""
 "Ces corrections améliorent automatiquement vos documents numérisés ou "
 "photographiés. Chacune corrige un problème spécifique."
 
-#: src/bigocrpdf/ui/dialogs_manager.py:81
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Créer des PDF séparés"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:82
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Merge into One PDF"
 msgstr "Fusionner en un seul PDF"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:91
+#: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
 msgid "Merged {count} image into one PDF"
 msgid_plural "Merged {count} images into one PDF"
 msgstr[0] "Fusion de {count} image en un seul PDF"
 msgstr[1] "Fusion de {count} images en un seul PDF"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:97
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Error merging images"
 msgstr "Erreur lors de la fusion des images"
 
-#: src/bigocrpdf/ui/file_save_controller.py:31
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
 msgstr "Enregistrer le texte extrait"
 
-#: src/bigocrpdf/ui/file_save_controller.py:35
-#: src/bigocrpdf/ui/pdf_options_controller.py:177
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text Extraction"
 msgstr "Extraction de texte"
 
-#: src/bigocrpdf/ui/file_save_controller.py:64
-#: src/bigocrpdf/ui/file_save_controller.py:69
-#: src/bigocrpdf/ui/file_save_controller.py:109
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Échec de l’enregistrement"
 
-#: src/bigocrpdf/ui/file_save_controller.py:77
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "File Already Exists"
 msgstr "Le fichier existe déjà"
 
-#: src/bigocrpdf/ui/file_save_controller.py:78
+#: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
 msgid "The file '{0}' already exists. What would you like to do?"
 msgstr "Le fichier '{0}' existe déjà. Que souhaitez-vous faire ?"
 
-#: src/bigocrpdf/ui/file_save_controller.py:82
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Overwrite"
 msgstr "Écraser"
 
-#: src/bigocrpdf/ui/file_save_controller.py:83
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Auto-Rename"
 msgstr "Renommer automatiquement"
 
-#: src/bigocrpdf/ui/file_save_controller.py:113
+#: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
 msgid "Text saved to {filename}"
 msgstr "Texte enregistré dans {filename}"
 
-#: src/bigocrpdf/ui/file_save_controller.py:117
-#: src/bigocrpdf/ui/image_ocr_window.py:1246
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:714
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "OK"
 msgstr "OK"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:45
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select Files"
 msgstr "Sélectionner des fichiers"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:46
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:295
+#: src/bigocrpdf/ui/file_selection_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 msgid "PDFs and Images"
 msgstr "PDF et images"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:81
-#: src/bigocrpdf/ui/file_selection_manager.py:125
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Error adding files"
 msgstr "Erreur lors de l’ajout de fichiers"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:133
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Aucun fichier valide n’a été sélectionné."
 
-#: src/bigocrpdf/ui/file_selection_manager.py:139
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Multiple Images Selected"
 msgstr "Plusieurs images sélectionnées"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:141
+#: src/bigocrpdf/ui/file_selection_manager.py
 #, python-brace-format
 msgid "You selected {count} image. How would you like to add it?"
 msgid_plural "You selected {count} images. How would you like to add them?"
@@ -1517,136 +1465,125 @@ msgstr[0] ""
 msgstr[1] ""
 "Vous avez sélectionné {count} images. Comment souhaiteriez-vous les ajouter ?"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:150
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
 msgstr "Sélectionnez le dossier de destination"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:176
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Error selecting destination folder"
 msgstr "Erreur lors de la sélection du dossier de destination"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:194
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Dossier de destination sélectionné"
 
-#: src/bigocrpdf/ui/header_bar.py:42 src/bigocrpdf/ui/header_bar.py:43
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
 msgstr "Afficher/masquer la barre latérale"
 
-#: src/bigocrpdf/ui/header_bar.py:56 src/bigocrpdf/ui/header_bar.py:57
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Remove all files from the list"
 msgstr "Supprimer tous les fichiers de la liste"
 
-#: src/bigocrpdf/ui/header_bar.py:65 src/bigocrpdf/ui/header_bar.py:194
+#: src/bigocrpdf/ui/header_bar.py
 #, python-brace-format
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} fichier"
 msgstr[1] "{count} fichiers"
 
-#: src/bigocrpdf/ui/header_bar.py:82 src/bigocrpdf/ui/header_bar.py:85
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:292
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:246
+#: src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Add Files"
 msgstr "Ajouter des fichiers"
 
-#: src/bigocrpdf/ui/header_bar.py:103 src/bigocrpdf/ui/header_bar.py:104
-#: src/bigocrpdf/ui/header_bar.py:179
+#: src/bigocrpdf/ui/header_bar.py
 msgid "List view (click for grid)"
 msgstr "Vue liste (cliquer pour grille)"
 
-#: src/bigocrpdf/ui/header_bar.py:112 src/bigocrpdf/ui/header_bar.py:113
-#: src/bigocrpdf/ui/image_ocr_window.py:291
-#: src/bigocrpdf/ui/image_ocr_window.py:292
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:272
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:273
-#: src/bigocrpdf/ui/window_ui.py:259 src/bigocrpdf/ui/window_ui.py:260
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Menu"
 msgstr "Menu"
 
-#: src/bigocrpdf/ui/header_bar.py:116 src/bigocrpdf/ui/window_ui.py:262
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
 msgid "Reset Settings"
 msgstr "Réinitialiser les paramètres"
 
-#: src/bigocrpdf/ui/header_bar.py:117 src/bigocrpdf/ui/image_ocr_window.py:288
-#: src/bigocrpdf/ui/window_ui.py:263 src/bigocrpdf/utils/adw_compat.py:137
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/window_ui.py src/bigocrpdf/utils/adw_compat.py
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 
-#: src/bigocrpdf/ui/header_bar.py:119 src/bigocrpdf/ui/image_ocr_window.py:289
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:276
-#: src/bigocrpdf/ui/window_ui.py:265
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "About"
 msgstr "À propos"
 
-#: src/bigocrpdf/ui/header_bar.py:151
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Vider la file d’attente des fichiers ?"
 
-#: src/bigocrpdf/ui/header_bar.py:153
+#: src/bigocrpdf/ui/header_bar.py
 #, python-brace-format
 msgid "This will remove {count} file from the queue."
 msgid_plural "This will remove {count} files from the queue."
 msgstr[0] "Cela supprimera {count} fichier de la file d’attente."
 msgstr[1] "Cela supprimera {count} fichiers de la file d’attente."
 
-#: src/bigocrpdf/ui/header_bar.py:176
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Grid view (click for list)"
 msgstr "Vue grille (cliquer pour liste)"
 
-#: src/bigocrpdf/ui/header_bar.py:215
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Démarrer le traitement OCR"
 
-#: src/bigocrpdf/ui/header_bar.py:218 src/bigocrpdf/ui/image_ocr_window.py:1192
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
 msgid ""
 "OCR is unavailable. Install the required engine and restart the application."
 msgstr ""
 "L’OCR n’est pas disponible. Installez le moteur requis et redémarrez "
 "l’application."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:345
-#: src/bigocrpdf/ui/image_ocr_window.py:372
-#: src/bigocrpdf/ui/image_ocr_window.py:426
-#: src/bigocrpdf/ui/image_ocr_window.py:691
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Aucune image trouvée dans le presse-papiers."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:446
-#: src/bigocrpdf/ui/image_ocr_window.py:571
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not read the clipboard image"
 msgstr "Impossible de lire l’image du presse-papiers"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:665
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Clipboard file list is too large"
 msgstr "La liste de fichiers du presse-papiers est trop volumineuse"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:732
-#: src/bigocrpdf/ui/image_ocr_window.py:736
-#: src/bigocrpdf/ui/image_ocr_window.py:858
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image"
 msgstr "Ouvrir l’image"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:743
-#: src/bigocrpdf/ui/image_ocr_window.py:748
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Screen Capture"
 msgstr "Capture d’écran"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:759
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image OCR"
 msgstr "OCR d’image"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:760
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Extract text from images or screen captures using OCR."
 msgstr ""
 "Extraire du texte à partir d’images ou de captures d’écran en utilisant "
 "l’OCR."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:768
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No text found"
 msgstr "Aucun texte trouvé"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:771
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid ""
 "OCR finished but found no readable text. Capture a tighter region, or try a "
 "sharper image."
@@ -1654,91 +1591,83 @@ msgstr ""
 "La reconnaissance OCR est terminée, mais aucun texte lisible n’a été trouvé. "
 "Capturez une zone plus restreinte ou essayez une image plus nette."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:782
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Extracting text…"
 msgstr "Extraction de texte…"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:792
-#: src/bigocrpdf/ui/image_ocr_window.py:793
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Cancel text extraction"
 msgstr "Annuler l’extraction du texte"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:823
-#: src/bigocrpdf/ui/text_viewer_controller.py:409
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Extracted text"
 msgstr "Texte extrait"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:835
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Copy"
 msgstr "Copier"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:837
-#: src/bigocrpdf/ui/image_ocr_window.py:839
-#: src/bigocrpdf/ui/text_viewer_controller.py:209
-#: src/bigocrpdf/ui/text_viewer_controller.py:210
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Copy text to clipboard"
 msgstr "Copier le texte dans le presse-papiers"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:847
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "New Capture"
 msgstr "Nouvelle capture"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:850
-#: src/bigocrpdf/ui/image_ocr_window.py:851
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Capture a screen region"
 msgstr "Capturer une région de l’écran"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:860
-#: src/bigocrpdf/ui/image_ocr_window.py:861
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open an image file"
 msgstr "Ouvrir un fichier image"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1106
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Ouvrir l’image pour OCR"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1109
-#: src/bigocrpdf/ui/settings_queue_mixin.py:892
-#: src/bigocrpdf/ui/settings_queue_mixin.py:976
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:108
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Images"
 msgstr "Images"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1159
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not open the selected image"
 msgstr "Impossible d’ouvrir l’image sélectionnée"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1182
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not copy text to the clipboard"
 msgstr "Impossible de copier le texte dans le presse-papiers"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1186 src/bigocrpdf/ui/widgets.py:92
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Copié dans le presse-papiers"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1242
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not read the text"
 msgstr "Impossible de lire le texte"
 
-#: src/bigocrpdf/ui/navigation_manager.py:22
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 1/3: Settings"
 msgstr "Étape 1/3 : Paramètres"
 
-#: src/bigocrpdf/ui/navigation_manager.py:23
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 2/3: Processing"
 msgstr "Étape 2/3 : Traitement"
 
-#: src/bigocrpdf/ui/navigation_manager.py:24
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 3/3: Results"
 msgstr "Étape 3/3 : Résultats"
 
-#: src/bigocrpdf/ui/output_dialog.py:25
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:151
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:152
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Image Quality"
 msgstr "Qualité d’image"
 
-#: src/bigocrpdf/ui/output_dialog.py:27
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Controls the compression applied to images inside the PDF. Lower quality "
 "means smaller files but some detail is lost. 'Keep Original' preserves "
@@ -1758,12 +1687,11 @@ msgstr ""
 "CCITT G4. Elle produit les fichiers les plus légers pour les documents "
 "contenant uniquement du texte, mais toutes les couleurs sont perdues."
 
-#: src/bigocrpdf/ui/output_dialog.py:40
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:166
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Export as PDF/A"
 msgstr "Exporter en PDF/A"
 
-#: src/bigocrpdf/ui/output_dialog.py:42
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Creates an archival PDF designed for long-term storage. The file will open "
 "correctly on any device, now and in the future. Recommended for important "
@@ -1773,14 +1701,13 @@ msgstr ""
 "s’ouvrira correctement sur tout appareil, maintenant et à l’avenir. "
 "Recommandé pour les documents importants."
 
-#: src/bigocrpdf/ui/output_dialog.py:51
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:125
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:170
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:171
+#: src/bigocrpdf/ui/output_dialog.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Page Layout"
 msgstr "Disposition des pages"
 
-#: src/bigocrpdf/ui/output_dialog.py:53
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Sets how PDF viewers arrange the pages when the file is opened: one page at "
 "a time, a continuous vertical scroll, or two pages side by side. 'Default' "
@@ -1793,13 +1720,11 @@ msgstr ""
 "choisir. Utilisez-la si les pages s’affichent avec des tailles différentes "
 "sur les téléphones."
 
-#: src/bigocrpdf/ui/output_dialog.py:63
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:182
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:183
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Maximum Output Size"
 msgstr "Taille maximale du fichier de sortie"
 
-#: src/bigocrpdf/ui/output_dialog.py:65
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Sets a size limit for the final file. If the result is too large, it is "
 "automatically split into smaller numbered files (e.g. document-01.pdf). "
@@ -1809,12 +1734,11 @@ msgstr ""
 "volumineux, il est automatiquement divisé en fichiers numérotés plus petits "
 "(ex: document-01.pdf). Utile pour les e-mails ou les téléversements."
 
-#: src/bigocrpdf/ui/output_dialog.py:79
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:55
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Output Settings"
 msgstr "Paramètres de sortie"
 
-#: src/bigocrpdf/ui/output_dialog.py:99
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Configure how the final PDF is generated. These settings affect file size, "
 "quality, and compatibility."
@@ -1822,16 +1746,16 @@ msgstr ""
 "Configurez comment le PDF final est généré. Ces paramètres affectent la "
 "taille, la qualité et la compatibilité."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:45
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "PDF Editor Help"
 msgstr "Aide de l’éditeur PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:76
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:131
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "PDF Editor"
 msgstr "Éditeur PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:84
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid ""
 "Use the PDF editor to view and organize your documents. You can rearrange, "
 "rotate, or remove pages, compress files, and split documents by pages or "
@@ -1841,87 +1765,83 @@ msgstr ""
 "pouvez réorganiser, pivoter ou supprimer des pages, compresser des fichiers "
 "et diviser des documents par pages ou taille."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:96
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Keyboard shortcuts:"
 msgstr "Raccourcis clavier :"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:102
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Undo last action"
 msgstr "Annuler la dernière action"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:103
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Select all pages"
 msgstr "Sélectionner toutes les pages"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:104
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Save and close"
 msgstr "Enregistrer et fermer"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:105
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
 msgstr "Supprimer ou restaurer les pages sélectionnées"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:106
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Rotate left / right"
 msgstr "Pivoter à gauche / droite"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:107
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:246
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:247
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Move up"
 msgstr "Déplacer vers le haut"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:108
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:255
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Move down"
 msgstr "Déplacer vers le bas"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:110
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Zoom in / out"
 msgstr "Zoom avant / arrière"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:129
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Tips:"
 msgstr "Astuces :"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:136
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Drag and drop pages to reorder them"
 msgstr "Glissez-déposez les pages pour les réorganiser"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:137
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Right-click a page to save it as image or PDF"
 msgstr "Clic droit sur une page pour l’enregistrer comme image ou PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:138
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Drag external files onto the editor to add them"
 msgstr "Glissez des fichiers externes sur l’éditeur pour les ajouter"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:139
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Use the menu to compress or split documents"
 msgstr "Utilisez le menu pour compresser ou diviser des documents"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:156
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:161
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
 msgstr "Compris"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:170
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:177
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Show when opening the editor"
 msgstr "Afficher à l’ouverture de l’éditeur"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:116
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Échec de l’ajout du fichier {} : {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:36
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:98
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Compress PDF"
 msgstr "Compresser le PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:39
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid ""
 "Reduce the file size by compressing the images inside the PDF. Lower values "
 "produce smaller files but with less image detail."
@@ -1929,162 +1849,160 @@ msgstr ""
 "Réduisez la taille du fichier en compressant les images du PDF. Des valeurs "
 "plus basses produisent des fichiers plus petits mais avec moins de détails."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:49
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Image Quality:"
 msgstr "Qualité d’image :"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:57
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "10 = smallest file, 95 = best quality. 60 is a good default."
 msgstr ""
 "10 = fichier le plus petit, 95 = meilleure qualité. 60 est une bonne valeur "
 "par défaut."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:68
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Image Resolution (DPI):"
 msgstr "Résolution d’image (DPI) :"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:76
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "72 = screen only, 150 = digital reading, 300 = print quality."
 msgstr ""
 "72 = écran uniquement, 150 = lecture numérique, 300 = qualité impression."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:90
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Compress"
 msgstr "Compresser"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:125
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Failed to prepare document for compression."
 msgstr "Échec de la préparation du document pour la compression."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:140
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Optimizing image compression…"
 msgstr "Optimisation de la compression d’image…"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:157
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Compression failed: {}"
 msgstr "Échec de la compression : {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:162
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Size change: {before} → {after} ({percent}%)"
 msgstr "Changement de taille : {before} → {after} ({percent}%)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:170
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:191
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Save Compressed PDF"
 msgstr "Enregistrer le PDF compressé"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:172
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:615
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save As"
 msgstr "Enregistrer sous"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:176
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Compression would not make this PDF smaller"
 msgstr "La compression ne réduirait pas la taille de ce PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:197
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:492
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "PDF Files"
 msgstr "Fichiers PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:228
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Failed to save compressed PDF: {}"
 msgstr "Impossible d’enregistrer le PDF compressé : {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:238
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:103
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split by Page Count"
 msgstr "Diviser par nombre de pages"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:239
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split the document into parts with a fixed number of pages each."
 msgstr "Diviser le document en parties avec un nombre fixe de pages chacune."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:243
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Pages per file:"
 msgstr "Pages par fichier :"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:251
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:283
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split"
 msgstr "Diviser"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:270
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Diviser par taille de fichier"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:271
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split the document so each part is at most the specified size."
 msgstr ""
 "Diviser le document pour que chaque partie ait au maximum la taille "
 "spécifiée."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:275
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Taille max. (Mo) :"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:299
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
 msgstr "Sélectionner le répertoire de sortie"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:334
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Failed to prepare document for splitting."
 msgstr "Échec de la préparation du document pour la division."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:350
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Fichiers générés : {parts} · Pages : {pages}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:356
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Split failed: {}"
 msgstr "Échec de la division : {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:129
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "Éditeur PDF - {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:222
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Could not open PDF file or file has no pages."
 msgstr "Impossible d’ouvrir le fichier PDF ou le fichier n’a pas de pages."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:253
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "Failed to load PDF: {}"
 msgstr "Échec du chargement du PDF : {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:263
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{total} page · {included} included"
 msgid_plural "{total} pages · {included} included"
 msgstr[0] "{total} page · dont {included}"
 msgstr[1] "{total} pages · dont {included}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:270
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{count} selected"
 msgstr "{count} sélectionnées"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:286
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{count} page selected"
 msgid_plural "{count} pages selected"
 msgstr[0] "{count} page sélectionnée"
 msgstr[1] "{count} pages sélectionnées"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:382
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:221
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Could not save {name}: {error}"
 msgstr "Impossible d’enregistrer {name} : {error}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:385
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid ""
 "Your changes are still in the editor. Check that the source files still "
 "exist and that the disk has free space, then save again."
@@ -2093,264 +2011,262 @@ msgstr ""
 "source existent toujours et que le disque dispose d’espace libre, puis "
 "enregistrez à nouveau."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:404
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Enregistrement…"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:489
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Save PDF As"
 msgstr "Enregistrer le PDF sous"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:502
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "document.pdf"
 msgstr "document.pdf"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:535
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:226
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Enregistré : {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:604
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
 msgstr "Erreur lors de l’enregistrement des modifications."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:611
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Unsaved Changes"
 msgstr "Modifications non enregistrées"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:612
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "What would you like to do with your changes?"
 msgstr "Que souhaitez-vous faire avec vos modifications ?"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:614
-#: src/bigocrpdf/ui/session_recovery_controller.py:60
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Discard"
 msgstr "Abandonner"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:615
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Apply"
 msgstr "Appliquer"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:712
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error"
 msgstr "Erreur"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:68
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:109
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Edit PDF"
 msgstr "Modifier le PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:100
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reduce document file size"
 msgstr "Réduire la taille du fichier du document"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:105
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split document by number of pages"
 msgstr "Diviser le document par nombre de pages"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:108
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split by Size"
 msgstr "Diviser par taille"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:110
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split document by target file size"
 msgstr "Diviser le document par taille cible"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:130
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:174
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Default (viewer decides)"
 msgstr "Par défaut (la visionneuse décide)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:131
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:175
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Single page"
 msgstr "Une page"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:132
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:176
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Continuous scroll"
 msgstr "Défilement continu"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:133
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:177
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Two pages"
 msgstr "Deux pages"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:145
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "How PDF viewers arrange pages when opening the file"
 msgstr ""
 "Comment les visionneuses PDF organisent les pages à l’ouverture du fichier"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:152
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Include All Pages"
 msgstr "Inclure toutes les pages"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:154
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Include every page in the final document"
 msgstr "Inclure toutes les pages dans le document final"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:157
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Exclude All Pages"
 msgstr "Exclure toutes les pages"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:159
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Exclude every page from the final document"
 msgstr "Exclure toutes les pages du document final"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:163
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reverse Order"
 msgstr "Inverser l’ordre"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:165
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reverse the order of all pages"
 msgstr "Inverser l’ordre de toutes les pages"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:178
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate / Flip"
 msgstr "Pivoter / Retourner"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:184
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate Left 90º"
 msgstr "Pivoter de 90º à gauche"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:185
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate Right 90º"
 msgstr "Pivoter de 90º à droite"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:186
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Flip Vertically"
 msgstr "Retourner verticalement"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:187
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Flip Horizontally"
 msgstr "Retourner horizontalement"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:193
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:194
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Open rotate and flip actions"
 msgstr "Ouvrir les actions de rotation et de retournement"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:199
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate or flip selected pages"
 msgstr "Pivoter ou retourner les pages sélectionnées"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:228
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Show or hide the editor sidebar"
 msgstr "Afficher ou masquer la barre latérale de l’éditeur"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:248
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Insert PDF or image files"
 msgstr "Insérer des fichiers PDF ou images"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:260
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save PDF to a new file (Ctrl+S)"
 msgstr "Enregistrer le PDF dans un nouveau fichier (Ctrl+S)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:261
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save PDF to a new file"
 msgstr "Enregistrer le PDF dans un nouveau fichier"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:264
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save changes and go back (Ctrl+S)"
 msgstr "Enregistrer les modifications et revenir (Ctrl+S)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:265
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save changes and go back"
 msgstr "Enregistrer les modifications et revenir"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:327
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Current file"
 msgstr "Fichier actuel"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:334
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "État du document"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:339
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Selection count"
 msgstr "Nombre de pages sélectionnées"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:348
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Change the size of page previews"
 msgstr "Modifier la taille des aperçus de page"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:349
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Zoom level"
 msgstr "Niveau de zoom"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:360
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Hide editor sidebar"
 msgstr "Masquer la barre latérale de l’éditeur"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:362
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Show editor sidebar"
 msgstr "Afficher la barre latérale de l’éditeur"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:38
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:54
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open selected PDFs"
 msgstr "Ouvrir les PDF sélectionnés"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:66
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "How would you like to open these files?"
 msgstr "Comment souhaitez-vous ouvrir ces fichiers ?"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:75
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 #, python-brace-format
 msgid "{count} PDF file was selected."
 msgid_plural "{count} PDF files were selected."
 msgstr[0] "{count} fichier PDF a été sélectionné."
 msgstr[1] "{count} fichiers PDF ont été sélectionnés."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:88
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open in separate windows"
 msgstr "Ouvrir dans des fenêtres séparées"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:89
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Edit each PDF in its own editor window."
 msgstr "Modifier chaque PDF dans sa propre fenêtre d’éditeur."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:96
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Combine in one editor"
 msgstr "Combiner dans un seul éditeur"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:97
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Import all pages using the current selection order."
 msgstr "Importer toutes les pages dans l’ordre de sélection actuel."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:104
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Choose order and combine"
 msgstr "Choisir l’ordre et combiner"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:105
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Set the document order before importing the pages."
 msgstr "Définir l’ordre des documents avant d’importer les pages."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:136
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Choose import order"
 msgstr "Choisir l’ordre d’importation"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:142
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Pages will be imported from top to bottom."
 msgstr "Les pages seront importées de haut en bas."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:162
-#: src/bigocrpdf/ui/window_ui.py:244 src/bigocrpdf/ui/window_ui.py:249
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Back"
 msgstr "Retour"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:166
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open combined"
 msgstr "Ouvrir le PDF combiné"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:199
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 #, python-brace-format
 msgid "{position}. {filename}"
 msgstr "{position}. {filename}"
 
-#: src/bigocrpdf/ui/pdf_editor/page_grid.py:125
+#: src/bigocrpdf/ui/pdf_editor/page_grid.py
 msgid ""
 "Page thumbnails. Ctrl+A select all, Ctrl+Up/Down reorder, Delete remove or "
 "restore selected pages, Ctrl+L/R rotate, Ctrl+Z undo"
@@ -2359,118 +2275,115 @@ msgstr ""
 "Suppr supprimer ou restaurer les pages sélectionnées, Ctrl+L/R pivoter, "
 "Ctrl+Z annuler"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:142
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:389
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Excluded"
 msgstr "Exclue"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:162
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Include this page in the final document"
 msgstr "Inclure cette page dans le document final"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:165
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Include page {} in the final document"
 msgstr "Inclure la page {} dans le document final"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:181
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Faire pivoter cette page vers la gauche"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:184
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotate page {} to the left"
 msgstr "Pivoter la page {} vers la gauche"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:194
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Faire pivoter cette page vers la droite"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:197
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotate page {} to the right"
 msgstr "Pivoter la page {} vers la droite"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:210
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:393
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
 msgstr "Retourner horizontalement"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:211
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:395
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Vertical Flip"
 msgstr "Retourner verticalement"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:228
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Refléter cette page (Horizontal/Vertical)"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:231
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Mirror page {}"
 msgstr "Refléter la page {}"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:263
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Enregistrer la page comme image"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:264
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Enregistrer la page comme PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:387
-#: src/bigocrpdf/ui/settings_queue_mixin.py:994
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "Page {n}"
 msgstr "Page {n}"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:391
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotated {deg}°"
 msgstr "Pivotée de {deg}°"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:47
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Could not render page {page}"
 msgstr "Impossible d’effectuer le rendu de la page {page}"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:215
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 msgid "Choose a folder on this computer to save the page."
 msgstr "Choisissez un dossier sur cet ordinateur pour enregistrer la page."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:46
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "Options de sortie PDF"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:59
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save"
 msgstr "Enregistrer"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:71
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
 msgstr "Aperçu"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:75
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Example:"
 msgstr "Exemple de nom de fichier :"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:107
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "File Settings"
 msgstr "Paramètres de fichier"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:110
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use Original Filename"
 msgstr "Utiliser le nom de fichier d’origine"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:111
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use the same name as the original file"
 msgstr "Utiliser le même nom que le fichier d’origine"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:116
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Warning"
 msgstr "Avertissement"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:118
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
 "To replace original files, also enable 'Overwrite Existing Files' below and "
 "save to the same folder"
@@ -2478,28 +2391,28 @@ msgstr ""
 "Pour remplacer les fichiers d’origine, activez également 'Écraser les "
 "fichiers existants' ci-dessous et enregistrez dans le même dossier."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:129
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
 msgstr "Suffixe du nom de fichier"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:135
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text added to the end of the filename (e.g. document-ocr.pdf)"
 msgstr ""
 "Texte ajouté à la fin du nom de fichier (par exemple, document-ocr.pdf)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:139
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Overwrite Existing Files"
 msgstr "Écraser les fichiers existants"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:140
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Replace files with the same name"
 msgstr "Remplacer les fichiers portant le même nom"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:159
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Overwrite Existing Files?"
 msgstr "Écraser les fichiers existants ?"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:161
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
 "If files with the same name already exist in the output folder, they will be "
 "permanently replaced. This cannot be undone."
@@ -2507,131 +2420,127 @@ msgstr ""
 "Si des fichiers avec le même nom existent déjà dans le dossier de sortie, "
 "ils seront remplacés définitivement. Cette action est irréversible."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:166
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Enable"
 msgstr "Activer"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:179
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save Text Files"
 msgstr "Enregistrer des fichiers texte"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:180
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Automatically save extracted text as .txt files"
 msgstr "Enregistrer automatiquement le texte extrait en tant que fichiers .txt"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:184
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use Separate Folder for Text Files"
 msgstr "Utiliser un dossier séparé pour les fichiers texte"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:185
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save text files to a different folder"
 msgstr "Enregistrer les fichiers texte dans un autre dossier"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:192
-#: src/bigocrpdf/ui/pdf_options_controller.py:336
-#: src/bigocrpdf/ui/pdf_options_controller.py:432
-#: src/bigocrpdf/ui/pdf_options_controller.py:478
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Not set"
 msgstr "Non défini"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:203
-#: src/bigocrpdf/ui/pdf_options_controller.py:205
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Choose where to save the text files"
 msgstr "Choisissez où enregistrer les fichiers texte."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:208
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text Files Folder"
 msgstr "Dossier des fichiers texte"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:209
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Select where to save text files"
 msgstr "Sélectionner l’emplacement des fichiers texte"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:226
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "ODF Export"
 msgstr "Export ODF"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:228
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save ODF Files"
 msgstr "Enregistrer des fichiers ODF"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:229
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Automatically save extracted text as .odt files"
 msgstr "Enregistrer automatiquement le texte extrait dans des fichiers .odt"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:245
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Date and Time"
 msgstr "Date et heure"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:247
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add Date to Filename"
 msgstr "Ajouter la date au nom de fichier"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:248
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include date elements in the filename"
 msgstr "Inclure des éléments de date dans le nom de fichier"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:253
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Date Format"
 msgstr "Format de date"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:257
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Standard (2026-02-23)"
 msgstr "Standard (2026-02-23)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:258
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "European (23-02-2026)"
 msgstr "Européen (23-02-2026)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:259
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "American (02-23-2026)"
 msgstr "Américain (02-23-2026)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:280
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Year"
 msgstr "Inclure l’année"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:280
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add YYYY to the date"
 msgstr "Ajouter AAAA à la date"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:283
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Month"
 msgstr "Inclure le mois"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:283
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add MM to the date"
 msgstr "Ajouter MM à la date"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:286
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Day"
 msgstr "Inclure le jour"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:286
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add DD to the date"
 msgstr "Ajouter JJ à la date"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:289
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Time"
 msgstr "Inclure l’heure"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:289
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add HHMM to the filename"
 msgstr "Ajouter HHMM au nom de fichier"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:428
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Select Folder for Text Files"
 msgstr "Sélectionner le dossier pour les fichiers texte"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:502
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF output settings saved"
 msgstr "Paramètres de sortie PDF enregistrés"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:51
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Reprendre la session précédente ?"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:53
+#: src/bigocrpdf/ui/session_recovery_controller.py
 #, python-brace-format
 msgid ""
 "An incomplete processing session was found.\n"
@@ -2648,256 +2557,239 @@ msgstr ""
 "\n"
 "Souhaitez-vous reprendre le traitement ?"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:61
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume"
 msgstr "Reprendre"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:84
+#: src/bigocrpdf/ui/session_recovery_controller.py
 #, python-brace-format
 msgid "Session resumed with {count} file"
 msgid_plural "Session resumed with {count} files"
 msgstr[0] "Session reprise avec {count} fichier"
 msgstr[1] "Session reprise avec {count} fichiers"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:93
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Could not resume session"
 msgstr "Impossible de reprendre la session."
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:101
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Previous session discarded"
 msgstr "Session précédente abandonnée"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:189
-#: src/bigocrpdf/ui/settings_queue_mixin.py:229
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "File queue"
 msgstr "File d’attente"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:193
-#: src/bigocrpdf/ui/settings_queue_mixin.py:236
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Add your PDFs"
 msgstr "Ajouter vos fichiers PDF"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:195
-#: src/bigocrpdf/ui/settings_queue_mixin.py:238
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Drag PDF files and images here, or use the button in the header bar"
 msgstr ""
 "Glissez des fichiers PDF et images ici, ou utilisez le bouton dans la barre "
 "d’en-tête"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:263
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Save in the same folder as the original file"
 msgstr "Enregistrer dans le même dossier que le fichier original"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:264
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Custom folder"
 msgstr "Dossier personnalisé"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:271
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Output folder location"
 msgstr "Emplacement du dossier de sortie"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:282
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Select folder"
 msgstr "Sélectionner le dossier"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:285
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Destination folder path"
 msgstr "Chemin du dossier de destination"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:291
-#: src/bigocrpdf/ui/settings_queue_mixin.py:292
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Browse for folder"
 msgstr "Parcourir les dossiers"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:420
-#: src/bigocrpdf/ui/settings_queue_mixin.py:421
-#: src/bigocrpdf/ui/settings_queue_mixin.py:595
-#: src/bigocrpdf/ui/settings_queue_mixin.py:596
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Edit pages of this file"
 msgstr "Modifier les pages de ce fichier"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:428
-#: src/bigocrpdf/ui/settings_queue_mixin.py:429
-#: src/bigocrpdf/ui/settings_queue_mixin.py:603
-#: src/bigocrpdf/ui/settings_queue_mixin.py:604
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Remove this file from the list"
 msgstr "Supprimer ce fichier de la liste"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:546
-#: src/bigocrpdf/ui/settings_queue_mixin.py:671
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Cannot read this PDF"
 msgstr "Impossible de lire ce PDF"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:713
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Open file"
 msgstr "Ouvrir le fichier"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:718
-#: src/bigocrpdf/ui/settings_queue_mixin.py:933
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "File information"
 msgstr "Informations sur le fichier"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:846
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Name"
 msgstr "Nom"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:847
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Path"
 msgstr "Chemin"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:853
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Size"
 msgstr "Taille"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:860
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Modified (local)"
 msgstr "Modifié (heure locale)"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:866
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Document"
 msgstr "Document"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:868
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Pages"
 msgstr "Pages"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:869
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Page size"
 msgstr "Taille de page"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:870
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "PDF version"
 msgstr "Version PDF"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:871
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Encrypted"
 msgstr "Chiffré"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:872
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Optimized"
 msgstr "Optimisé"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:873
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Tagged"
 msgstr "Balisé"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:878
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Form"
 msgstr "Formulaire"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:880
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "JavaScript"
 msgstr "JavaScript"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:891
-#: src/bigocrpdf/ui/settings_queue_mixin.py:976
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Content"
 msgstr "Contenu"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:895
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image formats"
 msgstr "Formats d’image"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:899
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Fonts"
 msgstr "Polices"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:901
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Embedded fonts"
 msgstr "Polices intégrées"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:903
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Font names"
 msgstr "Noms des polices"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:906
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Attached files"
 msgstr "Fichiers joints"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:910
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Metadata"
 msgstr "Métadonnées"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:912
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Title"
 msgstr "Titre"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:913
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Subject"
 msgstr "Sujet"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:914
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Author"
 msgstr "Auteur"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:915
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Creator"
 msgstr "Créateur"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:916
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Producer"
 msgstr "Producteur"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:917
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Keywords"
 msgstr "Mots-clés"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:922
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Created"
 msgstr "Créé"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:924
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Modified"
 msgstr "Modifié"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:952
-#: src/bigocrpdf/ui/settings_queue_mixin.py:953
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Copy all information"
 msgstr "Copier toutes les informations"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:983
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image list"
 msgstr "Liste d’images"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:986
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} image"
 msgid_plural "{count} images"
 msgstr[0] "{count} image"
 msgstr[1] "{count} images"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1001
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1002
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Extract this image"
 msgstr "Extraire cette image"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1025
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Information copied"
 msgstr "Informations copiées"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1061
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1067
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1080
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Failed to extract image"
 msgstr "Échec de l’extraction de l’image"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1080
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image extracted"
 msgstr "Image extraite"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1140
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Failed to open PDF editor"
 msgstr "Échec de l’ouverture de l’éditeur PDF."
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1154
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Changes saved"
 msgstr "Modifications enregistrées"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1202
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Multiple Images Dropped"
 msgstr "Plusieurs images déposées"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1204
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "You dropped {count} image. How would you like to add it?"
 msgid_plural "You dropped {count} images. How would you like to add them?"
@@ -2905,23 +2797,22 @@ msgstr[0] "Vous avez déposé {count} image. Comment souhaitez-vous l’ajouter�
 msgstr[1] ""
 "Vous avez déposé {count} images. Comment souhaitez-vous les ajouter ?"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1256
-#: src/bigocrpdf/ui/window_ui.py:108
+#: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "{count} fichier dans la file d’attente"
 msgstr[1] "{count} fichiers dans la file d’attente"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1271
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "All files removed from queue"
 msgstr "Tous les fichiers retirés de la file d’attente"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:37
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
 msgstr "Réinitialiser tous les paramètres ?"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:39
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid ""
 "This will restore all options to their default values. Your file queue will "
 "not be affected."
@@ -2929,175 +2820,174 @@ msgstr ""
 "Cela restaurera toutes les options à leurs valeurs par défaut. Votre file "
 "d’attente de fichiers ne sera pas affectée."
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:44
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Réinitialiser"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:75
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
 msgstr "Paramètres restaurés aux valeurs par défaut"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:120
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 #, python-brace-format
 msgid "{active} of {total} enabled"
 msgstr "{active} sur {total} activées"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:155
-#: src/bigocrpdf/ui/terminal_page.py:118
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Conserver l’original"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:156
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Very Low (30%)"
 msgstr "Très faible (30%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:157
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Low (50%)"
 msgstr "Faible (50%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:158
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Medium (70%)"
 msgstr "Moyenne (70%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:159
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "High (85%)"
 msgstr "Élevée (85%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:160
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Maximum (95%)"
 msgstr "Maximale (95%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:161
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Noir et blanc"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:187
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
 msgstr "Pas de limite"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:188
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "5 MB"
 msgstr "5 Mo"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:189
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "10 MB"
 msgstr "10 Mo"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:190
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "15 MB"
 msgstr "15 Mo"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:191
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "20 MB"
 msgstr "20 Mo"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:192
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "25 MB"
 msgstr "25 Mo"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:193
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "50 MB"
 msgstr "50 Mo"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:194
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "100 MB"
 msgstr "100 Mo"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:236
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 #, python-brace-format
 msgid "{n} option enabled"
 msgid_plural "{n} options enabled"
 msgstr[0] "{n} option activée"
 msgstr[1] "{n} options activées"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:239
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "without the graphics card"
 msgstr "sans la carte graphique"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:251
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Low Precision"
 msgstr "Précision faible"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:252
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Standard"
 msgstr "Standard"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:253
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Precise"
 msgstr "Précise"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:254
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Very Precise"
 msgstr "Très précise"
 
-#: src/bigocrpdf/ui/terminal_page.py:60
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Processing PDF files..."
 msgstr "Traitement des fichiers PDF..."
 
-#: src/bigocrpdf/ui/terminal_page.py:68
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "0%"
 msgstr "0%"
 
-#: src/bigocrpdf/ui/terminal_page.py:70
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "OCR processing progress"
 msgstr "Progression du traitement OCR"
 
-#: src/bigocrpdf/ui/terminal_page.py:74 src/bigocrpdf/ui/terminal_page.py:381
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Préparation du traitement..."
 
-#: src/bigocrpdf/ui/terminal_page.py:120
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "JPEG {quality}%"
 msgstr "JPEG {quality}%"
 
-#: src/bigocrpdf/ui/terminal_page.py:151
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
 msgstr "Reconnaissance"
 
-#: src/bigocrpdf/ui/terminal_page.py:151
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Automatic multilingual (PP-OCRv6)"
 msgstr "Multilingue automatique (PP-OCRv6)"
 
-#: src/bigocrpdf/ui/terminal_page.py:152
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Quality"
 msgstr "Qualité"
 
-#: src/bigocrpdf/ui/terminal_page.py:154
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Format"
 msgstr "Format"
 
-#: src/bigocrpdf/ui/terminal_page.py:156
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Max Size"
 msgstr "Taille max."
 
-#: src/bigocrpdf/ui/terminal_page.py:156
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "{mb} MB"
 msgstr "{mb} Mo"
 
-#: src/bigocrpdf/ui/terminal_page.py:158
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Mode"
 msgstr "Mode"
 
-#: src/bigocrpdf/ui/terminal_page.py:158
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Replace OCR"
 msgstr "Remplacer l’OCR"
 
-#: src/bigocrpdf/ui/terminal_page.py:160
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Active"
 msgstr "Actifs"
 
-#: src/bigocrpdf/ui/terminal_page.py:162
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Inactive"
 msgstr "Inactifs"
 
-#: src/bigocrpdf/ui/terminal_page.py:192
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "<b>Completed: {completed}/{total}</b> · Remaining: {remaining}"
 msgstr "<b>Terminés : {completed}/{total}</b> · Restants : {remaining}"
 
-#: src/bigocrpdf/ui/terminal_page.py:288
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid ""
 "<b>OCR processing complete!</b> {total} file processed · Total time: {time}"
@@ -3110,48 +3000,48 @@ msgstr[1] ""
 "<b>Traitement OCR terminé !</b> {total} fichiers traités · Durée totale : "
 "{time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:296
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "OCR processing complete. {total} file processed."
 msgid_plural "OCR processing complete. {total} files processed."
 msgstr[0] "Traitement OCR terminé. {total} fichier traité."
 msgstr[1] "Traitement OCR terminé. {total} fichiers traités."
 
-#: src/bigocrpdf/ui/terminal_page.py:316
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "File {current}/{total}: <b>{filename}</b> - {status} • Time: {time}"
 msgstr ""
 "Fichier {current}/{total} : <b>{filename}</b> - {status} • Temps : {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:326
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processing file {current}/{total}: <b>{filename}</b> • Time: {time}"
 msgstr ""
 "Traitement du fichier {current}/{total} : <b>{filename}</b> • Temps : {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:337
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processing file {current} of {total}: {filename}"
 msgstr "Traitement du fichier {current} sur {total} : {filename}"
 
-#: src/bigocrpdf/ui/terminal_page.py:354
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Completed: {processed}/{total} · Time: {time}"
 msgstr "Terminé : {processed}/{total} · Temps : {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:368
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Starting processing of {total} file... · Time: {time}"
 msgid_plural "Starting processing of {total} files... · Time: {time}"
 msgstr[0] "Démarrage du traitement de {total} fichier... · Temps : {time}"
 msgstr[1] "Démarrage du traitement de {total} fichiers... · Temps : {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:379
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "{percent}%"
 msgstr "{percent}%"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:83
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid ""
 "OCR processing was completed for this file, but the extracted text could not "
 "be found."
@@ -3159,78 +3049,75 @@ msgstr ""
 "Le traitement OCR de ce fichier est terminé, mais le texte extrait est "
 "introuvable."
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:155
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{count} word"
 msgid_plural "{count} words"
 msgstr[0] "{count} mot"
 msgstr[1] "{count} mots"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:158
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{count} character"
 msgid_plural "{count} characters"
 msgstr[0] "{count} caractère"
 msgstr[1] "{count} caractères"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:162
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{words} · {characters}"
 msgstr "{words} · {characters}"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:215
-#: src/bigocrpdf/ui/text_viewer_controller.py:218
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Save TXT"
 msgstr "Enregistrer TXT"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:238
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Decrease font size"
 msgstr "Réduire la taille de police"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:245
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Increase font size"
 msgstr "Augmenter la taille de police"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:358
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Search in text..."
 msgstr "Rechercher dans le texte..."
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:360
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Search in text"
 msgstr "Rechercher dans le texte"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:367
-#: src/bigocrpdf/ui/text_viewer_controller.py:368
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Previous match"
 msgstr "Correspondance précédente"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:374
-#: src/bigocrpdf/ui/text_viewer_controller.py:375
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Next match"
 msgstr "Correspondance suivante"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:504
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "No matches"
 msgstr "Aucun résultat"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:545
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Wrapped to first match"
 msgstr "Retour à la première correspondance"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:558
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Wrapped to last match"
 msgstr "Retour à la dernière correspondance"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:588
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{current}/{total}"
 msgstr "{current}/{total}"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:70
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "What is Big OCR PDF?"
 msgstr "Qu’est-ce que le Big OCR PDF ?"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:81
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid ""
 "Big OCR PDF adds optical character recognition to your PDF files, making "
 "them searchable and allowing you to select and copy text from scanned "
@@ -3240,105 +3127,103 @@ msgstr ""
 "PDF, ce qui permet d’y effectuer des recherches et de sélectionner et copier "
 "du texte à partir de documents numérisés."
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:93
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Benefits of using Big OCR PDF:"
 msgstr "Avantages de l’utilisation de Big OCR PDF :"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:106
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Search"
 msgstr "Recherche"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:106
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Search through your scanned PDF documents"
 msgstr "Rechercher dans vos documents PDF numérisés"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:107
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Copy text"
 msgstr "Copier le texte"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:107
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Copy text from images and scanned documents"
 msgstr "Copier du texte à partir d’images et de documents numérisés."
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:108
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Add image files and generate new PDFs from them"
 msgstr "Ajouter des fichiers image et générer de nouveaux PDF à partir d’eux"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:109
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Rearrange, rotate or remove pages before processing"
 msgstr "Réorganiser, faire pivoter ou supprimer des pages avant le traitement"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:110
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Batch processing"
 msgstr "Traitement par lots"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:110
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Process multiple files at once"
 msgstr "Traiter plusieurs fichiers à la fois"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:112
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Auto-correction"
 msgstr "Correction automatique"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:113
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Automatically correct page alignment and rotation"
 msgstr "Corriger automatiquement l’alignement et la rotation de la page."
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:139
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:147
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Show this dialog at startup"
 msgstr "Afficher cette boîte de dialogue au démarrage"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:153
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:158
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Let's Get Started"
 msgstr "Commençons"
 
-#: src/bigocrpdf/ui/widgets.py:88
+#: src/bigocrpdf/ui/widgets.py
 msgid "Copy Details"
 msgstr "Copier les détails"
 
-#: src/bigocrpdf/ui/widgets.py:110
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Install the {package} package, then restart the application."
 msgstr "Installez le paquet {package}, puis redémarrez l’application."
 
-#: src/bigocrpdf/ui/widgets.py:111
+#: src/bigocrpdf/ui/widgets.py
 msgid "OCR is unavailable"
 msgstr "L’OCR n’est pas disponible"
 
-#: src/bigocrpdf/ui/widgets.py:113
+#: src/bigocrpdf/ui/widgets.py
 msgid "The OCR engine could not be loaded."
 msgstr "Le moteur OCR n’a pas pu être chargé."
 
-#: src/bigocrpdf/ui/widgets.py:145
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Could not open {name}: {error}"
 msgstr "Impossible d’ouvrir {name} : {error}"
 
-#: src/bigocrpdf/ui/widgets.py:165
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "Fichier CSS introuvable : {0}"
 
-#: src/bigocrpdf/ui/widgets.py:170 src/bigocrpdf/ui/widgets.py:177
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Error loading CSS styles: {0}"
 msgstr "Erreur de chargement des styles CSS : {0}"
 
-#: src/bigocrpdf/ui/widgets.py:186
+#: src/bigocrpdf/ui/widgets.py
 msgid "Custom CSS styles loaded successfully"
 msgstr "Styles CSS personnalisés chargés"
 
-#: src/bigocrpdf/ui/window_ui.py:69
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Principal"
 
-#: src/bigocrpdf/ui/window_ui.py:219
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Résultats"
 
-#: src/bigocrpdf/utils/temp_manager.py:71
+#: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
@@ -3346,27 +3231,27 @@ msgstr ""
 "Espace disque insuffisant. {needed:.0f} Mo nécessaires mais seulement "
 "{free:.0f} Mo disponibles."
 
-#: src/bigocrpdf/utils/temp_manager.py:84
+#: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Pas de permission d’écriture pour le dossier : {path}"
 
-#: src/bigocrpdf/window_controller.py:195
+#: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
 msgstr "Aucun fichier pris en charge dans le presse-papiers."
 
-#: src/bigocrpdf/window_controller.py:203
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "{count} file added from clipboard"
 msgid_plural "{count} files added from clipboard"
 msgstr[0] "{count} fichier ajouté à partir du presse-papiers"
 msgstr[1] "{count} fichiers ajoutés à partir du presse-papiers"
 
-#: src/bigocrpdf/window_controller.py:256
+#: src/bigocrpdf/window_controller.py
 msgid "Multiple Images Pasted"
 msgstr "Plusieurs images collées"
 
-#: src/bigocrpdf/window_controller.py:258
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "You pasted {count} image. How would you like to add it?"
 msgid_plural "You pasted {count} images. How would you like to add them?"
@@ -3375,19 +3260,18 @@ msgstr[0] ""
 msgstr[1] ""
 "Vous avez collé {count} images. Comment souhaiteriez-vous les ajouter ?"
 
-#: src/bigocrpdf/window_controller.py:307
+#: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"
 msgstr "Image du presse-papiers ajoutée"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:75
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:93
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"
 msgstr "Reconnaissance de texte (OCR)"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:83
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Edit pages"
 msgstr "Modifier les pages"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:102
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Create PDF"
 msgstr "Créer un PDF"

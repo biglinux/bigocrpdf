@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-07 01:57-0300\n"
+"POT-Creation-Date: 2026-11-22 22:45-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Chinese (Taiwan)\n"
@@ -18,80 +18,80 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/bigocrpdf/__init__.py:103
+#: src/bigocrpdf/__init__.py
 #, python-brace-format
 msgid ""
 "The OCR engine, {worker}, is not installed, or its model files are missing "
 "from {path}."
 msgstr "OCR 引擎 {worker} 未安裝，或 {path} 中缺少其模型檔案。"
 
-#: src/bigocrpdf/application.py:54 src/bigocrpdf/cli_parser.py:79
-#: src/bigocrpdf/config.py:84 src/bigocrpdf/image_application.py:50
+#: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
+#: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
 msgstr "顯示版本資訊並結束"
 
-#: src/bigocrpdf/application.py:62 src/bigocrpdf/config.py:96
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
 msgid "Open files directly in the PDF editor"
 msgstr "直接在 PDF 編輯器中開啟檔案"
 
-#: src/bigocrpdf/application.py:72 src/bigocrpdf/config.py:86
-#: src/bigocrpdf/image_application.py:60
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
+#: src/bigocrpdf/image_application.py
 msgid "Enable debug mode"
 msgstr "啟用除錯模式"
 
-#: src/bigocrpdf/application.py:80 src/bigocrpdf/config.py:87
-#: src/bigocrpdf/image_application.py:68
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
+#: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "啟用詳細輸出"
 
-#: src/bigocrpdf/application.py:239
+#: src/bigocrpdf/application.py
 msgid "Application started successfully"
 msgstr "應用程式已成功啟動"
 
-#: src/bigocrpdf/application.py:242
+#: src/bigocrpdf/application.py
 msgid "Error activating application"
 msgstr "啟用應用程式時出錯"
 
-#: src/bigocrpdf/application.py:244
+#: src/bigocrpdf/application.py
 msgid "Error starting application"
 msgstr "啟動應用程式時出錯"
 
-#: src/bigocrpdf/application.py:337
+#: src/bigocrpdf/application.py
 msgid "PDF Editor - Combined PDF"
 msgstr "PDF 編輯器 - 合併的 PDF"
 
-#: src/bigocrpdf/application.py:340
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "合併 PDF（{count} 個檔案）"
 
-#: src/bigocrpdf/application.py:382
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Added {count} file from command line"
 msgid_plural "Added {count} files from command line"
 msgstr[0] "從指令列新增了 {count} 個檔案"
 
-#: src/bigocrpdf/application.py:419
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "開啟 {count} 個檔案"
 
-#: src/bigocrpdf/application.py:428
+#: src/bigocrpdf/application.py
 msgid "Error opening files"
 msgstr "開啟檔案時出錯"
 
-#: src/bigocrpdf/application.py:434 src/bigocrpdf/services/settings.py:510
+#: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Unsupported file type: {0}"
 msgstr "不支援的檔案類型：{0}"
 
-#: src/bigocrpdf/application.py:438 src/bigocrpdf/ui/image_ocr_window.py:333
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Unsupported file format"
 msgstr "不支援的檔案格式"
 
-#: src/bigocrpdf/application.py:440
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid ""
 "{files}\n"
@@ -103,150 +103,141 @@ msgstr ""
 "\n"
 "Big OCR PDF 可以開啟 PDF 文件以及 PNG、JPEG、WebP、BMP、TIFF 和 AVIF 影像。"
 
-#: src/bigocrpdf/application.py:444 src/bigocrpdf/processing_controller.py:464
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:177
-#: src/bigocrpdf/ui/text_viewer_controller.py:221
-#: src/bigocrpdf/ui/text_viewer_controller.py:223
-#: src/bigocrpdf/ui/widgets.py:115
+#: src/bigocrpdf/application.py src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Close"
 msgstr "關閉"
 
-#: src/bigocrpdf/application.py:534 src/bigocrpdf/ui/image_ocr_window.py:46
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "檔案"
 
-#: src/bigocrpdf/application.py:536
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:249
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Add files"
 msgstr "新增檔案"
 
-#: src/bigocrpdf/application.py:537 src/bigocrpdf/ui/image_ocr_window.py:48
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:109
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Paste from clipboard"
 msgstr "從剪貼簿貼上"
 
-#: src/bigocrpdf/application.py:538 src/bigocrpdf/ui/header_bar.py:120
-#: src/bigocrpdf/ui/image_ocr_window.py:49
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:277
-#: src/bigocrpdf/ui/window_ui.py:266
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "結束"
 
-#: src/bigocrpdf/application.py:542 src/bigocrpdf/ui/image_ocr_window.py:53
-#: src/bigocrpdf/ui/window_ui.py:209
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Processing"
 msgstr "處理"
 
-#: src/bigocrpdf/application.py:544 src/bigocrpdf/processing_controller.py:249
-#: src/bigocrpdf/processing_controller.py:281 src/bigocrpdf/ui/header_bar.py:88
-#: src/bigocrpdf/ui/header_bar.py:93 src/bigocrpdf/ui/header_bar.py:208
+#: src/bigocrpdf/application.py src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR"
 msgstr "開始 OCR"
 
-#: src/bigocrpdf/application.py:545 src/bigocrpdf/ui/image_ocr_window.py:54
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Cancel processing"
 msgstr "取消處理"
 
-#: src/bigocrpdf/application.py:546
+#: src/bigocrpdf/application.py
 msgid "Clear file queue"
 msgstr "清空檔案佇列"
 
-#: src/bigocrpdf/application.py:550 src/bigocrpdf/ui/image_ocr_window.py:56
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "General"
 msgstr "一般"
 
-#: src/bigocrpdf/application.py:552 src/bigocrpdf/ui/image_ocr_window.py:56
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Keyboard shortcuts"
 msgstr "鍵盤快速鍵"
 
-#: src/bigocrpdf/application.py:553 src/bigocrpdf/ui/header_bar.py:118
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:275
-#: src/bigocrpdf/ui/window_ui.py:264
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "說明"
 
-#: src/bigocrpdf/application.py:572 src/bigocrpdf/image_application.py:177
+#: src/bigocrpdf/application.py src/bigocrpdf/image_application.py
 msgid "BigLinux Team"
 msgstr "BigLinux 團隊"
 
-#: src/bigocrpdf/application.py:580
+#: src/bigocrpdf/application.py
 msgid "Interface"
 msgstr "介面"
 
-#: src/bigocrpdf/application.py:586
+#: src/bigocrpdf/application.py
 msgid "Third-party Components"
 msgstr "第三方組件"
 
-#: src/bigocrpdf/application.py:588
+#: src/bigocrpdf/application.py
 msgid ""
 "The OCR engine and other libraries used by this application are independent "
 "projects, each distributed under its own license."
 msgstr ""
 "本應用程式使用的 OCR 引擎和其他函式庫都是獨立專案，各自依其授權條款散布。"
 
-#: src/bigocrpdf/application.py:598
+#: src/bigocrpdf/application.py
 msgid "Developers"
 msgstr "開發人員"
 
-#: src/bigocrpdf/application.py:602
+#: src/bigocrpdf/application.py
 msgid "Powered by"
 msgstr "基於以下技術"
 
-#: src/bigocrpdf/cli_parser.py:81
+#: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "詳細記錄（DEBUG）"
 
-#: src/bigocrpdf/cli_parser.py:82
+#: src/bigocrpdf/cli_parser.py
 msgid "Available commands"
 msgstr "可用指令"
 
-#: src/bigocrpdf/cli_parser.py:91
+#: src/bigocrpdf/cli_parser.py
 msgid "OCR processing for PDF files"
 msgstr "PDF 檔案的 OCR 處理"
 
-#: src/bigocrpdf/cli_parser.py:92 src/bigocrpdf/cli_parser.py:266
-#: src/bigocrpdf/cli_parser.py:271 src/bigocrpdf/cli_parser.py:300
-#: src/bigocrpdf/cli_parser.py:322 src/bigocrpdf/cli_parser.py:343
-#: src/bigocrpdf/cli_parser.py:354 src/bigocrpdf/cli_parser.py:394
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF file"
 msgstr "輸入 PDF 檔案"
 
-#: src/bigocrpdf/cli_parser.py:94 src/bigocrpdf/cli_parser.py:294
-#: src/bigocrpdf/cli_parser.py:302 src/bigocrpdf/cli_parser.py:324
-#: src/bigocrpdf/cli_parser.py:345 src/bigocrpdf/cli_parser.py:356
-#: src/bigocrpdf/cli_parser.py:367 src/bigocrpdf/cli_parser.py:396
+#: src/bigocrpdf/cli_parser.py
 msgid "Output PDF file"
 msgstr "輸出 PDF 檔案"
 
-#: src/bigocrpdf/cli_parser.py:100
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
 msgstr "要處理的頁面（例如'7'、'3-10'、'1,3,7'）。預設：全部。"
 
-#: src/bigocrpdf/cli_parser.py:103
+#: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
 msgstr "平行工作程序數（0 = 自動）。預設：0。"
 
-#: src/bigocrpdf/cli_parser.py:106
+#: src/bigocrpdf/cli_parser.py
 msgid "DPI for extraction (default: 300)"
 msgstr "擷取解析度（DPI，預設：300）"
 
-#: src/bigocrpdf/cli_parser.py:116
+#: src/bigocrpdf/cli_parser.py
 msgid "OCR behavior"
 msgstr "OCR 行為"
 
-#: src/bigocrpdf/cli_parser.py:121
+#: src/bigocrpdf/cli_parser.py
 msgid "Re-OCR pages that already have text (default: skip them)."
 msgstr "對已有文字的頁面重新執行 OCR（預設：跳過這些頁面）。"
 
-#: src/bigocrpdf/cli_parser.py:127
+#: src/bigocrpdf/cli_parser.py
 msgid "Process all pages as image-only (for editor-merged files)."
 msgstr "將所有頁面作為純影像處理（用於編輯器合併的檔案）。"
 
-#: src/bigocrpdf/cli_parser.py:133
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF text handling mode (default: auto)."
 msgstr "PDF 文字處理模式（預設：auto）。"
 
-#: src/bigocrpdf/cli_parser.py:141 src/bigocrpdf/ui/advanced_dialog.py:49
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Analyzes the image at full resolution for text detection. Finds more text in "
 "high-resolution scans but takes longer. The faster mode is good enough for "
@@ -255,7 +246,7 @@ msgstr ""
 "以完整解析度分析影像並偵測文字。可在高解析度掃描中找到更多文字，但需要較長時"
 "間。對大多數文件而言，較快的模式已足夠。"
 
-#: src/bigocrpdf/cli_parser.py:152 src/bigocrpdf/ui/advanced_dialog.py:60
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Runs text recognition on the graphics card when the computer has one, which "
 "is faster and leaves the processor free. Turn it off if the graphics driver "
@@ -264,88 +255,87 @@ msgstr ""
 "如果電腦有顯示卡，就在顯示卡上辨識文字，速度更快，還能減輕處理器的負擔。如果"
 "顯示卡驅動程式造成問題，請關閉此選項。"
 
-#: src/bigocrpdf/cli_parser.py:160
+#: src/bigocrpdf/cli_parser.py
 msgid "Geometric corrections"
 msgstr "幾何校正"
 
-#: src/bigocrpdf/cli_parser.py:162
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable curvature correction"
 msgstr "停用彎曲校正"
 
-#: src/bigocrpdf/cli_parser.py:164
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable skew correction"
 msgstr "停用傾斜校正"
 
-#: src/bigocrpdf/cli_parser.py:166
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable perspective correction"
 msgstr "停用透視校正"
 
-#: src/bigocrpdf/cli_parser.py:169
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable orientation detection"
 msgstr "停用方向偵測"
 
-#: src/bigocrpdf/cli_parser.py:174
+#: src/bigocrpdf/cli_parser.py
 msgid "Image enhancements"
 msgstr "影像增強"
 
-#: src/bigocrpdf/cli_parser.py:179
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable scanner effect (whitens background)."
 msgstr "啟用掃描器效果（使背景變白）。"
 
-#: src/bigocrpdf/cli_parser.py:181
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable scanner effect."
 msgstr "停用掃描器效果。"
 
-#: src/bigocrpdf/cli_parser.py:182
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable CLAHE contrast"
 msgstr "啟用 CLAHE 對比"
 
-#: src/bigocrpdf/cli_parser.py:183
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable auto brightness"
 msgstr "啟用自動亮度"
 
-#: src/bigocrpdf/cli_parser.py:184
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable denoising"
 msgstr "啟用降低雜訊"
 
-#: src/bigocrpdf/cli_parser.py:185
+#: src/bigocrpdf/cli_parser.py
 msgid "Remove dark borders"
 msgstr "去除暗邊框"
 
-#: src/bigocrpdf/cli_parser.py:186
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable vintage look (sepia/BW)."
 msgstr "啟用復古效果（棕褐色/黑白）。"
 
-#: src/bigocrpdf/cli_parser.py:187
+#: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
 msgstr "黑白復古"
 
-#: src/bigocrpdf/cli_parser.py:191 src/bigocrpdf/ui/settings_queue_mixin.py:307
-#: src/bigocrpdf/ui/settings_queue_mixin.py:309
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Output options"
 msgstr "輸出選項"
 
-#: src/bigocrpdf/cli_parser.py:198
+#: src/bigocrpdf/cli_parser.py
 msgid "Convert output to PDF/A-2b (default)"
 msgstr "將輸出轉換為 PDF/A-2b（預設）"
 
-#: src/bigocrpdf/cli_parser.py:204
+#: src/bigocrpdf/cli_parser.py
 msgid "Create a regular PDF instead of PDF/A-2b"
 msgstr "建立普通 PDF 而不是 PDF/A-2b"
 
-#: src/bigocrpdf/cli_parser.py:211
+#: src/bigocrpdf/cli_parser.py
 msgid "Viewer page layout (/PageLayout) in output PDF. Default: default."
 msgstr "輸出 PDF 的檢視器頁面配置 (/PageLayout)。預設值：default。"
 
-#: src/bigocrpdf/cli_parser.py:218
+#: src/bigocrpdf/cli_parser.py
 msgid "Image format in output PDF. Default: original."
 msgstr "輸出 PDF 中的影像格式。預設值：original。"
 
-#: src/bigocrpdf/cli_parser.py:225
+#: src/bigocrpdf/cli_parser.py
 msgid "Image quality for JPEG/WebP (1-95, default: 85)."
 msgstr "JPEG/WebP影像品質（1-95，預設：85）。"
 
-#: src/bigocrpdf/cli_parser.py:234
+#: src/bigocrpdf/cli_parser.py
 msgid ""
 "Also write structured OCR data (text, word boxes, confidence, layout) as "
 "JSON. Nothing is written without this option. If FILE is omitted, the name "
@@ -355,165 +345,164 @@ msgstr ""
 "此選項時不會寫入這些資料。如果省略 FILE，則使用輸出 PDF 的檔名並加"
 "上 .bigocr.json 後置文字。"
 
-#: src/bigocrpdf/cli_parser.py:242
+#: src/bigocrpdf/cli_parser.py
 msgid "Debugging"
 msgstr "除錯"
 
-#: src/bigocrpdf/cli_parser.py:247
+#: src/bigocrpdf/cli_parser.py
 msgid "Save preprocessed images to this directory."
 msgstr "將前處理後的影像儲存到此目錄。"
 
-#: src/bigocrpdf/cli_parser.py:252
+#: src/bigocrpdf/cli_parser.py
 msgid "Only run preprocessing (dewarp/deskew), save images, skip OCR."
 msgstr "僅執行前處理（彎曲/傾斜校正），儲存影像，跳過 OCR。"
 
-#: src/bigocrpdf/cli_parser.py:265
+#: src/bigocrpdf/cli_parser.py
 msgid "Show PDF metadata and page count"
 msgstr "顯示 PDF 中繼資料和頁面數"
 
-#: src/bigocrpdf/cli_parser.py:270
+#: src/bigocrpdf/cli_parser.py
 msgid "Split PDF into smaller files"
 msgstr "將 PDF 拆分為較小的檔案"
 
-#: src/bigocrpdf/cli_parser.py:273
+#: src/bigocrpdf/cli_parser.py
 msgid "Output directory"
 msgstr "輸出目錄"
 
-#: src/bigocrpdf/cli_parser.py:276
+#: src/bigocrpdf/cli_parser.py
 msgid "Split every N pages"
 msgstr "每N頁拆分"
 
-#: src/bigocrpdf/cli_parser.py:278
+#: src/bigocrpdf/cli_parser.py
 msgid "Maximum file size per part in megabytes"
 msgstr "每個分割檔案的最大大小（以 MB 為單位）"
 
-#: src/bigocrpdf/cli_parser.py:281
+#: src/bigocrpdf/cli_parser.py
 msgid "Explicit ranges (e.g. '1-5,6-10,11-15')"
 msgstr "明確的範圍（例如'1-5,6-10,11-15'）"
 
-#: src/bigocrpdf/cli_parser.py:284
+#: src/bigocrpdf/cli_parser.py
 msgid "Filename prefix for output parts"
 msgstr "輸出部分的檔名前置文字"
 
-#: src/bigocrpdf/cli_parser.py:289
+#: src/bigocrpdf/cli_parser.py
 msgid "Merge multiple PDFs into one"
 msgstr "將多個 PDF 合併為一個"
 
-#: src/bigocrpdf/cli_parser.py:291
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF files (in order)"
 msgstr "輸入 PDF 檔案（按順序）"
 
-#: src/bigocrpdf/cli_parser.py:299
+#: src/bigocrpdf/cli_parser.py
 msgid "Compress PDF to reduce file size"
 msgstr "壓縮 PDF 以減小檔案大小"
 
-#: src/bigocrpdf/cli_parser.py:309
+#: src/bigocrpdf/cli_parser.py
 msgid "JPEG quality for images (1-95, default: 60)"
 msgstr "影像的 JPEG 品質（1-95，預設：60）"
 
-#: src/bigocrpdf/cli_parser.py:316
+#: src/bigocrpdf/cli_parser.py
 msgid "Target DPI for images (default: 150)"
 msgstr "影像的目標 DPI（預設：150）"
 
-#: src/bigocrpdf/cli_parser.py:321
+#: src/bigocrpdf/cli_parser.py
 msgid "Rotate pages in a PDF"
 msgstr "旋轉 PDF 頁面"
 
-#: src/bigocrpdf/cli_parser.py:331
+#: src/bigocrpdf/cli_parser.py
 msgid "Rotation angle in degrees (clockwise)"
 msgstr "旋轉角度（順時針，度）"
 
-#: src/bigocrpdf/cli_parser.py:337
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to rotate (e.g. '1,3,5' or '1-5'). Default: all."
 msgstr "要旋轉的頁面（例如'1,3,5'或'1-5'）。預設：全部。"
 
-#: src/bigocrpdf/cli_parser.py:342
+#: src/bigocrpdf/cli_parser.py
 msgid "Remove pages from a PDF"
 msgstr "從 PDF 中刪除頁面"
 
-#: src/bigocrpdf/cli_parser.py:348
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to delete (e.g. '3,5,7' or '2-4')"
 msgstr "要刪除的頁面（例如'3,5,7'或'2-4'）"
 
-#: src/bigocrpdf/cli_parser.py:353
+#: src/bigocrpdf/cli_parser.py
 msgid "Extract pages to a new PDF"
 msgstr "將頁面擷取到新 PDF"
 
-#: src/bigocrpdf/cli_parser.py:359
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to extract (e.g. '3-5' or '1,3,7')"
 msgstr "要擷取的頁面（例如'3-5'或'1,3,7'）"
 
-#: src/bigocrpdf/cli_parser.py:364
+#: src/bigocrpdf/cli_parser.py
 msgid "Insert pages from another PDF"
 msgstr "從另一個 PDF 插入頁面"
 
-#: src/bigocrpdf/cli_parser.py:365
+#: src/bigocrpdf/cli_parser.py
 msgid "Target PDF file"
 msgstr "目標 PDF 檔案"
 
-#: src/bigocrpdf/cli_parser.py:375
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF file to insert pages from"
 msgstr "用於提供待插入頁面的 PDF 檔案"
 
-#: src/bigocrpdf/cli_parser.py:382
+#: src/bigocrpdf/cli_parser.py
 msgid "Insert at this page position (1-indexed, 0 = append). Default: append."
 msgstr "在此頁面位置插入（從1開始，0=追加到末尾）。預設：追加到末尾。"
 
-#: src/bigocrpdf/cli_parser.py:388
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to insert from the source (e.g. '1-3'). Default: all."
 msgstr "從來源檔案插入的頁面（例如'1-3'）。預設：全部。"
 
-#: src/bigocrpdf/cli_parser.py:393
+#: src/bigocrpdf/cli_parser.py
 msgid "Reorder or reverse pages"
 msgstr "重新排列或反轉頁面"
 
-#: src/bigocrpdf/cli_parser.py:400
+#: src/bigocrpdf/cli_parser.py
 msgid "New page order (e.g. '3,1,2,5,4')"
 msgstr "新的頁面順序（例如'3,1,2,5,4'）"
 
-#: src/bigocrpdf/cli_parser.py:402
+#: src/bigocrpdf/cli_parser.py
 msgid "Reverse the page order"
 msgstr "反轉頁面順序"
 
-#: src/bigocrpdf/cli_parser.py:406
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF file (must have text layer)"
 msgstr "輸入 PDF 檔案（必須包含文字層）"
 
-#: src/bigocrpdf/cli_parser.py:410
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as ODF document"
 msgstr "將 OCR 處理的 PDF 匯出為 ODF 文件"
 
-#: src/bigocrpdf/cli_parser.py:412
+#: src/bigocrpdf/cli_parser.py
 msgid "Output ODF file (default: same name as input with .odt)"
 msgstr "輸出 ODF 檔案（預設：與輸入同名，副檔名為.odt）"
 
-#: src/bigocrpdf/cli_parser.py:417
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:36
-#: src/bigocrpdf/ui/pdf_options_controller.py:233
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preserve Text Layout"
 msgstr "保留文字配置"
 
-#: src/bigocrpdf/cli_parser.py:422
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as formatted text"
 msgstr "將 OCR 處理的 PDF 匯出為格式化文字"
 
-#: src/bigocrpdf/cli_parser.py:424
+#: src/bigocrpdf/cli_parser.py
 msgid "Output text file (default: same name as input with .txt)"
 msgstr "輸出文字檔案（預設：與輸入同名，副檔名為.txt）"
 
-#: src/bigocrpdf/cli_parser.py:429
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as Markdown"
 msgstr "將 OCR 處理的 PDF 匯出為 Markdown"
 
-#: src/bigocrpdf/cli_parser.py:431
+#: src/bigocrpdf/cli_parser.py
 msgid "Output Markdown file (default: same name as input with .md)"
 msgstr "輸出 Markdown 檔案（預設：與輸入同名，後置文字為.md）"
 
-#: src/bigocrpdf/cli_parser.py:436
+#: src/bigocrpdf/cli_parser.py
 msgid "Prepend YAML front-matter (title, source, page count, date)."
 msgstr "在開頭新增 YAML 前置中繼資料（標題、來源、頁數、日期）。"
 
-#: src/bigocrpdf/cli_parser.py:458
+#: src/bigocrpdf/cli_parser.py
 msgid ""
 "Export from structured OCR JSON written earlier by 'ocr --sidecar-json', "
 "instead of reading the PDF text layer."
@@ -521,217 +510,210 @@ msgstr ""
 "從先前由「ocr --sidecar-json」寫入的結構化 OCR JSON 匯出，而不是讀取 PDF 的文"
 "字層。"
 
-#: src/bigocrpdf/cli_parser.py:466
+#: src/bigocrpdf/cli_parser.py
 msgid "Open interactive GUI editor"
 msgstr "開啟互動式圖形編輯器"
 
-#: src/bigocrpdf/cli_parser.py:467
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF file to edit"
 msgstr "要編輯的 PDF 檔案"
 
-#: src/bigocrpdf/config.py:19
+#: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "為 PDF 文件加入 OCR 辨識，使其內容可供搜尋"
 
-#: src/bigocrpdf/config.py:91
+#: src/bigocrpdf/config.py
 msgid "Start in image conversion mode"
 msgstr "以影像轉換模式啟動"
 
-#: src/bigocrpdf/config.py:98
+#: src/bigocrpdf/config.py
 msgid "PDF files to process"
 msgstr "要處理的 PDF 檔案"
 
-#: src/bigocrpdf/image_application.py:178
+#: src/bigocrpdf/image_application.py
 msgid "Extract text from images using OCR"
 msgstr "使用 OCR 從影像中擷取文字"
 
-#: src/bigocrpdf/processing_controller.py:68
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete"
 msgstr "OCR 處理完成"
 
-#: src/bigocrpdf/processing_controller.py:70
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "OCR processing completed successfully for {count} file"
 msgid_plural "OCR processing completed successfully for {count} files"
 msgstr[0] "{count} 個檔案的 OCR 處理已成功完成"
 
-#: src/bigocrpdf/processing_controller.py:82
+#: src/bigocrpdf/processing_controller.py
 msgid "Some files were not processed"
 msgstr "部分檔案未處理"
 
-#: src/bigocrpdf/processing_controller.py:83
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:733
+#: src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "已儲存：{ok}；失敗：{n}"
 
-#: src/bigocrpdf/processing_controller.py:91
-#: src/bigocrpdf/services/screen_capture.py:410
-#: src/bigocrpdf/services/screen_capture.py:994
-#: src/bigocrpdf/ui/image_ocr_window.py:937
+#: src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "OCR processing failed."
 msgstr "OCR 處理失敗。"
 
-#: src/bigocrpdf/processing_controller.py:93
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "{count} file could not be processed."
 msgid_plural "{count} files could not be processed."
 msgstr[0] "{count} 個檔案無法處理。"
 
-#: src/bigocrpdf/processing_controller.py:149
-#: src/bigocrpdf/processing_controller.py:150
+#: src/bigocrpdf/processing_controller.py
 msgid "No files selected for processing"
 msgstr "未選擇檔案進行處理"
 
-#: src/bigocrpdf/processing_controller.py:156
+#: src/bigocrpdf/processing_controller.py
 msgid "No destination folder selected"
 msgstr "未選擇目標資料夾"
 
-#: src/bigocrpdf/processing_controller.py:157
+#: src/bigocrpdf/processing_controller.py
 msgid "Please select a destination folder"
 msgstr "請選擇目標資料夾"
 
-#: src/bigocrpdf/processing_controller.py:223
-#: src/bigocrpdf/processing_controller.py:247
-#: src/bigocrpdf/processing_controller.py:248
+#: src/bigocrpdf/processing_controller.py
 msgid "Failed to start OCR processing"
 msgstr "無法啟動 OCR 處理"
 
-#: src/bigocrpdf/processing_controller.py:234
+#: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "正在啟動…"
 
-#: src/bigocrpdf/processing_controller.py:258
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
 msgstr "OCR 處理已開始"
 
-#: src/bigocrpdf/processing_controller.py:259
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started using Python API"
 msgstr "已透過 Python API 開始 OCR 處理"
 
-#: src/bigocrpdf/processing_controller.py:354
-#: src/bigocrpdf/ui/terminal_page.py:201
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processed file {current}/{total}: {filename}"
 msgstr "已處理檔案 {current}/{total}：{filename}"
 
-#: src/bigocrpdf/processing_controller.py:375
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "已觸發 OCR 處理完成回呼"
 
-#: src/bigocrpdf/processing_controller.py:380
+#: src/bigocrpdf/processing_controller.py
 msgid "Processing complete but no longer on terminal page, likely cancelled"
 msgstr "處理已完成，但目前已離開處理頁面；操作可能已取消。"
 
-#: src/bigocrpdf/processing_controller.py:415
+#: src/bigocrpdf/processing_controller.py
 msgid "Some pages have no text"
 msgstr "部分頁面沒有文字"
 
-#: src/bigocrpdf/processing_controller.py:416
+#: src/bigocrpdf/processing_controller.py
 msgid "Every file was saved, but the pages below could not be read."
 msgstr "所有檔案皆已儲存，但無法讀取下列頁面。"
 
-#: src/bigocrpdf/processing_controller.py:462
+#: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
 msgstr "返回佇列"
 
-#: src/bigocrpdf/processing_controller.py:470
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "{file}: {reason}"
 msgstr "{file}：{reason}"
 
-#: src/bigocrpdf/processing_controller.py:475
+#: src/bigocrpdf/processing_controller.py
 msgid "Saved, but some pages could not be read:"
 msgstr "已儲存，但無法讀取部分頁面："
 
-#: src/bigocrpdf/processing_controller.py:483
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
 msgstr "使用者取消了 OCR 處理"
 
-#: src/bigocrpdf/processing_controller.py:484
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled"
 msgstr "OCR 處理已取消"
 
-#: src/bigocrpdf/services/export_service.py:70
+#: src/bigocrpdf/services/export_service.py
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "已將擷取的文字儲存到：{0}"
 
-#: src/bigocrpdf/services/export_service.py:74
+#: src/bigocrpdf/services/export_service.py
 #, python-brace-format
 msgid "Failed to save text file: {0}"
 msgstr "儲存文字檔案失敗：{0}"
 
-#: src/bigocrpdf/services/ocr/backend.py:47
+#: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
 msgid "Page {pages} could not be read: {cause}"
 msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "無法讀取第 {pages} 頁：{cause}"
 
-#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py:253
-#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py:526
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
 msgid "Processing page {0}/{1}..."
 msgstr "正在處理第{0}/{1}頁..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:151
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:308
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Done!"
 msgstr "完成！"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:170
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Analyzing PDF..."
 msgstr "正在分析 PDF…"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:237
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Merging text layer..."
 msgstr "正在合併文字層…"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:287
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Processing text page images..."
 msgstr "正在處理文字頁面中的影像…"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:305
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Optimizing image compression..."
 msgstr "正在最佳化影像壓縮…"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:318
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 #, python-brace-format
 msgid "{count} page re-encoded with JBIG2"
 msgid_plural "{count} pages re-encoded with JBIG2"
 msgstr[0] "已使用 JBIG2 重新編碼 {count} 頁"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:348
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "正在轉換為 PDF/A…"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:373
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:613
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Splitting PDF by size limit..."
 msgstr "正在按大小限制拆分 PDF…"
 
-#: src/bigocrpdf/services/ocr/backend_text_layer.py:329
-#: src/bigocrpdf/services/screen_capture.py:1061
-#: src/bigocrpdf/services/screen_capture.py:1140
-#: src/bigocrpdf/services/screen_capture.py:1247
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "影像檔案不受支援或已損壞。"
 
-#: src/bigocrpdf/services/ocr/pdf_extractor.py:668
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:553
+#: src/bigocrpdf/services/ocr/pdf_extractor.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "the page could not be rendered"
 msgstr "無法繪製該頁"
 
-#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py:300
+#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 msgid "Starting OCR..."
 msgstr "正在啟動 OCR..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:64
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "image {number} of {count}: {cause}"
 msgstr "第 {number} 張影像（共 {count} 張）：{cause}"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:118
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid ""
 "Page {page} already has an OCR text layer and was left unchanged. Enable "
@@ -740,145 +722,142 @@ msgstr ""
 "第 {page} 頁已包含 OCR 文字層，因此保持不變。若要重新處理，請啟用「替換現有 "
 "OCR」。"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:167
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Extracting images..."
 msgstr "正在擷取影像…"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:198
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "正在分析 PDF 結構…"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:283
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
 msgstr "正在儲存 PDF…"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:389
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "OCR page {0}..."
 msgstr "正在對第 {0} 頁進行 OCR…"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:538
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "OCR page {0} (rendered)..."
 msgstr "正在對已繪製的第 {0} 頁進行 OCR…"
 
-#: src/bigocrpdf/services/pdf_operations.py:65
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Could not find the file. Was it moved or deleted?"
 msgstr "找不到檔案。是否已移動或刪除？"
 
-#: src/bigocrpdf/services/pdf_operations.py:67
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "無法寫入此資料夾。請選擇其他位置。"
 
-#: src/bigocrpdf/services/pdf_operations.py:69
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "This PDF is password-protected. Remove the password first."
 msgstr "此 PDF 受密碼保護。請先移除密碼。"
 
-#: src/bigocrpdf/services/pdf_operations.py:71
+#: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
 msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF 檔案似乎已損壞或無效：{error}"
 
-#: src/bigocrpdf/services/pdf_operations.py:457
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "未提供輸入檔案。"
 
-#: src/bigocrpdf/services/pdf_operations.py:486
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No readable input files were provided."
 msgstr "未提供可讀取的輸入檔案。"
 
-#: src/bigocrpdf/services/processor.py:143
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Started OCR processing for {count} file"
 msgid_plural "Started OCR processing for {count} files"
 msgstr[0] "已開始處理 {count} 個檔案的 OCR"
 
-#: src/bigocrpdf/services/processor.py:158
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error starting OCR processing: {0}"
 msgstr "啟動 OCR 處理時出錯：{0}"
 
-#: src/bigocrpdf/services/processor.py:171
+#: src/bigocrpdf/services/processor.py
 msgid "No files to process"
 msgstr "沒有要處理的檔案"
 
-#: src/bigocrpdf/services/processor.py:216
+#: src/bigocrpdf/services/processor.py
 msgid "Processing stopped by user"
 msgstr "使用者已停止處理"
 
-#: src/bigocrpdf/services/processor.py:225
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processing thread error: {0}"
 msgstr "處理執行緒錯誤：{0}"
 
-#: src/bigocrpdf/services/processor.py:246
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "使用者在處理檔案 {0} 時取消了處理。"
 
-#: src/bigocrpdf/services/processor.py:249
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Out of memory processing {0}"
 msgstr "處理 {0} 時記憶體不足"
 
-#: src/bigocrpdf/services/processor.py:260
+#: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."
 msgstr "所有頁面均無法處理。"
 
-#: src/bigocrpdf/services/processor.py:308
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error processing {0}: {1}"
 msgstr "處理{0}時出錯：{1}"
 
-#: src/bigocrpdf/services/processor.py:333
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error: File not found or invalid: {0}"
 msgstr "錯誤：檔案未找到或無效：{0}"
 
-#: src/bigocrpdf/services/processor.py:376
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "已處理 {filename}：頁數：{pages} · 詞數：{words}"
 
-#: src/bigocrpdf/services/processor.py:514
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "無法確定 {0} 的輸出目錄"
 
-#: src/bigocrpdf/services/processor.py:521
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error creating output path for {0}: {1}"
 msgstr "為 {0} 建立輸出路徑時出錯：{1}"
 
-#: src/bigocrpdf/services/processor.py:634
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Removed processed file from queue: {0}"
 msgstr "從佇列中移除已處理的檔案：{0}"
 
-#: src/bigocrpdf/services/screen_capture.py:474
-#: src/bigocrpdf/services/screen_capture.py:549
-#: src/bigocrpdf/ui/image_ocr_window.py:1040
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Screen capture failed. Please try again or open an image file."
 msgstr "螢幕截圖失敗。請再試一次或開啟影像檔案。"
 
-#: src/bigocrpdf/services/screen_capture.py:475
-#: src/bigocrpdf/services/screen_capture.py:545
-#: src/bigocrpdf/services/screen_capture.py:550
-#: src/bigocrpdf/ui/image_ocr_window.py:1042
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not capture the screen"
 msgstr "無法擷取螢幕"
 
-#: src/bigocrpdf/services/screen_capture.py:542
+#: src/bigocrpdf/services/screen_capture.py
 msgid ""
 "No screenshot tool available. Please install spectacle, gnome-screenshot, or "
 "flameshot."
 msgstr "沒有可用的截圖工具。請安裝 spectacle、gnome-screenshot 或 flameshot。"
 
-#: src/bigocrpdf/services/screen_capture.py:953
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Could not prepare the image for OCR."
 msgstr "無法為 OCR 準備影像。"
 
-#: src/bigocrpdf/services/screen_capture.py:964
+#: src/bigocrpdf/services/screen_capture.py
 #, python-brace-format
 msgid ""
 "The OCR engine stopped with an error. If the details name a model file, "
@@ -886,119 +865,110 @@ msgid ""
 msgstr ""
 "OCR 引擎因錯誤而停止。如果詳細資訊中提到模型檔案，請重新安裝 {package} 套件。"
 
-#: src/bigocrpdf/services/screen_capture.py:986
+#: src/bigocrpdf/services/screen_capture.py
 msgid "OCR engine not available. Please check your installation."
 msgstr "OCR 引擎無法使用。請檢查安裝。"
 
-#: src/bigocrpdf/services/screen_capture.py:1047
-#: src/bigocrpdf/services/screen_capture.py:1053
-#: src/bigocrpdf/services/screen_capture.py:1059
-#: src/bigocrpdf/services/screen_capture.py:1145
-#: src/bigocrpdf/services/screen_capture.py:1168
-#: src/bigocrpdf/services/screen_capture.py:1176
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Could not load image file."
 msgstr "無法載入影像檔案。"
 
-#: src/bigocrpdf/services/screen_capture.py:1063
-#: src/bigocrpdf/services/screen_capture.py:1178
-#: src/bigocrpdf/services/screen_capture.py:1205
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file is too large to process safely."
 msgstr "影像檔案過大，無法安全處理。"
 
-#: src/bigocrpdf/services/screen_capture.py:1079
+#: src/bigocrpdf/services/screen_capture.py
 msgid "No supported image decoder is available."
 msgstr "沒有可用的影像解碼器支援此格式。"
 
-#: src/bigocrpdf/services/screen_capture.py:1099
-#: src/bigocrpdf/services/screen_capture.py:1249
-#: src/bigocrpdf/ui/image_ocr_window.py:433
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image dimensions exceed the configured safety limit."
 msgstr "影像尺寸超過設定的安全限制。"
 
-#: src/bigocrpdf/services/screen_capture.py:1244
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported image format."
 msgstr "不支援的影像格式。"
 
-#: src/bigocrpdf/services/screen_capture.py:1255
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "不支援動畫影像或多頁影像。"
 
-#: src/bigocrpdf/services/screen_capture.py:1276
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "讀取過程中影像檔案發生變化。請再試一次。"
 
-#: src/bigocrpdf/services/settings.py:305
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Attempting to add {count} file"
 msgid_plural "Attempting to add {count} files"
 msgstr[0] "正在嘗試新增 {count} 個檔案"
 
-#: src/bigocrpdf/services/settings.py:327
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Successfully added {count} file"
 msgid_plural "Successfully added {count} files"
 msgstr[0] "已成功新增 {count} 個檔案"
 
-#: src/bigocrpdf/services/settings.py:333
+#: src/bigocrpdf/services/settings.py
 msgid "No valid files were found to add"
 msgstr "找不到可新增的有效檔案"
 
-#: src/bigocrpdf/services/settings.py:489
+#: src/bigocrpdf/services/settings.py
 msgid "Empty file path provided"
 msgstr "提供的檔案路徑為空"
 
-#: src/bigocrpdf/services/settings.py:494
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File does not exist: {0}"
 msgstr "檔案不存在：{0}"
 
-#: src/bigocrpdf/services/settings.py:516
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "檔案已在清單中：{0}"
 
-#: src/bigocrpdf/services/settings.py:520
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "新增有效檔案：{0}"
 
-#: src/bigocrpdf/services/settings.py:544
+#: src/bigocrpdf/services/settings.py
 msgid "Settings saved successfully"
 msgstr "設定已成功儲存"
 
-#: src/bigocrpdf/services/settings.py:547
-#: src/bigocrpdf/ui/settings_reset_controller.py:65
+#: src/bigocrpdf/services/settings.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
 #, python-brace-format
 msgid "Error saving settings: {0}"
 msgstr "儲存設定時出錯：{0}"
 
-#: src/bigocrpdf/services/settings.py:648
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
 msgstr[0] "已儲存 {count} 個選定檔案"
 
-#: src/bigocrpdf/services/settings.py:654
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Error saving selected files: {0}"
 msgstr "儲存所選檔案時出錯：{0}"
 
-#: src/bigocrpdf/services/settings.py:702
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Error loading selected files: {0}"
 msgstr "載入所選檔案時出錯：{0}"
 
-#: src/bigocrpdf/services/settings.py:752
+#: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
 msgstr "已成功重置處理狀態"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:25
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:247
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:248
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "OCR Precision"
 msgstr "OCR 精度"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:27
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "How carefully the program reads text from your documents. Lower precision "
 "finds more text (good for blurry pages), while higher precision makes fewer "
@@ -1007,12 +977,12 @@ msgstr ""
 "程式讀取文件文字時的精確程度。較低的精度能找到更多文字（適合模糊的頁面），較"
 "高的精度能減少錯誤，但可能漏掉較淡的文字。"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:36
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:259
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Replace Existing OCR"
 msgstr "替換現有 OCR"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:38
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "When enabled, redoes the text recognition even if the PDF already has "
 "searchable text. Use this when the existing text layer is incorrect or of "
@@ -1021,326 +991,307 @@ msgstr ""
 "啟用後，即使 PDF 已有可搜尋的文字，也會重新辨識文字。當現有文字層不正確或品質"
 "較差時，請使用此選項。"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:47
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:262
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Full Resolution Detection"
 msgstr "全解析度偵測"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:58
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:265
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Use the Graphics Card"
 msgstr "使用顯示卡"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:79
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:63
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Advanced"
 msgstr "進階"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:99
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Fine-tune how OCR text recognition works. The default settings work well for "
 "most documents."
 msgstr "微調 OCR 文字辨識的工作方式。預設設定適用於大多數文件。"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:33
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:94
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export to OpenDocument"
 msgstr "匯出為 OpenDocument"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:37
-#: src/bigocrpdf/ui/pdf_options_controller.py:234
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Turn off for easier paragraph, table, and column editing"
 msgstr "關閉後可更方便地編輯段落、表格和分欄"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:48
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:367
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Open after export"
 msgstr "匯出後開啟"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:49
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:368
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Open file in the default application"
 msgstr "以預設應用程式開啟檔案"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:96
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "OpenDocument Text (*.odt)"
 msgstr "OpenDocument 文字 (*.odt)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:118
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting to OpenDocument…"
 msgstr "正在匯出為 OpenDocument…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:158
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:164
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export"
 msgstr "匯出"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:215
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:504
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:550
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:584
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export failed"
 msgstr "匯出失敗"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:221
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:555
-#: src/bigocrpdf/ui/file_save_controller.py:69
-#: src/bigocrpdf/ui/file_selection_manager.py:97
-#: src/bigocrpdf/ui/file_selection_manager.py:181
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Remote locations are not supported"
 msgstr "不支援遠端位置"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:303
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:308
-#: src/bigocrpdf/ui/file_save_controller.py:84
-#: src/bigocrpdf/ui/header_bar.py:158 src/bigocrpdf/ui/image_ocr_window.py:789
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:89
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:171
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:250
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:282
-#: src/bigocrpdf/ui/pdf_options_controller.py:55
-#: src/bigocrpdf/ui/pdf_options_controller.py:165
-#: src/bigocrpdf/ui/session_recovery_controller.py:59
-#: src/bigocrpdf/ui/settings_reset_controller.py:43
-#: src/bigocrpdf/ui/terminal_page.py:81 src/bigocrpdf/ui/terminal_page.py:86
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Cancel"
 msgstr "取消"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:318
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:319
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
 msgstr "正在取消…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:320
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Finishing current step…"
 msgstr "正在完成目前步驟…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:352
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:406
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export to Markdown"
 msgstr "匯出為 Markdown"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:355
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Include YAML front-matter"
 msgstr "包含 YAML 前置中繼資料"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:356
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Adds title, source path, page count and date"
 msgstr "新增標題、來源路徑、頁數和日期"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:408
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Markdown (*.md)"
 msgstr "Markdown (*.md)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:436
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting to Markdown…"
 msgstr "正在匯出為 Markdown…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:498
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export cancelled"
 msgstr "匯出已取消"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:500
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Exported to {}"
 msgstr "已匯出到{}"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:514
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:318
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "OpenDocument (.odt)"
 msgstr "OpenDocument (.odt)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:515
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:319
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Markdown (.md)"
 msgstr "Markdown (.md)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:519
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export selected files"
 msgstr "匯出選定的檔案"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:541
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Choose destination folder"
 msgstr "選擇目標資料夾"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:571
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Destination folder not found"
 msgstr "找不到目標資料夾"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:574
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Destination folder is not writable"
 msgstr "目標資料夾不可寫入"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:589
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting selected files…"
 msgstr "正在匯出所選檔案…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:729
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Cancelled — saved {ok} of {total}"
 msgstr "已取消 — 已儲存 {ok} 個，共 {total} 個"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:741
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {count} file to {folder}"
 msgid_plural "Saved {count} files to {folder}"
 msgstr[0] "已將 {count} 個檔案儲存到 {folder}"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:31
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing Summary"
 msgstr "處理摘要"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:61
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed"
 msgstr "已處理檔案"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:63
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Pages processed"
 msgstr "已處理頁面"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:65
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing time"
 msgstr "處理時間"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:67
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output file size"
 msgstr "輸出檔案大小"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:69
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "File size change"
 msgstr "檔案大小變化"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:76
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "已處理檔案："
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:79
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Total pages:"
 msgstr "總頁數："
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:80
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing time:"
 msgstr "處理時間："
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:85
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output size:"
 msgstr "輸出大小："
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:92
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Size change:"
 msgstr "大小變化："
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:120
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Generated Files"
 msgstr "產生的檔案"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:128
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Select files for bulk actions"
 msgstr "選擇檔案進行批次操作"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:149
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output files"
 msgstr "輸出檔案"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:162
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "已選擇：0"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:169
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Select all"
 msgstr "全選"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:173
-#: src/bigocrpdf/ui/header_bar.py:159
+#: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "清除"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:238
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
 msgid "Selected: {count}"
 msgstr "已選擇：{count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:258
-#: src/bigocrpdf/ui/settings_queue_mixin.py:555
-#: src/bigocrpdf/ui/settings_queue_mixin.py:667
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
 msgstr[0] "{count} 頁"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:288
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Open the processed file"
 msgstr "開啟已處理的檔案"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:297
-#: src/bigocrpdf/ui/settings_queue_mixin.py:714
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Show in file manager"
 msgstr "在檔案管理員中顯示"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:304
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "View the text found in this document"
 msgstr "檢視此文件中找到的文字"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:323
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:325
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Export to other formats"
 msgstr "匯出為其他格式"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:24
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Straighten Pages"
 msgstr "校正頁面傾斜"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:26
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Fixes pages that were scanned at a slight angle. The text lines become "
 "perfectly horizontal."
 msgstr "修正以輕微角度掃描的頁面。文字行變為完全水平。"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:33
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Curved Text"
 msgstr "校正彎曲文字"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:35
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Corrects wavy or curved text that appears when photographing a book or a "
 "bent document."
 msgstr "修正拍攝書籍或彎曲文件時出現的波浪狀或彎曲文字。"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:42
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Perspective"
 msgstr "透視校正"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:44
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Corrects pages that look like a trapezoid because the photo was taken at an "
 "angle instead of straight above."
 msgstr "校正因拍攝角度傾斜、而非從正上方拍攝導致呈梯形的頁面。"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:51
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Page Direction"
 msgstr "修正頁面方向"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:53
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Detects and fixes pages that are upside-down or sideways, automatically "
 "rotating them to the correct orientation."
 msgstr "偵測並修正上下顛倒或橫向的頁面，自動旋轉至正確方向。"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:60
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
 msgstr "增強可讀性"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:62
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Makes text darker and the background lighter, producing a cleaner result "
 "similar to a high-quality scan."
 msgstr "使文字更深、背景更亮，讓結果更加清晰，接近高品質掃描的效果。"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:69
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Embedded Images"
 msgstr "增強嵌入影像"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:71
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Apply image corrections (deskew, dewarp, perspective) to images inside pages "
 "that already contain text. Normally skipped because these images are already "
@@ -1349,321 +1300,299 @@ msgstr ""
 "對已包含文字的頁面內的影像套用校正（傾斜、彎曲、透視）。這些影像通常已對齊，"
 "因此預設會略過。只有在內嵌影像歪斜或扭曲時才啟用。"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:94
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:47
+#: src/bigocrpdf/ui/corrections_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Image Corrections"
 msgstr "影像校正"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:114
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "These corrections automatically improve your scanned or photographed "
 "documents. Each one fixes a specific problem."
 msgstr "這些校正會自動改善掃描或拍攝的文件，每項校正都針對特定問題。"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:81
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "建立單獨的 PDF 檔案"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:82
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Merge into One PDF"
 msgstr "合併為一個 PDF"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:91
+#: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
 msgid "Merged {count} image into one PDF"
 msgid_plural "Merged {count} images into one PDF"
 msgstr[0] "已將 {count} 張影像合併為一個 PDF"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:97
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Error merging images"
 msgstr "合併影像時出錯"
 
-#: src/bigocrpdf/ui/file_save_controller.py:31
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
 msgstr "儲存擷取的文字"
 
-#: src/bigocrpdf/ui/file_save_controller.py:35
-#: src/bigocrpdf/ui/pdf_options_controller.py:177
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text Extraction"
 msgstr "文字擷取"
 
-#: src/bigocrpdf/ui/file_save_controller.py:64
-#: src/bigocrpdf/ui/file_save_controller.py:69
-#: src/bigocrpdf/ui/file_save_controller.py:109
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "儲存失敗"
 
-#: src/bigocrpdf/ui/file_save_controller.py:77
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "File Already Exists"
 msgstr "檔案已存在"
 
-#: src/bigocrpdf/ui/file_save_controller.py:78
+#: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
 msgid "The file '{0}' already exists. What would you like to do?"
 msgstr "檔案「{0}」已存在。您想怎麼做？"
 
-#: src/bigocrpdf/ui/file_save_controller.py:82
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Overwrite"
 msgstr "覆寫"
 
-#: src/bigocrpdf/ui/file_save_controller.py:83
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Auto-Rename"
 msgstr "自動重新命名"
 
-#: src/bigocrpdf/ui/file_save_controller.py:113
+#: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
 msgid "Text saved to {filename}"
 msgstr "文字已儲存到{filename}"
 
-#: src/bigocrpdf/ui/file_save_controller.py:117
-#: src/bigocrpdf/ui/image_ocr_window.py:1246
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:714
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "OK"
 msgstr "確定"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:45
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select Files"
 msgstr "選擇檔案"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:46
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:295
+#: src/bigocrpdf/ui/file_selection_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 msgid "PDFs and Images"
 msgstr "PDF 和影像"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:81
-#: src/bigocrpdf/ui/file_selection_manager.py:125
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Error adding files"
 msgstr "新增檔案時出錯"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:133
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "未選擇有效檔案"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:139
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Multiple Images Selected"
 msgstr "已選擇多張影像"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:141
+#: src/bigocrpdf/ui/file_selection_manager.py
 #, python-brace-format
 msgid "You selected {count} image. How would you like to add it?"
 msgid_plural "You selected {count} images. How would you like to add them?"
 msgstr[0] "您選擇了 {count} 張影像。您想如何新增它們？"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:150
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
 msgstr "選擇目標資料夾"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:176
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Error selecting destination folder"
 msgstr "選擇目標資料夾時出錯"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:194
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "已選擇目標資料夾"
 
-#: src/bigocrpdf/ui/header_bar.py:42 src/bigocrpdf/ui/header_bar.py:43
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
 msgstr "切換側邊欄"
 
-#: src/bigocrpdf/ui/header_bar.py:56 src/bigocrpdf/ui/header_bar.py:57
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Remove all files from the list"
 msgstr "從清單中移除所有檔案"
 
-#: src/bigocrpdf/ui/header_bar.py:65 src/bigocrpdf/ui/header_bar.py:194
+#: src/bigocrpdf/ui/header_bar.py
 #, python-brace-format
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} 個檔案"
 
-#: src/bigocrpdf/ui/header_bar.py:82 src/bigocrpdf/ui/header_bar.py:85
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:292
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:246
+#: src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Add Files"
 msgstr "新增檔案"
 
-#: src/bigocrpdf/ui/header_bar.py:103 src/bigocrpdf/ui/header_bar.py:104
-#: src/bigocrpdf/ui/header_bar.py:179
+#: src/bigocrpdf/ui/header_bar.py
 msgid "List view (click for grid)"
 msgstr "清單檢視（點選切換為格狀檢視）"
 
-#: src/bigocrpdf/ui/header_bar.py:112 src/bigocrpdf/ui/header_bar.py:113
-#: src/bigocrpdf/ui/image_ocr_window.py:291
-#: src/bigocrpdf/ui/image_ocr_window.py:292
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:272
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:273
-#: src/bigocrpdf/ui/window_ui.py:259 src/bigocrpdf/ui/window_ui.py:260
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Menu"
 msgstr "選單"
 
-#: src/bigocrpdf/ui/header_bar.py:116 src/bigocrpdf/ui/window_ui.py:262
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
 msgid "Reset Settings"
 msgstr "重置設定"
 
-#: src/bigocrpdf/ui/header_bar.py:117 src/bigocrpdf/ui/image_ocr_window.py:288
-#: src/bigocrpdf/ui/window_ui.py:263 src/bigocrpdf/utils/adw_compat.py:137
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/window_ui.py src/bigocrpdf/utils/adw_compat.py
 msgid "Keyboard Shortcuts"
 msgstr "鍵盤快速鍵"
 
-#: src/bigocrpdf/ui/header_bar.py:119 src/bigocrpdf/ui/image_ocr_window.py:289
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:276
-#: src/bigocrpdf/ui/window_ui.py:265
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "About"
 msgstr "關於"
 
-#: src/bigocrpdf/ui/header_bar.py:151
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "清除檔案佇列？"
 
-#: src/bigocrpdf/ui/header_bar.py:153
+#: src/bigocrpdf/ui/header_bar.py
 #, python-brace-format
 msgid "This will remove {count} file from the queue."
 msgid_plural "This will remove {count} files from the queue."
 msgstr[0] "這將從佇列中移除 {count} 個檔案。"
 
-#: src/bigocrpdf/ui/header_bar.py:176
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Grid view (click for list)"
 msgstr "格狀檢視（點選切換為清單檢視）"
 
-#: src/bigocrpdf/ui/header_bar.py:215
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "開始 OCR 處理"
 
-#: src/bigocrpdf/ui/header_bar.py:218 src/bigocrpdf/ui/image_ocr_window.py:1192
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
 msgid ""
 "OCR is unavailable. Install the required engine and restart the application."
 msgstr "OCR 無法使用。安裝所需的引擎並重新啟動應用程式。"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:345
-#: src/bigocrpdf/ui/image_ocr_window.py:372
-#: src/bigocrpdf/ui/image_ocr_window.py:426
-#: src/bigocrpdf/ui/image_ocr_window.py:691
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "剪貼簿中未找到影像"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:446
-#: src/bigocrpdf/ui/image_ocr_window.py:571
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not read the clipboard image"
 msgstr "無法讀取剪貼簿影像"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:665
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Clipboard file list is too large"
 msgstr "剪貼簿中的檔案清單過大"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:732
-#: src/bigocrpdf/ui/image_ocr_window.py:736
-#: src/bigocrpdf/ui/image_ocr_window.py:858
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image"
 msgstr "開啟影像"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:743
-#: src/bigocrpdf/ui/image_ocr_window.py:748
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Screen Capture"
 msgstr "螢幕截圖"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:759
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image OCR"
 msgstr "影像 OCR"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:760
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Extract text from images or screen captures using OCR."
 msgstr "使用 OCR 從影像或螢幕截圖中擷取文字。"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:768
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No text found"
 msgstr "未找到文字"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:771
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid ""
 "OCR finished but found no readable text. Capture a tighter region, or try a "
 "sharper image."
 msgstr ""
 "OCR 已完成，但找不到可讀取的文字。請縮小擷取範圍，或嘗試使用更清晰的影像。"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:782
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Extracting text…"
 msgstr "正在擷取文字…"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:792
-#: src/bigocrpdf/ui/image_ocr_window.py:793
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Cancel text extraction"
 msgstr "取消文字擷取"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:823
-#: src/bigocrpdf/ui/text_viewer_controller.py:409
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Extracted text"
 msgstr "擷取的文字"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:835
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Copy"
 msgstr "複製"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:837
-#: src/bigocrpdf/ui/image_ocr_window.py:839
-#: src/bigocrpdf/ui/text_viewer_controller.py:209
-#: src/bigocrpdf/ui/text_viewer_controller.py:210
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Copy text to clipboard"
 msgstr "複製文字到剪貼簿"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:847
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "New Capture"
 msgstr "新建截圖"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:850
-#: src/bigocrpdf/ui/image_ocr_window.py:851
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Capture a screen region"
 msgstr "擷取螢幕區域"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:860
-#: src/bigocrpdf/ui/image_ocr_window.py:861
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open an image file"
 msgstr "開啟影像檔案"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1106
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "開啟影像進行 OCR"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1109
-#: src/bigocrpdf/ui/settings_queue_mixin.py:892
-#: src/bigocrpdf/ui/settings_queue_mixin.py:976
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:108
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Images"
 msgstr "影像"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1159
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not open the selected image"
 msgstr "無法開啟所選影像"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1182
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not copy text to the clipboard"
 msgstr "無法將文字複製到剪貼簿"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1186 src/bigocrpdf/ui/widgets.py:92
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "已複製到剪貼簿"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1242
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not read the text"
 msgstr "無法讀取文字"
 
-#: src/bigocrpdf/ui/navigation_manager.py:22
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 1/3: Settings"
 msgstr "步驟 1/3：設定"
 
-#: src/bigocrpdf/ui/navigation_manager.py:23
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 2/3: Processing"
 msgstr "步驟 2/3：處理"
 
-#: src/bigocrpdf/ui/navigation_manager.py:24
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 3/3: Results"
 msgstr "步驟 3/3：結果"
 
-#: src/bigocrpdf/ui/output_dialog.py:25
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:151
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:152
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Image Quality"
 msgstr "影像品質"
 
-#: src/bigocrpdf/ui/output_dialog.py:27
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Controls the compression applied to images inside the PDF. Lower quality "
 "means smaller files but some detail is lost. 'Keep Original' preserves "
@@ -1681,12 +1610,11 @@ msgstr ""
 "縮，否則使用 CCITT G4 壓縮。對於純文字文件，它產生的檔案最小，但會失去所有色"
 "彩。"
 
-#: src/bigocrpdf/ui/output_dialog.py:40
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:166
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Export as PDF/A"
 msgstr "匯出為 PDF/A"
 
-#: src/bigocrpdf/ui/output_dialog.py:42
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Creates an archival PDF designed for long-term storage. The file will open "
 "correctly on any device, now and in the future. Recommended for important "
@@ -1695,14 +1623,13 @@ msgstr ""
 "建立適合長期保存的封存 PDF。無論現在或未來，都能在任何裝置上正確開啟。建議用"
 "於重要文件。"
 
-#: src/bigocrpdf/ui/output_dialog.py:51
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:125
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:170
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:171
+#: src/bigocrpdf/ui/output_dialog.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Page Layout"
 msgstr "頁面配置"
 
-#: src/bigocrpdf/ui/output_dialog.py:53
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Sets how PDF viewers arrange the pages when the file is opened: one page at "
 "a time, a continuous vertical scroll, or two pages side by side. 'Default' "
@@ -1713,13 +1640,11 @@ msgstr ""
 "示兩頁。「預設」會讓各檢視器自行選擇。如果頁面在手機上顯示的大小不一致，可使"
 "用此選項。"
 
-#: src/bigocrpdf/ui/output_dialog.py:63
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:182
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:183
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Maximum Output Size"
 msgstr "最大輸出檔案大小"
 
-#: src/bigocrpdf/ui/output_dialog.py:65
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Sets a size limit for the final file. If the result is too large, it is "
 "automatically split into smaller numbered files (e.g. document-01.pdf). "
@@ -1728,27 +1653,26 @@ msgstr ""
 "為最終檔案設定大小限制。如果結果太大，會自動拆分為編號的較小檔案（例如："
 "document-01.pdf）。適用於電子郵件或上傳。"
 
-#: src/bigocrpdf/ui/output_dialog.py:79
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:55
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Output Settings"
 msgstr "輸出設定"
 
-#: src/bigocrpdf/ui/output_dialog.py:99
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Configure how the final PDF is generated. These settings affect file size, "
 "quality, and compatibility."
 msgstr "設定最終 PDF 的產生方式。這些設定會影響檔案大小、品質和相容性。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:45
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "PDF Editor Help"
 msgstr "PDF 編輯器說明"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:76
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:131
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "PDF Editor"
 msgstr "PDF 編輯器"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:84
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid ""
 "Use the PDF editor to view and organize your documents. You can rearrange, "
 "rotate, or remove pages, compress files, and split documents by pages or "
@@ -1757,242 +1681,236 @@ msgstr ""
 "使用 PDF 編輯器查看和整理文件。您可以重新排列、旋轉或刪除頁面、壓縮檔案以及按"
 "頁面或檔案大小拆分文件。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:96
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Keyboard shortcuts:"
 msgstr "鍵盤快速鍵："
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:102
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Undo last action"
 msgstr "復原上一步操作"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:103
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Select all pages"
 msgstr "選擇所有頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:104
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Save and close"
 msgstr "儲存並關閉"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:105
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
 msgstr "刪除或還原選取的頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:106
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Rotate left / right"
 msgstr "向左/向右旋轉"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:107
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:246
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:247
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Move up"
 msgstr "上移"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:108
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:255
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Move down"
 msgstr "下移"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:110
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Zoom in / out"
 msgstr "放大/縮小"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:129
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Tips:"
 msgstr "提示："
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:136
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Drag and drop pages to reorder them"
 msgstr "拖放頁面以重新排序"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:137
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Right-click a page to save it as image or PDF"
 msgstr "在頁面上按一下滑鼠右鍵，即可將其儲存為影像或 PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:138
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Drag external files onto the editor to add them"
 msgstr "將外部檔案拖放到編輯器中新增"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:139
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Use the menu to compress or split documents"
 msgstr "使用選單壓縮或拆分文件"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:156
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:161
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
 msgstr "知道了"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:170
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:177
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Show when opening the editor"
 msgstr "開啟編輯器時顯示"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:116
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "新增檔案{}失敗：{}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:36
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:98
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Compress PDF"
 msgstr "壓縮 PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:39
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid ""
 "Reduce the file size by compressing the images inside the PDF. Lower values "
 "produce smaller files but with less image detail."
 msgstr ""
 "通過壓縮 PDF 內的影像來減小檔案大小。較低的值產生較小的檔案，但影像細節較少。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:49
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Image Quality:"
 msgstr "影像品質："
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:57
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "10 = smallest file, 95 = best quality. 60 is a good default."
 msgstr "10 = 檔案最小，95 = 品質最佳。建議使用預設值 60。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:68
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Image Resolution (DPI):"
 msgstr "影像解析度（DPI）："
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:76
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "72 = screen only, 150 = digital reading, 300 = print quality."
 msgstr "72 = 螢幕顯示，150 = 數位閱讀，300 = 列印品質。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:90
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Compress"
 msgstr "壓縮"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:125
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Failed to prepare document for compression."
 msgstr "無法為壓縮準備文件。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:140
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Optimizing image compression…"
 msgstr "正在最佳化影像壓縮…"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:157
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Compression failed: {}"
 msgstr "壓縮失敗：{}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:162
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Size change: {before} → {after} ({percent}%)"
 msgstr "大小變化：{before} → {after} ({percent}%)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:170
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:191
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Save Compressed PDF"
 msgstr "儲存壓縮後的 PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:172
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:615
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save As"
 msgstr "另存新檔"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:176
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Compression would not make this PDF smaller"
 msgstr "壓縮不會讓此 PDF 變小"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:197
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:492
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "PDF Files"
 msgstr "PDF 檔案"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:228
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Failed to save compressed PDF: {}"
 msgstr "無法儲存壓縮後的 PDF：{}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:238
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:103
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split by Page Count"
 msgstr "按頁數拆分"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:239
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split the document into parts with a fixed number of pages each."
 msgstr "將文件拆分為多個檔案，每個檔案包含固定數量的頁面。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:243
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Pages per file:"
 msgstr "每個檔案的頁數："
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:251
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:283
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split"
 msgstr "拆分"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:270
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "按檔案大小拆分"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:271
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split the document so each part is at most the specified size."
 msgstr "拆分文件使每部分不超過指定大小。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:275
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "最大大小（MB）："
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:299
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
 msgstr "選擇輸出目錄"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:334
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Failed to prepare document for splitting."
 msgstr "無法為拆分準備文件。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:350
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "分割檔案數：{parts} · 頁數：{pages}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:356
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Split failed: {}"
 msgstr "拆分失敗：{}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:129
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF 編輯器 - {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:222
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Could not open PDF file or file has no pages."
 msgstr "無法開啟 PDF 檔案或檔案沒有頁面。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:253
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "Failed to load PDF: {}"
 msgstr "載入 PDF 失敗：{}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:263
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{total} page · {included} included"
 msgid_plural "{total} pages · {included} included"
 msgstr[0] "{total} 頁 · 已包含：{included}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:270
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{count} selected"
 msgstr "已選擇：{count}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:286
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{count} page selected"
 msgid_plural "{count} pages selected"
 msgstr[0] "已選取 {count} 頁"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:382
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:221
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Could not save {name}: {error}"
 msgstr "無法儲存 {name}：{error}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:385
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid ""
 "Your changes are still in the editor. Check that the source files still "
 "exist and that the disk has free space, then save again."
@@ -2000,262 +1918,260 @@ msgstr ""
 "您的變更仍保留在編輯器中。請檢查來源檔案是否仍然存在，以及磁碟是否有可用空"
 "間，然後再次儲存。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:404
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "正在儲存…"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:489
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Save PDF As"
 msgstr "PDF 另存新檔"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:502
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "document.pdf"
 msgstr "document.pdf"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:535
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:226
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "已儲存：{}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:604
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
 msgstr "儲存變更時出錯。"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:611
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Unsaved Changes"
 msgstr "未儲存的變更"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:612
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "What would you like to do with your changes?"
 msgstr "您想如何處理您的變更？"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:614
-#: src/bigocrpdf/ui/session_recovery_controller.py:60
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Discard"
 msgstr "捨棄"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:615
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Apply"
 msgstr "套用"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:712
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error"
 msgstr "錯誤"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:68
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:109
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Edit PDF"
 msgstr "編輯 PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:100
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reduce document file size"
 msgstr "減小文件檔案大小"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:105
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split document by number of pages"
 msgstr "按頁數拆分文件"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:108
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split by Size"
 msgstr "按大小拆分"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:110
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split document by target file size"
 msgstr "按目標檔案大小拆分文件"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:130
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:174
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Default (viewer decides)"
 msgstr "預設（由檢視器決定）"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:131
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:175
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Single page"
 msgstr "單頁"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:132
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:176
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Continuous scroll"
 msgstr "連續捲動"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:133
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:177
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Two pages"
 msgstr "雙頁"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:145
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "How PDF viewers arrange pages when opening the file"
 msgstr "PDF 檢視器開啟檔案時的頁面排列方式"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:152
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Include All Pages"
 msgstr "包含所有頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:154
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Include every page in the final document"
 msgstr "在最終文件中包含所有頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:157
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Exclude All Pages"
 msgstr "排除所有頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:159
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Exclude every page from the final document"
 msgstr "從最終文件中排除所有頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:163
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reverse Order"
 msgstr "反轉順序"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:165
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reverse the order of all pages"
 msgstr "反轉所有頁面的順序"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:178
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate / Flip"
 msgstr "旋轉/翻轉"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:184
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate Left 90º"
 msgstr "左旋90°"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:185
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate Right 90º"
 msgstr "右旋90°"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:186
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Flip Vertically"
 msgstr "垂直翻轉"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:187
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Flip Horizontally"
 msgstr "水平翻轉"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:193
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:194
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Open rotate and flip actions"
 msgstr "開啟旋轉和翻轉操作"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:199
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate or flip selected pages"
 msgstr "旋轉或翻轉選中的頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:228
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Show or hide the editor sidebar"
 msgstr "顯示或隱藏編輯器側邊欄"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:248
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Insert PDF or image files"
 msgstr "插入 PDF 或影像檔案"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:260
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save PDF to a new file (Ctrl+S)"
 msgstr "將 PDF 儲存到新檔案（Ctrl+S）"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:261
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save PDF to a new file"
 msgstr "將 PDF 儲存到新檔案"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:264
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save changes and go back (Ctrl+S)"
 msgstr "儲存變更並返回（Ctrl+S）"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:265
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save changes and go back"
 msgstr "儲存變更並返回"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:327
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Current file"
 msgstr "目前檔案"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:334
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "文件狀態"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:339
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Selection count"
 msgstr "已選頁數"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:348
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Change the size of page previews"
 msgstr "變更頁面預覽大小"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:349
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Zoom level"
 msgstr "縮放比例"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:360
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Hide editor sidebar"
 msgstr "隱藏編輯器側邊欄"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:362
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Show editor sidebar"
 msgstr "顯示編輯器側邊欄"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:38
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:54
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open selected PDFs"
 msgstr "開啟選中的 PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:66
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "How would you like to open these files?"
 msgstr "您想如何開啟這些檔案？"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:75
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 #, python-brace-format
 msgid "{count} PDF file was selected."
 msgid_plural "{count} PDF files were selected."
 msgstr[0] "選擇了 {count} 個 PDF 檔案。"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:88
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open in separate windows"
 msgstr "在單獨視窗中開啟"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:89
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Edit each PDF in its own editor window."
 msgstr "在各自的編輯器視窗中編輯每個 PDF。"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:96
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Combine in one editor"
 msgstr "在一個編輯器中合併"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:97
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Import all pages using the current selection order."
 msgstr "按目前選擇順序匯入所有頁面。"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:104
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Choose order and combine"
 msgstr "選擇順序並合併"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:105
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Set the document order before importing the pages."
 msgstr "匯入頁面前先設定文件順序。"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:136
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Choose import order"
 msgstr "選擇匯入順序"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:142
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Pages will be imported from top to bottom."
 msgstr "頁面將從上到下匯入。"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:162
-#: src/bigocrpdf/ui/window_ui.py:244 src/bigocrpdf/ui/window_ui.py:249
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Back"
 msgstr "返回"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:166
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open combined"
 msgstr "開啟合併文件"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:199
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 #, python-brace-format
 msgid "{position}. {filename}"
 msgstr "{position}. {filename}"
 
-#: src/bigocrpdf/ui/pdf_editor/page_grid.py:125
+#: src/bigocrpdf/ui/pdf_editor/page_grid.py
 msgid ""
 "Page thumbnails. Ctrl+A select all, Ctrl+Up/Down reorder, Delete remove or "
 "restore selected pages, Ctrl+L/R rotate, Ctrl+Z undo"
@@ -2263,274 +2179,267 @@ msgstr ""
 "頁面縮圖。Ctrl+A 全選，Ctrl+Up/Down 調整順序，Delete 刪除或還原選取的頁面，"
 "Ctrl+L/R 旋轉，Ctrl+Z 復原"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:142
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:389
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Excluded"
 msgstr "已排除"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:162
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Include this page in the final document"
 msgstr "在最終文件中包含此頁面"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:165
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Include page {} in the final document"
 msgstr "在最終文件中包含第{}頁"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:181
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "將此頁面向左旋轉"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:184
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotate page {} to the left"
 msgstr "將第{}頁向左旋轉"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:194
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "將此頁面向右旋轉"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:197
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotate page {} to the right"
 msgstr "將第{}頁向右旋轉"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:210
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:393
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
 msgstr "水平翻轉"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:211
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:395
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Vertical Flip"
 msgstr "垂直翻轉"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:228
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "鏡射此頁面（水平/垂直）"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:231
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Mirror page {}"
 msgstr "鏡射第{}頁"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:263
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "將頁面儲存為影像"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:264
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "將頁面儲存為 PDF"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:387
-#: src/bigocrpdf/ui/settings_queue_mixin.py:994
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "Page {n}"
 msgstr "第 {n} 頁"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:391
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotated {deg}°"
 msgstr "已旋轉 {deg}°"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:47
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Could not render page {page}"
 msgstr "無法繪製第 {page} 頁"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:215
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 msgid "Choose a folder on this computer to save the page."
 msgstr "請選擇這部電腦上的資料夾來儲存頁面。"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:46
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "PDF 輸出選項"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:59
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save"
 msgstr "儲存"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:71
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
 msgstr "預覽"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:75
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Example:"
 msgstr "檔名範例："
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:107
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "File Settings"
 msgstr "檔案設定"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:110
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use Original Filename"
 msgstr "使用原始檔名"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:111
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use the same name as the original file"
 msgstr "使用與原始檔案相同的名稱"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:116
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Warning"
 msgstr "警告"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:118
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
 "To replace original files, also enable 'Overwrite Existing Files' below and "
 "save to the same folder"
 msgstr "要替換原始檔案，還需啟用下方的「覆寫現有檔案」並儲存到同一資料夾"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:129
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
 msgstr "檔名後置文字"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:135
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text added to the end of the filename (e.g. document-ocr.pdf)"
 msgstr "新增到檔名末尾的文字（例如：document-ocr.pdf）"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:139
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Overwrite Existing Files"
 msgstr "覆寫現有檔案"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:140
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Replace files with the same name"
 msgstr "替換同名檔案"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:159
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Overwrite Existing Files?"
 msgstr "覆寫現有檔案？"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:161
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
 "If files with the same name already exist in the output folder, they will be "
 "permanently replaced. This cannot be undone."
 msgstr "如果輸出資料夾中已存在同名檔案，它們將被永久替換。此操作無法復原。"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:166
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Enable"
 msgstr "啟用"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:179
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save Text Files"
 msgstr "儲存文字檔案"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:180
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Automatically save extracted text as .txt files"
 msgstr "自動將擷取的文字儲存為 .txt 檔案"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:184
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use Separate Folder for Text Files"
 msgstr "為文字檔案使用單獨資料夾"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:185
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save text files to a different folder"
 msgstr "將文字檔案儲存到不同的資料夾"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:192
-#: src/bigocrpdf/ui/pdf_options_controller.py:336
-#: src/bigocrpdf/ui/pdf_options_controller.py:432
-#: src/bigocrpdf/ui/pdf_options_controller.py:478
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Not set"
 msgstr "未設定"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:203
-#: src/bigocrpdf/ui/pdf_options_controller.py:205
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Choose where to save the text files"
 msgstr "選擇儲存文字檔案的位置"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:208
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text Files Folder"
 msgstr "文字檔案儲存資料夾"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:209
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Select where to save text files"
 msgstr "選擇儲存文字檔案的位置"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:226
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "ODF Export"
 msgstr "ODF 匯出"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:228
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save ODF Files"
 msgstr "儲存 ODF 檔案"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:229
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Automatically save extracted text as .odt files"
 msgstr "自動將擷取的文字儲存為 .odt 檔案"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:245
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Date and Time"
 msgstr "日期和時間"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:247
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add Date to Filename"
 msgstr "將日期新增到檔名"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:248
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include date elements in the filename"
 msgstr "在檔名中包含日期元素"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:253
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Date Format"
 msgstr "日期格式"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:257
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Standard (2026-02-23)"
 msgstr "標準（2026-02-23）"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:258
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "European (23-02-2026)"
 msgstr "歐洲格式（23-02-2026）"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:259
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "American (02-23-2026)"
 msgstr "美國格式（02-23-2026）"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:280
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Year"
 msgstr "包含年份"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:280
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add YYYY to the date"
 msgstr "將 YYYY 新增到日期中"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:283
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Month"
 msgstr "包含月份"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:283
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add MM to the date"
 msgstr "將 MM 新增到日期中"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:286
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Day"
 msgstr "包含日"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:286
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add DD to the date"
 msgstr "將 DD 新增到日期中"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:289
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Time"
 msgstr "包含時間"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:289
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add HHMM to the filename"
 msgstr "將 HHMM 新增到檔名中"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:428
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Select Folder for Text Files"
 msgstr "選擇文字檔案的資料夾"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:502
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF output settings saved"
 msgstr "PDF 輸出設定已儲存"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:51
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "繼續上次的工作階段？"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:53
+#: src/bigocrpdf/ui/session_recovery_controller.py
 #, python-brace-format
 msgid ""
 "An incomplete processing session was found.\n"
@@ -2547,446 +2456,427 @@ msgstr ""
 "\n"
 "您想繼續處理嗎？"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:61
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume"
 msgstr "繼續"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:84
+#: src/bigocrpdf/ui/session_recovery_controller.py
 #, python-brace-format
 msgid "Session resumed with {count} file"
 msgid_plural "Session resumed with {count} files"
 msgstr[0] "已繼續工作階段，包含 {count} 個檔案"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:93
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Could not resume session"
 msgstr "無法繼續工作階段"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:101
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Previous session discarded"
 msgstr "上一個工作階段已捨棄"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:189
-#: src/bigocrpdf/ui/settings_queue_mixin.py:229
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "File queue"
 msgstr "檔案佇列"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:193
-#: src/bigocrpdf/ui/settings_queue_mixin.py:236
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Add your PDFs"
 msgstr "新增 PDF 檔案"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:195
-#: src/bigocrpdf/ui/settings_queue_mixin.py:238
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Drag PDF files and images here, or use the button in the header bar"
 msgstr "將 PDF 檔案和影像拖到此處，或使用頂欄按鈕"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:263
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Save in the same folder as the original file"
 msgstr "儲存到與原始檔案相同的資料夾"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:264
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Custom folder"
 msgstr "自訂資料夾"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:271
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Output folder location"
 msgstr "輸出資料夾位置"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:282
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Select folder"
 msgstr "選擇資料夾"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:285
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Destination folder path"
 msgstr "目標資料夾路徑"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:291
-#: src/bigocrpdf/ui/settings_queue_mixin.py:292
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Browse for folder"
 msgstr "瀏覽資料夾"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:420
-#: src/bigocrpdf/ui/settings_queue_mixin.py:421
-#: src/bigocrpdf/ui/settings_queue_mixin.py:595
-#: src/bigocrpdf/ui/settings_queue_mixin.py:596
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Edit pages of this file"
 msgstr "編輯此檔案的頁面"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:428
-#: src/bigocrpdf/ui/settings_queue_mixin.py:429
-#: src/bigocrpdf/ui/settings_queue_mixin.py:603
-#: src/bigocrpdf/ui/settings_queue_mixin.py:604
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Remove this file from the list"
 msgstr "從清單中移除此檔案"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:546
-#: src/bigocrpdf/ui/settings_queue_mixin.py:671
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Cannot read this PDF"
 msgstr "無法讀取此 PDF"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:713
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Open file"
 msgstr "開啟檔案"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:718
-#: src/bigocrpdf/ui/settings_queue_mixin.py:933
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "File information"
 msgstr "檔案資訊"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:846
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Name"
 msgstr "名稱"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:847
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Path"
 msgstr "路徑"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:853
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Size"
 msgstr "大小"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:860
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Modified (local)"
 msgstr "修改時間（本機時間）"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:866
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Document"
 msgstr "文件"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:868
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Pages"
 msgstr "頁數"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:869
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Page size"
 msgstr "頁面大小"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:870
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "PDF version"
 msgstr "PDF 版本"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:871
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Encrypted"
 msgstr "已加密"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:872
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Optimized"
 msgstr "已最佳化"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:873
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Tagged"
 msgstr "含標籤"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:878
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Form"
 msgstr "表單"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:880
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "JavaScript"
 msgstr "JavaScript"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:891
-#: src/bigocrpdf/ui/settings_queue_mixin.py:976
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Content"
 msgstr "內容"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:895
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image formats"
 msgstr "影像格式"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:899
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Fonts"
 msgstr "字型"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:901
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Embedded fonts"
 msgstr "內嵌字型"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:903
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Font names"
 msgstr "字型名稱"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:906
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Attached files"
 msgstr "附件"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:910
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Metadata"
 msgstr "中繼資料"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:912
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Title"
 msgstr "標題"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:913
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Subject"
 msgstr "主旨"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:914
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Author"
 msgstr "作者"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:915
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Creator"
 msgstr "建立程式"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:916
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Producer"
 msgstr "產生程式"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:917
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Keywords"
 msgstr "關鍵字"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:922
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Created"
 msgstr "建立時間"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:924
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Modified"
 msgstr "修改時間"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:952
-#: src/bigocrpdf/ui/settings_queue_mixin.py:953
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Copy all information"
 msgstr "複製所有資訊"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:983
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image list"
 msgstr "影像清單"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:986
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} image"
 msgid_plural "{count} images"
 msgstr[0] "{count} 張影像"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1001
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1002
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Extract this image"
 msgstr "擷取此影像"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1025
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Information copied"
 msgstr "資訊已複製"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1061
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1067
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1080
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Failed to extract image"
 msgstr "擷取影像失敗"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1080
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image extracted"
 msgstr "影像已擷取"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1140
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Failed to open PDF editor"
 msgstr "開啟 PDF 編輯器失敗"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1154
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Changes saved"
 msgstr "變更已儲存"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1202
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Multiple Images Dropped"
 msgstr "拖入了多張影像"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1204
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "You dropped {count} image. How would you like to add it?"
 msgid_plural "You dropped {count} images. How would you like to add them?"
 msgstr[0] "您拖放了 {count} 張影像。要如何新增？"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1256
-#: src/bigocrpdf/ui/window_ui.py:108
+#: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "佇列中有 {count} 個檔案"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1271
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "All files removed from queue"
 msgstr "所有檔案已從佇列中移除"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:37
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
 msgstr "重置所有設定？"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:39
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid ""
 "This will restore all options to their default values. Your file queue will "
 "not be affected."
 msgstr "這將把所有選項恢復為預設值。您的檔案佇列不會受到影響。"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:44
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "重置"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:75
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
 msgstr "設定已恢復為預設值"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:120
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 #, python-brace-format
 msgid "{active} of {total} enabled"
 msgstr "已啟用 {active} 項，共 {total} 項"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:155
-#: src/bigocrpdf/ui/terminal_page.py:118
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "保留原圖"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:156
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Very Low (30%)"
 msgstr "極低（30%）"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:157
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Low (50%)"
 msgstr "低（50%）"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:158
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Medium (70%)"
 msgstr "中等（70%）"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:159
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "High (85%)"
 msgstr "高（85%）"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:160
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Maximum (95%)"
 msgstr "最高（95%）"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:161
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "黑白"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:187
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
 msgstr "無限制"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:188
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "5 MB"
 msgstr "5 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:189
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "10 MB"
 msgstr "10 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:190
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "15 MB"
 msgstr "15 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:191
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "20 MB"
 msgstr "20 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:192
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "25 MB"
 msgstr "25 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:193
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "50 MB"
 msgstr "50 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:194
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "100 MB"
 msgstr "100 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:236
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 #, python-brace-format
 msgid "{n} option enabled"
 msgid_plural "{n} options enabled"
 msgstr[0] "已啟用 {n} 個選項"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:239
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "without the graphics card"
 msgstr "不使用顯示卡"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:251
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Low Precision"
 msgstr "低精度"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:252
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Standard"
 msgstr "標準"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:253
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Precise"
 msgstr "精確"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:254
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Very Precise"
 msgstr "高精度"
 
-#: src/bigocrpdf/ui/terminal_page.py:60
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Processing PDF files..."
 msgstr "正在處理 PDF 檔案…"
 
-#: src/bigocrpdf/ui/terminal_page.py:68
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "0%"
 msgstr "0%"
 
-#: src/bigocrpdf/ui/terminal_page.py:70
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "OCR processing progress"
 msgstr "OCR 處理進度"
 
-#: src/bigocrpdf/ui/terminal_page.py:74 src/bigocrpdf/ui/terminal_page.py:381
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "正在準備處理…"
 
-#: src/bigocrpdf/ui/terminal_page.py:120
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "JPEG {quality}%"
 msgstr "JPEG {quality}%"
 
-#: src/bigocrpdf/ui/terminal_page.py:151
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
 msgstr "辨識"
 
-#: src/bigocrpdf/ui/terminal_page.py:151
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Automatic multilingual (PP-OCRv6)"
 msgstr "自動多語言（PP-OCRv6）"
 
-#: src/bigocrpdf/ui/terminal_page.py:152
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Quality"
 msgstr "品質"
 
-#: src/bigocrpdf/ui/terminal_page.py:154
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Format"
 msgstr "格式"
 
-#: src/bigocrpdf/ui/terminal_page.py:156
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Max Size"
 msgstr "最大大小"
 
-#: src/bigocrpdf/ui/terminal_page.py:156
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "{mb} MB"
 msgstr "{mb} MB"
 
-#: src/bigocrpdf/ui/terminal_page.py:158
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Mode"
 msgstr "模式"
 
-#: src/bigocrpdf/ui/terminal_page.py:158
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Replace OCR"
 msgstr "替換 OCR"
 
-#: src/bigocrpdf/ui/terminal_page.py:160
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Active"
 msgstr "已啟用"
 
-#: src/bigocrpdf/ui/terminal_page.py:162
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Inactive"
 msgstr "未啟用"
 
-#: src/bigocrpdf/ui/terminal_page.py:192
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "<b>Completed: {completed}/{total}</b> · Remaining: {remaining}"
 msgstr "<b>已完成：{completed}/{total}</b> · 剩餘：{remaining}"
 
-#: src/bigocrpdf/ui/terminal_page.py:288
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid ""
 "<b>OCR processing complete!</b> {total} file processed · Total time: {time}"
@@ -2994,119 +2884,116 @@ msgid_plural ""
 "<b>OCR processing complete!</b> {total} files processed · Total time: {time}"
 msgstr[0] "<b>OCR 處理完成！</b> 已處理 {total} 個檔案 · 總時間：{time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:296
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "OCR processing complete. {total} file processed."
 msgid_plural "OCR processing complete. {total} files processed."
 msgstr[0] "OCR 處理完成。已處理 {total} 個檔案。"
 
-#: src/bigocrpdf/ui/terminal_page.py:316
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "File {current}/{total}: <b>{filename}</b> - {status} • Time: {time}"
 msgstr "檔案{current}/{total}：<b>{filename}</b> - {status} · 時間：{time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:326
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processing file {current}/{total}: <b>{filename}</b> • Time: {time}"
 msgstr "正在處理檔案 {current}/{total}：<b>{filename}</b> · 時間：{time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:337
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processing file {current} of {total}: {filename}"
 msgstr "正在處理檔案 {current}/{total}：{filename}"
 
-#: src/bigocrpdf/ui/terminal_page.py:354
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Completed: {processed}/{total} · Time: {time}"
 msgstr "已完成：{processed}/{total} · 時間：{time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:368
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Starting processing of {total} file... · Time: {time}"
 msgid_plural "Starting processing of {total} files... · Time: {time}"
 msgstr[0] "開始處理 {total} 個檔案… · 時間：{time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:379
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "{percent}%"
 msgstr "{percent}%"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:83
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid ""
 "OCR processing was completed for this file, but the extracted text could not "
 "be found."
 msgstr "此檔案的 OCR 處理已完成，但無法找到擷取的文字。"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:155
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{count} word"
 msgid_plural "{count} words"
 msgstr[0] "{count} 個詞"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:158
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{count} character"
 msgid_plural "{count} characters"
 msgstr[0] "{count} 個字元"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:162
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{words} · {characters}"
 msgstr "{words} · {characters}"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:215
-#: src/bigocrpdf/ui/text_viewer_controller.py:218
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Save TXT"
 msgstr "儲存 TXT"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:238
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Decrease font size"
 msgstr "減小字型大小"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:245
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Increase font size"
 msgstr "增大字型大小"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:358
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Search in text..."
 msgstr "在文字中搜尋…"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:360
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Search in text"
 msgstr "在文字中搜尋"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:367
-#: src/bigocrpdf/ui/text_viewer_controller.py:368
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Previous match"
 msgstr "上一個符合項目"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:374
-#: src/bigocrpdf/ui/text_viewer_controller.py:375
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Next match"
 msgstr "下一個符合項目"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:504
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "No matches"
 msgstr "沒有符合項目"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:545
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Wrapped to first match"
 msgstr "已回到第一個符合項目"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:558
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Wrapped to last match"
 msgstr "已回到最後一個符合項目"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:588
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{current}/{total}"
 msgstr "{current}/{total}"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:70
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "What is Big OCR PDF?"
 msgstr "什麼是 Big OCR PDF？"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:81
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid ""
 "Big OCR PDF adds optical character recognition to your PDF files, making "
 "them searchable and allowing you to select and copy text from scanned "
@@ -3115,148 +3002,145 @@ msgstr ""
 "Big OCR PDF 為 PDF 檔案加入光學字元辨識功能，讓您可以搜尋檔案，並從掃描文件中"
 "選取及複製文字。"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:93
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Benefits of using Big OCR PDF:"
 msgstr "使用 Big OCR PDF 的好處："
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:106
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Search"
 msgstr "搜尋"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:106
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Search through your scanned PDF documents"
 msgstr "在您的掃描 PDF 文件中搜尋"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:107
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Copy text"
 msgstr "複製文字"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:107
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Copy text from images and scanned documents"
 msgstr "從影像和掃描文件中複製文字"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:108
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Add image files and generate new PDFs from them"
 msgstr "新增影像檔案並從中產生新的 PDF"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:109
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Rearrange, rotate or remove pages before processing"
 msgstr "在處理前重新排列、旋轉或刪除頁面"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:110
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Batch processing"
 msgstr "批次處理"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:110
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Process multiple files at once"
 msgstr "同時處理多個檔案"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:112
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Auto-correction"
 msgstr "自動糾正"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:113
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Automatically correct page alignment and rotation"
 msgstr "自動校正頁面對齊和旋轉"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:139
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:147
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Show this dialog at startup"
 msgstr "啟動時顯示此對話框"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:153
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:158
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Let's Get Started"
 msgstr "開始使用"
 
-#: src/bigocrpdf/ui/widgets.py:88
+#: src/bigocrpdf/ui/widgets.py
 msgid "Copy Details"
 msgstr "複製詳細資訊"
 
-#: src/bigocrpdf/ui/widgets.py:110
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Install the {package} package, then restart the application."
 msgstr "請安裝 {package} 套件，然後重新啟動應用程式。"
 
-#: src/bigocrpdf/ui/widgets.py:111
+#: src/bigocrpdf/ui/widgets.py
 msgid "OCR is unavailable"
 msgstr "OCR 無法使用"
 
-#: src/bigocrpdf/ui/widgets.py:113
+#: src/bigocrpdf/ui/widgets.py
 msgid "The OCR engine could not be loaded."
 msgstr "無法載入 OCR 引擎。"
 
-#: src/bigocrpdf/ui/widgets.py:145
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Could not open {name}: {error}"
 msgstr "無法開啟 {name}：{error}"
 
-#: src/bigocrpdf/ui/widgets.py:165
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "找不到 CSS 檔案：{0}"
 
-#: src/bigocrpdf/ui/widgets.py:170 src/bigocrpdf/ui/widgets.py:177
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Error loading CSS styles: {0}"
 msgstr "載入CSS樣式時出錯：{0}"
 
-#: src/bigocrpdf/ui/widgets.py:186
+#: src/bigocrpdf/ui/widgets.py
 msgid "Custom CSS styles loaded successfully"
 msgstr "自訂 CSS 樣式已載入"
 
-#: src/bigocrpdf/ui/window_ui.py:69
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "主畫面"
 
-#: src/bigocrpdf/ui/window_ui.py:219
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "結果"
 
-#: src/bigocrpdf/utils/temp_manager.py:71
+#: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr "磁碟空間不足。需要 {needed:.0f} MB，但僅有 {free:.0f} MB 可用。"
 
-#: src/bigocrpdf/utils/temp_manager.py:84
+#: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "沒有此資料夾的寫入權限：{path}"
 
-#: src/bigocrpdf/window_controller.py:195
+#: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
 msgstr "剪貼簿中沒有支援的檔案"
 
-#: src/bigocrpdf/window_controller.py:203
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "{count} file added from clipboard"
 msgid_plural "{count} files added from clipboard"
 msgstr[0] "從剪貼簿新增了 {count} 個檔案"
 
-#: src/bigocrpdf/window_controller.py:256
+#: src/bigocrpdf/window_controller.py
 msgid "Multiple Images Pasted"
 msgstr "已貼上多張影像"
 
-#: src/bigocrpdf/window_controller.py:258
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "You pasted {count} image. How would you like to add it?"
 msgid_plural "You pasted {count} images. How would you like to add them?"
 msgstr[0] "您貼上了 {count} 張影像。您想如何新增它們？"
 
-#: src/bigocrpdf/window_controller.py:307
+#: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"
 msgstr "已從剪貼簿新增影像"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:75
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:93
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"
 msgstr "文字辨識（OCR）"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:83
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Edit pages"
 msgstr "編輯頁面"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:102
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Create PDF"
 msgstr "建立 PDF"

@@ -277,7 +277,7 @@ when the template no longer matches the source: regenerate it with the `xgettext
 [`tools/validate.sh`](tools/validate.sh), then merge each catalog:
 
 ```bash
-for po in locale/*.po; do msgmerge --update --backup=none "$po" locale/bigocrpdf.pot; done
+for po in locale/*.po; do msgmerge --update --backup=none --add-location=file "$po" locale/bigocrpdf.pot; done
 ```
 
 Every catalog must stay free of fuzzy, obsolete and untranslated entries.
