@@ -18,7 +18,7 @@ from bigocrpdf.processing_controller import ProcessingController
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.ui.file_selection_manager import FileSelectionManager
 from bigocrpdf.ui.navigation_manager import NavigationManager
-from bigocrpdf.ui.widgets import present_ocr_unavailable_dialog
+from bigocrpdf.ui.widgets import OcrUnavailableNotice
 from bigocrpdf.ui.window_ui import BigOcrPdfUI
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, get_config_manager
 from bigocrpdf.utils.logger import logger
@@ -61,7 +61,7 @@ class BigOcrPdfWindow(Adw.ApplicationWindow):
         self.set_icon_name(APP_ICON_NAME)
 
         self.ocr_dependency = ocr_dependency
-        self._ocr_unavailable_dialog: Adw.AlertDialog | None = None
+        self._ocr_unavailable_notice = OcrUnavailableNotice(ocr_dependency)
         self._close_prepared = False
 
         self.settings = OcrSettings()
@@ -94,22 +94,7 @@ class BigOcrPdfWindow(Adw.ApplicationWindow):
 
     def show_ocr_unavailable_dialog(self) -> bool:
         """Explain why OCR is blocked and the action required to recover."""
-        if self.ocr_dependency.is_available or self._ocr_unavailable_dialog is not None:
-            return False
-
-        self._ocr_unavailable_dialog = present_ocr_unavailable_dialog(
-            self,
-            self.ocr_dependency.error,
-            self._on_ocr_unavailable_response,
-        )
-        return False
-
-    def _on_ocr_unavailable_response(
-        self,
-        _dialog: Adw.AlertDialog,
-        _response: str,
-    ) -> None:
-        self._ocr_unavailable_dialog = None
+        return self._ocr_unavailable_notice.present(self)
 
     def do_realize(self) -> None:
         """Realize the GTK window and select the queue settings page."""
