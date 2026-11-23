@@ -18,7 +18,8 @@ import json
 import os
 import re
 import stat
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -441,19 +442,7 @@ def _document_covers_pages(document: OcrDocument, page_count: int) -> bool:
 def _validated_pdf_page_count(path: Path) -> int:
     import pikepdf
 
-    path_stat = path.lstat()
-    if not stat.S_ISREG(path_stat.st_mode):
-        raise ValueError(f"Staged OCR output is not a regular PDF: {path}")
-    expected_identity = (path_stat.st_dev, path_stat.st_ino)
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
-    descriptor = os.open(path, flags)
-    try:
-        opened_stat = os.fstat(descriptor)
-        if (
-            not stat.S_ISREG(opened_stat.st_mode)
-            or (opened_stat.st_dev, opened_stat.st_ino) != expected_identity
-        ):
-            raise OSError(f"Staged OCR output changed before validation: {path}")
+    with _unchanging_regular_file(path, description="Staged OCR output") as descriptor:
         with os.fdopen(os.dup(descriptor), "rb") as stream:
             try:
                 with pikepdf.open(stream) as pdf:
@@ -462,69 +451,56 @@ def _validated_pdf_page_count(path: Path) -> int:
                 raise ValueError(f"Invalid staged OCR PDF {path}: {error}") from error
         if page_count <= 0:
             raise ValueError(f"Staged OCR PDF has no pages: {path}")
-        final_stat = os.fstat(descriptor)
-        if (
-            final_stat.st_dev,
-            final_stat.st_ino,
-            final_stat.st_size,
-            final_stat.st_mtime_ns,
-            final_stat.st_ctime_ns,
-        ) != (
-            opened_stat.st_dev,
-            opened_stat.st_ino,
-            opened_stat.st_size,
-            opened_stat.st_mtime_ns,
-            opened_stat.st_ctime_ns,
-        ):
-            raise OSError(f"Staged OCR output changed while validating: {path}")
-    finally:
-        os.close(descriptor)
     return page_count
 
 
 def _pdf_fingerprint(path: Path) -> tuple[str, int]:
-    return _regular_file_fingerprint(path, description="OCR PDF")
+    """SHA-256 and size of the OCR PDF, read as one unchanging file."""
+    with _unchanging_regular_file(path, description="OCR PDF") as descriptor:
+        digest = hashlib.sha256()
+        while chunk := os.read(descriptor, _HASH_CHUNK_BYTES):
+            digest.update(chunk)
+        size = os.fstat(descriptor).st_size
+    return digest.hexdigest(), size
 
 
-def _regular_file_fingerprint(
-    path: Path,
-    *,
-    description: str,
-) -> tuple[str, int]:
+@contextmanager
+def _unchanging_regular_file(path: Path, *, description: str) -> Generator[int]:
+    """Descriptor of *path*, a regular file opened without following a final link.
+
+    Raises ``ValueError`` for anything but a regular file, and ``OSError`` when
+    the file is replaced before it opens or changes while the caller reads it.
+    """
     path_stat = path.lstat()
     if not stat.S_ISREG(path_stat.st_mode):
         raise ValueError(f"{description} is not a regular file: {path}")
-    expected_identity = (path_stat.st_dev, path_stat.st_ino)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
     descriptor = os.open(path, flags)
-    digest = hashlib.sha256()
     try:
         opened_stat = os.fstat(descriptor)
-        if (
-            not stat.S_ISREG(opened_stat.st_mode)
-            or (opened_stat.st_dev, opened_stat.st_ino) != expected_identity
+        if not stat.S_ISREG(opened_stat.st_mode) or _file_identity(opened_stat) != _file_identity(
+            path_stat
         ):
-            raise OSError(f"{description} changed before fingerprinting: {path}")
-        while chunk := os.read(descriptor, _HASH_CHUNK_BYTES):
-            digest.update(chunk)
-        final_stat = os.fstat(descriptor)
-        if (
-            final_stat.st_dev,
-            final_stat.st_ino,
-            final_stat.st_size,
-            final_stat.st_mtime_ns,
-            final_stat.st_ctime_ns,
-        ) != (
-            opened_stat.st_dev,
-            opened_stat.st_ino,
-            opened_stat.st_size,
-            opened_stat.st_mtime_ns,
-            opened_stat.st_ctime_ns,
-        ):
-            raise OSError(f"{description} changed while fingerprinting: {path}")
+            raise OSError(f"{description} changed before it was read: {path}")
+        yield descriptor
+        if _file_state(os.fstat(descriptor)) != _file_state(opened_stat):
+            raise OSError(f"{description} changed while it was read: {path}")
     finally:
         os.close(descriptor)
-    return digest.hexdigest(), opened_stat.st_size
+
+
+def _file_identity(file_stat: os.stat_result) -> tuple[int, int]:
+    return file_stat.st_dev, file_stat.st_ino
+
+
+def _file_state(file_stat: os.stat_result) -> tuple[int, ...]:
+    return (
+        file_stat.st_dev,
+        file_stat.st_ino,
+        file_stat.st_size,
+        file_stat.st_mtime_ns,
+        file_stat.st_ctime_ns,
+    )
 
 
 def _document_to_dict(document: OcrDocument) -> dict[str, Any]:
