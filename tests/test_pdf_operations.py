@@ -12,6 +12,7 @@ import pytest
 
 from bigocrpdf.services import pdf_operations
 from bigocrpdf.services.pdf_operations import (
+    page_groups_within_size,
     PDFInfo,
     get_pdf_info,
     insert_pages,
@@ -316,3 +317,31 @@ def test_compress_skips_flate_bombs(tmp_path: Path) -> None:
 
     assert result.success
     decode.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("pages", "limit_in_pages", "expected"),
+    (
+        (0, 2.5, []),
+        (5, 2.5, [[0, 1], [2, 3], [4]]),
+        (3, 3.0, [[0, 1, 2]]),
+        (3, 0.5, [[0], [1], [2]]),
+    ),
+)
+def test_page_groups_within_size(pages: int, limit_in_pages: float, expected: list) -> None:
+    pdf = pikepdf.Pdf.new()
+    for _ in range(pages):
+        pdf.add_blank_page(page_size=(200, 200))
+    single = pikepdf.Pdf.new()
+    single.add_blank_page(page_size=(200, 200))
+    page_bytes = len(_saved(single))
+
+    assert page_groups_within_size(pdf, int(page_bytes * limit_in_pages)) == expected
+
+
+def _saved(pdf: pikepdf.Pdf) -> bytes:
+    from io import BytesIO
+
+    buffer = BytesIO()
+    pdf.save(buffer)
+    return buffer.getvalue()

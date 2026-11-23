@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     import numpy as np
@@ -77,4 +78,8 @@ class OCRJobHost:
 
         def _calculate_final_stats(self, stats: ProcessingStats, start_time: float) -> None: ...
 
-        def _split_pdf_by_size(self, output_pdf: Path, max_mb: int) -> list[Path]: ...
+        def _split_if_over_limit(
+            self,
+            output_pdf: Path,
+            progress_callback: Callable[[int, int, str], None] | None,
+        ) -> list[Path]: ...

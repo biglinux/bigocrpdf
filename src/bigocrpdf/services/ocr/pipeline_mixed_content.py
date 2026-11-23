@@ -604,15 +604,9 @@ class MixedContentMixin(OCRJobHost):
         progress_callback: Callable[[int, int, str], None] | None,
     ) -> None:
         """Split output if needed and combine text results."""
-        max_mb = self.config.max_file_size_mb
-        if max_mb > 0:
-            file_size_mb = output_pdf.stat().st_size / (1024 * 1024)
-            if file_size_mb > max_mb:
-                if progress_callback:
-                    progress_callback(92, 100, _("Splitting PDF by size limit..."))
-                split_parts = self._split_pdf_by_size(output_pdf, max_mb)
-                if split_parts:
-                    stats.split_output_files = [str(p) for p in split_parts]
+        split_parts = self._split_if_over_limit(output_pdf, progress_callback)
+        if split_parts:
+            stats.split_output_files = [str(p) for p in split_parts]
 
         parts = []
         if native_text and native_text.strip():

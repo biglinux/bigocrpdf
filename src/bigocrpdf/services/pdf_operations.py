@@ -215,6 +215,36 @@ def split_by_pages(
     return result
 
 
+def page_groups_within_size(pdf: pikepdf.Pdf, max_bytes: int) -> list[list[int]]:
+    """Consecutive page indices grouped so each group's estimated size stays within *max_bytes*.
+
+    Each page is measured saved on its own, so fonts and images that pages share
+    count once per page: the estimate runs high, and parts come out smaller than
+    the limit rather than larger. A page over the limit by itself is a group alone.
+    """
+    page_sizes: list[int] = []
+    for page in pdf.pages:
+        single = pikepdf.Pdf.new()
+        single.pages.append(page)
+        buffer = io.BytesIO()
+        single.save(buffer)
+        page_sizes.append(buffer.tell())
+        single.close()
+
+    groups: list[list[int]] = []
+    current: list[int] = []
+    current_size = 0
+    for index, size in enumerate(page_sizes):
+        if current and current_size + size > max_bytes:
+            groups.append(current)
+            current, current_size = [], 0
+        current.append(index)
+        current_size += size
+    if current:
+        groups.append(current)
+    return groups
+
+
 def split_by_size(
     pdf_path: str | Path,
     output_dir: str | Path,
@@ -254,63 +284,24 @@ def split_by_size(
         staging_dir = Path(staging)
         publications: list[tuple[Path, Path]] = []
         with pikepdf.open(pdf_path) as src:
-            total = len(src.pages)
-            result.total_pages = total
-
-            part_pages: list[int] = []
-            part_idx = 0
-
-            def _flush(pages: list[int]) -> None:
-                nonlocal part_idx
-                if not pages:
-                    return
-                part_idx += 1
+            result.total_pages = len(src.pages)
+            groups = page_groups_within_size(src, max_bytes)
+            for part_idx, pages in enumerate(groups, start=1):
                 dst = pikepdf.Pdf.new()
-                for pn in pages:
-                    dst.pages.append(src.pages[pn])
+                for page_num in pages:
+                    dst.pages.append(src.pages[page_num])
 
                 out_name = f"{prefix}_part{part_idx:03d}.pdf"
                 staged_path = staging_dir / out_name
-                out_path = output_dir / out_name
                 _save_split_part(dst, staged_path)
-
-                actual_mb = staged_path.stat().st_size / (1024 * 1024)
-                publications.append((staged_path, out_path))
+                publications.append((staged_path, output_dir / out_name))
                 logger.info(
                     "Split part %d: %d pages, %.2f MB → %s",
                     part_idx,
                     len(pages),
-                    actual_mb,
+                    staged_path.stat().st_size / (1024 * 1024),
                     out_name,
                 )
-
-            # Pre-compute per-page size estimates (O(n) total)
-            page_sizes: list[int] = []
-            for i in range(total):
-                single = pikepdf.Pdf.new()
-                single.pages.append(src.pages[i])
-                buf = io.BytesIO()
-                single.save(buf)
-                page_sizes.append(buf.tell())
-                single.close()
-
-            for page_num in range(total):
-                part_pages.append(page_num)
-
-                # Estimate size by summing per-page sizes (O(n) total).
-                # Individual page sizes overestimate the combined PDF
-                # (shared fonts/images counted per page), so splits are
-                # conservative: safe, but may produce slightly more parts.
-                est_size = sum(page_sizes[pn] for pn in part_pages)
-
-                # If we exceed the limit and have more than one page,
-                # flush all pages EXCEPT the last one.
-                if est_size > max_bytes and len(part_pages) > 1:
-                    _flush(part_pages[:-1])
-                    part_pages = [page_num]
-
-            # Flush remaining pages
-            _flush(part_pages)
         published = publish_ocr_pdfs(publications, overwrite=False)
         result.output_files = [str(path) for path in published]
         result.parts = len(published)
