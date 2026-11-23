@@ -39,6 +39,7 @@ from benchmarks.ocr_metrics import (
     levenshtein_ratio,
     word_error_rate,
 )
+from benchmarks.prepare_benchmark_datasets import file_sha256
 from benchmarks.validate_text_layer import build_report
 from bigocrpdf.services.ocr.ocr_document_io import load_ocr_document_json
 from bigocrpdf.services.ocr.ppocr_native import PLAN_FILES
@@ -602,14 +603,6 @@ def _ppocrv6_supports_language(language: str) -> bool | None:
     return PPOCRV6_LANGUAGE_ALIASES.get(normalized, normalized) in PPOCRV6_LANGUAGES
 
 
-def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while chunk := source.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 @lru_cache(maxsize=64)
 def _sha256_optional_path(raw_path: str | None) -> str | None:
     if not raw_path:
@@ -618,7 +611,7 @@ def _sha256_optional_path(raw_path: str | None) -> str | None:
     try:
         if not path.is_file():
             return None
-        return _sha256_file(path)
+        return file_sha256(path)
     except OSError:
         return None
 

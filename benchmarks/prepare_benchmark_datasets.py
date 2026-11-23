@@ -93,7 +93,7 @@ def write_manifest(out_dir: Path, rows: list[dict[str, Any]]) -> Path:
 
         normalized = dict(row)
         normalized["manifest_version"] = MANIFEST_VERSION
-        file_sha256: dict[str, str] = {}
+        material_sha256: dict[str, str] = {}
         file_bytes: dict[str, int] = {}
         for field in ("image", "pdf", "gt_text"):
             raw_path = normalized.get(field)
@@ -102,9 +102,9 @@ def write_manifest(out_dir: Path, rows: list[dict[str, Any]]) -> Path:
                     raise ValueError(f"Benchmark sample {sample_id} has no {field} file")
                 continue
             materialized_path = _resolve_manifest_material(out_dir, str(raw_path), sample_id)
-            file_sha256[field] = _file_sha256(materialized_path)
+            material_sha256[field] = file_sha256(materialized_path)
             file_bytes[field] = materialized_path.stat().st_size
-        normalized["file_sha256"] = file_sha256
+        normalized["file_sha256"] = material_sha256
         normalized["file_bytes"] = file_bytes
         normalized_rows.append(normalized)
 
@@ -134,12 +134,9 @@ def _resolve_manifest_material(out_dir: Path, raw_path: str, sample_id: str) -> 
     return resolved
 
 
-def _file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
+def file_sha256(path: Path) -> str:
     with path.open("rb") as source:
-        while chunk := source.read(COPY_CHUNK_BYTES):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def write_readme(out_dir: Path, rows: list[dict[str, Any]], requested: set[str]) -> None:
@@ -230,7 +227,7 @@ def _publish_staged_rows(
                     str(raw_path),
                     sample_id,
                 )
-                material_hashes[field] = _file_sha256(
+                material_hashes[field] = file_sha256(
                     _resolve_manifest_material(
                         payload_dir,
                         str(raw_path),
@@ -338,7 +335,7 @@ def _verify_published_generation(
                 str(raw_path),
                 sample_id,
             )
-            if _file_sha256(staged_path) != _file_sha256(published_path):
+            if file_sha256(staged_path) != file_sha256(published_path):
                 raise ValueError(f"Published benchmark generation is corrupted: {published_dir}")
 
 
@@ -403,7 +400,7 @@ def _copy_staged_material(
     # once per row that cites it. Re-publishing identical bytes is that case
     # and is fine; different bytes at the same path is a real collision and
     # must still fail, which is why this compares rather than just overwriting.
-    if destination.exists() and _file_sha256(destination) == _file_sha256(source):
+    if destination.exists() and file_sha256(destination) == file_sha256(source):
         return
 
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
