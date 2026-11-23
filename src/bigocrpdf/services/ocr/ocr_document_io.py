@@ -304,18 +304,12 @@ def _is_split_family_part(pdf_path: Path, family_root: Path, part_index: int) ->
     )
 
 
-def load_ocr_document_json(
-    json_path: str | Path,
-    pdf_path: str | Path,
-    *,
-    allow_unverified_legacy: bool = False,
-) -> OcrDocument | None:
-    """Load structured OCR from *json_path*, if it still describes *pdf_path*.
+def _read_sidecar_payload(sidecar_path: Path) -> dict | None:
+    """The JSON object in *sidecar_path*, or ``None`` when the file is absent.
 
-    Returns ``None`` when the file is absent or describes a different PDF, and
-    raises ``ValueError`` when it is present but not readable as our contract.
+    Raises ``ValueError`` for a link, a non-regular file or anything that is
+    not a JSON object.
     """
-    sidecar_path = Path(json_path)
     flags = (
         os.O_RDONLY
         | getattr(os, "O_NOFOLLOW", 0)
@@ -341,42 +335,70 @@ def load_ocr_document_json(
             os.close(descriptor)
     if not isinstance(payload, dict):
         raise ValueError(f"Invalid OCR JSON {sidecar_path}: payload must be an object")
+    return payload
+
+
+def _sidecar_describes_pdf(payload: dict, sidecar_path: Path, pdf_path: Path) -> bool:
+    """Whether a current-version *payload* holds a document for *pdf_path*.
+
+    ``False`` when it fingerprints another PDF or records OCR as unavailable;
+    ``ValueError`` when its PDF metadata or state is malformed.
+    """
+    pdf_payload = payload.get("pdf")
+    if not isinstance(pdf_payload, dict):
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing PDF metadata")
+    expected_hash = pdf_payload.get("sha256")
+    expected_size = pdf_payload.get("size_bytes")
+    if (
+        not isinstance(expected_hash, str)
+        or len(expected_hash) != 64
+        or any(character not in "0123456789abcdef" for character in expected_hash)
+    ):
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF fingerprint")
+    if type(expected_size) is not int or expected_size < 0:
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF size")
+    try:
+        current_hash, current_size = _pdf_fingerprint(pdf_path)
+    except OSError:
+        return False
+    if current_size != expected_size or not hmac.compare_digest(expected_hash, current_hash):
+        return False
+    state = payload.get("state")
+    if state == "unavailable":
+        reason = payload.get("reason")
+        if not isinstance(reason, str) or not reason:
+            raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing unavailable reason")
+        return False
+    if state != "document":
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid state")
+    return True
+
+
+def load_ocr_document_json(
+    json_path: str | Path,
+    pdf_path: str | Path,
+    *,
+    allow_unverified_legacy: bool = False,
+) -> OcrDocument | None:
+    """Load structured OCR from *json_path*, if it still describes *pdf_path*.
+
+    Returns ``None`` when the file is absent or describes a different PDF, and
+    raises ``ValueError`` when it is present but not readable as our contract.
+    """
+    sidecar_path = Path(json_path)
+    payload = _read_sidecar_payload(sidecar_path)
+    if payload is None:
+        return None
     version = payload.get("version")
     if type(version) is not int or version not in {
         _LEGACY_JSON_VERSION,
         OCR_JSON_VERSION,
     }:
         raise ValueError(f"Unsupported OCR JSON version: {version!r}")
-    if version == OCR_JSON_VERSION:
-        pdf_payload = payload.get("pdf")
-        if not isinstance(pdf_payload, dict):
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing PDF metadata")
-        expected_hash = pdf_payload.get("sha256")
-        expected_size = pdf_payload.get("size_bytes")
-        if (
-            not isinstance(expected_hash, str)
-            or len(expected_hash) != 64
-            or any(character not in "0123456789abcdef" for character in expected_hash)
-        ):
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF fingerprint")
-        if type(expected_size) is not int or expected_size < 0:
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF size")
-        try:
-            current_hash, current_size = _pdf_fingerprint(Path(pdf_path))
-            if current_size != expected_size:
-                return None
-        except OSError:
-            return None
-        if not hmac.compare_digest(expected_hash, current_hash):
-            return None
-        state = payload.get("state")
-        if state == "unavailable":
-            reason = payload.get("reason")
-            if not isinstance(reason, str) or not reason:
-                raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing unavailable reason")
-            return None
-        if state != "document":
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid state")
+    if version == OCR_JSON_VERSION and not _sidecar_describes_pdf(
+        payload, sidecar_path, Path(pdf_path)
+    ):
+        return None
     if "document" not in payload:
         raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing document payload")
     document_payload = payload["document"]

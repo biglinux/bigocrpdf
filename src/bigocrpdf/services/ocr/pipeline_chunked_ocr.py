@@ -26,7 +26,7 @@ from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
 from bigocrpdf.services.ocr.page_worker import process_page, worker_init
-from bigocrpdf.services.ocr.pdf_extractor import Extraction
+from bigocrpdf.services.ocr.pdf_extractor import Extraction, clear_extraction_dir
 from bigocrpdf.services.ocr.pdf_page_geometry import render_page_for_ocr
 from bigocrpdf.services.ocr.ppocr_native import ReadError, Worker
 from bigocrpdf.services.ocr.resource_manager import (
@@ -75,6 +75,36 @@ def _resource_diagnostics(
     }
     del resource["ocr_threads"]
     return resource
+
+
+def _excluded_pages(page_rotations: list) -> set[int]:
+    """The page numbers the editor deleted or left out of OCR."""
+    skip_pages = {
+        rotation.page_number
+        for rotation in page_rotations
+        if rotation.deleted or not rotation.included_for_ocr
+    }
+    if skip_pages:
+        logger.info(f"Skipping {len(skip_pages)} excluded page(s): {sorted(skip_pages)}")
+    return skip_pages
+
+
+def _abandon_prepared_chunks(
+    stop: threading.Event, ahead: dict[int, Future], executor: ProcessPoolExecutor
+) -> None:
+    """Drop the work queued for chunks that will not be read.
+
+    Nothing queued for such a chunk may keep the pool busy after an error, a
+    cancel or a signal: once a running preparation has queued what it will,
+    the pool drops every task that has not started.
+    """
+    stop.set()
+    for prepared in ahead.values():
+        prepared.cancel()
+    for prepared in ahead.values():
+        with contextlib.suppress(BaseException):
+            prepared.result()
+    executor.shutdown(wait=False, cancel_futures=True)
 
 
 def _record_ocr_image_size(result: dict, image_path: str) -> None:
@@ -287,13 +317,7 @@ class ChunkedOCRMixin(OCRJobHost):
         total_confidence = 0.0
         num_chunks = (total_pages + CHUNK_SIZE - 1) // CHUNK_SIZE
 
-        skip_pages = {
-            rotation.page_number
-            for rotation in page_rotations
-            if rotation.deleted or not rotation.included_for_ocr
-        }
-        if skip_pages:
-            logger.info(f"Skipping {len(skip_pages)} excluded page(s): {sorted(skip_pages)}")
+        skip_pages = _excluded_pages(page_rotations)
 
         if progress_callback:
             progress_callback(5, 100, _("Starting OCR..."))
@@ -343,9 +367,7 @@ class ChunkedOCRMixin(OCRJobHost):
                     if stop.is_set():
                         raise InterruptedError("the pipeline stopped")
                     self._raise_if_cancelled()
-                    for file_path in chunk_dir.glob("*"):
-                        with contextlib.suppress(OSError):
-                            file_path.unlink()
+                    clear_extraction_dir(chunk_dir)
                     extraction = self.extractor.extract(
                         input_pdf,
                         output_dir=chunk_dir,
@@ -409,7 +431,7 @@ class ChunkedOCRMixin(OCRJobHost):
                                 (
                                     i
                                     for i in range(chunk_idx + 1, num_chunks)
-                                    if not chunk_pages(i) <= skip_pages
+                                    if chunk_pages(i) - skip_pages
                                 ),
                                 None,
                             )
@@ -431,9 +453,7 @@ class ChunkedOCRMixin(OCRJobHost):
                             )
                             # Every page of the chunk is preprocessed: the
                             # flush reads only the workers' outputs.
-                            for file_path in chunk_dir.glob("*"):
-                                with contextlib.suppress(OSError):
-                                    file_path.unlink()
+                            clear_extraction_dir(chunk_dir)
                             total_confidence += self._flush_chunk_results(
                                 c,
                                 ocr_done,
@@ -452,17 +472,7 @@ class ChunkedOCRMixin(OCRJobHost):
 
                             gc.collect()
                     except BaseException:
-                        # Nothing queued for a chunk that will not be read may
-                        # keep the pool busy after an error, a cancel or a signal:
-                        # once a running preparation has queued what it will,
-                        # the pool drops every task that has not started.
-                        stop.set()
-                        for prepared in ahead.values():
-                            prepared.cancel()
-                        for prepared in ahead.values():
-                            with contextlib.suppress(BaseException):
-                                prepared.result()
-                        executor.shutdown(wait=False, cancel_futures=True)
+                        _abandon_prepared_chunks(stop, ahead, executor)
                         raise
 
             finally:

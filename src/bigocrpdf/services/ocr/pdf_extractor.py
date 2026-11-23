@@ -1,3 +1,4 @@
+import contextlib
 import math
 import os
 import subprocess
@@ -168,12 +169,11 @@ def _bounded_page_range(
     return max(1, start_page), min(total_pages, end_page)
 
 
-def _clean_pdfimages_output(output_dir: Path) -> None:
+def clear_extraction_dir(output_dir: Path) -> None:
+    """Remove the files an extraction left in *output_dir*; a file already gone is fine."""
     for file_path in output_dir.glob("*"):
-        try:
+        with contextlib.suppress(OSError):
             file_path.unlink()
-        except OSError:
-            pass
 
 
 def _cleanup_pdfimages_objects(output_dir: Path) -> None:
@@ -488,7 +488,7 @@ class PDFImageExtractor:
         image_mapping, masked_pages = self._get_image_mapping(pdf_path, page_range)
         extraction = Extraction([None] * num_pages_to_process, masked_pages=masked_pages)
 
-        _clean_pdfimages_output(output_dir)
+        clear_extraction_dir(output_dir)
         self._run_pdfimages_extract(pdf_path, output_dir, start_page, end_page, page_range)
         _skip = skip_pages or set()
         fallback_pages: list[int] = []

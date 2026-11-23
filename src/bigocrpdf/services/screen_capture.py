@@ -687,51 +687,71 @@ class ScreenCaptureService:
                     on_response,
                 )
 
-            deadline = time.monotonic() + 60
-            while not response_event.wait(0.1):
-                request.raise_if_cancelled()
-                if time.monotonic() >= deadline:
-                    logger.warning("XDG Portal screenshot request timed out")
-                    request.close_portal()
-                    return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            request.raise_if_cancelled()
-            response = response_payload.get("response")
-            if response == 1:
-                return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
-            if response != 0:
+            if not self._wait_for_portal_response(response_event, request):
                 return PortalCaptureResult(PortalCaptureStatus.FAILED)
-
-            results = response_payload.get("results")
-            if not isinstance(results, dict):
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            uri_value = results.get("uri")
-            if uri_value is None:
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            uri = uri_value.unpack() if hasattr(uri_value, "unpack") else uri_value
-            if not isinstance(uri, str):
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            parsed = urlparse(uri)
-            if parsed.scheme != "file" or parsed.hostname not in (None, "", "localhost"):
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            return PortalCaptureResult(
-                PortalCaptureStatus.SUCCESS,
-                unquote(parsed.path),
-            )
+            return self._portal_response_result(response_payload)
         except ImageOcrCancelled:
             return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
-        except Exception as e:
-            if request.is_cancelled:
-                return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
-            if self._is_portal_unavailable_error(e):
-                logger.debug(f"XDG Portal screenshot service unavailable: {e}")
-                return PortalCaptureResult(PortalCaptureStatus.UNAVAILABLE)
-            logger.warning(f"XDG Portal screenshot request failed: {e}")
-            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        except Exception as e:  # noqa: BLE001  # any portal failure falls back to the CLI tools
+            return self._portal_error_result(e, request)
         finally:
             if connection is not None and subscription_id:
                 connection.signal_unsubscribe(subscription_id)
             if active_handle:
                 request.unbind_portal(active_handle)
+
+    def _portal_error_result(
+        self, error: Exception, request: ImageOcrRequest
+    ) -> PortalCaptureResult:
+        """The capture result a failed portal exchange stands for."""
+        if request.is_cancelled:
+            return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
+        if self._is_portal_unavailable_error(error):
+            logger.debug(f"XDG Portal screenshot service unavailable: {error}")
+            return PortalCaptureResult(PortalCaptureStatus.UNAVAILABLE)
+        logger.warning(f"XDG Portal screenshot request failed: {error}")
+        return PortalCaptureResult(PortalCaptureStatus.FAILED)
+
+    @staticmethod
+    def _wait_for_portal_response(
+        response_event: threading.Event, request: ImageOcrRequest
+    ) -> bool:
+        """Wait up to 60 s for the portal's Response signal; closes the request on timeout.
+
+        Raises ImageOcrCancelled when the request is cancelled while waiting.
+        """
+        deadline = time.monotonic() + 60
+        while not response_event.wait(0.1):
+            request.raise_if_cancelled()
+            if time.monotonic() >= deadline:
+                logger.warning("XDG Portal screenshot request timed out")
+                request.close_portal()
+                return False
+        request.raise_if_cancelled()
+        return True
+
+    @staticmethod
+    def _portal_response_result(response_payload: dict[str, object]) -> PortalCaptureResult:
+        """The capture result a portal Response carries: a local file URI on success."""
+        response = response_payload.get("response")
+        if response == 1:
+            return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
+        if response != 0:
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+
+        results = response_payload.get("results")
+        if not isinstance(results, dict):
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        uri_value = results.get("uri")
+        if uri_value is None:
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        uri = uri_value.unpack() if hasattr(uri_value, "unpack") else uri_value
+        if not isinstance(uri, str):
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        parsed = urlparse(uri)
+        if parsed.scheme != "file" or parsed.hostname not in (None, "", "localhost"):
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        return PortalCaptureResult(PortalCaptureStatus.SUCCESS, unquote(parsed.path))
 
     def _capture_with_cli_tools(
         self,
