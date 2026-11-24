@@ -407,15 +407,12 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             box_x = min(xs) * scale_x + img_pos.x
             box_y = min(ys) * scale_y + img_pos.y
             box_w = (max(xs) - min(xs)) * scale_x
-            box_h = (max(ys) - min(ys)) * scale_y
             stats.ocr_boxes.append(
                 OCRBoxData(
                     text=result.text,
-                    x=(box_x / page_width) * 100 if page_width > 0 else 0,
-                    y=(box_y / page_height) * 100 if page_height > 0 else 0,
-                    width=(box_w / page_width) * 100 if page_width > 0 else 0,
-                    height=box_h,
-                    confidence=result.confidence,
+                    x_percent=(box_x / page_width) * 100 if page_width > 0 else 0,
+                    y_percent=(box_y / page_height) * 100 if page_height > 0 else 0,
+                    width_percent=(box_w / page_width) * 100 if page_width > 0 else 0,
                     page_num=page_num,
                 )
             )

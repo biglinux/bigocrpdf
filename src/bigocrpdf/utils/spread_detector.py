@@ -10,7 +10,9 @@ separated by a clear vertical gap near the horizontal center.
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
 
+from bigocrpdf.services.ocr.config import OCRBoxData
 from bigocrpdf.utils.logger import logger
 
 # Minimum gap (as percentage of page width) between left and right columns
@@ -22,7 +24,9 @@ _MIN_GAP_PCT = 4.0
 _CENTER_TOLERANCE_PCT = 15.0
 
 
-def detect_and_split_spreads(ocr_boxes: list) -> tuple[list, dict[int, tuple[int, int]]]:
+def detect_and_split_spreads(
+    ocr_boxes: list[OCRBoxData],
+) -> tuple[list[OCRBoxData], dict[int, tuple[int, int]]]:
     """Detect spread pages and split OCR boxes into logical pages.
 
     For each physical page, analyzes the X-coordinate distribution of boxes.
@@ -70,7 +74,7 @@ def detect_and_split_spreads(ocr_boxes: list) -> tuple[list, dict[int, tuple[int
 
 def split_text_by_spreads(
     extracted_text: str,
-    ocr_boxes: list,
+    ocr_boxes: list[OCRBoxData],
     split_map: dict[int, tuple[int, int]],
 ) -> str:
     """Re-arrange extracted text splitting spreads into separate logical pages.
@@ -116,15 +120,14 @@ def split_text_by_spreads(
     return "\n\n".join(parts)
 
 
-def _group_boxes_by_page(ocr_boxes: list) -> dict[int, list]:
-    pages: dict[int, list] = {}
+def _group_boxes_by_page(ocr_boxes: list[OCRBoxData]) -> dict[int, list[OCRBoxData]]:
+    pages: dict[int, list[OCRBoxData]] = {}
     for box in ocr_boxes:
-        page_num = getattr(box, "page_num", 1)
-        pages.setdefault(page_num, []).append(box)
+        pages.setdefault(box.page_num, []).append(box)
     return pages
 
 
-def _build_spread_split_map(pages: dict[int, list]) -> dict[int, tuple[int, int]]:
+def _build_spread_split_map(pages: dict[int, list[OCRBoxData]]) -> dict[int, tuple[int, int]]:
     split_map: dict[int, tuple[int, int]] = {}
     logical_num = 1
 
@@ -138,7 +141,9 @@ def _build_spread_split_map(pages: dict[int, list]) -> dict[int, tuple[int, int]
     return split_map
 
 
-def _remap_split_page_boxes(page_boxes: list, left_num: int, right_num: int) -> list:
+def _remap_split_page_boxes(
+    page_boxes: list[OCRBoxData], left_num: int, right_num: int
+) -> list[OCRBoxData]:
     gap = _find_center_gap(page_boxes)
     if gap is None:
         return _remap_unsplit_page_boxes(page_boxes, left_num)
@@ -146,35 +151,32 @@ def _remap_split_page_boxes(page_boxes: list, left_num: int, right_num: int) -> 
     return [_remap_box_for_split_page(box, gap, left_num, right_num) for box in page_boxes]
 
 
-def _remap_box_for_split_page(box, gap: float, left_num: int, right_num: int):
-    new_box = _clone_box(box)
-    center_x = box.x + box.width / 2
-
-    if center_x < gap:
+def _remap_box_for_split_page(
+    box: OCRBoxData, gap: float, left_num: int, right_num: int
+) -> OCRBoxData:
+    if box.x_percent + box.width_percent / 2 < gap:
         scale = 100.0 / gap if gap > 0 else 1.0
-        new_box.page_num = left_num
-        new_box.x = box.x * scale
-        new_box.width = box.width * scale
-        return new_box
-
+        return replace(
+            box,
+            page_num=left_num,
+            x_percent=box.x_percent * scale,
+            width_percent=box.width_percent * scale,
+        )
     right_width = 100.0 - gap
     scale = 100.0 / right_width if right_width > 0 else 1.0
-    new_box.page_num = right_num
-    new_box.x = (box.x - gap) * scale
-    new_box.width = box.width * scale
-    return new_box
+    return replace(
+        box,
+        page_num=right_num,
+        x_percent=(box.x_percent - gap) * scale,
+        width_percent=box.width_percent * scale,
+    )
 
 
-def _remap_unsplit_page_boxes(page_boxes: list, logical_num: int) -> list:
-    new_boxes = []
-    for box in page_boxes:
-        new_box = _clone_box(box)
-        new_box.page_num = logical_num
-        new_boxes.append(new_box)
-    return new_boxes
+def _remap_unsplit_page_boxes(page_boxes: list[OCRBoxData], logical_num: int) -> list[OCRBoxData]:
+    return [replace(box, page_num=logical_num) for box in page_boxes]
 
 
-def _split_page_texts(page_boxes: list) -> tuple[list[str], list[str]]:
+def _split_page_texts(page_boxes: list[OCRBoxData]) -> tuple[list[str], list[str]]:
     gap = _find_center_gap(page_boxes)
     if gap is None:
         return _sorted_page_texts(page_boxes), []
@@ -182,14 +184,14 @@ def _split_page_texts(page_boxes: list) -> tuple[list[str], list[str]]:
     left_items = []
     right_items = []
     for box in page_boxes:
-        target = left_items if box.x + box.width / 2 < gap else right_items
-        target.append((float(getattr(box, "y", 0)), str(getattr(box, "text", ""))))
+        target = left_items if box.x_percent + box.width_percent / 2 < gap else right_items
+        target.append((box.y_percent, box.text))
 
     return _texts_sorted_by_y(left_items), _texts_sorted_by_y(right_items)
 
 
-def _sorted_page_texts(page_boxes: list) -> list[str]:
-    items = [(float(getattr(box, "y", 0)), str(getattr(box, "text", ""))) for box in page_boxes]
+def _sorted_page_texts(page_boxes: list[OCRBoxData]) -> list[str]:
+    items = [(box.y_percent, box.text) for box in page_boxes]
     return _texts_sorted_by_y(items)
 
 
@@ -198,7 +200,7 @@ def _texts_sorted_by_y(items: list[tuple[float, str]]) -> list[str]:
     return [text for _, text in items]
 
 
-def _find_center_gap(boxes: list) -> float | None:
+def _find_center_gap(boxes: list[OCRBoxData]) -> float | None:
     """Find a clear vertical gap near the center of the page.
 
     Analyzes the X-coordinate distribution of OCR boxes to find a gap
@@ -213,7 +215,7 @@ def _find_center_gap(boxes: list) -> float | None:
     if len(boxes) < 4:
         return None
 
-    intervals = sorted((box.x, box.x + box.width) for box in boxes)
+    intervals = sorted((box.x_percent, box.x_percent + box.width_percent) for box in boxes)
     centers = sorted((start + end) / 2 for start, end in intervals)
 
     occupied = []
@@ -245,11 +247,3 @@ def _find_center_gap(boxes: list) -> float | None:
         return None
 
     return best_pos
-
-
-def _clone_box(box):
-    """Create a shallow copy of an OCRBoxData preserving all fields."""
-    from dataclasses import fields
-
-    kwargs = {f.name: getattr(box, f.name) for f in fields(box)}
-    return type(box)(**kwargs)

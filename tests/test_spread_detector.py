@@ -10,7 +10,7 @@ from bigocrpdf.utils.spread_detector import (
 
 def _make_box(x, width, page_num=1, y=0, text=""):
     """Create an OCRBoxData for testing."""
-    return OCRBoxData(x=x, width=width, page_num=page_num, y=y, text=text, height=10)
+    return OCRBoxData(x_percent=x, width_percent=width, page_num=page_num, y_percent=y, text=text)
 
 
 class TestFindCenterGap:

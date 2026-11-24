@@ -216,14 +216,13 @@ class DocElement(OcrLayoutBlock):
 
 @dataclass
 class OCRBoxData:
-    """Structured OCR box data for high-fidelity export."""
+    """An OCR box placed in percent of its page; the TXT export splits two-page
+    spreads with it."""
 
     text: str
-    x: float  # X position as percentage of page width (0-100)
-    y: float  # Y position as percentage of page height (0-100)
-    width: float  # Width as percentage of page width
-    height: float  # Height in points (estimated font size)
-    confidence: float = 0.0
+    x_percent: float  # Left edge, of the page width
+    y_percent: float  # Top edge, of the page height
+    width_percent: float  # Of the page width
     page_num: int = 0
 
 

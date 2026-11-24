@@ -591,38 +591,17 @@ class TextFormattingController:
         page_width: float,
         page_height: float,
     ) -> list[OCRBoxData]:
-        """Collect structured OCR box data for high-fidelity export.
-
-        Converts pixel coordinates to percentages (x, y, width) and
-        calculates height in points for font size estimation.
-        """
+        """Place each OCR box in percent of its page, for spread detection."""
         boxes = []
-        dpi = self._config.dpi or 300  # Default DPI for conversion
-
         for r in ocr_results:
             xs = [p[0] for p in r.box]
             ys = [p[1] for p in r.box]
-            box_x = min(xs)
-            box_y = min(ys)
-            box_w = max(xs) - box_x
-            box_h = max(ys) - box_y
-
-            x_pct = (box_x / page_width) * 100 if page_width > 0 else 0
-            y_pct = (box_y / page_height) * 100 if page_height > 0 else 0
-            w_pct = (box_w / page_width) * 100 if page_width > 0 else 0
-
-            # Convert height from pixels to points (1 inch = 72 points)
-            # height_pts = box_h_pixels * (72 points/inch) / (dpi pixels/inch)
-            height_pts = (box_h * 72) / dpi
-
             boxes.append(
                 OCRBoxData(
                     text=r.text,
-                    x=x_pct,
-                    y=y_pct,
-                    width=w_pct,
-                    height=height_pts,
-                    confidence=r.confidence,
+                    x_percent=(min(xs) / page_width) * 100 if page_width > 0 else 0,
+                    y_percent=(min(ys) / page_height) * 100 if page_height > 0 else 0,
+                    width_percent=((max(xs) - min(xs)) / page_width) * 100 if page_width > 0 else 0,
                     page_num=page_num,
                 )
             )
