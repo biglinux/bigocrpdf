@@ -6,6 +6,7 @@ import json
 import os
 import time
 from copy import deepcopy
+from dataclasses import fields
 from typing import Any
 
 from bigocrpdf.config import (
@@ -249,37 +250,15 @@ class OcrSettings:
         logger.info("Settings loaded from JSON configuration")
 
     def _snapshot_ocr_config(self) -> OCRConfig:
-        """Snapshot the persisted OCR preferences for one processing request."""
+        """Snapshot the persisted OCR preferences for one processing request.
+
+        Every persisted setting named like an OCRConfig field passes through, so a new
+        preference reaches OCR by being named like its field.
+        """
+        shared = {item.name for item in fields(OCRConfig)} & _PERSISTED_SETTINGS.keys()
         return OCRConfig(
-            dpi=self.dpi,
-            enable_preprocessing=self.enable_preprocessing,
-            enable_perspective_correction=self.enable_perspective_correction,
-            enable_deskew=self.enable_deskew,
-            enable_baseline_dewarp=self.enable_baseline_dewarp,
-            enable_orientation_detection=self.enable_orientation_detection,
-            enable_auto_contrast=self.enable_auto_contrast,
-            enable_auto_brightness=self.enable_auto_brightness,
-            enable_denoise=self.enable_denoise,
-            enable_scanner_effect=self.enable_scanner_effect,
-            scanner_effect_strength=self.scanner_effect_strength,
-            enable_border_clean=self.enable_border_clean,
-            enable_vintage_look=self.enable_vintage_look,
-            vintage_bw=self.vintage_bw,
-            text_score_threshold=self.text_score_threshold,
-            box_thresh=self.box_thresh,
-            detection_full_resolution=self.detection_full_resolution,
-            use_gpu=self.use_gpu,
-            convert_to_pdfa=self.convert_to_pdfa,
-            max_file_size_mb=self.max_file_size_mb,
-            page_layout=self.page_layout,
-            enable_bilevel_compression=self.enable_bilevel_compression,
-            force_bilevel_compression=self.force_bilevel_compression,
-            image_export_format=self.image_export_format,
-            image_export_quality=self.image_export_quality,
-            auto_detect_quality=self.auto_detect_quality,
+            **{name: getattr(self, name) for name in sorted(shared)},
             workers=self.parallel_workers,
-            replace_existing_ocr=self.replace_existing_ocr,
-            enhance_embedded_images=self.enhance_embedded_images,
         )
 
     def _load_persisted_settings(self, attributes=None) -> None:
