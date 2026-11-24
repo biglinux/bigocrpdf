@@ -8,6 +8,7 @@ from unittest.mock import call, patch
 
 import pytest
 
+from bigocrpdf.services.ocr.config import DocElement
 from bigocrpdf.utils.odf_builder import ExportCancelled
 from bigocrpdf.utils.tsv_odf_converter import (
     _escape_md,
@@ -17,7 +18,6 @@ from bigocrpdf.utils.tsv_odf_converter import (
     convert_pdf_to_markdown,
     create_markdown,
 )
-from bigocrpdf.utils.tsv_parser import DocElement
 
 
 def _mock_pdf_path(name: str) -> str:

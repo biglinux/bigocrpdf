@@ -10,9 +10,9 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from bigocrpdf.services.ocr.config import DocElement
 from bigocrpdf.utils.durable_writes import write_file_atomically
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.tsv_parser import DocElement
 
 
 class ExportCancelled(Exception):

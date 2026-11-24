@@ -203,8 +203,15 @@ class OcrLayoutBlock:
     rows: list[list[str]] = field(default_factory=list)
     raw_lines: list[str] = field(default_factory=list)
     indent_chars: int = 0
-    y_top: float = 0.0
+    y_top: float = 0.0  # Top-down, as pdftotext's TSV gives it
     reading_order: int = 0
+
+
+@dataclass
+class DocElement(OcrLayoutBlock):
+    """A layout block as the TXT, Markdown and ODT exports lay it out."""
+
+    text_align: str = ""  # Geometry-derived ODT alignment: center or end.
 
 
 @dataclass

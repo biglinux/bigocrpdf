@@ -12,6 +12,7 @@ import threading
 from collections.abc import Callable
 from statistics import median
 
+from bigocrpdf.services.ocr.config import DocElement
 from bigocrpdf.utils.column_detector import (
     detect_page_columns,
     detect_table_region,
@@ -25,7 +26,6 @@ from bigocrpdf.utils.tsv_parser import (
     MIN_TABLE_ROWS,
     PARA_INDENT_MAX,
     PARA_INDENT_THRESHOLD,
-    DocElement,
     TextLine,
     Word,
     filter_words,
