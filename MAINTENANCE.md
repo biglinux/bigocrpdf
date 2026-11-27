@@ -83,16 +83,27 @@ a tool writes are read only when they are regular files, never links.
 
 The application process decodes no image it reads from a user's PDF: a few
 kilobytes of Flate or JPEG can decode to gigabytes, and the decoders are C code.
-`services/ocr/pdf_image_decoder.open_pdf_image` is the one decoder for an image
-XObject. A JPEG or JPEG 2000 stream, behind ASCII filters at most, goes to
-glycin's sandboxed loaders, its size checked from the header before any pixel
-is decoded. Every other image (Flate or LZW samples with their color space and
-/Decode, CCITT, JBIG2, a JPEG in an Indexed, Separation, DeviceN or Lab color
-space) goes to `services/ocr/pdf_image_child`, a process whose address space is
-limited to what the image's declared pixels need, which runs jbig2dec through
-`confined`. Both are limited to `PDF_IMAGE_DECODE_TIMEOUT_SECS`. An image's
-masks are never decoded. A decoder failure, a limit or the timeout is a refusal,
-never an exception that fails the job.
+`services/ocr/pdf_image_decoder.PdfImageDecoder` is the one decoder for an image
+XObject and for the JPEG and JPEG 2000 files `pdfimages` writes as stored; an
+OCR job and a compress run each own one, and the scanned-page workers one per
+process. A gray or RGB JPEG or JPEG 2000 stream, behind ASCII filters at most,
+goes to glycin's sandboxed loaders, its size checked from the header before
+any pixel is decoded. Every other image (Flate or LZW samples with their color
+space and /Decode, CCITT, JBIG2, a CMYK JPEG, a JPEG in an Indexed,
+Separation, DeviceN or Lab color space) goes to `services/ocr/pdf_image_child`:
+one process per decoder, started through `confined` with a cleared environment,
+that forks a decoder per image whose address space is limited to what the
+image's declared samples need and whose CPU time to the timeout. jbig2dec runs
+inside it on memory files. So does a scanned page's photo past the pixel
+budget, decoded at a reduced JPEG scale, and every JPEG and JPEG 2000 image
+where glycin cannot run (the OCR diagnostics record `jpeg_decoder:
+"pdf_image_child (<reason>)"`). A stream must hold the format its filter
+names, and glycin must read it as that format: a PDF reader shows nothing for
+a PNG or SVG under /DCTDecode. A JPEG is read as stored, whatever its Exif
+orientation says, as a PDF draws it. Every decode is limited to
+`PDF_IMAGE_DECODE_TIMEOUT_SECS` and ends at once when its job is cancelled. An
+image's masks are never decoded. A decoder failure, a limit or the timeout is
+a refusal, never an exception that fails the job.
 
 An image file a person gives the app (queue, editor, page export, image OCR)
 is read only through `utils/image_pages.ImageFile`, which opens it once and

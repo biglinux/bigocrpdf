@@ -11,6 +11,7 @@
   gettext,
   poppler_utils,
   bubblewrap,
+  jbig2dec,
   noto-fonts,
   wqy_microhei,
   jbig2enc ? null,
@@ -62,11 +63,11 @@ python3Packages.buildPythonApplication {
     glycin-loaders
   ];
 
-  # The application runs the Poppler tools, jbig2 and bwrap from PATH. nixpkgs
+  # The application runs the Poppler tools, jbig2dec, jbig2 and bwrap from PATH. nixpkgs
   # installs Noto Sans as one variable font with the axis tag removed from its
   # name.
   makeWrapperArgs = [
-    "--prefix" "PATH" ":" (lib.makeBinPath ([ poppler_utils bubblewrap ] ++ lib.optional (jbig2enc != null) jbig2enc))
+    "--prefix" "PATH" ":" (lib.makeBinPath ([ poppler_utils jbig2dec bubblewrap ] ++ lib.optional (jbig2enc != null) jbig2enc))
     "--set-default" "BIGOCRPDF_TEXT_FONT" "${noto-fonts}/share/fonts/noto/NotoSans.ttf"
     "--set-default" "BIGOCRPDF_CJK_FONT" "${wqy_microhei}/share/fonts/truetype/wqy-microhei.ttc"
   ] ++ (if ppocr-native != null then [

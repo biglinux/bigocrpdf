@@ -1,5 +1,6 @@
 """Choosing between an embedded page image and re-rendering the page."""
 
+import io
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -10,13 +11,12 @@ import pikepdf
 import pytest
 from PIL import Image, ImageOps
 
-from bigocrpdf.services.ocr import pdf_extractor, pdf_page_geometry
+from bigocrpdf.services.ocr import page_worker, pdf_extractor, pdf_page_geometry
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.page_worker import (
-    _apply_pdf_rotation,
     detect_image_quality,
     detect_original_format,
 )
@@ -29,6 +29,7 @@ from bigocrpdf.services.ocr.pdf_extractor import (
     load_image_with_exif_rotation,
 )
 from bigocrpdf.services.ocr.pdf_image_analysis import ImagePosition
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.pdf_utils import open_jpeg_within
 
 # A page whose box maps one point per source pixel, as ImageMagick and phone
@@ -218,19 +219,6 @@ def _phone_jpeg_header(path: Path, width: int, height: int, **save) -> None:
     path.write_bytes(bytes(data))
 
 
-def test_turned_phone_photo_keeps_its_exif(tmp_path: Path):
-    """EXIF 6 under /Rotate 90 cancels out, past the decompression-bomb size."""
-    path = tmp_path / "photo.jpg"
-    exif = Image.Exif()
-    exif[274] = 6
-    _phone_jpeg_header(path, 16_000, 12_500, exif=exif)
-    pixels = np.zeros((10, 20, 3), np.uint8)
-
-    turned, *_ = _apply_pdf_rotation(pixels, str(path), 1, 90, (False, 0))
-
-    assert turned.shape == (10, 20, 3)
-
-
 def test_phone_photo_quality_and_format_read(tmp_path: Path):
     path = tmp_path / "photo.jpg"
     _phone_jpeg_header(path, 16_000, 12_500, quality=92)
@@ -290,37 +278,19 @@ def test_reduced_jpeg_uses_render_budget(tmp_path: Path):
     assert image.shape == (150, 200, 3)
 
 
-@pytest.mark.parametrize(("limit", "written_back"), [(1.0, True), (0.05, False)])
-def test_reduced_photo_keeps_its_original(tmp_path: Path, limit, written_back):
-    """An embedded photo decoded reduced is read, never written over its original."""
-    path = tmp_path / "photo.jpg"
-    Image.new("RGB", (400, 300), (90, 90, 90)).save(path)
-    pipeline = BackendEmbeddedImagePipelineMixin()
-    pipeline.config = OCRConfig(max_image_megapixels=limit, max_render_megapixels=0.03)
-    pipeline.preprocessor = SimpleNamespace(
-        process=lambda img, cancel_check: img, geometry_applied=False, crop_applied=False
-    )
-    pipeline._raise_if_cancelled = lambda: None
-    pipeline._replace_pdf_image = MagicMock()
-    pipeline._ocr_via_persistent = MagicMock(return_value=[])
-    position = ImagePosition("/Im0", 1, 0, 0, 400, 300)
-    stored = SimpleNamespace(Width=400, Height=300)
-    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": stored}))
-
-    pipeline._ocr_image_in_page(path, position, None, page, 1, 400, 300, None, None)
-
-    assert pipeline._replace_pdf_image.called is written_back
-
-
 @pytest.mark.parametrize("turn", [(False, 90), (False, 180), (True, 0), (True, 270)])
-def test_turned_image_written_back_as_stored(tmp_path: Path, turn):
+def test_turned_image_written_back_as_stored(turn):
     """An image read as its drawing shows it is written back as it was stored."""
     stored = np.zeros((30, 40, 3), np.uint8)
     stored[:5, :10] = 255
-    path = tmp_path / "scan.png"
-    Image.fromarray(stored).save(path)
+    pdf = pikepdf.Pdf.new()
+    image = pikepdf.Stream(pdf, stored.tobytes())
+    image.Type, image.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    image.Width, image.Height, image.BitsPerComponent = 40, 30, 8
+    image.ColorSpace = pikepdf.Name.DeviceRGB
     pipeline = BackendEmbeddedImagePipelineMixin()
     pipeline.config = OCRConfig()
+    pipeline.image_decoder = PdfImageDecoder()
     read = []
     pipeline.preprocessor = SimpleNamespace(
         process=lambda img, cancel_check: read.append(img) or img,
@@ -331,14 +301,67 @@ def test_turned_image_written_back_as_stored(tmp_path: Path, turn):
     pipeline._replace_pdf_image = MagicMock()
     pipeline._ocr_via_persistent = MagicMock(return_value=[])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30, turn=turn)
-    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": SimpleNamespace()}))
+    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
 
-    pipeline._ocr_image_in_page(path, position, None, page, 1, 400, 300, None, None)
+    with pipeline.image_decoder:
+        pipeline._ocr_image_in_page(position, None, page, 1, 400, 300, None, None)
 
     mirrored, degrees = turn
     shown = np.rot90(stored[:, ::-1] if mirrored else stored, -degrees // 90)
     assert np.array_equal(read[0], shown)
     assert np.array_equal(pipeline._replace_pdf_image.call_args.args[2], stored)
+
+
+def _turned_exif_jpeg() -> bytes:
+    """A 40x30 JPEG whose Exif says to show it turned a quarter."""
+    exif = Image.Exif()
+    exif[274] = 6
+    buffer = io.BytesIO()
+    Image.linear_gradient("L").resize((40, 30)).save(buffer, "JPEG", exif=exif)
+    return buffer.getvalue()
+
+
+def test_embedded_jpeg_read_as_stored_whatever_its_exif():
+    """A PDF draws a JPEG as stored: it is read, and written back, that way."""
+    pdf = pikepdf.Pdf.new()
+    image = pikepdf.Stream(pdf, _turned_exif_jpeg())
+    image.Type, image.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    image.Width, image.Height, image.BitsPerComponent = 40, 30, 8
+    image.ColorSpace, image.Filter = pikepdf.Name.DeviceGray, pikepdf.Name.DCTDecode
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    pipeline.config = OCRConfig()
+    pipeline.image_decoder = PdfImageDecoder()
+    pipeline.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img, geometry_applied=False, crop_applied=False
+    )
+    pipeline._raise_if_cancelled = lambda: None
+    pipeline._replace_pdf_image = MagicMock()
+    pipeline._ocr_via_persistent = MagicMock(return_value=[])
+    position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
+    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
+
+    with pipeline.image_decoder:
+        pipeline._ocr_image_in_page(position, None, page, 1, 400, 300, None, None)
+
+    assert pipeline._ocr_via_persistent.call_args.args[0].shape == (30, 40, 3)
+    assert pipeline._replace_pdf_image.call_args.args[2].shape == (30, 40, 3)
+
+
+def test_scanned_page_jpeg_read_as_stored_whatever_its_exif(tmp_path: Path):
+    path = tmp_path / "page_1.jpg"
+    path.write_bytes(_turned_exif_jpeg())
+
+    image = page_worker._load_page_source_image(str(path), OCRConfig())
+
+    assert image is not None and image.shape == (30, 40, 3)
+
+
+def test_scanned_page_jpeg_of_other_format_refused(tmp_path: Path):
+    """pdfimages writes a /DCTDecode stream as .jpg whatever it holds."""
+    path = tmp_path / "page_1.jpg"
+    Image.new("RGB", (40, 30)).save(path, "PNG")
+
+    assert page_worker._load_page_source_image(str(path), OCRConfig()) is None
 
 
 def _gray_image(pdf: pikepdf.Pdf, value: int, **keys) -> pikepdf.Stream:
@@ -362,7 +385,7 @@ def test_replaced_image_draws_as_extracted():
     soft_mask = _gray_image(pdf, 255)
     image = _gray_image(pdf, 40, Decode=pikepdf.Array([1, 0]), SMask=soft_mask)
     page = _page_drawing(pdf, image)
-    # pdfimages -png writes the samples with /Decode applied: 255 - 40.
+    # The decoder applies /Decode to the samples it decodes: 255 - 40.
     extracted = np.full((20, 40, 3), 215, np.uint8)
 
     BackendEmbeddedImagePipelineMixin._replace_pdf_image(

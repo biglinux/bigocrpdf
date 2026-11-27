@@ -107,11 +107,15 @@ def _sandboxed(
     args: list[str],
     read: Iterable[str | os.PathLike[str]],
     write: Iterable[str | os.PathLike[str]],
+    env: Mapping[str, str] | None = None,
 ) -> list[str]:
     """``tool`` (a resolved path) with ``args`` in bwrap, seeing ``read``
-    read-only and ``write`` read-write. Read binds come last, so a file read
-    from inside a writable directory stays read-only."""
+    read-only and ``write`` read-write, its environment the profile's and
+    ``env``. Read binds come last, so a file read from inside a writable
+    directory stays read-only."""
     command = [bwrap, *_SANDBOX_PROFILE, *_system_binds(), *_user_font_binds()]
+    for name, value in (env or {}).items():
+        command += ["--setenv", name, value]
     if not tool.startswith(tuple(root + "/" for root in _SYSTEM_ROOTS)):
         command += ["--ro-bind", tool, tool]
     for flag, paths in (("--bind", write), ("--ro-bind", read)):
@@ -163,14 +167,17 @@ def confined(
     *,
     read: Iterable[str | os.PathLike[str]] = (),
     write: Iterable[str | os.PathLike[str]] = (),
+    env: Mapping[str, str] | None = None,
 ) -> list[str]:
     """``argv`` of a Poppler tool, run in a bwrap sandbox that sees only the
-    files in ``read`` (read-only) and the directories in ``write``.
+    files in ``read`` (read-only) and the directories in ``write``, with
+    ``env`` added to its cleared environment.
 
     Paths are bound at their absolute names, which the tool must be given;
     ``argv[0]`` is resolved here, so the sandbox needs no PATH. Without a
-    usable bwrap the command runs as given. A tool that fails inside the
-    sandbox has failed: callers never retry it unconfined.
+    usable bwrap the command runs as given, in the caller's environment. A
+    tool that fails inside the sandbox has failed: callers never retry it
+    unconfined.
     """
     bwrap, _state = sandbox_state()
     if bwrap is None:
@@ -178,7 +185,7 @@ def confined(
     tool = shutil.which(argv[0])
     if tool is None:
         return argv
-    return _sandboxed(bwrap, os.path.realpath(tool), argv[1:], read, write)
+    return _sandboxed(bwrap, os.path.realpath(tool), argv[1:], read, write, env)
 
 
 def run_confined(

@@ -344,6 +344,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             bilevel_pages,
             self.config.max_image_megapixels * 1_000_000,
             force_bilevel=force_bilevel,
+            cancel_event=self.cancel_event,
         )
         if n_opt:
             stats.output_notes.append(

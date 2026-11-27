@@ -13,6 +13,7 @@ from bigocrpdf.services.ocr.pdf_extractor import (
     has_trusted_native_text,
 )
 from bigocrpdf.services.ocr.pdf_image_analysis import inspect_pdf_resource_metrics
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import omitted_pages
 from bigocrpdf.services.ocr.ppocr_native import Detector, Worker, start_ocr_worker
 from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
@@ -61,6 +62,7 @@ class ProfessionalPDFOCR(
     def __init__(self, config: OCRConfig | None = None):
         self.config = config or OCRConfig()
         self.cancel_event = threading.Event()
+        self.image_decoder = PdfImageDecoder(self.cancel_event)
         self._text_formatting = TextFormattingController(self.config)
         self.extractor = PDFImageExtractor(
             self.config.dpi, self.config.max_render_megapixels, self.config.max_image_megapixels
@@ -129,15 +131,16 @@ class ProfessionalPDFOCR(
         # content pipeline strips old OCR layers and re-OCRs, while the
         # image-only pipeline simply overwrites.  Only force_full_ocr
         # should bypass the mixed content detection entirely.
-        if should_use_mixed_content_pipeline(self.config, input_pdf):
-            logger.info("Detected mixed content PDF (text + images). Using preservation mode.")
-            stats = self._process_mixed_content_pdf(input_pdf, output_pdf, progress_callback)
-        else:
-            if self.config.force_full_ocr or self.config.pdf_mode == "ocr":
-                logger.info("Force full OCR mode (editor-merged file). Using full OCR mode.")
+        with self.image_decoder:
+            if should_use_mixed_content_pipeline(self.config, input_pdf):
+                logger.info("Detected mixed content PDF (text + images). Using preservation mode.")
+                stats = self._process_mixed_content_pdf(input_pdf, output_pdf, progress_callback)
             else:
-                logger.info("Detected image-only PDF. Using full OCR mode.")
-            stats = self._process_image_only_pdf(input_pdf, output_pdf, progress_callback)
+                if self.config.force_full_ocr or self.config.pdf_mode == "ocr":
+                    logger.info("Force full OCR mode (editor-merged file). Using full OCR mode.")
+                else:
+                    logger.info("Detected image-only PDF. Using full OCR mode.")
+                stats = self._process_image_only_pdf(input_pdf, output_pdf, progress_callback)
         # Pages left without their text go out with the rest and are reported
         # by the caller; a document none of whose pages to read could be read
         # fails. Pages the user left out are not counted.

@@ -1,35 +1,13 @@
 """Page-level helpers for mixed-content PDF OCR."""
 
 import re
-from collections.abc import Sequence
-from pathlib import Path
 
 from bigocrpdf.services.ocr.pdf_extractor import (
     ImagePosition,
     PdfImageInfo,
-    match_positions_to_images,
 )
-from bigocrpdf.services.ocr.pdf_image_analysis import _get_page_xobjects
 
 _MULTI_BLANK_RE = re.compile(r"\n{4,}")
-
-
-def _index_extracted_images(paths: Sequence[Path | str]) -> dict[int, Path]:
-    """Map each pdfimages *global* image index to its extracted file path.
-
-    ``pdfimages`` names files ``<prefix>-NNN.<ext>`` where ``NNN`` is the same
-    global counter reported in the ``pdfimages -list`` "num" column, which
-    counts the masks the image mapping leaves out.
-    """
-    out: dict[int, Path] = {}
-    for raw in paths:
-        p = Path(raw)
-        _, _, num = p.stem.rpartition("-")
-        try:
-            out[int(num)] = p
-        except ValueError:
-            continue
-    return out
 
 
 def _try_join_line(para: str, stripped_next: str) -> str | None:
@@ -149,24 +127,3 @@ def _mixed_progress_bands(
 def _pdf_page_size(page) -> tuple[float, float]:
     mediabox = page.mediabox
     return float(mediabox[2]) - float(mediabox[0]), float(mediabox[3]) - float(mediabox[1])
-
-
-def _position_image_pairs(
-    page,
-    page_imgs: list[ImagePosition],
-    page_img_infos: list[PdfImageInfo],
-) -> list[tuple[ImagePosition, PdfImageInfo | None]]:
-    xobjects = _get_page_xobjects(page)
-    obj_by_name = {name: data["obj"] for name, data in xobjects.items()}
-    dims_by_name = {name: (data["width"], data["height"]) for name, data in xobjects.items()}
-    pairs = match_positions_to_images(page_imgs, page_img_infos, obj_by_name, dims_by_name)
-    used = {id(info) for _, info in pairs if info is not None}
-    leftover = sorted(
-        (info for info in page_img_infos if id(info) not in used),
-        key=lambda info: info.comp_size,
-        reverse=True,
-    )
-    return [
-        (image_pos, info if info is not None else (leftover.pop(0) if leftover else None))
-        for image_pos, info in pairs
-    ]
