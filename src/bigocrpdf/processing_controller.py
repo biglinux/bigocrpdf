@@ -309,7 +309,7 @@ class ProcessingController:
     def _on_file_processed(
         self,
         input_file: str,
-        output_file: str,
+        output_files: list[str],
         extracted_text: str = "",
         ocr_boxes: list | None = None,
     ) -> None:
@@ -317,12 +317,20 @@ class ProcessingController:
         if self._closed:
             return
 
-        if not output_file:
+        if not output_files:
             logger.error("OCR processing failed for input file: %s", input_file)
             return
 
-        boxes = ocr_boxes or []
-        copy_notes = self._save_copies(output_file, extracted_text, boxes)
+        output_file = output_files[0]
+        if len(output_files) == 1:
+            text, boxes = extracted_text, ocr_boxes or []
+        else:
+            # The text and boxes cover the whole document: each part's copies
+            # and text view read that part's own PDF.
+            text, boxes = "", []
+        copy_notes = {
+            part: notes for part in output_files if (notes := self._save_copies(part, text, boxes))
+        }
 
         comparison = compare_pdfs(
             input_path=input_file,
@@ -335,9 +343,9 @@ class ProcessingController:
             if self._closed:
                 return GLib.SOURCE_REMOVE
 
-            self.settings.extracted_text[output_file] = extracted_text
-            if copy_notes:
-                self._copy_notes[output_file] = "\n".join(copy_notes)
+            self.settings.extracted_text[output_file] = text
+            for part, notes in copy_notes.items():
+                self._copy_notes[part] = "\n".join(notes)
             self.settings.ocr_boxes[output_file] = boxes
             self.settings.comparison_results.append(comparison)
             logger.debug(
@@ -365,7 +373,7 @@ class ProcessingController:
         """Write the TXT and ODF copies the settings ask for; return a note for
         each copy that could not be written."""
         notes = []
-        if self.settings.save_txt and extracted_text:
+        if self.settings.save_txt:
             separate = self.settings.txt_folder if self.settings.separate_txt_folder else None
             try:
                 save_text_file(output_file, extracted_text, separate, boxes)
@@ -376,7 +384,7 @@ class ProcessingController:
                         error=describe_error(error)
                     )
                 )
-        if self.settings.save_odf and extracted_text:
+        if self.settings.save_odf:
             try:
                 save_odf_file(output_file, include_images=self.settings.odf_include_images)
             except Exception as error:
