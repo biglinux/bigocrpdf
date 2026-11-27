@@ -334,7 +334,7 @@ class ProcessingController:
 
         comparison = compare_pdfs(
             input_path=input_file,
-            output_path=output_file,
+            output_paths=output_files,
             extracted_text=extracted_text,
             include_thumbnails=False,
         )

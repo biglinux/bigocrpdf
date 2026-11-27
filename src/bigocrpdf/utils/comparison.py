@@ -77,7 +77,7 @@ class PDFComparisonResult:
 
 def compare_pdfs(
     input_path: str,
-    output_path: str,
+    output_paths: list[str],
     extracted_text: str = "",
     include_thumbnails: bool = True,
     thumbnail_size: int = 200,
@@ -86,17 +86,18 @@ def compare_pdfs(
 
     Args:
         input_path: Path to the original PDF (before OCR)
-        output_path: Path to the processed PDF (after OCR)
+        output_paths: The processed PDF, or every part of a split output in
+            page order; sizes and page counts cover them all
         extracted_text: The OCR-extracted text content
         include_thumbnails: Whether to generate thumbnails
         thumbnail_size: Maximum dimension for thumbnails
 
     Returns:
-        PDFComparisonResult with all comparison data
+        PDFComparisonResult keyed by the first output path
     """
     result = PDFComparisonResult(
         input_path=input_path,
-        output_path=output_path,
+        output_path=output_paths[0],
         extracted_text=extracted_text,
     )
 
@@ -110,15 +111,16 @@ def compare_pdfs(
     else:
         logger.warning(f"Input file not found for comparison: {input_path}")
 
-    if os.path.exists(output_path):
+    for output_path in output_paths:
+        if not os.path.exists(output_path):
+            logger.warning(f"Output file not found for comparison: {output_path}")
+            continue
         output_info = get_pdf_info(output_path)
-        result.output_size_bytes = output_info.get("file_size", 0)
-        result.output_pages = output_info.get("pages", 0)
+        result.output_size_bytes += output_info.get("file_size", 0)
+        result.output_pages += output_info.get("pages", 0)
 
-        if include_thumbnails:
-            result.output_thumbnail = get_pdf_thumbnail(output_path, max_size=thumbnail_size)
-    else:
-        logger.warning(f"Output file not found for comparison: {output_path}")
+    if include_thumbnails and os.path.exists(output_paths[0]):
+        result.output_thumbnail = get_pdf_thumbnail(output_paths[0], max_size=thumbnail_size)
 
     return result
 
