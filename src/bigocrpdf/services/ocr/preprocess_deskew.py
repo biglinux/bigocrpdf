@@ -360,8 +360,12 @@ def fallback_deskew(img: np.ndarray) -> np.ndarray:
         result = _rotate_skew(img, skew_angle)
         skew2 = detect_skew(result)
         if abs(skew2) > 1.0:
-            logger.debug(f"Fallback deskew: refinement {skew2:.2f}°")
-            result = _rotate_skew(result, skew2)
+            # The refinement joins the first angle and the original turns once:
+            # the clamp holds for the total, and the page is resampled once.
+            total = _clamp_skew(skew_angle + skew2)
+            if total != skew_angle:
+                logger.debug(f"Fallback deskew: refinement {skew2:.2f}°, total {total:.2f}°")
+                result = _rotate_skew(img, total)
         return result
     return img
 

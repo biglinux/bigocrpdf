@@ -397,3 +397,20 @@ def test_ocr_box_perspective_without_second_detection_leaves_rows_level():
     result = preprocess_deskew._refine_ocr_box_perspective(no_boxes, page, fit, width, height)
 
     assert np.abs(_row_angles(result)).max() < 0.3
+
+
+def test_fallback_deskew_turns_once_within_the_clamp(monkeypatch):
+    """A page tilted past the clamp turns by the clamp, in one resampling."""
+    page, _, _ = _page_tilted_by_rows(7.0, 7.0)
+    turns = []
+    rotate = preprocess_deskew.rotate_image
+    monkeypatch.setattr(
+        preprocess_deskew,
+        "rotate_image",
+        lambda image, angle: turns.append(angle) or rotate(image, angle),
+    )
+
+    result = preprocess_deskew.fallback_deskew(page)
+
+    assert np.median(_row_angles(result)) == pytest.approx(2.0, abs=0.3)
+    assert turns == [5.0]
