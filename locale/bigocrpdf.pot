@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 17:01-0300\n"
+"POT-Creation-Date: 2026-11-27 19:30-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -840,6 +840,17 @@ msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -897,6 +908,34 @@ msgid "the text layer could not be added"
 msgstr ""
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it already declares a PDF/A conformance level"
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
 msgstr ""
 
@@ -915,14 +954,11 @@ msgid "image {number} of {count}: {cause}"
 msgstr ""
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
+msgid "Analyzing PDF structure..."
 msgstr ""
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Analyzing PDF structure..."
+msgid "No images were found to read; the file keeps its own text."
 msgstr ""
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py

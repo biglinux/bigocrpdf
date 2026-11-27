@@ -16,7 +16,8 @@ from bigocrpdf.processing_controller import (
     _BatchCompletionState,
     _build_batch_completion,
 )
-from bigocrpdf.services.processor import OcrProcessor
+from bigocrpdf.services.ocr.config import OutputNote
+from bigocrpdf.services.processor import OcrProcessor, _RunOutput
 from tests.positional_oracle import requires_pdftotext
 
 
@@ -251,8 +252,8 @@ def test_success_releases_generated_input_after_all_consumers_finish():
 def _completion_window(
     total: int,
     successful: int,
-    output_notes: dict[str, str] | None = None,
-    copy_notes: dict[str, str] | None = None,
+    output_notes: dict[str, list[OutputNote]] | None = None,
+    copy_notes: dict[str, list[OutputNote]] | None = None,
 ):
     output_files = [f"output-{index}.pdf" for index in range(successful)]
     terminal_page_manager = SimpleNamespace(
@@ -387,14 +388,15 @@ def test_processing_completion_routes_each_truthful_state(successful, expected_s
 
 
 def test_incomplete_files_get_own_heading():
+    unread = OutputNote("Page 2 could not be read: corrupt", missing=True)
+    reencoded = OutputNote("2 pages re-encoded with JBIG2", missing=False)
+    no_txt = OutputNote("The text copy (.txt) was not saved: disk full", missing=True)
+    no_odf = OutputNote("The ODF copy (.odt) was not saved: no space", missing=True)
     window = _completion_window(
         total=2,
         successful=2,
-        output_notes={"/out/scan.pdf": "Page 2 could not be read: corrupt"},
-        copy_notes={
-            "/out/scan.pdf": "The text copy (.txt) was not saved: disk full",
-            "/out/form.pdf": "The ODF copy (.odt) was not saved: no space",
-        },
+        output_notes={"/out/scan.pdf": [unread, reencoded], "/out/form.pdf": [reencoded]},
+        copy_notes={"/out/scan.pdf": [no_txt], "/out/form.pdf": [no_odf]},
     )
 
     with (
@@ -422,7 +424,26 @@ def test_incomplete_files_get_own_heading():
         "failures": [],
         "incomplete": [("scan.pdf", scan_note), ("form.pdf", form_note)],
     }
-    assert window.settings.result_notes == {"/out/scan.pdf": scan_note, "/out/form.pdf": form_note}
+    assert window.settings.result_notes == {
+        "/out/scan.pdf": [unread, reencoded, no_txt],
+        "/out/form.pdf": [reencoded, no_odf],
+    }
+
+
+def test_informational_notes_go_straight_to_results():
+    """A note on how a file was written is no reason to call it incomplete."""
+    reencoded = OutputNote("2 pages re-encoded with JBIG2", missing=False)
+    window = _completion_window(total=1, successful=1, output_notes={"/out/scan.pdf": [reencoded]})
+
+    with patch(
+        "bigocrpdf.processing_controller.GLib.idle_add",
+        side_effect=lambda callback: callback(),
+    ):
+        ProcessingController._on_processing_complete(window)
+
+    window._schedule_conclusion_page.assert_called_once_with()
+    window._present_batch_completion.assert_not_called()
+    assert window.settings.result_notes == {"/out/scan.pdf": [reencoded]}
 
 
 @pytest.mark.parametrize("successful", (1, 0))
@@ -622,8 +643,20 @@ def _copy_settings(**overrides) -> SimpleNamespace:
         separate_txt_folder=False,
         save_odf=True,
         odf_include_images=False,
+        save_in_same_folder=True,
+        destination_folder="",
+        use_original_filename=False,
+        get_pdf_suffix=lambda: "ocr",
+        overwrite_existing=False,
         **overrides,
     )
+
+
+def _running_processor(settings: SimpleNamespace) -> OcrProcessor:
+    """A processor in a run started with ``settings``."""
+    processor = OcrProcessor(settings)  # type: ignore[arg-type]
+    processor._run_output = _RunOutput.of(settings)  # type: ignore[arg-type]
+    return processor
 
 
 def test_text_copies_of_same_named_outputs_share_a_folder(tmp_path: Path):
@@ -631,7 +664,7 @@ def test_text_copies_of_same_named_outputs_share_a_folder(tmp_path: Path):
     settings.txt_folder = str(tmp_path / "txt")
     settings.separate_txt_folder = True
     settings.save_odf = False
-    controller = SimpleNamespace(settings=settings, ocr_processor=OcrProcessor(settings))
+    controller = SimpleNamespace(settings=settings, ocr_processor=_running_processor(settings))
 
     for folder, text in (("a", "first"), ("b", "second")):
         output = str(tmp_path / folder / "scan-ocr.pdf")
@@ -651,7 +684,7 @@ def test_copies_written_without_ocr_text(tmp_path: Path):
     """A PDF that needed no OCR still gets the copies, from its own text."""
     pdf = _text_pdf(tmp_path / "born-digital.pdf", "Charlie")
     settings = _copy_settings()
-    controller = SimpleNamespace(settings=settings, ocr_processor=OcrProcessor(settings))
+    controller = SimpleNamespace(settings=settings, ocr_processor=_running_processor(settings))
 
     notes = ProcessingController._save_copies(controller, str(pdf), "", [])
 
@@ -675,7 +708,7 @@ def test_split_output_copies_each_part(tmp_path: Path):
         _closed=False,
         _copy_notes={},
         ocr_processor=SimpleNamespace(
-            claim_text_copy_path=OcrProcessor(settings).claim_text_copy_path,
+            claim_text_copy_path=_running_processor(settings).claim_text_copy_path,
             remove_processed_file=MagicMock(),
             get_completed_input_count=MagicMock(return_value=1),
             get_total_count=MagicMock(return_value=1),

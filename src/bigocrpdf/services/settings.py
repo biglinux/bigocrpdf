@@ -37,6 +37,7 @@ from bigocrpdf.services.ocr.config import (
     DEFAULT_VINTAGE_BW,
     DEFAULT_WORKERS,
     OCRConfig,
+    OutputNote,
 )
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, get_config_manager
 from bigocrpdf.utils.i18n import _, ngettext
@@ -205,8 +206,8 @@ class OcrSettings:
         # Attributes that stay directly on OcrSettings (cross-cutting / transient)
         self.extracted_text: dict[str, str] = {}
         self.comparison_results: list[Any] = []
-        # Output file -> the pages it holds without their text, and why.
-        self.result_notes: dict[str, str] = {}
+        # Output file -> what the person should know about it.
+        self.result_notes: dict[str, list[OutputNote]] = {}
 
         # Ensure config directory exists
         os.makedirs(CONFIG_DIR, exist_ok=True)

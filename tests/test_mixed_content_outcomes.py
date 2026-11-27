@@ -12,7 +12,7 @@ from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
-from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
+from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.pdf_assembly import create_text_layer_commands
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     ImagePosition,
@@ -190,7 +190,7 @@ def test_unrendered_page_marks_it_failed(tmp_path: Path, rendered: str | None) -
             return_value=rendered,
         ):
             MixedContentMixin._ocr_rendered_page(
-                engine, tmp_path / "in.pdf", pdf, 1, 0, 1, tmp_path, stats, [], None, None, 0, 10
+                engine, tmp_path / "in.pdf", pdf, 1, 0, 1, tmp_path, stats, None, None, 0, 10
             )
 
     assert stats.failed_pages == {1: "the page could not be rendered"}
@@ -207,7 +207,7 @@ def test_cancel_during_an_image_stops_the_page() -> None:
 
     with pytest.raises(InterruptedError):
         MixedContentMixin._ocr_positioned_images(
-            engine, None, None, 1, 612, 792, positions, ProcessingStats(), [], None
+            engine, None, None, 1, 612, 792, positions, ProcessingStats(), None
         )
 
 
@@ -318,13 +318,12 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
         SimpleNamespace(name=f"/Im{i}", width=w, height=h) for i, (w, h) in enumerate(sizes)
     ]
     stats = ProcessingStats()
-    texts: list[str] = []
 
     read = MixedContentMixin._ocr_positioned_images(
-        engine, None, None, 4, 600.0, 800.0, positions, stats, texts, None
+        engine, None, None, 4, 600.0, 800.0, positions, stats, None
     )
 
-    assert (read, texts) == (1, ["Hello"])
+    assert read == 1
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
 
@@ -352,7 +351,6 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
 
     image_positions = extract_image_positions(source)
     pdfimages_map, masked_pages = parse_pdfimages_list(source)
-    ocr_texts: list[str] = []
     with pikepdf.open(source) as pdf:
         render_candidates = _mixed_render_candidates(
             pdf, image_positions, pdfimages_map, masked_pages, OCRConfig().max_image_megapixels
@@ -365,14 +363,12 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
             render_candidates,
             set(),
             ProcessingStats(),
-            ocr_texts,
             None,
             None,
         )
 
     read_position = Engine._ocr_image_in_page.call_args.args[0]
     assert (read_position.width, read_position.height) == pytest.approx((420, 60))
-    assert ocr_texts == ["ZEBRAQUOTA 4821"]
 
 
 @requires_pdftotext
@@ -425,7 +421,6 @@ def test_upside_down_page_keeps_its_text(tmp_path: Path) -> None:
             set(),
             set(),
             ProcessingStats(),
-            [],
             None,
             None,
         )
@@ -574,4 +569,68 @@ def test_page_with_ocr_layer_is_read_again_only_on_request(replace: bool, ocr_ag
 
         assert read is ocr_again
         assert (page.Contents.read_bytes() == old_layer) is not replace
-    assert bool(stats.output_notes) is not ocr_again
+    assert stats.skipped_pages == (set() if ocr_again else {1})
+
+
+def test_mixed_output_with_unembedded_font_is_not_pdfa(tmp_path: Path) -> None:
+    """A page drawing visible text in a font left out of the file cannot be
+    PDF/A-2b: the output stays a regular PDF and says so."""
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "typed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    # ReportLab's Helvetica is one of the standard fonts it never embeds.
+    document.drawString(72, 720, "Typed in Helvetica")
+    document.save()
+    output = tmp_path / "output.pdf"
+
+    stats = _run_mixed_pipeline(
+        source, output, {}, [], convert_to_pdfa=True, page_layout="two_page"
+    )
+
+    with pikepdf.open(output) as result:
+        assert "pdfaid:part" not in result.open_metadata()
+        assert "/OutputIntents" not in result.Root
+        assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
+    not_pdfa = OutputNote(
+        "Saved as a regular PDF, not PDF/A: it uses fonts that are not embedded", missing=False
+    )
+    assert not_pdfa in stats.output_notes
+
+
+@requires_pdftotext
+def test_mixed_text_keeps_page_order(tmp_path: Path) -> None:
+    """The text a mixed-content PDF shows holds each page's own text and the
+    text read from its images, page by page."""
+    from PIL import Image
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "mixed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    document.drawString(72, 740, "NATIVEALPHA")
+    picture = Image.new("L", (400, 100), 255)
+    document.drawImage(ImageReader(picture), 72, 400, width=400, height=100)
+    document.showPage()
+    document.drawString(72, 740, "NATIVEGAMMA")
+    document.save()
+
+    def recognize(_image, *_args):
+        box = [[20, 20], [300, 20], [300, 70], [20, 70]]
+        return [OCRResult(text="ZEBRAQUOTA", box=box, confidence=0.9)]
+
+    worker = SimpleNamespace(
+        threads=1, wait_ready=MagicMock(return_value=0), close=MagicMock(), gpu_fallback={}
+    )
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, convert_to_pdfa=False),
+        _start_ocr_worker=MagicMock(return_value=worker),
+        _ocr_via_persistent=recognize,
+    )
+    with engine.image_decoder:
+        stats = engine._process_mixed_content_pdf(source, tmp_path / "output.pdf")
+
+    text = stats.full_text
+    order = [text.find(word) for word in ("NATIVEALPHA", "ZEBRAQUOTA", "NATIVEGAMMA")]
+    assert -1 not in order, text
+    assert max(order[:2]) < order[2], text

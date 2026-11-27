@@ -190,7 +190,7 @@ it, and OCR reads the page without it too.
 | Format | Behavior |
 |--------|----------|
 | **Searchable PDF** | Adds an invisible text layer; pages that require geometric or appearance changes may be rendered into the output |
-| **PDF/A-2b option** | Adds PDF/A metadata and an sRGB output intent when a supported ICC profile is available; otherwise processing falls back to a normal PDF |
+| **PDF/A-2b option** | Adds PDF/A metadata and an sRGB output intent when a supported ICC profile is available and the document passes a precheck: every visible font embedded, no CMYK color, no output intent other than RGB, no earlier PDF/A claim, no embedded files, JavaScript or encryption. Otherwise the file is a regular PDF and its note says why. The precheck is not a validator |
 | **Image quality presets** | Preserve original images or select lossy quality presets from 30% through 95% |
 | **Black-and-white output** | Uses JBIG2 when `jbig2enc` is installed and CCITT Group 4 as the fallback; forcing this mode removes color |
 | **Plain text (`.txt`)** | Exports structured text when positional PDF text data is available |

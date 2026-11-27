@@ -625,7 +625,7 @@ class TestConvertToPdfa:
             assert result.open_metadata()["pdfaid:part"] == "2"
             assert "/OutputIntents" in result.Root
 
-    def test_unreadable_pdf_is_copied_with_reason(self, tmp_path: Path):
+    def test_unreadable_pdf_gives_a_reason(self, tmp_path: Path):
         source = tmp_path / "in.pdf"
         target = tmp_path / "out.pdf"
         source.write_bytes(b"not a PDF")
@@ -633,7 +633,7 @@ class TestConvertToPdfa:
         reason = pdf_assembly.convert_to_pdfa(source, target)
 
         assert reason
-        assert target.read_bytes() == b"not a PDF"
+        assert not target.exists()
 
     def test_missing_color_profile_is_the_reason(self, tmp_path: Path):
         source = tmp_path / "in.pdf"
@@ -644,4 +644,163 @@ class TestConvertToPdfa:
             reason = pdf_assembly.convert_to_pdfa(source, target)
 
         assert reason == "no sRGB color profile is installed"
-        assert target.read_bytes() == source.read_bytes()
+        assert not target.exists()
+
+    @pytest.mark.parametrize(
+        ("build", "reason"),
+        [
+            ("visible_unembedded_font", "it uses fonts that are not embedded"),
+            ("unembedded_font_in_form", "it uses fonts that are not embedded"),
+            ("cmyk_fill", "it uses CMYK colors without a CMYK color profile"),
+            ("cmyk_image", "it uses CMYK colors without a CMYK color profile"),
+            ("cmyk_intent", "its color output intent is not RGB"),
+            ("pdfa_claim", "it already declares a PDF/A conformance level"),
+            ("attachment", "it contains embedded files"),
+            ("javascript", "it contains JavaScript"),
+            ("link_javascript", "it contains JavaScript"),
+            ("encrypted", "it is encrypted"),
+        ],
+    )
+    def test_document_pdfa_cannot_describe_stays_regular(
+        self, tmp_path: Path, build: str, reason: str
+    ):
+        """Each rule of PDF/A-2b (ISO 19005-2) the declaration alone cannot meet."""
+        source = _pdfa_case(tmp_path, build)
+        target = tmp_path / "out.pdf"
+
+        assert pdf_assembly.convert_to_pdfa(source, target) == reason
+        assert not target.exists()
+
+    def test_malformed_entries_are_checked_not_trusted(self, tmp_path: Path):
+        """Entries of the wrong type hold nothing; text in a font they leave
+        undefined is not drawn from the file."""
+        source = tmp_path / "in.pdf"
+        pdf = pikepdf.new()
+        page = pdf.add_blank_page(page_size=(200, 200))
+        page.obj.Resources = pikepdf.Dictionary(Font=pikepdf.Array([1]), ColorSpace=7)
+        page.obj.Annots = pikepdf.Array([None, 3, pikepdf.Dictionary(AP=pikepdf.Array())])
+        page.obj.Contents = pdf.make_stream(b"BT /F1 12 Tf 10 10 Td (seen) Tj ET")
+        pdf.Root.OutputIntents = pikepdf.Dictionary()
+        pdf.save(source)
+
+        reason = pdf_assembly.convert_to_pdfa(source, tmp_path / "out.pdf")
+
+        assert reason == "it uses fonts that are not embedded"
+
+    @pytest.mark.parametrize(
+        "build",
+        ["ocr_layer", "embedded_font", "invisible_unembedded_font", "rgb_intent", "gray_image"],
+    )
+    def test_ordinary_output_becomes_pdfa(self, tmp_path: Path, build: str):
+        """Text drawn in render mode 3 needs no font program (ISO 19005-2,
+        6.2.11.4.1), so the OCR layer's Helvetica is no obstacle."""
+        source = _pdfa_case(tmp_path, build)
+        target = tmp_path / "out.pdf"
+
+        assert pdf_assembly.convert_to_pdfa(source, target) is None
+        with pikepdf.open(target) as result:
+            assert result.open_metadata()["pdfaid:part"] == "2"
+
+
+def _font(pdf: pikepdf.Pdf, *, embedded: bool) -> pikepdf.Dictionary:
+    font = pikepdf.Dictionary(
+        Type=pikepdf.Name.Font, Subtype=pikepdf.Name.TrueType, BaseFont=pikepdf.Name.Arial
+    )
+    if embedded:
+        font.FontDescriptor = pikepdf.Dictionary(
+            Type=pikepdf.Name.FontDescriptor,
+            FontName=pikepdf.Name.Arial,
+            FontFile2=pdf.make_stream(b"font program"),
+        )
+    return font
+
+
+def _image(pdf: pikepdf.Pdf, color_space: pikepdf.Name) -> pikepdf.Stream:
+    channels = 4 if color_space == pikepdf.Name.DeviceCMYK else 1
+    return pdf.make_stream(
+        b"\x00" * channels,
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Image,
+        Width=1,
+        Height=1,
+        BitsPerComponent=8,
+        ColorSpace=color_space,
+    )
+
+
+def _pdfa_case(tmp_path: Path, build: str) -> Path:
+    """A one-page PDF showing one trait that decides whether it can be PDF/A-2b."""
+    path = tmp_path / f"{build}.pdf"
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(200, 200))
+    resources = page.obj.Resources = pikepdf.Dictionary()
+    content = b""
+    if build == "visible_unembedded_font":
+        resources.Font = pikepdf.Dictionary(F1=_font(pdf, embedded=False))
+        content = b"BT /F1 12 Tf 10 10 Td (seen) Tj ET"
+    elif build == "invisible_unembedded_font":
+        resources.Font = pikepdf.Dictionary(F1=_font(pdf, embedded=False))
+        content = b"q BT 3 Tr /F1 12 Tf 10 10 Td (unseen) Tj ET Q"
+    elif build == "embedded_font":
+        resources.Font = pikepdf.Dictionary(F1=_font(pdf, embedded=True))
+        content = b"BT /F1 12 Tf 10 10 Td (seen) Tj ET"
+    elif build == "unembedded_font_in_form":
+        form = pdf.make_stream(
+            b"BT /F1 12 Tf 10 10 Td (seen) Tj ET",
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Form,
+            BBox=[0, 0, 200, 200],
+            Resources=pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=_font(pdf, embedded=False))),
+        )
+        resources.XObject = pikepdf.Dictionary(Fm0=form)
+        content = b"/Fm0 Do"
+    elif build == "ocr_layer":
+        word = OCRResult("Hello", [[10, 10], [90, 10], [90, 30], [10, 30]], 0.9)
+        append_text_to_page(pdf, page, create_text_layer_commands([word], 0, 0, 200, 1, 1))
+    elif build == "cmyk_fill":
+        content = b"0 0 0 1 k 0 0 10 10 re f"
+    elif build in ("cmyk_image", "gray_image"):
+        space = pikepdf.Name.DeviceCMYK if build == "cmyk_image" else pikepdf.Name.DeviceGray
+        resources.XObject = pikepdf.Dictionary(Im0=_image(pdf, space))
+        content = b"q 10 0 0 10 0 0 cm /Im0 Do Q"
+    elif build in ("cmyk_intent", "rgb_intent"):
+        components = 4 if build == "cmyk_intent" else 3
+        profile = pdf.make_stream(b"icc profile", N=components)
+        pdf.Root.OutputIntents = pikepdf.Array(
+            [
+                pikepdf.Dictionary(
+                    Type=pikepdf.Name.OutputIntent,
+                    S=pikepdf.Name.GTS_PDFX,
+                    OutputConditionIdentifier=pikepdf.String("Custom"),
+                    DestOutputProfile=profile,
+                )
+            ]
+        )
+    elif build == "pdfa_claim":
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"] = "3"
+            meta["pdfaid:conformance"] = "B"
+    elif build == "attachment":
+        pdf.attachments["invoice.xml"] = pikepdf.AttachedFileSpec(pdf, b"<invoice/>")
+    elif build == "javascript":
+        pdf.Root.OpenAction = pikepdf.Dictionary(
+            S=pikepdf.Name.JavaScript, JS=pikepdf.String("app.alert(1)")
+        )
+    elif build == "link_javascript":
+        page.obj.Annots = pdf.make_indirect(
+            pikepdf.Array(
+                [
+                    pikepdf.Dictionary(
+                        Type=pikepdf.Name.Annot,
+                        Subtype=pikepdf.Name.Link,
+                        Rect=[0, 0, 10, 10],
+                        A=pikepdf.Dictionary(S=pikepdf.Name.JavaScript, JS=pikepdf.String("x")),
+                    )
+                ]
+            )
+        )
+    if content:
+        page.obj.Contents = pdf.make_stream(content)
+    encryption = pikepdf.Encryption(owner="owner", user="") if build == "encrypted" else None
+    pdf.save(path, encryption=encryption or False)
+    return path

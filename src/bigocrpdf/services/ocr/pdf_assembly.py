@@ -590,6 +590,166 @@ def smart_merge_pdfs(
     return unmerged
 
 
+_EMBEDDED_FONT_PROGRAMS = ("/FontFile", "/FontFile2", "/FontFile3")
+_PDFA_CONTENT_OPERATORS = "q Q Tr Tf Tj TJ ' \" k K cs CS"
+# Text in this render mode is never drawn, so PDF/A-2 lets its font stay out of the file.
+_INVISIBLE_TEXT_MODE = 3
+
+
+def _dictionary(value: object) -> pikepdf.Dictionary:
+    """``value`` when it is a dictionary; an entry of another type holds nothing."""
+    return value if isinstance(value, pikepdf.Dictionary) else pikepdf.Dictionary()
+
+
+def _font_is_embedded(font: object) -> bool:
+    """Whether the font's program is in the file; a Type 3 font draws its glyphs itself."""
+    font = _dictionary(font)
+    subtype = font.get("/Subtype")
+    if subtype == pikepdf.Name.Type3:
+        return True
+    if subtype == pikepdf.Name.Type0:
+        descendants = font.get("/DescendantFonts")
+        if not isinstance(descendants, pikepdf.Array) or len(descendants) == 0:
+            return False
+        font = _dictionary(descendants[0])
+    descriptor = _dictionary(font.get("/FontDescriptor"))
+    return any(key in descriptor for key in _EMBEDDED_FONT_PROGRAMS)
+
+
+def _is_device_cmyk(color_space: object) -> bool:
+    """Whether a color space paints in DeviceCMYK, directly or through its base."""
+    # A valid space nests at most a pattern, an index and an alternate deep; a
+    # deeper or cyclic one is malformed.
+    for _depth in range(4):
+        if not isinstance(color_space, pikepdf.Array) or len(color_space) < 2:
+            break
+        family = color_space[0]
+        if family in (pikepdf.Name.Indexed, pikepdf.Name.Pattern):
+            color_space = color_space[1]
+        elif family in (pikepdf.Name.Separation, pikepdf.Name.DeviceN) and len(color_space) > 2:
+            color_space = color_space[2]
+        else:
+            return False
+    return isinstance(color_space, pikepdf.Name) and color_space == pikepdf.Name.DeviceCMYK
+
+
+def _content_obstacle(
+    drawing: pikepdf.Page | pikepdf.Stream, resources: pikepdf.Dictionary
+) -> str | None:
+    """Why one page or form's own content keeps the file from PDF/A-2b with an
+    sRGB intent: DeviceCMYK color, or visible text in a font whose program is
+    not in its resources."""
+    not_cmyk = _("it uses CMYK colors without a CMYK color profile")
+    if any(_is_device_cmyk(space) for space in _dictionary(resources.get("/ColorSpace")).values()):
+        return not_cmyk
+    fonts = _dictionary(resources.get("/Font"))
+    embedded = {name for name, font in fonts.items() if _font_is_embedded(font)}
+    mode, font, saved = 0, None, []
+    for operands, operator in pikepdf.parse_content_stream(drawing, _PDFA_CONTENT_OPERATORS):
+        name = str(operator)
+        if name == "q":
+            saved.append((mode, font))
+        elif name == "Q":
+            if saved:
+                mode, font = saved.pop()
+        elif name in ("k", "K"):
+            return not_cmyk
+        elif not operands:
+            # Every other filtered operator takes an operand; a text show
+            # without one draws nothing.
+            continue
+        elif name == "Tr":
+            mode = operands[0]
+        elif name == "Tf":
+            font = str(operands[0])
+        elif name in ("cs", "CS"):
+            if operands[0] == pikepdf.Name.DeviceCMYK:
+                return not_cmyk
+        elif mode != _INVISIBLE_TEXT_MODE and font not in embedded:
+            return _("it uses fonts that are not embedded")
+    return None
+
+
+def _drawing_obstacle(page: pikepdf.Page, checked: set[tuple[int, int]]) -> str | None:
+    """Why a page keeps the file from PDF/A-2b with an sRGB intent, looking
+    into the forms, tiling patterns and annotation appearances it draws, each
+    checked once in the file."""
+    pending: list[tuple[pikepdf.Page | pikepdf.Stream, object]] = [(page, page.resources)]
+    annotations = page.obj.get("/Annots")
+    for annotation in annotations if isinstance(annotations, pikepdf.Array) else []:
+        appearance = _dictionary(_dictionary(annotation).get("/AP")).get("/N")
+        # The normal appearance is one stream, or one stream per state.
+        states = [appearance, *_dictionary(appearance).values()]
+        pending += [(state, None) for state in states if isinstance(state, pikepdf.Stream)]
+    while pending:
+        drawing, resources = pending.pop()
+        if isinstance(drawing, pikepdf.Stream):
+            if drawing.objgen in checked:
+                continue
+            checked.add(drawing.objgen)
+            if drawing.get("/Subtype") == pikepdf.Name.Image:
+                if _is_device_cmyk(drawing.get("/ColorSpace")):
+                    return _("it uses CMYK colors without a CMYK color profile")
+                continue
+            # A form without its own resources uses those of what draws it.
+            resources = drawing.get("/Resources", resources)
+        resources = _dictionary(resources)
+        if obstacle := _content_obstacle(drawing, resources):
+            return obstacle
+        drawn = [
+            *_dictionary(resources.get("/XObject")).values(),
+            *_dictionary(resources.get("/Pattern")).values(),
+        ]
+        pending += [(item, resources) for item in drawn if isinstance(item, pikepdf.Stream)]
+    return None
+
+
+def _object_obstacle(pdf: pikepdf.Pdf) -> str | None:
+    """JavaScript or an embedded file anywhere in the file, which PDF/A-2b forbids."""
+    pending: list[pikepdf.Object] = list(pdf.objects)
+    while pending:
+        item = pending.pop()
+        if isinstance(item, pikepdf.Array):
+            children = list(item)
+        elif isinstance(item, (pikepdf.Dictionary, pikepdf.Stream)):
+            if "/JS" in item or item.get("/S") == pikepdf.Name.JavaScript:
+                return _("it contains JavaScript")
+            if "/EF" in item:
+                return _("it contains embedded files")
+            children = list(item.values())
+        else:
+            continue
+        # An indirect child is one of pdf.objects itself.
+        pending.extend(
+            child
+            for child in children
+            if isinstance(child, (pikepdf.Array, pikepdf.Dictionary)) and not child.is_indirect
+        )
+    return None
+
+
+def _pdfa_obstacle(pdf: pikepdf.Pdf) -> str | None:
+    """Why ``pdf`` cannot be declared PDF/A-2b, or None.
+
+    Checks the rules adding the claim and the sRGB intent cannot meet by
+    itself; it is not a validator.
+    """
+    if pdf.is_encrypted:
+        return _("it is encrypted")
+    if pdf.open_metadata().get("pdfaid:part"):
+        return _("it already declares a PDF/A conformance level")
+    intents = pdf.Root.get("/OutputIntents")
+    for intent in intents if isinstance(intents, pikepdf.Array) else []:
+        profile = _dictionary(intent).get("/DestOutputProfile")
+        if not isinstance(profile, pikepdf.Stream) or profile.get("/N") != 3:
+            return _("its color output intent is not RGB")
+    checked: set[tuple[int, int]] = set()
+    for page in pdf.pages:
+        if obstacle := _drawing_obstacle(page, checked):
+            return obstacle
+    return _object_obstacle(pdf)
+
+
 def _declare_pdfa(pdf: pikepdf.Pdf, icc_data: bytes) -> None:
     """Add the sRGB output intent and the XMP conformance claim PDF/A-2b needs."""
     # 1. Create and embed sRGB ICC stream
@@ -623,7 +783,7 @@ def _declare_pdfa(pdf: pikepdf.Pdf, icc_data: bytes) -> None:
 
 
 def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> str | None:
-    """Convert PDF to PDF/A-2b format using pikepdf metadata injection.
+    """Write ``input_pdf`` to ``output_pdf`` as PDF/A-2b, when it can be one.
 
     Instead of re-rendering the entire PDF through Ghostscript (which
     re-encodes all images causing quality loss and slow processing),
@@ -641,11 +801,9 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
             ``/PageLayout`` ("default" leaves it unset).
 
     Returns:
-        None when ``output_pdf`` is PDF/A; otherwise why it is a copy of the
-        regular PDF.
+        None when ``output_pdf`` was written as PDF/A; otherwise why the
+        document cannot be one, and ``output_pdf`` is not written.
     """
-    import shutil
-
     logger.info("Converting to PDF/A-2b using pikepdf metadata injection...")
 
     srgb_icc = Path("/usr/share/color/icc/colord/sRGB.icc")
@@ -655,13 +813,16 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
 
     if not srgb_icc.exists():
         logger.warning("sRGB ICC profile not found, skipping PDF/A conversion")
-        shutil.copy2(input_pdf, output_pdf)
         return _("no sRGB color profile is installed")
 
     try:
         icc_data = srgb_icc.read_bytes()
 
         with pikepdf.open(input_pdf) as pdf:
+            if obstacle := _pdfa_obstacle(pdf):
+                logger.info("Not declaring PDF/A: %s", obstacle)
+                return obstacle
+
             # Apply viewer page layout (no-op for "default")
             pdf_utils.set_root_page_layout(pdf, page_layout)
 
@@ -679,7 +840,7 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
 
     except (pikepdf.PikepdfError, OSError, ValueError) as error:
         logger.exception("PDF/A conversion failed; publishing the regular PDF")
-        shutil.copy2(input_pdf, output_pdf)
+        output_pdf.unlink(missing_ok=True)
         return describe_error(error)
 
     logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
