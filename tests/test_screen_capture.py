@@ -2,6 +2,7 @@
 
 import os
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -543,6 +544,26 @@ def test_flameshot_exit_two_is_user_cancellation(monkeypatch, tmp_path):
     assert status == screen_capture_module.CliCaptureStatus.CANCELLED
 
 
+def test_failing_capture_tool_with_undecodable_stderr_lets_the_next_tool_run(monkeypatch, tmp_path):
+    process = SimpleNamespace(returncode=1)
+    service = ScreenCaptureService()
+    monkeypatch.setattr(
+        screen_capture_module.subprocess, "Popen", lambda *_args, **_kwargs: process
+    )
+    monkeypatch.setattr(
+        service,
+        "_communicate_process",
+        lambda _process, _request, timeout: (b"", b"\xff\xfe not utf-8"),
+    )
+
+    status = service._run_flameshot(
+        ["flameshot", "gui", "--raw"],
+        str(tmp_path / "capture.png"),
+    )
+
+    assert status == screen_capture_module.CliCaptureStatus.FAILED
+
+
 def test_cancelled_cli_capture_is_terminal(monkeypatch, tmp_path):
     service = ScreenCaptureService()
     destination = tmp_path / "capture.png"
@@ -714,11 +735,50 @@ def test_image_ocr_shares_one_worker(monkeypatch):
 
     assert outcome.status == "empty"
     [(seen_config, detector)] = preprocessor_args
-    assert seen_config is config
+    assert seen_config.detection_full_resolution
+    assert seen_config.max_image_megapixels == 7
     assert detector._worker is worker
     assert worker.cancel_event is request.cancel_event
     assert worker.read[0].endswith(ppocr_native.OCR_IMAGE_SUFFIX)
     assert worker.closed
+
+
+def test_image_ocr_never_applies_color_enhancements(monkeypatch):
+    # A settings file can carry enable_preprocessing from an older version.
+    config = OCRConfig(enable_preprocessing=True, enable_auto_contrast=True)
+
+    _outcome, _worker, preprocessor_args = _read_image(monkeypatch, {"boxes": []}, config=config)
+
+    [(seen_config, _detector)] = preprocessor_args
+    assert not seen_config.enable_preprocessing
+    assert config.enable_preprocessing
+
+
+def test_preprocessing_error_on_a_captured_region_is_an_ocr_failure(monkeypatch, tmp_path):
+    import cv2
+
+    def process(_image, *, cancel_check):
+        raise cv2.error("kernel width is zero")
+
+    def extract(image_path, config, *, request):
+        return _read_image(monkeypatch, {"boxes": []}, process=process)[0]
+
+    def capture(temp_path, _request):
+        Path(temp_path).write_bytes(b"captured region")
+
+    service = ScreenCaptureService()
+    outcomes = []
+    monkeypatch.setattr(service, "_capture_into_owned_file", capture)
+    monkeypatch.setattr(service, "_extract_text_result", extract)
+    monkeypatch.setattr(service, "_invoke_callback", lambda callback, outcome: callback(outcome))
+
+    service._run_capture_thread(OCRConfig(), outcomes.append, None)
+
+    [outcome] = outcomes
+    assert outcome.status == "error"
+    assert outcome.message == "OCR processing failed."
+    assert outcome.heading != "Could not capture the screen"
+    assert "kernel width is zero" in (outcome.detail or "")
 
 
 def test_cancelled_detection_cancels_request(monkeypatch):
