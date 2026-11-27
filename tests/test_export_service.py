@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from bigocrpdf.services.export_service import save_text_file
+from bigocrpdf.services.export_service import save_text_file, text_copy_path
 
 
 class TestSaveTextFile:
@@ -26,7 +26,7 @@ class TestSaveTextFile:
         with tempfile.TemporaryDirectory() as tmp:
             output = os.path.join(tmp, "doc.pdf")
             sep = os.path.join(tmp, "texts")
-            result = save_text_file(output, "content", separate_folder=sep)
+            result = save_text_file(output, "content", text_copy_path(output, sep))
             assert result == os.path.join(sep, "doc.txt")
             assert os.path.isdir(sep)
             assert result is not None
@@ -40,9 +40,11 @@ class TestSaveTextFile:
             assert result is not None
             assert result.endswith("my_scan_ocr.txt")
 
-    def test_write_error_propagates(self):
-        with pytest.raises(FileNotFoundError):
-            save_text_file("/nonexistent/dir/file.pdf", "text")
+    def test_write_error_propagates(self, tmp_path: Path):
+        not_a_folder = tmp_path / "file"
+        not_a_folder.touch()
+        with pytest.raises(OSError):
+            save_text_file(str(not_a_folder / "doc.pdf"), "text")
 
     def test_empty_text_creates_empty_file(self):
         with tempfile.TemporaryDirectory() as tmp:

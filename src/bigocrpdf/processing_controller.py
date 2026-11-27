@@ -373,9 +373,9 @@ class ProcessingController:
         each copy that could not be written."""
         notes = []
         if self.settings.save_txt:
-            separate = self.settings.txt_folder if self.settings.separate_txt_folder else None
             try:
-                save_text_file(output_file, extracted_text, separate, boxes)
+                txt_path = self.ocr_processor.claim_text_copy_path(output_file)
+                save_text_file(output_file, extracted_text, txt_path, boxes)
             except OSError as error:
                 logger.exception("Could not save the text copy of %s", output_file)
                 notes.append(

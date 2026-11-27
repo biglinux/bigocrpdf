@@ -10,10 +10,16 @@ from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
 
+def text_copy_path(output_file: str, separate_folder: str | None) -> Path:
+    """The TXT copy of *output_file*: its name, beside it or in *separate_folder*."""
+    folder = Path(separate_folder).resolve() if separate_folder else Path(output_file).parent
+    return folder / f"{Path(output_file).stem}.txt"
+
+
 def save_text_file(
     output_file: str,
     extracted_text: str,
-    separate_folder: str | None = None,
+    txt_path: Path | None = None,
     ocr_boxes: list | None = None,
 ) -> str:
     """Save extracted text to a .txt file.
@@ -23,9 +29,10 @@ def save_text_file(
     via the TSV converter pipeline. Falls back to raw text otherwise.
 
     Args:
-        output_file: Path to the related output PDF file (used to derive name)
+        output_file: Path to the related output PDF file
         extracted_text: The extracted text content (fallback)
-        separate_folder: Optional separate folder for txt output
+        txt_path: Where to write; beside *output_file* when None. A missing
+            folder is created.
         ocr_boxes: Optional OCR boxes for spread detection
 
     Returns:
@@ -59,19 +66,14 @@ def save_text_file(
         if split_map:
             text_to_save = split_text_by_spreads(extracted_text, ocr_boxes, split_map)
 
-    if separate_folder:
-        txt_dir = str(Path(separate_folder).resolve())
-        os.makedirs(txt_dir, exist_ok=True)
-    else:
-        txt_dir = os.path.dirname(output_file)
-
-    base_name = os.path.splitext(os.path.basename(output_file))[0]
-    txt_path = os.path.join(txt_dir, f"{base_name}.txt")
+    if txt_path is None:
+        txt_path = text_copy_path(output_file, None)
+    txt_path.parent.mkdir(parents=True, exist_ok=True)
 
     write_text_atomically(txt_path, text_to_save)
 
     logger.info(_("Saved extracted text to: {0}").format(txt_path))
-    return txt_path
+    return str(txt_path)
 
 
 def save_odf_file(output_file: str, include_images: bool = True) -> str:
