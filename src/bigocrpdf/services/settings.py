@@ -224,7 +224,6 @@ class OcrSettings:
         # Attributes that stay directly on OcrSettings (cross-cutting / transient)
         self.extracted_text: dict[str, str] = {}
         self.comparison_results: list[Any] = []
-        self.ocr_boxes: dict[str, list[Any]] = {}
         # Output file -> the pages it holds without their text, and why.
         self.result_notes: dict[str, str] = {}
 
@@ -698,11 +697,6 @@ class OcrSettings:
             logger.info(
                 f"Cleared {text_count} extracted texts ({total_chars} characters) from memory"
             )
-
-        if self.ocr_boxes:
-            box_count = len(self.ocr_boxes)
-            self.ocr_boxes.clear()
-            logger.info(f"Cleared {box_count} OCR boxes from memory")
 
         # Full reset also clears the input file queue
         if full:

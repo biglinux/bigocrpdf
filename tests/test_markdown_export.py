@@ -182,7 +182,7 @@ class TestCreateMarkdown:
         md = create_markdown(pages)
         assert "page one" in md
         assert "page two" in md
-        assert "\n---\n" in md
+        assert "\n***\n" in md
 
     def test_empty_pages_safe(self):
         assert create_markdown([]) == "\n"

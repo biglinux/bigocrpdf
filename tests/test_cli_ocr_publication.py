@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pikepdf
 import pytest
@@ -467,15 +467,19 @@ def test_sidecar_json_failure_does_not_fail_a_finished_ocr(tmp_path: Path, caplo
     assert not ocr_document_json_path(published).exists()
 
 
-def test_cli_warns_of_unread_pages(tmp_path: Path) -> None:
+def test_cli_warns_of_unread_pages_and_output_notes(tmp_path: Path) -> None:
     source = tmp_path / "source.pdf"
     _write_pdf(source, pages=3)
     output = tmp_path / "output.pdf"
+    note = "Saved as a regular PDF: PDF/A conversion failed"
 
     def process(_source, staged, progress_callback):
         _write_pdf(Path(staged), pages=3)
         return ProcessingStats(
-            pages_total=3, pages_processed=3, failed_pages={2: "image stream is corrupt"}
+            pages_total=3,
+            pages_processed=3,
+            failed_pages={2: "image stream is corrupt"},
+            output_notes=[note],
         )
 
     logger = logging.Logger("test")  # noqa: LOG001  # isolated: reaches no root handler
@@ -490,7 +494,10 @@ def test_cli_warns_of_unread_pages(tmp_path: Path) -> None:
 
     assert result == 0
     assert _pdf_page_count(output) == 3
-    warning.assert_called_once_with("Page 2 could not be read: image stream is corrupt")
+    assert warning.call_args_list == [
+        call("Page 2 could not be read: image stream is corrupt"),
+        call(note),
+    ]
 
 
 def test_dewarp_only_fails_without_images(tmp_path: Path) -> None:

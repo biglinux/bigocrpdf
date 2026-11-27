@@ -93,28 +93,29 @@ def convert_ocr_document_to_odf(
     """Convert a structured OCR document to an ODT file."""
     if cancel_event is not None and cancel_event.is_set():
         raise ExportCancelled
-    pages_elements = ocr_document_to_pages_elements(document)
-    page_size_cm = _odf_page_size_cm(document)
     create_odf(
-        pages_elements,
+        ocr_document_to_pages_elements(document),
         odf_path,
-        page_sizes_cm=[page_size_cm] * len(pages_elements) if page_size_cm else None,
+        page_sizes_cm=_odf_page_sizes_cm(document) or None,
         body_font_size_pt=_odf_body_font_size_pt(document),
         cancel_event=cancel_event,
     )
     return odf_path
 
 
-def _odf_page_size_cm(document: OcrDocument) -> tuple[float, float] | None:
-    """Scale the first valid source-page aspect ratio to an A4-length edge."""
+def _odf_page_sizes_cm(document: OcrDocument) -> list[tuple[float, float]]:
+    """Scale each page's aspect ratio to an A4-length edge; A4 for a page without size."""
+    sizes = []
     for page in _sorted_pages(document):
         if page.width_px <= 0 or page.height_px <= 0:
+            sizes.append((21.0, 29.7))
             continue
         width_ratio = page.width_px / page.height_px
         if width_ratio <= 1:
-            return (29.7 * width_ratio, 29.7)
-        return (29.7, 29.7 / width_ratio)
-    return None
+            sizes.append((29.7 * width_ratio, 29.7))
+        else:
+            sizes.append((29.7, 29.7 / width_ratio))
+    return sizes
 
 
 def _odf_body_font_size_pt(document: OcrDocument) -> float:
