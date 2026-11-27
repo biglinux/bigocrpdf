@@ -199,6 +199,7 @@ def test_split_counts_read_in_the_singular(tmp_path: Path, capsys) -> None:
     assert capsys.readouterr().out.splitlines()[0] == "Split into 1 part (1 page in total)"
 
 
+
 def _three_page_pdf(path: Path) -> Path:
     import pikepdf
 
@@ -291,13 +292,16 @@ def test_child_interpreters_ignore_modules_planted_in_cwd(
     assert not marker.exists()
 
 
-@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGHUP])
+@pytest.mark.parametrize("signum", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
 def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> None:
-    """A job ended by its session or a kill runs its cleanup, as on Ctrl+C."""
+    """A job ended by Ctrl+C, its session or a kill runs its cleanup and
+    prints no traceback."""
     source = _three_page_pdf(tmp_path / "input.pdf")
     script = (
-        "import sys, time\n"
+        "import signal, sys, time\n"
         "from bigocrpdf import cli\n"
+        # A shell starting the suite in the background hands down SIGINT ignored.
+        "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
         "def running(_args, _logger):\n"
         "    try:\n"
         "        print('running', flush=True)\n"
@@ -310,6 +314,7 @@ def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> 
     child = subprocess.Popen(
         [sys.executable, "-c", script, str(source)],
         stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
     )
@@ -317,12 +322,13 @@ def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> 
         try:
             assert child.stdout.readline() == "running\n"
             child.send_signal(signum)
-            output, _ = child.communicate(timeout=30)
+            output, errors = child.communicate(timeout=30)
         finally:
             child.kill()
 
     assert child.returncode == 128 + signum
     assert output == "cleaned up\n"
+    assert errors == ""
 
 
 def test_missing_input_creates_no_output(tmp_path: Path, capsys) -> None:
