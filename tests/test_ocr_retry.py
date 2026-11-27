@@ -47,7 +47,9 @@ def _read_page(
     result = {
         "page_num": 1,
         "success": True,
-        "temp_out_path": str(page),
+        "temp_out_path": None,
+        "temp_ocr_path": str(page),
+        "standalone": False,
         "proc_w": 1,
         "proc_h": 1,
         "orig_w": 1,
@@ -97,9 +99,8 @@ def test_empty_retry_clears_read_error(tmp_path: Path, monkeypatch: pytest.Monke
 @pytest.mark.parametrize(
     ("page_info", "result"),
     [
-        (_PAGE_INFO, {"geometry_applied": True}),
+        (_PAGE_INFO, {"standalone": True}),
         (_PAGE_INFO, {"crop_applied": True}),
-        (_PAGE_INFO, {"orientation_angle": 90}),
         ({**_PAGE_INFO, "rotation": 90}, {}),
         ({**_PAGE_INFO, "image_rect": (50, 50, 300, 400)}, {}),
     ],
@@ -139,7 +140,7 @@ def test_rendered_fallback_is_removed_when_ocr_is_cancelled(tmp_path: Path):
     worker = SimpleNamespace(
         recognize=lambda *_args: (_ for _ in ()).throw(InterruptedError("cancelled"))
     )
-    result = {"page_num": 1, "success": True, "temp_out_path": "page.png"}
+    result = {"page_num": 1, "success": True, "temp_ocr_path": str(tmp_path / "page.ppm")}
 
     with pytest.raises(InterruptedError, match="cancelled"):
         pipeline._ocr_chunk_result(

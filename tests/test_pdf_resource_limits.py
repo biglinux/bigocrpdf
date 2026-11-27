@@ -215,9 +215,7 @@ def test_oversized_page_image_is_rejected_before_decoding(
     image_path = tmp_path / "page.png"
     _write_header_only_png(image_path, side, side)
     monkeypatch.setattr(
-        pdf_page_geometry.cv2,
-        "imread",
-        Mock(side_effect=AssertionError("an oversized image reached OpenCV")),
+        "cv2.imread", Mock(side_effect=AssertionError("an oversized image reached OpenCV"))
     )
 
     with pytest.raises(ValueError, match="limit"):
@@ -234,11 +232,7 @@ def test_postscript_page_image_is_refused(tmp_path: Path, monkeypatch: pytest.Mo
 
     image_path = tmp_path / "obj-000.jpg"
     image_path.write_bytes(b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 10 10\nshowpage\n")
-    monkeypatch.setattr(
-        pdf_page_geometry.cv2,
-        "imread",
-        Mock(side_effect=AssertionError("PostScript reached OpenCV")),
-    )
+    monkeypatch.setattr("cv2.imread", Mock(side_effect=AssertionError("PostScript reached OpenCV")))
 
     with pytest.raises(Image.UnidentifiedImageError):
         open_image(image_path)

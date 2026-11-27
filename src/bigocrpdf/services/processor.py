@@ -6,9 +6,8 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR, failed_pages_message
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import omitted_pages
@@ -18,6 +17,9 @@ from bigocrpdf.utils.history_manager import HistoryManager, get_history_manager
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import staging_directory
+
+if TYPE_CHECKING:
+    from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 
 
 def _failed_pages_by_part(
@@ -341,6 +343,10 @@ class OcrProcessor:
         # Create OCR config from settings, including file-specific page range
         config = self._create_ocr_config(file_path)
 
+        # The OCR engine loads OpenCV: it is imported with the first file,
+        # not with the window.
+        from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR, failed_pages_message
+
         engine = ProfessionalPDFOCR(config)
         with self._engine_lock:
             self._current_engine = engine
@@ -424,6 +430,8 @@ class OcrProcessor:
     ) -> None:
         """Note on each published file the pages it holds without text and what
         else the person should know about it."""
+        from bigocrpdf.services.ocr.backend import failed_pages_message
+
         unread = {}
         if stats.failed_pages:
             removed = omitted_pages(config.page_modifications)

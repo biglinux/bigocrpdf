@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from urllib.parse import unquote, urlparse
 
-import cv2
 import numpy as np
 from gi.repository import Gio, GLib
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -28,7 +27,6 @@ from bigocrpdf.services.ocr.config import (
     OCRConfig,
 )
 from bigocrpdf.services.ocr.ppocr_native import OCR_IMAGE_SUFFIX
-from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
 from bigocrpdf.services.ocr.text_formatting_controller import (
     TextFormattingController,
 )
@@ -953,6 +951,12 @@ class ScreenCaptureService:
         request: ImageOcrRequest | None = None,
     ) -> ImageOcrOutcome:
         """The text on an image, or a user-facing error for the request owner."""
+        # OpenCV and the preprocessing steps load with the first image read,
+        # not with the window.
+        import cv2
+
+        from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
+
         request = request or ImageOcrRequest()
         try:
             request.raise_if_cancelled()
@@ -1058,6 +1062,8 @@ class ScreenCaptureService:
         request: ImageOcrRequest | None = None,
     ) -> np.ndarray:
         """Snapshot and decode one bounded still image into OpenCV BGR order."""
+        import cv2
+
         request = request or ImageOcrRequest()
         request.raise_if_cancelled()
         canonical_path = os.path.realpath(image_path)
