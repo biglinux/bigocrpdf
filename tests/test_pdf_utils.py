@@ -2,8 +2,12 @@
 
 import os
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
+import time
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -292,6 +296,60 @@ def test_sandbox_has_no_network() -> None:
     interfaces = _run(confined(["cat", "/proc/self/net/dev"])).stdout.splitlines()[2:]
 
     assert [line.split(":")[0].strip() for line in interfaces] == ["lo"]
+
+
+@needs_sandbox
+def test_sandbox_environment_holds_only_its_own(monkeypatch) -> None:
+    monkeypatch.setenv("BIGOCRPDF_CANARY", "leaked")
+
+    listed = _run(confined(["env"])).stdout.splitlines()
+
+    names = {line.partition("=")[0] for line in listed}
+    assert names <= {"LANG", "HOME", "PWD", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"}
+    assert "LANG=C.UTF-8" in listed
+
+
+@needs_sandbox
+def test_sandbox_dies_with_its_parent() -> None:
+    """A confined tool never outlives the process that started it."""
+    script = (
+        "import subprocess, time\n"
+        "from bigocrpdf.utils.pdf_utils import confined\n"
+        "tool = subprocess.Popen(confined(['sh', '-c', 'echo running; exec sleep 60']))\n"
+        "print(tool.pid, flush=True)\n"
+        "time.sleep(60)\n"
+    )
+    parent = subprocess.Popen(
+        [sys.executable, "-c", script],
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
+    )
+    with parent:
+        try:
+            # bwrap arms its parent-death signal during setup, before the tool runs.
+            lines = {parent.stdout.readline().strip() for _ in range(2)}
+            assert "running" in lines
+            bwrap_pid = int((lines - {"running"}).pop())
+            bwrap_exe = os.readlink(f"/proc/{bwrap_pid}/exe")
+        finally:
+            parent.kill()
+
+    deadline = time.monotonic() + 5
+    while os.path.exists(f"/proc/{bwrap_pid}") and time.monotonic() < deadline:
+        time.sleep(0.05)
+    survived = os.path.exists(f"/proc/{bwrap_pid}")
+    if survived and os.readlink(f"/proc/{bwrap_pid}/exe") == bwrap_exe:
+        os.kill(bwrap_pid, signal.SIGKILL)
+    assert not survived
+
+
+def test_flatpak_runs_tools_as_given(monkeypatch) -> None:
+    monkeypatch.setenv("FLATPAK_ID", "org.biglinux.bigocrpdf")
+    monkeypatch.setattr(pdf_utils, "_sandbox", None)
+
+    assert sandbox_state() == (None, "none (flatpak)")
+    assert confined(["pdfinfo", "/x.pdf"], read=["/x.pdf"]) == ["pdfinfo", "/x.pdf"]
 
 
 def test_missing_bwrap_runs_tools_as_given(monkeypatch) -> None:
