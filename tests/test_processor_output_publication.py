@@ -70,6 +70,18 @@ def test_engine_failure_leaves_no_partial_output(tmp_path: Path) -> None:
     assert list(tmp_path.glob(".bigocr_stage_*")) == []
 
 
+def test_missing_input_never_reaches_the_engine(tmp_path: Path) -> None:
+    target = tmp_path / "out.pdf"
+    processor = _processor(target)
+
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR") as engine:
+        outcome = processor._process_single_file(str(tmp_path / "gone.pdf"), 0)
+
+    assert outcome == (False, "", [], [])
+    engine.assert_not_called()
+    assert not target.exists()
+
+
 @pytest.mark.parametrize("same_folder", (True, False))
 def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) -> None:
     source = tmp_path / "scan.pdf"
