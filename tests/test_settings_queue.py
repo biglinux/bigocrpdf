@@ -1,11 +1,13 @@
 """Queue UI behavior and persistence contracts."""
 
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
 import gi
+import pytest
 
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gio", "2.0")
@@ -176,3 +178,56 @@ def test_cleanup_cancels_queue_workers_and_callbacks() -> None:
         wait=False,
         cancel_futures=True,
     )
+
+
+def _ccitt_g4_strip(width: int, height: int) -> bytes:
+    """Group 4 data of a striped 1-bit image, as a PDF CCITT image holds it."""
+    import io
+
+    from PIL import Image, TiffImagePlugin
+
+    image = Image.new("1", (width, height), 1)
+    for x in range(0, width, 7):
+        for y in range(height):
+            image.putpixel((x, y), 0)
+    buffer = io.BytesIO()
+    TiffImagePlugin.WRITE_LIBTIFF = True
+    image.save(buffer, "TIFF", compression="group4")
+    tiff = Image.open(io.BytesIO(buffer.getvalue()))
+    offset, count = tiff.tag_v2[273][0], tiff.tag_v2[279][0]
+    return buffer.getvalue()[offset : offset + count]
+
+
+@pytest.mark.skipif(shutil.which("pdfimages") is None, reason="no pdfimages")
+def test_extract_image_saves_each_ccitt_image_as_png(tmp_path: Path) -> None:
+    import pikepdf
+    from PIL import Image
+
+    from bigocrpdf.ui.settings_queue_mixin import _pdf_image_metadata
+
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(300, 300))
+    images = pikepdf.Dictionary()
+    content = []
+    for index, width in enumerate((64, 48)):
+        stream = pikepdf.Stream(pdf, _ccitt_g4_strip(width, 32))
+        stream.Type = pikepdf.Name.XObject
+        stream.Subtype = pikepdf.Name.Image
+        stream.Width, stream.Height = width, 32
+        stream.ColorSpace = pikepdf.Name.DeviceGray
+        stream.BitsPerComponent = 1
+        stream.Filter = pikepdf.Name.CCITTFaxDecode
+        stream.DecodeParms = pikepdf.Dictionary(K=-1, Columns=width, Rows=32)
+        images[f"/Im{index}"] = stream
+        content.append(f"q {width} 0 0 32 10 {10 + index * 50} cm /Im{index} Do Q")
+    page.Resources = pikepdf.Dictionary(XObject=images)
+    page.Contents = pikepdf.Stream(pdf, "\n".join(content).encode())
+    source = tmp_path / "fax.pdf"
+    pdf.save(source)
+    _count, _formats, details = _pdf_image_metadata(str(source))
+
+    for index, img_info in enumerate(details):
+        target = tmp_path / f"image{index}.png"
+        assert SettingsQueueMixin._publish_extracted_image(str(source), img_info, str(target))
+        with Image.open(target) as saved:
+            assert (saved.format, saved.size) == ("PNG", ((64, 48)[index], 32))
