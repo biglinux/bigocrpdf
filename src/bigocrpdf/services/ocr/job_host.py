@@ -37,10 +37,6 @@ class OCRJobHost:
 
         def _start_ocr_worker(self, threads: int | None = None) -> Worker: ...
 
-        def _determine_page_mode(
-            self, result: dict, proc_w: int, proc_h: int
-        ) -> tuple[bool, bool]: ...
-
         def _process_page_result(
             self,
             c: canvas.Canvas,
@@ -49,7 +45,6 @@ class OCRJobHost:
             page_rotations: list[dict],
             page_num: int,
             stats: ProcessingStats,
-            force_overlay: bool = False,
         ) -> tuple[float, bool]: ...
 
         @staticmethod

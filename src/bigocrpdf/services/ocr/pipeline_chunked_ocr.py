@@ -140,7 +140,7 @@ class ChunkedOCRMixin(OCRJobHost):
         result["_render_page_size"] = _chunk_result_render_size(abs_idx, all_rotation_dicts)
         page_info = all_rotation_dicts[abs_idx] if 0 <= abs_idx < len(all_rotation_dicts) else {}
 
-        if result.get("success") and result.get("temp_out_path"):
+        if result.get("success") and result.get("temp_ocr_path"):
             ocr_path, rendered_ocr = self._chunk_ocr_path(
                 result,
                 page_num,
@@ -170,9 +170,7 @@ class ChunkedOCRMixin(OCRJobHost):
                     Path(rendered_ocr).unlink(missing_ok=True)
                 # The uncompressed OCR input is read only here; the flush
                 # draws temp_out_path and takes the OCR size from the result.
-                ocr_input = result.pop("temp_ocr_path", None)
-                if ocr_input and ocr_input != result["temp_out_path"]:
-                    Path(ocr_input).unlink(missing_ok=True)
+                Path(result.pop("temp_ocr_path")).unlink(missing_ok=True)
 
     def _chunk_ocr_path(
         self,
@@ -182,7 +180,7 @@ class ChunkedOCRMixin(OCRJobHost):
         masked_pages: set[int] | None,
         scratch_dir: Path | str,
     ) -> tuple[str, str | None]:
-        ocr_path = result.get("temp_ocr_path") or result["temp_out_path"]
+        ocr_path = result["temp_ocr_path"]
         if not (
             masked_pages
             and page_num in masked_pages
@@ -257,8 +255,7 @@ class ChunkedOCRMixin(OCRJobHost):
         processed image, or mapped into a smaller image rectangle, has another
         frame.
         """
-        use_processed, _ = self._determine_page_mode(result, result["proc_w"], result["proc_h"])
-        if use_processed or result.get("crop_applied") or page_info.get("rotation", 0):
+        if result["standalone"] or result.get("crop_applied") or page_info.get("rotation", 0):
             return False
         image_rect = page_info.get("image_rect")
         if image_rect is None:
@@ -592,7 +589,6 @@ class ChunkedOCRMixin(OCRJobHost):
                 all_rotation_dicts,
                 page_num,
                 stats,
-                force_overlay=work_item["force_overlay"],
             )
             page_standalone_flags.append(needs_standalone)
             if result.get("original_encoding", ""):
