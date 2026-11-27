@@ -11,6 +11,20 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+# Long side over short side of A4 and of Letter, and the relative distance
+# within which a photographed page takes one's exact proportions: below half
+# the 9% between them.
+_PAPER_ASPECTS = (297 / 210, 11 / 8.5)
+_PAPER_ASPECT_TOLERANCE = 0.04
+# Relative depth difference between the ends of the page's top or left side
+# below which the page counts as parallel to the image in that direction: five
+# times what the corner detection's own error produces on a page that is.
+_FLAT_DEPTH = 5e-3
+# Focal lengths, in units of the photograph's long side, from an ultra-wide
+# phone lens (about 13 mm full-frame equivalent) to a 5x telephoto.
+_MIN_FOCAL = 0.3
+_MAX_FOCAL = 5.0
+
 
 def _refine_corners_with_edges(
     gray: np.ndarray,
@@ -359,16 +373,56 @@ def detect_photo_document_borders(
     return corners
 
 
-def correct_photo_perspective(
-    image: np.ndarray, corners: np.ndarray, preserve_aspect: bool = True
-) -> np.ndarray:
+def _photographed_aspect(corners: np.ndarray, image_shape: tuple[int, ...]) -> float | None:
+    """Height over width of the rectangle photographed as ``corners``.
+
+    Zhang and He, "Whiteboard scanning and image enhancement" (2007): with the
+    principal point at the image center and square pixels, the quad's two
+    vanishing points give the focal length, and with it the rectangle's true
+    proportions. A parallelogram has no vanishing point and keeps its sides'
+    proportions. None when the focal length cannot be recovered: one pair of
+    sides is parallel (the camera tilted about one axis only), or the estimate
+    is outside any camera's range.
+    """
+    image_height, image_width = image_shape[:2]
+    center = np.array([image_width / 2.0, image_height / 2.0])
+    top_left, top_right, bottom_right, bottom_left = (
+        np.append(corner - center, 1.0) for corner in corners.astype(np.float64)
+    )
+    diagonal = np.cross(top_left, bottom_right)
+    k_right = np.dot(diagonal, bottom_left) / np.dot(np.cross(top_right, bottom_right), bottom_left)
+    k_bottom = np.dot(diagonal, top_right) / np.dot(np.cross(bottom_left, bottom_right), top_right)
+    # The page's width and height directions in camera coordinates, up to one
+    # scale; their third component is the relative depth along each side.
+    across = k_right * top_right - top_left
+    down = k_bottom * bottom_left - top_left
+    across_flat = abs(across[2]) < _FLAT_DEPTH
+    down_flat = abs(down[2]) < _FLAT_DEPTH
+    if across_flat and down_flat:
+        return float(np.hypot(*down[:2]) / np.hypot(*across[:2]))
+    if across_flat or down_flat:
+        return None
+
+    focal_squared = -np.dot(across[:2], down[:2]) / (across[2] * down[2])
+    long_side = max(image_height, image_width)
+    if not (_MIN_FOCAL * long_side) ** 2 <= focal_squared <= (_MAX_FOCAL * long_side) ** 2:
+        return None
+    width = np.dot(across[:2], across[:2]) / focal_squared + across[2] ** 2
+    height = np.dot(down[:2], down[:2]) / focal_squared + down[2] ** 2
+    return float(np.sqrt(height / width))
+
+
+def correct_photo_perspective(image: np.ndarray, corners: np.ndarray) -> np.ndarray:
     """
     Apply perspective correction to a photographed document.
+
+    The page takes its true proportions where the photograph shows them, A4's
+    or Letter's when they are within a few percent, and the quad's measured
+    shape otherwise.
 
     Args:
         image: Input BGR image
         corners: 4x2 array of corners [top-left, top-right, bottom-right, bottom-left]
-        preserve_aspect: If True, try to preserve A4/Letter aspect ratio
 
     Returns:
         Corrected image
@@ -381,28 +435,17 @@ def correct_photo_perspective(
     new_w = int(max(top_w, bot_w))
     new_h = int(max(left_h, right_h))
 
-    # Adjust to standard paper aspect ratio.
-    # Photos taken at steep angles distort the aspect ratio severely, so we
-    # use a wide tolerance to catch documents that look nearly square due to
-    # extreme perspective foreshortening.
-    if preserve_aspect:
-        aspect = new_h / new_w if new_w > 0 else 1.0
-        A4_ASPECT = 297 / 210  # ~1.414
-        LETTER_ASPECT = 11 / 8.5  # ~1.294
-        tolerance = 0.5  # wide tolerance for photo distortion
-
-        if abs(aspect - A4_ASPECT) < tolerance:
-            new_h = int(new_w * A4_ASPECT)
-        elif abs(aspect - LETTER_ASPECT) < tolerance and abs(aspect - LETTER_ASPECT) < abs(
-            aspect - A4_ASPECT
-        ):
-            new_h = int(new_w * LETTER_ASPECT)
-        elif abs(aspect - 1 / A4_ASPECT) < tolerance:
-            # Landscape A4
-            new_w = int(new_h * A4_ASPECT)
-        elif abs(aspect - 1 / LETTER_ASPECT) < tolerance:
-            # Landscape Letter
-            new_w = int(new_h * LETTER_ASPECT)
+    aspect = _photographed_aspect(corners, image.shape) if new_w > 0 and new_h > 0 else None
+    if aspect is not None:
+        portrait = aspect >= 1.0
+        long_over_short = aspect if portrait else 1.0 / aspect
+        paper = min(_PAPER_ASPECTS, key=lambda candidate: abs(long_over_short - candidate))
+        if abs(long_over_short - paper) <= _PAPER_ASPECT_TOLERANCE * paper:
+            long_over_short = paper
+        if portrait:
+            new_h = int(new_w * long_over_short)
+        else:
+            new_w = int(new_h * long_over_short)
 
     # Destination rectangle
     dst = np.array(
