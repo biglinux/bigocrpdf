@@ -26,3 +26,56 @@ def test_edit_command_checks_runtime_before_importing_editor(tmp_path: Path) -> 
         )
 
     assert result == 1
+
+
+def test_edit_command_runs_the_application_editing_the_file_in_place(tmp_path: Path) -> None:
+    from bigocrpdf.application import BigOcrPdfApp
+
+    document = tmp_path / "document.pdf"
+    with (
+        patch("bigocrpdf._check_gtk_dependencies", return_value=True),
+        patch.object(BigOcrPdfApp, "run", autospec=True, return_value=0) as run,
+    ):
+        result = _cmd_edit(argparse.Namespace(input=document), logging.getLogger("test"))
+
+    [app, argv] = run.call_args.args
+    assert result == 0
+    assert argv == []
+    assert app._edit_in_place == str(document.resolve())
+
+
+def test_each_edit_command_owns_its_process_and_the_application_actions() -> None:
+    from gi.repository import Gio
+
+    from bigocrpdf import OcrDependencyState
+    from bigocrpdf.application import BigOcrPdfApp
+    from bigocrpdf.config import EDITOR_APP_ID
+
+    app = BigOcrPdfApp(
+        ocr_dependency=OcrDependencyState(is_available=True), edit_in_place="/tmp/a.pdf"
+    )
+
+    assert app.get_application_id() == EDITOR_APP_ID
+    assert app.get_flags() & Gio.ApplicationFlags.NON_UNIQUE
+    assert not app.get_flags() & Gio.ApplicationFlags.HANDLES_COMMAND_LINE
+    assert app.lookup_action("about") is not None
+    assert app.lookup_action("quit") is not None
+    assert app.get_accels_for_action("editor.help") == ["F1"]
+
+
+def test_editing_in_place_loads_the_stylesheet_and_saves_over_the_file() -> None:
+    from types import SimpleNamespace
+
+    from bigocrpdf.application import BigOcrPdfApp
+
+    app = SimpleNamespace(_edit_in_place="/tmp/a.pdf")
+    with (
+        patch("bigocrpdf.application.init_config"),
+        patch("bigocrpdf.application.load_css") as load_css,
+        patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow") as editor,
+    ):
+        BigOcrPdfApp._open_editor_in_place(app, app)
+
+    load_css.assert_called_once_with()
+    editor.assert_called_once_with(application=app, pdf_path="/tmp/a.pdf", save_in_place=True)
+    editor.return_value.present.assert_called_once_with()

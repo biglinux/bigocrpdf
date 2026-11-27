@@ -45,3 +45,48 @@ def test_page_image_render_stays_within_megapixel_budget(tmp_path) -> None:
     argv = run.call_args.args[0]
     dpi = int(argv[argv.index("-r") + 1])
     assert (40 * dpi) ** 2 <= 45_000_000
+
+
+def test_image_page_saved_as_pdf_is_that_image(tmp_path) -> None:
+    import pikepdf
+    from PIL import Image
+
+    image = tmp_path / "receipt.png"
+    Image.new("RGB", (30, 20), "red").save(image)
+    output = tmp_path / "receipt_page1.pdf"
+
+    assert PageThumbnailExporter._extract_page_pdf(str(image), 1, str(output)) is None
+
+    with pikepdf.open(output) as pdf:
+        assert len(pdf.pages) == 1
+        assert [float(value) for value in pdf.pages[0].MediaBox] == [0, 0, 30, 20]
+
+
+def test_image_page_saved_as_image_is_the_original_file(tmp_path) -> None:
+    from PIL import Image
+
+    image = tmp_path / "receipt.jpg"
+    Image.new("RGB", (30, 20), "red").save(image)
+    exporter = PageThumbnailExporter.__new__(PageThumbnailExporter)
+
+    with patch("subprocess.run") as run:
+        extracted = exporter._extract_or_render_page_image(str(image), 1, str(tmp_path))
+
+    assert extracted == (str(image), ".jpg")
+    run.assert_not_called()
+
+
+def test_tiff_frame_saved_as_image_is_that_frame(tmp_path) -> None:
+    from PIL import Image
+
+    image = tmp_path / "fax.tif"
+    first, second = Image.new("L", (10, 10), 0), Image.new("L", (12, 8), 255)
+    first.save(image, save_all=True, append_images=[second])
+    exporter = PageThumbnailExporter.__new__(PageThumbnailExporter)
+
+    path, ext = exporter._extract_or_render_page_image(str(image), 2, str(tmp_path))
+
+    assert ext == ".png"
+    assert path is not None
+    with Image.open(path) as frame:
+        assert frame.size == (12, 8)

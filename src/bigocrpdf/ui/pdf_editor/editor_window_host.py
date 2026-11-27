@@ -24,6 +24,7 @@ class EditorWindowHost(_WindowBase):
     if TYPE_CHECKING:
         _document: PDFDocument | None
         _page_grid: PageGrid
+        _display_path: str | None
         _pdf_path: str | None
         _saving: bool
         _standalone: bool

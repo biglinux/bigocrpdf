@@ -320,7 +320,7 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         status_box.set_margin_end(12)
         status_box.set_margin_top(4)
         status_box.set_margin_bottom(4)
-        self._filename_label = Gtk.Label(label=self._pdf_path or "")
+        self._filename_label = Gtk.Label(label=self._display_path or "")
         self._filename_label.add_css_class("dim-label")
         self._filename_label.set_halign(Gtk.Align.START)
         self._filename_label.set_ellipsize(Pango.EllipsizeMode.END)

@@ -362,10 +362,10 @@ def test_file_categorization_rejects_unknown_inputs_instead_of_treating_them_as_
     assert unsupported == ["/tmp/archive.pdf.gz", "/tmp/notes.txt"]
 
 
-def test_image_editor_bootstrap_failure_removes_owned_pdf(tmp_path) -> None:
+def test_image_editor_bootstrap_failure_removes_owned_pdf_and_says_why(tmp_path) -> None:
     temp_pdf = tmp_path / "bootstrap.pdf"
     descriptor = os.open(temp_pdf, os.O_CREAT | os.O_RDWR, 0o600)
-    application = SimpleNamespace()
+    application = SimpleNamespace(_open_standalone_editor=MagicMock())
 
     with (
         patch(
@@ -386,6 +386,9 @@ def test_image_editor_bootstrap_failure_removes_owned_pdf(tmp_path) -> None:
 
     remove_file.assert_called_once_with(str(temp_pdf))
     assert not temp_pdf.exists()
+    editor = application._open_standalone_editor.return_value
+    [message] = editor._show_error.call_args.args
+    assert message.startswith("Could not open broken.png: ")
 
 
 def test_unsupported_input_dialog_names_rejected_paths() -> None:
@@ -866,6 +869,11 @@ class _MainWindow(_ClosableWindow):
     pass
 
 
+class _EditorWindow(_ClosableWindow):
+    def run_after_close(self, callback) -> None:
+        self.after_close = callback
+
+
 def _quitting_application(open_windows: list[Any]) -> SimpleNamespace:
     return SimpleNamespace(get_windows=lambda: list(open_windows), quit=MagicMock())
 
@@ -897,6 +905,30 @@ def test_pdf_application_quit_stops_at_an_editor_with_unsaved_changes() -> None:
 
     assert closed == []
     app.quit.assert_not_called()
+
+
+def test_pdf_application_quit_resumes_once_the_editor_closes() -> None:
+    open_windows: list[Any] = []
+    closed: list[str] = []
+    _MainWindow(open_windows, closed, "main")
+    editor = _EditorWindow(open_windows, closed, "editor")
+    editor.refuses_close = True
+    app = _quitting_application(open_windows)
+    app._on_quit_action = lambda *_args: BigOcrPdfApp._on_quit_action(cast(Any, app))
+
+    with (
+        patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow),
+        patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", _EditorWindow),
+    ):
+        app._on_quit_action()
+        app.quit.assert_not_called()
+        # The person answers Discard: the editor closes and runs what it was given.
+        editor.refuses_close = False
+        editor.close()
+        editor.after_close()
+
+    assert closed == ["editor", "main"]
+    app.quit.assert_called_once_with()
 
 
 def test_pdf_application_shutdown_prepares_windows_before_releasing_renderer() -> None:
