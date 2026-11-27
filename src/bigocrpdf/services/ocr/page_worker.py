@@ -25,8 +25,9 @@ from bigocrpdf.services.ocr.ppocr_native import OCR_IMAGE_SUFFIX, Detector
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
 from bigocrpdf.services.ocr.preprocess_orientation import correct_orientation, detect_orientation
 from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
+from bigocrpdf.utils.image_page_child import as_page_mode
 from bigocrpdf.utils.logger import DEFAULT_LOG_FORMAT
-from bigocrpdf.utils.pdf_utils import open_image_header, rgb_image
+from bigocrpdf.utils.pdf_utils import open_image_header
 
 logger = logging.getLogger(__name__)
 
@@ -374,7 +375,7 @@ def _load_page_source_image(img_path: str, config: OCRConfig) -> np.ndarray | No
     )
     if source is None:
         return None
-    with source, rgb_image(source) as rgb:
+    with source, as_page_mode(source) as page, page.convert("RGB") as rgb:
         return cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
 
 

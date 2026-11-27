@@ -28,8 +28,8 @@ from bigocrpdf.services.ocr.ppocr_native import (
 )
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
 from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.image_page_child import as_page_mode
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import rgb_image
 
 
 class BackendEmbeddedImagePipelineMixin(OCRJobHost):
@@ -55,7 +55,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 f"{self.config.max_image_megapixels:g} MP and the decoder's limits"
             )
             return None
-        with source, rgb_image(source) as rgb:
+        with source, as_page_mode(source) as page, page.convert("RGB") as rgb:
             return cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
 
     def _ocr_page_embedded_images(
