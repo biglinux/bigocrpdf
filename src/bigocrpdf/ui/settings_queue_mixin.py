@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import glob
 import os
 import subprocess
 import tempfile
@@ -20,7 +19,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
-from bigocrpdf.ui.widgets import get_default_clipboard, launch_file
+from bigocrpdf.ui.widgets import launch_file
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.durable_writes import copy_file_atomically
 from bigocrpdf.utils.i18n import _, ngettext
@@ -95,12 +94,30 @@ def _pdf_image_metadata(file_path: str) -> tuple[int, Counter[str], list[dict]]:
                 "width": parts[3],
                 "height": parts[4],
                 "color": parts[5],
+                "components": parts[6],
                 "enc": enc,
                 "size": parts[14],
             }
         )
 
     return image_count, image_formats, image_details
+
+
+# JPEG and JPEG 2000 keep their own data; pdfimages decodes every other
+# encoding (CCITT, JBIG2, Flate, ...) to TIFF when CMYK and PNG otherwise.
+_EXTRACTED_IMAGE_FORMATS = ("-j", "-jp2", "-png", "-tiff")
+
+
+def _extracted_image_extension(img_info: dict) -> str:
+    """The extension pdfimages gives one image under _EXTRACTED_IMAGE_FORMATS."""
+    enc = img_info["enc"]
+    if enc == "jpeg":
+        return "jpg"
+    if enc == "jpx":
+        return "jp2"
+    if img_info["components"] == "4" and img_info["color"] in ("cmyk", "icc"):
+        return "tif"
+    return "png"
 
 
 def _pdf_font_metadata(file_path: str) -> tuple[list[str], int]:
@@ -963,14 +980,24 @@ class SettingsQueueMixin:
         scroll.set_child(self._file_info_preferences_page(file_path, all_info, image_details))
 
         toolbar.set_content(scroll)
-        dialog.set_child(toolbar)
+        # The dialog covers the main window's toasts, so it shows its own.
+        dialog.set_child(Adw.ToastOverlay(child=toolbar))
         dialog.present(self.window)
+
+    def _show_file_info_toast(self, source: Gtk.Widget, message: str) -> None:
+        """Show a toast in the File information dialog holding source, or on the
+        main window once that dialog has closed."""
+        if source.get_root() is None:
+            self.window.ui.show_toast(message)
+            return
+        overlay = cast(Adw.ToastOverlay, source.get_ancestor(Adw.ToastOverlay))
+        overlay.add_toast(Adw.Toast(title=message))
 
     def _file_info_copy_button(self, all_info: list[tuple[str, str, str]]) -> Gtk.Button:
         copy_btn = Gtk.Button.new_from_icon_name("edit-copy-symbolic")
         copy_btn.set_tooltip_text(_("Copy all information"))
         set_a11y_label(copy_btn, _("Copy all information"))
-        copy_btn.connect("clicked", lambda _b: self._copy_all_info(all_info))
+        copy_btn.connect("clicked", lambda button: self._copy_all_info(button, all_info))
         return copy_btn
 
     def _file_info_preferences_page(
@@ -1019,11 +1046,13 @@ class SettingsQueueMixin:
         extract_btn.set_valign(Gtk.Align.CENTER)
         extract_btn.set_tooltip_text(_("Extract this image"))
         set_a11y_label(extract_btn, _("Extract this image"))
-        extract_btn.connect("clicked", lambda _b, fp=file_path, i=img: self._extract_image(fp, i))
+        extract_btn.connect(
+            "clicked", lambda button, fp=file_path, i=img: self._extract_image(button, fp, i)
+        )
         img_row.add_suffix(extract_btn)
         return img_row
 
-    def _copy_all_info(self, info_rows: list[tuple[str, str, str]]) -> None:
+    def _copy_all_info(self, button: Gtk.Button, info_rows: list[tuple[str, str, str]]) -> None:
         """Copy all info to clipboard in a readable text format."""
         lines: list[str] = []
         current_group = None
@@ -1036,12 +1065,8 @@ class SettingsQueueMixin:
                     lines.append(f"── {group_name} ──")
             lines.append(f"{key}: {value}")
 
-        clipboard = get_default_clipboard()
-        if clipboard is None:
-            logger.warning("Clipboard is unavailable because no display is active")
-            return
-        clipboard.set("\n".join(lines))
-        self.window.ui.show_toast(_("Information copied"))
+        button.get_clipboard().set("\n".join(lines))
+        self._show_file_info_toast(button, _("Information copied"))
 
     @staticmethod
     def _add_info_row(group: Adw.PreferencesGroup, title: str, value: str) -> None:
@@ -1054,13 +1079,10 @@ class SettingsQueueMixin:
         row.set_subtitle_selectable(True)
         group.add(row)
 
-    def _extract_image(self, file_path: str, img_info: dict) -> None:
+    def _extract_image(self, button: Gtk.Button, file_path: str, img_info: dict) -> None:
         """Extract a single image from the PDF via file save dialog."""
 
-        enc = img_info["enc"]
-        ext_map = {"jpeg": "jpg", "jpx": "jp2", "ccitt": "tif", "jbig2": "jbig2"}
-        ext = ext_map.get(enc, enc if enc else "png")
-
+        ext = _extracted_image_extension(img_info)
         name = f"image_p{img_info['page']}_{img_info['in_page_idx']}.{ext}"
 
         file_dialog = Gtk.FileDialog()
@@ -1077,25 +1099,28 @@ class SettingsQueueMixin:
                 ):
                     return
                 logger.error("Could not choose an image destination: %s", error)
-                self.window.ui.show_toast(_("Failed to extract image"))
+                self._show_file_info_toast(button, _("Failed to extract image"))
                 return
 
             save_path = gfile.get_path()
             if save_path is None:
                 logger.warning("Cannot extract an image to a non-local destination")
-                self.window.ui.show_toast(_("Failed to extract image"))
+                self._show_file_info_toast(button, _("Failed to extract image"))
                 return
-            self._do_extract_image(file_path, img_info, save_path)
+            self._do_extract_image(button, file_path, img_info, save_path)
 
         file_dialog.save(self.window, None, _on_save)
 
-    def _do_extract_image(self, pdf_path: str, img_info: dict, save_path: str) -> None:
+    def _do_extract_image(
+        self, button: Gtk.Button, pdf_path: str, img_info: dict, save_path: str
+    ) -> None:
         """Extract the image off the main loop and report the outcome."""
 
         def work() -> None:
             ok = self._publish_extracted_image(pdf_path, img_info, save_path)
             GLib.idle_add(
-                self.window.ui.show_toast,
+                self._show_file_info_toast,
+                button,
                 _("Image extracted") if ok else _("Failed to extract image"),
             )
 
@@ -1112,7 +1137,16 @@ class SettingsQueueMixin:
             source = os.path.abspath(pdf_path)
             try:
                 run_confined(
-                    ["pdfimages", "-all", "-f", page, "-l", page, source, prefix],
+                    [
+                        "pdfimages",
+                        *_EXTRACTED_IMAGE_FORMATS,
+                        "-f",
+                        page,
+                        "-l",
+                        page,
+                        source,
+                        prefix,
+                    ],
                     read=[source],
                     write=[tmpdir],
                     timeout=30,
@@ -1123,11 +1157,13 @@ class SettingsQueueMixin:
                 logger.error("pdfimages extraction failed: %s", error)
                 return False
 
-            files = sorted(f for f in glob.glob(f"{prefix}-*") if is_regular_file(f))
-            if not 0 <= idx < len(files):
+            # pdfimages numbers the images of the page in -list order.
+            extracted = f"{prefix}-{idx:03d}.{_extracted_image_extension(img_info)}"
+            if not is_regular_file(extracted):
+                logger.error("pdfimages did not write %s", os.path.basename(extracted))
                 return False
             try:
-                copy_file_atomically(files[idx], save_path, overwrite=True)
+                copy_file_atomically(extracted, save_path, overwrite=True)
             except (OSError, ValueError) as error:
                 logger.error("Could not save extracted image: %s", error)
                 return False
@@ -1203,7 +1239,9 @@ class SettingsQueueMixin:
         if len(image_files) > 1:
             self._show_drop_image_merge_dialog(image_files)
         elif image_files:
-            self.window.ui.dialogs_manager.queue_images_as_pdfs([image_files])
+            self.window.ui.dialogs_manager.queue_images_as_pdfs(
+                [image_files], lambda _queued: self.refresh_queue_status()
+            )
 
         self.refresh_queue_status()
         return True

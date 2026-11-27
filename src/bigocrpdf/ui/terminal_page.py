@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk
+from gi.repository import GLib, Gtk, Pango
 
 if TYPE_CHECKING:
     from bigocrpdf.window import BigOcrPdfWindow
@@ -74,6 +74,10 @@ class TerminalPageManager:
             label=_("Preparing processing..."), accessible_role=Gtk.AccessibleRole.STATUS
         )
         self.terminal_status_bar.add_css_class("body")
+        # The line holds the file name: it wraps so a long name cannot widen the window.
+        self.terminal_status_bar.set_wrap(True)
+        self.terminal_status_bar.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.terminal_status_bar.set_justify(Gtk.Justification.CENTER)
         self.terminal_status_bar.set_halign(Gtk.Align.CENTER)
         self.terminal_status_bar.set_margin_bottom(8)
         progress_area.append(self.terminal_status_bar)
@@ -141,7 +145,13 @@ class TerminalPageManager:
             label = Gtk.Label(label=label_text, halign=Gtk.Align.END)
             label.add_css_class("dim-label")
             label.add_css_class("caption")
-            value = Gtk.Label(label=value_text, halign=Gtk.Align.START)
+            # Ellipsized, so a long list of corrections cannot widen the window.
+            value = Gtk.Label(
+                label=value_text,
+                halign=Gtk.Align.START,
+                ellipsize=Pango.EllipsizeMode.END,
+                tooltip_text=value_text,
+            )
             value.add_css_class("dim-label")
             value.add_css_class("caption")
             grid.attach(label, 0, row, 1, 1)

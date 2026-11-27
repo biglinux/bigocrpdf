@@ -710,10 +710,13 @@ class OcrSettings:
         return os.path.basename(original or file_path)
 
     def reset_to_defaults(self) -> None:
-        """Reset all settings to their default values and save."""
+        """Reset all settings to their default values and save; the file queue
+        and the results of the current run stay."""
         if not self._config.reset_to_defaults():
             raise OSError("Could not reset settings")
 
-        OcrSettings.__init__(self)
+        self._load_persisted_settings()
+        if not self.destination_folder:
+            self._initialize_destination_folder()
 
         logger.info("All settings have been reset to defaults")
