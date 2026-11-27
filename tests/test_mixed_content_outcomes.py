@@ -351,11 +351,11 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
             pass
 
     image_positions = extract_image_positions(source)
-    pdfimages_map, masked_pages = parse_pdfimages_list(source)
+    pdfimages_map, render_only_pages = parse_pdfimages_list(source)
     ocr_texts: list[str] = []
     with pikepdf.open(source) as pdf:
         render_candidates = _mixed_render_candidates(
-            pdf, image_positions, pdfimages_map, masked_pages, OCRConfig().max_image_megapixels
+            pdf, image_positions, pdfimages_map, render_only_pages, OCRConfig().max_image_megapixels
         )
         Engine()._run_mixed_ocr_pass(
             source,
@@ -575,3 +575,47 @@ def test_page_with_ocr_layer_is_read_again_only_on_request(replace: bool, ocr_ag
         assert read is ocr_again
         assert (page.Contents.read_bytes() == old_layer) is not replace
     assert bool(stats.output_notes) is not ocr_again
+
+
+def test_spot_color_image_pages_are_rendered(tmp_path: Path) -> None:
+    """The image decoder reads no Separation or DeviceN image: Poppler
+    renders their pages, as it does pages with masks."""
+    import zlib
+
+    source = tmp_path / "spot.pdf"
+    with pikepdf.new() as pdf:
+        black = pdf.make_stream(
+            b"{0 exch 0 exch 0 exch}", FunctionType=4, Domain=[0, 1], Range=[0, 1, 0, 1, 0, 1]
+        )
+        separation = pikepdf.Array([pikepdf.Name.Separation, pikepdf.Name("/Spot")])
+        separation.extend([pikepdf.Name.DeviceRGB, black])
+        both = pdf.make_stream(
+            b"{pop pop 0 0 0}", FunctionType=4, Domain=[0, 1, 0, 1], Range=[0, 1, 0, 1, 0, 1]
+        )
+        inks = pikepdf.Array([pikepdf.Name("/A"), pikepdf.Name("/B")])
+        device_n = pikepdf.Array([pikepdf.Name.DeviceN, inks, pikepdf.Name.DeviceRGB, both])
+        for space, inks_per_pixel in ((separation, 1), (device_n, 2), (pikepdf.Name.DeviceGray, 1)):
+            image = pdf.make_stream(
+                zlib.compress(bytes(200 * 100 * inks_per_pixel)),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=200,
+                Height=100,
+                BitsPerComponent=8,
+                ColorSpace=space,
+                Filter=pikepdf.Name.FlateDecode,
+            )
+            page = pdf.add_blank_page(page_size=(612, 792))
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+            page.Contents = pdf.make_stream(b"q 400 0 0 200 72 400 cm /Im0 Do Q")
+        pdf.save(source)
+
+    image_positions = extract_image_positions(source)
+    pdfimages_map, render_only_pages = parse_pdfimages_list(source)
+    with pikepdf.open(source) as pdf:
+        render_candidates = _mixed_render_candidates(
+            pdf, image_positions, pdfimages_map, render_only_pages, OCRConfig().max_image_megapixels
+        )
+
+    assert set(image_positions) == {1, 2, 3}
+    assert render_candidates == {1, 2}

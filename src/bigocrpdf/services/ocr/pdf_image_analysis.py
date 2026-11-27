@@ -217,10 +217,11 @@ def parse_pdfimages_list(
     """Parse ``pdfimages -list`` and return per-page image info.
 
     Returns:
-        A tuple of (mapping, masked_pages) where *mapping* is
+        A tuple of (mapping, render_only_pages) where *mapping* is
         ``{page_num: [PdfImageInfo, …]}`` (masks/smasks excluded)
-        and *masked_pages* is the set of pages that have JBIG2 mask
-        entries (DjVu-like FG/BG layers).
+        and *render_only_pages* the pages whose images only a render
+        shows: those with mask entries (DjVu-like FG/BG layers) or a
+        Separation or DeviceN image, which the image decoder does not read.
     """
     try:
         result = run_confined(
@@ -233,7 +234,7 @@ def parse_pdfimages_list(
         return {}, set()
 
     mapping: dict[int, list[PdfImageInfo]] = {}
-    masked_pages: set[int] = set()
+    render_only_pages: set[int] = set()
     for line in result.stdout.splitlines()[2:]:  # skip header lines
         parts = line.split()
         if len(parts) < 14:
@@ -246,8 +247,8 @@ def parse_pdfimages_list(
             height = int(parts[4])
         except ValueError:
             continue
-        if img_type in ("mask", "smask"):
-            masked_pages.add(page_num)
-            continue
-        mapping.setdefault(page_num, []).append(PdfImageInfo(width, height))
-    return mapping, masked_pages
+        if img_type in ("mask", "smask") or parts[5] in ("sep", "devn"):
+            render_only_pages.add(page_num)
+        if img_type not in ("mask", "smask"):
+            mapping.setdefault(page_num, []).append(PdfImageInfo(width, height))
+    return mapping, render_only_pages
