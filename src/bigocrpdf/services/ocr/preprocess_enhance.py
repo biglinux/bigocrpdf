@@ -37,7 +37,14 @@ _DARK_BRIGHTNESS_FACTOR = 1.3
 _BRIGHT_BRIGHTNESS_THRESHOLD = 200
 _BRIGHT_BRIGHTNESS_FACTOR = 0.9
 
-_NOISE_LAPLACIAN_THRESHOLD = 1000
+# Immerkær's noise kernel answers zero to flat and linear shading, and 6 s to
+# pixel noise of deviation s. The median of its absolute response, over 0.6745
+# (the median of |N(0, 1)|), gives s; text edges, few pixels, barely move it.
+_NOISE_KERNEL = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], dtype=np.float32)
+_NOISE_KERNEL_GAIN = 6.0
+_NORMAL_MAD = 0.6745
+# Gray levels; clean scans measure under 5.
+_NOISE_SIGMA_THRESHOLD = 6.0
 _NLMEANS_H = 10
 _NLMEANS_TEMPLATE_WIN = 7
 _NLMEANS_SEARCH_WIN = 21
@@ -186,9 +193,9 @@ def denoise(img: np.ndarray) -> np.ndarray:
     - medianBlur(3):   blur score 267 (some edge softening)
     - GaussianBlur(5): blur score  68 (significant text blurring)
 
-    For very noisy images (photos in low light), falls back to
-    fastNlMeansDenoisingColored which provides superior denoising at
-    the cost of higher computation time.
+    For very noisy images (photos in low light), switches to
+    fastNlMeansDenoisingColored, which removes more noise at about
+    twenty times the cost.
 
     Args:
         img: Input BGR image
@@ -196,15 +203,10 @@ def denoise(img: np.ndarray) -> np.ndarray:
     Returns:
         Denoised image with text edges preserved
     """
-    # Analyze noise level to choose strategy
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    laplacian_var = cv2.Laplacian(gray, cv2.CV_16S).var()
-
-    if laplacian_var > _NOISE_LAPLACIAN_THRESHOLD:
-        # Very noisy image: use stronger NL-means denoising
+    noise_sigma = _noise_sigma(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY))
+    if noise_sigma > _NOISE_SIGMA_THRESHOLD:
         logger.debug(
-            f"High noise detected (laplacian_var={laplacian_var:.0f}), "
-            "using fastNlMeansDenoisingColored"
+            f"High noise detected (sigma={noise_sigma:.1f}), using fastNlMeansDenoisingColored"
         )
         return cv2.fastNlMeansDenoisingColored(
             img,
@@ -222,6 +224,15 @@ def denoise(img: np.ndarray) -> np.ndarray:
         sigmaColor=_BILATERAL_SIGMA,
         sigmaSpace=_BILATERAL_SIGMA,
     )
+
+
+def _noise_sigma(gray: np.ndarray) -> float:
+    """Deviation of the pixel noise of a gray image, in gray levels."""
+    # Every other row and column: the median needs no more samples.
+    response = cv2.filter2D(gray, cv2.CV_32F, _NOISE_KERNEL)[1:-1:2, 1:-1:2]
+    if response.size == 0:
+        return 0.0
+    return float(np.median(np.abs(response))) / (_NORMAL_MAD * _NOISE_KERNEL_GAIN)
 
 
 def clean_borders(img: np.ndarray) -> np.ndarray:

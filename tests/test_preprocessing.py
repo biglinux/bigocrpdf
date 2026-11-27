@@ -207,6 +207,26 @@ class TestDenoise:
         # Denoised should have lower variance than noisy input
         assert result.std() < noisy.std() + 5  # allow some tolerance
 
+    @pytest.mark.parametrize(("noise_sigma", "filter_name"), [(0, "bilateral"), (20, "nl_means")])
+    def test_only_a_noisy_page_takes_nl_means(self, monkeypatch, noise_sigma, filter_name):
+        """Sharp text alone must not count as noise: NL-means costs 20 times more."""
+        used = []
+        monkeypatch.setattr(
+            cv2, "bilateralFilter", lambda img, **_kwargs: used.append("bilateral") or img
+        )
+        monkeypatch.setattr(
+            cv2, "fastNlMeansDenoisingColored", lambda img, *_args: used.append("nl_means") or img
+        )
+        page = np.full((400, 600, 3), 255, dtype=np.uint8)
+        for y in range(30, 400, 30):
+            cv2.putText(page, "Hello World text line", (10, y), 0, 0.8, (0, 0, 0), 2)
+        noise = np.random.default_rng(7).normal(0, noise_sigma, page.shape[:2])
+        noisy = np.clip(page * 0.8 + 20 + noise[..., None], 0, 255).astype(np.uint8)
+
+        denoise(noisy)
+
+        assert used == [filter_name]
+
 
 class TestSharpenText:
     """Tests for sharpen_text."""
