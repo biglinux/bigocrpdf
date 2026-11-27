@@ -309,6 +309,9 @@ def split_by_ranges(
 
     Returns:
         SplitResult with created files.
+
+    Raises:
+        ValueError: when no range is given or a range is not inside the document.
     """
     pdf_path = Path(pdf_path)
     output_dir = Path(output_dir)
@@ -325,17 +328,21 @@ def split_by_ranges(
         with pikepdf.open(pdf_path) as src:
             total = len(src.pages)
             result.total_pages = total
+            if not ranges:
+                raise ValueError("No page ranges to split")
+            outside = [
+                str(start) if start == end else f"{start}-{end}"
+                for start, end in ranges
+                if not 1 <= start <= end <= total
+            ]
+            if outside:
+                raise ValueError(
+                    f"Ranges outside the document ({total} pages): {', '.join(outside)}"
+                )
 
-            for _idx, (start, end) in enumerate(ranges, 1):
-                start_0 = max(0, start - 1)
-                end_0 = min(end, total)
-
-                if start_0 >= total or start_0 >= end_0:
-                    logger.warning("Skipping invalid range (%d, %d)", start, end)
-                    continue
-
+            for start, end in ranges:
                 dst = pikepdf.Pdf.new()
-                for pn in range(start_0, end_0):
+                for pn in range(start - 1, end):
                     dst.pages.append(src.pages[pn])
 
                 out_name = f"{prefix}_pages{start}-{end}.pdf"

@@ -73,6 +73,18 @@ def test_page_outside_document_refused(
     assert not output.exists()
 
 
+def test_split_range_outside_document_refused(tmp_path: Path, capsys) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    parts = tmp_path / "parts"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["split", str(source), "-o", str(parts), "--ranges", "1-2,2-9,5"])
+
+    assert status == 1
+    assert "(3 pages): 2-9, 5" in capsys.readouterr().err
+    assert not list(parts.glob("*.pdf"))
+
+
 def test_reorder_permutation_keeps_every_page(tmp_path: Path) -> None:
     import pikepdf
 
