@@ -15,7 +15,7 @@ from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _extract_image_placements_from_pdf,
 )
-from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.pdf_assembly import (
     convert_to_pdfa,
     overlay_text_on_original,
@@ -348,11 +348,14 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         )
         if n_opt:
             stats.output_notes.append(
-                ngettext(
-                    "{count} page re-encoded with JBIG2",
-                    "{count} pages re-encoded with JBIG2",
-                    n_opt,
-                ).format(count=n_opt)
+                OutputNote(
+                    ngettext(
+                        "{count} page re-encoded with JBIG2",
+                        "{count} pages re-encoded with JBIG2",
+                        n_opt,
+                    ).format(count=n_opt),
+                    missing=False,
+                )
             )
 
     def _finalize_output(
@@ -383,12 +386,16 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             if progress_callback:
                 progress_callback(90, 100, _("Converting to PDF/A..."))
             # PDF/A path sets /PageLayout inside convert_to_pdfa's careful save.
-            fallback = convert_to_pdfa(merged_pdf, output_pdf, self.config.page_layout)
-            if fallback:
-                stats.output_notes.append(
-                    _("Saved as a regular PDF, not PDF/A: {reason}").format(reason=fallback)
+            not_pdfa = convert_to_pdfa(merged_pdf, output_pdf, self.config.page_layout)
+            if not_pdfa is None:
+                return self._split_if_over_limit(output_pdf, progress_callback)
+            stats.output_notes.append(
+                OutputNote(
+                    _("Saved as a regular PDF, not PDF/A: {reason}").format(reason=not_pdfa),
+                    missing=False,
                 )
-        elif self.config.page_layout != "default":
+            )
+        if self.config.page_layout != "default":
             # Non-PDF/A: write /PageLayout into the catalog. Only re-save via
             # pikepdf when a non-default layout was requested; the common
             # default path keeps the instant rename below.

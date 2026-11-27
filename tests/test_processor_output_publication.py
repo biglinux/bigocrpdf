@@ -12,12 +12,14 @@ from pikepdf.models.metadata import PdfMetadata
 
 from bigocrpdf.services.ocr import ocr_document_io
 from bigocrpdf.services.ocr.config import (
+    OCRConfig,
     OcrDocument,
     OcrPage,
+    OutputNote,
     ProcessingStats,
 )
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
-from bigocrpdf.services.processor import OcrProcessor
+from bigocrpdf.services.processor import OcrProcessor, _RunOutput
 
 
 def _write_pdf(path: Path, pages: int = 1) -> None:
@@ -39,6 +41,7 @@ def _processor(target: Path, *, overwrite: bool = False) -> OcrProcessor:
         display_name=lambda path: Path(path).name,
     )
     processor = OcrProcessor(settings)  # type: ignore[arg-type]
+    processor._run_output = _RunOutput(None, False, "ocr", overwrite, None)
     processor._get_output_file_path = MagicMock(return_value=str(target))
     processor._create_ocr_config = MagicMock()
     processor._record_processing_history = MagicMock()
@@ -214,7 +217,7 @@ def test_unread_pages_publish_with_a_warning(tmp_path: Path) -> None:
     assert success is True
     assert _pdf_page_count(target) == 3
     assert processor.get_output_notes() == {
-        str(target): "Page 2 could not be read: image stream is corrupt"
+        str(target): [OutputNote("Page 2 could not be read: image stream is corrupt", missing=True)]
     }
     assert outputs == [str(target)]
 
@@ -238,13 +241,16 @@ def test_split_parts_warn_their_own_pages(tmp_path: Path) -> None:
     _run_with_engine(processor, partly_read)
 
     assert processor.get_output_notes() == {
-        str(tmp_path / "out-part-2.pdf"): "Page 2 could not be read: image stream is corrupt"
+        str(tmp_path / "out-part-2.pdf"): [
+            OutputNote("Page 2 could not be read: image stream is corrupt", missing=True)
+        ]
     }
 
 
 def test_output_notes_reach_every_part(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
+    not_pdfa = OutputNote("Saved as a regular PDF, not PDF/A: no profile", missing=False)
 
     def not_archival(_input: Path, staged: Path, _progress) -> ProcessingStats:
         first = staged.with_name("out-part-1.pdf")
@@ -256,17 +262,51 @@ def test_output_notes_reach_every_part(tmp_path: Path) -> None:
             pages_processed=3,
             failed_pages={2: "image stream is corrupt"},
             split_output_files=[str(first), str(second)],
-            output_notes=["Saved as a regular PDF, not PDF/A: no profile"],
+            output_notes=[not_pdfa],
         )
 
     _run_with_engine(processor, not_archival)
 
+    unread = OutputNote("Page 1 could not be read: image stream is corrupt", missing=True)
     assert processor.get_output_notes() == {
-        str(tmp_path / "out-part-1.pdf"): "Saved as a regular PDF, not PDF/A: no profile",
-        str(tmp_path / "out-part-2.pdf"): (
-            "Page 1 could not be read: image stream is corrupt\n"
-            "Saved as a regular PDF, not PDF/A: no profile"
-        ),
+        str(tmp_path / "out-part-1.pdf"): [not_pdfa],
+        str(tmp_path / "out-part-2.pdf"): [unread, not_pdfa],
+    }
+
+
+def test_skipped_pages_get_one_note_per_part(tmp_path: Path) -> None:
+    """Pages left unchanged are named once per part, in that part's numbering,
+    after the editor's removals."""
+    target = tmp_path / "out.pdf"
+    processor = _processor(target)
+    processor._create_ocr_config.return_value.page_modifications = [
+        {"page_number": 1, "deleted": True}
+    ]
+
+    def already_read(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        first = staged.with_name("out-part-1.pdf")
+        second = staged.with_name("out-part-2.pdf")
+        _write_pdf(first, pages=2)
+        _write_pdf(second, pages=3)
+        return ProcessingStats(
+            pages_total=6,
+            pages_processed=5,
+            skipped_pages={2, 3, 4, 5, 6},
+            split_output_files=[str(first), str(second)],
+        )
+
+    _run_with_engine(processor, already_read)
+
+    def skipped(pages: str) -> list[OutputNote]:
+        text = (
+            f"Pages {pages} already have an OCR text layer and were left unchanged. "
+            "Enable 'Replace Existing OCR' to read them again."
+        )
+        return [OutputNote(text, missing=False)]
+
+    assert processor.get_output_notes() == {
+        str(tmp_path / "out-part-1.pdf"): skipped("1, 2"),
+        str(tmp_path / "out-part-2.pdf"): skipped("1, 2, 3"),
     }
 
 
@@ -292,7 +332,9 @@ def test_warnings_skip_excluded_pages(tmp_path: Path) -> None:
     _run_with_engine(processor, partly_read)
 
     assert processor.get_output_notes() == {
-        str(tmp_path / "out-part-2.pdf"): "Page 2 could not be read: image stream is corrupt"
+        str(tmp_path / "out-part-2.pdf"): [
+            OutputNote("Page 2 could not be read: image stream is corrupt", missing=True)
+        ]
     }
 
 
@@ -677,6 +719,10 @@ def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
             save_in_same_folder=True,
             use_original_filename=False,
             get_pdf_suffix=lambda: "ocr",
+            overwrite_existing=False,
+            separate_txt_folder=False,
+            txt_folder="",
+            _snapshot_ocr_config=OCRConfig,
             **queue,
         )
 
@@ -702,6 +748,8 @@ def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
 
     assert restarted.original_file_paths == {str(generated): str(photo)}
     track_file.assert_called_once_with(str(generated))
+    restarted.processed_files = []
+    processor._setup_processing()
     assert processor._get_output_file_path(str(generated)) == str(photo.parent / "receipt-ocr.pdf")
 
 
@@ -714,13 +762,19 @@ def test_outputs_are_numbered_only_when_two_inputs_of_a_run_share_a_name(
         save_in_same_folder=False,
         use_original_filename=False,
         get_pdf_suffix=lambda: "ocr",
+        overwrite_existing=False,
+        separate_txt_folder=False,
+        txt_folder="",
+        _snapshot_ocr_config=OCRConfig,
         original_file_paths={},
         selected_files=[],
+        processed_files=[],
         dpi=300,
         file_modifications={},
     )
     processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
     first, second = tmp_path / "first" / "x.pdf", tmp_path / "second" / "x.pdf"
+    processor._setup_processing()
 
     assert processor._get_output_file_path(str(tmp_path / "a.pdf")) == str(
         destination / "a-ocr.pdf"
@@ -731,12 +785,13 @@ def test_outputs_are_numbered_only_when_two_inputs_of_a_run_share_a_name(
     assert processor._get_output_file_path(str(first)) == str(destination / "x-ocr.pdf")
     assert processor._get_output_file_path(str(second)) == str(destination / "x-ocr-1.pdf")
     settings.use_original_filename = True
-    assert processor._get_output_file_path(str(first)) == str(destination / "x.pdf")
-    assert processor._get_output_file_path(str(second)) == str(destination / "x-1.pdf")
+    # A run names its files as it began.
+    assert processor._get_output_file_path(str(first)) == str(destination / "x-ocr-2.pdf")
 
     processor._setup_processing()
 
-    assert processor._get_output_file_path(str(second)) == str(destination / "x.pdf")
+    assert processor._get_output_file_path(str(first)) == str(destination / "x.pdf")
+    assert processor._get_output_file_path(str(second)) == str(destination / "x-1.pdf")
 
 
 def _batch_settings(destination: Path, txt_folder: Path) -> SimpleNamespace:
@@ -745,8 +800,11 @@ def _batch_settings(destination: Path, txt_folder: Path) -> SimpleNamespace:
         save_in_same_folder=destination == Path(),
         use_original_filename=False,
         get_pdf_suffix=lambda: "ocr",
+        overwrite_existing=False,
+        _snapshot_ocr_config=OCRConfig,
         original_file_paths={},
         selected_files=[],
+        processed_files=[],
         dpi=300,
         file_modifications={},
         separate_txt_folder=True,
@@ -984,3 +1042,37 @@ def test_staged_pdf_swapped_before_open_is_refused(
 
     assert swapped
     assert not (tmp_path / "out.pdf").exists()
+
+
+def test_reset_during_a_run_keeps_its_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reset Settings during a batch leaves the rest of it reading and writing
+    as it began."""
+    from bigocrpdf.services import settings as settings_module
+    from bigocrpdf.services.settings import OcrSettings
+    from bigocrpdf.utils import config_manager as config_manager_module
+    from bigocrpdf.utils.checkpoint_manager import CheckpointManager
+    from bigocrpdf.utils.config_manager import ConfigManager
+
+    manager = ConfigManager(str(tmp_path / "settings.json"))
+    monkeypatch.setattr(config_manager_module, "LEGACY_PATHS", {})
+    monkeypatch.setattr(settings_module, "get_config_manager", lambda: manager)
+    monkeypatch.setattr(settings_module, "CONFIG_DIR", str(tmp_path))
+    settings = OcrSettings()
+    chosen = tmp_path / "chosen"
+    settings.destination_folder = str(chosen)
+    settings.save_in_same_folder = False
+    settings.dpi = 450
+    settings.convert_to_pdfa = False
+    source = tmp_path / "in" / "scan.pdf"
+    settings.selected_files = [str(source)]
+    processor = OcrProcessor(settings, checkpoint_manager=CheckpointManager(tmp_path / "state"))
+    processor._setup_processing()
+
+    settings.reset_to_defaults()
+
+    assert (settings.dpi, settings.convert_to_pdfa) == (300, True)
+    config = processor._create_ocr_config(str(source))
+    assert (config.dpi, config.convert_to_pdfa) == (450, False)
+    assert processor._get_output_file_path(str(source)) == str(chosen / "scan-ocr.pdf")

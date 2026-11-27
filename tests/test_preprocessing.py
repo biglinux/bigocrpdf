@@ -6,6 +6,8 @@ import cv2
 import numpy as np
 import pytest
 
+from bigocrpdf.cli_ocr_commands import _build_ocr_config
+from bigocrpdf.cli_parser import build_parser
 from bigocrpdf.services.ocr import preprocess_deskew
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.ppocr_native import Detector
@@ -65,6 +67,23 @@ def test_preprocessor_checks_cancellation_between_heavy_phases(monkeypatch):
         preprocessor.process(image, cancel_check=cancel_check)
 
     assert phases == ["geometry"]
+
+
+@pytest.mark.parametrize(
+    ("flag", "cleaned"), [("--border-clean", True), ("--vintage", False), ("--vintage-bw", False)]
+)
+def test_cli_enhancement_flag_alone_reaches_ocr_input(flag, cleaned):
+    """--border-clean cleans what OCR reads; the vintage look is for the page only."""
+    args = build_parser().parse_args(
+        ["ocr", "in.pdf", "-o", "out.pdf", "--no-dewarp", "--no-deskew", "--no-perspective", flag]
+    )
+    page = _make_text_image()
+    page[:30, :30] = 0  # a scanner's dark corner, touching two edges
+
+    result = ImagePreprocessor(_build_ocr_config(args), Detector()).process(page)
+
+    assert bool((result[:30, :30] == 255).all()) is cleaned
+    assert np.array_equal(result[40:, 40:], page[40:, 40:])
 
 
 class TestRotateImage:
@@ -328,3 +347,89 @@ def test_deskew_of_a_single_line_turns_no_further_than_the_clamp(monkeypatch):
     preprocess_deskew._apply_ocr_box_angle_fit(None, _make_bgr(), fit, 100, 1000)
 
     assert turned == [5.0]
+
+
+def _page_tilted_by_rows(top_deg: float, bottom_deg: float, size=(1200, 1800)):
+    """Text rows tilted by an angle linear in their height (a page shot at an
+    angle), in the upper two thirds of the page; and each row's center and angle.
+
+    A positive angle falls to the right, as the deskew measures it.
+    """
+    width, height = size
+    page = np.full((height, width, 3), 255, dtype=np.uint8)
+    rows = np.linspace(height * 0.08, height * 0.62, 14)
+    angles = top_deg + (bottom_deg - top_deg) * rows / height
+    for row, (y, angle) in enumerate(zip(rows, angles, strict=True)):
+        line = np.full_like(page, 255)
+        cv2.putText(
+            line,
+            f"Row {row:02d} of a page shot at an angle",
+            (110, int(y) + 12),
+            0,
+            1.2,
+            (0,) * 3,
+            3,
+        )
+        turn = cv2.getRotationMatrix2D((width / 2, y), -angle, 1.0)
+        page = np.minimum(page, cv2.warpAffine(line, turn, (width, height), borderValue=(255,) * 3))
+    return page, rows, angles
+
+
+def _row_angles(image: np.ndarray) -> np.ndarray:
+    """Each text row's angle, from a line fitted through its dilated ink."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    _, ink = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+    rows = cv2.dilate(ink, np.ones((3, image.shape[1] // 40), np.uint8))
+    contours, _ = cv2.findContours(rows, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    angles = []
+    for contour in contours:
+        points = contour.reshape(-1, 2).astype(np.float64)
+        if np.ptp(points[:, 0]) > image.shape[1] * 0.3:
+            angles.append(np.degrees(np.arctan(np.polyfit(points[:, 0], points[:, 1], 1)[0])))
+    return np.array(angles)
+
+
+def test_angular_perspective_leaves_rows_level(monkeypatch):
+    """The warp levels the fitted tilt, mean included; no rotation may add it back."""
+    page, rows, angles = _page_tilted_by_rows(1.0, 5.0)
+    monkeypatch.setattr(
+        preprocess_deskew,
+        "_probmap_measured_angles",
+        lambda *_args: (list(angles), list(rows), [800.0] * len(rows)),
+    )
+    trace = {}
+
+    result = probmap_angle_deskew(None, page, trace=trace)
+
+    assert trace["path"] == "angular_perspective"
+    leveled = _row_angles(result)
+    assert len(leveled) == len(rows)
+    assert np.abs(leveled).max() < 0.3
+
+
+def test_ocr_box_perspective_without_second_detection_leaves_rows_level():
+    page, rows, angles = _page_tilted_by_rows(1.0, 5.0)
+    height, width = page.shape[:2]
+    fit = preprocess_deskew._weighted_angle_fit(angles, rows, np.full(len(rows), 800.0), height)
+    no_boxes = SimpleNamespace(boxes=lambda *_args: [])
+
+    result = preprocess_deskew._refine_ocr_box_perspective(no_boxes, page, fit, width, height)
+
+    assert np.abs(_row_angles(result)).max() < 0.3
+
+
+def test_fallback_deskew_turns_once_within_the_clamp(monkeypatch):
+    """A page tilted past the clamp turns by the clamp, in one resampling."""
+    page, _, _ = _page_tilted_by_rows(7.0, 7.0)
+    turns = []
+    rotate = preprocess_deskew.rotate_image
+    monkeypatch.setattr(
+        preprocess_deskew,
+        "rotate_image",
+        lambda image, angle: turns.append(angle) or rotate(image, angle),
+    )
+
+    result = preprocess_deskew.fallback_deskew(page)
+
+    assert np.median(_row_angles(result)) == pytest.approx(2.0, abs=0.3)
+    assert turns == [5.0]

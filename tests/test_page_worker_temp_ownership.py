@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from bigocrpdf.services.ocr import page_worker
-from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.geometry_trace import GeometryTrace
 from bigocrpdf.services.ocr.pdf_extractor import Extraction
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import ChunkedOCRMixin
@@ -59,7 +59,7 @@ def test_page_failure_cleans_output_created_before_later_failure(
     args = {
         "page_num": 1,
         "img_path": "source.png",
-        "config": SimpleNamespace(enable_scanner_effect=False, image_export_format="jpeg"),
+        "config": OCRConfig(enable_scanner_effect=False, image_export_format="jpeg"),
         "scratch_dir": str(tmp_path),
     }
 
@@ -87,7 +87,7 @@ def test_successful_page_transfers_only_scratch_owned_outputs(
     args = {
         "page_num": 1,
         "img_path": "source.png",
-        "config": SimpleNamespace(enable_scanner_effect=False, image_export_format="jpeg"),
+        "config": OCRConfig(enable_scanner_effect=False, image_export_format="jpeg"),
         "scratch_dir": str(tmp_path),
     }
 
@@ -114,7 +114,7 @@ def test_ocr_reads_the_page_without_the_scanner_effect(tmp_path: Path) -> None:
     args = {
         "page_num": 1,
         "img_path": "source.png",
-        "config": SimpleNamespace(
+        "config": OCRConfig(
             enable_scanner_effect=True, scanner_effect_strength=1.0, image_export_format="jpeg"
         ),
         "scratch_dir": str(tmp_path),
@@ -134,6 +134,36 @@ def test_ocr_reads_the_page_without_the_scanner_effect(tmp_path: Path) -> None:
     assert np.abs(page_image.astype(int) - image).mean() > 40
 
 
+def test_vintage_look_shows_only_on_the_page(tmp_path: Path) -> None:
+    """The look makes the page standalone, since an overlay page would hide it,
+    and OCR reads the page without its blur."""
+    image = np.full((64, 64, 3), 255, dtype=np.uint8)
+    image[20:44, 30:34] = 0
+    args = {
+        "page_num": 1,
+        "img_path": "source.png",
+        "config": OCRConfig(
+            enable_scanner_effect=False, enable_vintage_look=True, image_export_format="original"
+        ),
+        "scratch_dir": str(tmp_path),
+    }
+
+    with (
+        patch.object(page_worker, "_create_page_preprocessor", return_value=_preprocessor()),
+        patch.object(page_worker, "_load_page_source_image", return_value=image),
+        patch.object(page_worker, "_page_jpeg_quality", return_value=100),
+    ):
+        result = page_worker.process_page(args)
+
+    assert result["standalone"] is True
+    assert np.array_equal(page_worker.cv2.imread(result["temp_ocr_path"]), image)
+    page_image = page_worker.cv2.imread(result["temp_out_path"]).astype(int)
+    # The blur softens the stroke's edge: the pixel beside it is no longer white.
+    assert page_image[32, 29].mean() < 250
+    # It moves no pixel: the stroke stays where OCR found it.
+    assert page_image[32, 31:33].max() < 60
+
+
 @pytest.mark.parametrize("force_overlay", [False, True])
 def test_overlay_page_writes_only_ocr_input(tmp_path: Path, force_overlay: bool) -> None:
     """The PDF keeps an overlay page's original image: the worker neither
@@ -142,7 +172,7 @@ def test_overlay_page_writes_only_ocr_input(tmp_path: Path, force_overlay: bool)
     args = {
         "page_num": 1,
         "img_path": "source.png",
-        "config": SimpleNamespace(
+        "config": OCRConfig(
             enable_scanner_effect=True,
             scanner_effect_strength=1.0,
             image_export_format="jpeg" if force_overlay else "original",

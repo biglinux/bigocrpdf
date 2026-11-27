@@ -139,11 +139,6 @@ def apply_color_enhancements(img: np.ndarray, config: "OCRConfig") -> np.ndarray
         logger.debug("Cleaning borders")
         result = clean_borders(result)
 
-    # Vintage look
-    if config.enable_vintage_look:
-        logger.debug("Applying vintage scanner look")
-        result = apply_vintage_look(result, config)
-
     return result
 
 
@@ -167,10 +162,12 @@ def auto_adjust_brightness(img: np.ndarray, mean_brightness: float) -> np.ndarra
 
 
 def apply_independent_effects(img: np.ndarray, config: "OCRConfig") -> np.ndarray:
-    """Apply the scanner effect to an image that will be shown in the PDF.
+    """Apply the scanner effect and the vintage look to an image that will be
+    shown in the PDF.
 
     Never feed the result to OCR: the recognizer is trained on natural scans
-    and reads textured paper more accurately than any whitening of it.
+    and reads textured paper more accurately than any whitening of it, and a
+    blurred page less accurately.
     """
     result = img
 
@@ -179,6 +176,10 @@ def apply_independent_effects(img: np.ndarray, config: "OCRConfig") -> np.ndarra
         result = apply_scanner_effect(result, config.scanner_effect_strength)
         # Sharpen text after scanner normalization to restore edge crispness
         result = sharpen_text(result)
+
+    if config.enable_vintage_look:
+        logger.debug("Applying vintage scanner look")
+        result = apply_vintage_look(result, config)
 
     return result
 
@@ -228,8 +229,9 @@ def denoise(img: np.ndarray) -> np.ndarray:
 
 def _noise_sigma(gray: np.ndarray) -> float:
     """Deviation of the pixel noise of a gray image, in gray levels."""
-    # Every other row and column: the median needs no more samples.
-    response = cv2.filter2D(gray, cv2.CV_32F, _NOISE_KERNEL)[1:-1:2, 1:-1:2]
+    # Every other row and column: the median needs no more samples. The
+    # response is an integer of at most 16 * 255, so int16 holds it exactly.
+    response = cv2.filter2D(gray, cv2.CV_16S, _NOISE_KERNEL)[1:-1:2, 1:-1:2]
     if response.size == 0:
         return 0.0
     return float(np.median(np.abs(response))) / (_NORMAL_MAD * _NOISE_KERNEL_GAIN)
@@ -391,8 +393,8 @@ def _normalize_background(channel: np.ndarray, h: int, w: int) -> np.ndarray:
 def apply_vintage_look(image: np.ndarray, config: "OCRConfig") -> np.ndarray:
     """Apply vintage scanner look effects.
 
-    Uses fixed (deterministic) values instead of random to ensure
-    reproducible OCR results across multiple runs.
+    The look moves no pixel: the text layer is placed from OCR of the page
+    without it.
 
     Args:
         image: Input BGR image
@@ -405,11 +407,6 @@ def apply_vintage_look(image: np.ndarray, config: "OCRConfig") -> np.ndarray:
         img_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
         pil_img = Image.fromarray(img_rgb)
 
-        # Slight askew (fixed value)
-        pil_img = pil_img.rotate(
-            -0.3, resample=Image.Resampling.BICUBIC, expand=False, fillcolor=(255, 255, 255)
-        )
-
         # Black and white
         if config.vintage_bw:
             pil_img = pil_img.convert("L")
@@ -419,12 +416,6 @@ def apply_vintage_look(image: np.ndarray, config: "OCRConfig") -> np.ndarray:
 
         # Slight blur
         pil_img = pil_img.filter(ImageFilter.GaussianBlur(radius=0.5))
-
-        # Brightness/contrast jitter (fixed values)
-        brightness_enhancer = ImageEnhance.Brightness(pil_img)
-        pil_img = brightness_enhancer.enhance(1.0)
-        contrast_enhancer = ImageEnhance.Contrast(pil_img)
-        pil_img = contrast_enhancer.enhance(1.0)
 
         return np.asarray(cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR))
 
