@@ -898,9 +898,7 @@
         {
           "choices": [
             "original",
-            "jpeg",
-            "png",
-            "webp"
+            "jpeg"
           ],
           "class": "_StoreAction",
           "default": "original",

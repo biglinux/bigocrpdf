@@ -4,6 +4,7 @@ All notable user-visible and release-engineering changes are documented here.
 
 ## Unreleased
 
+- `bigocrpdf-cli ocr --image-format` takes `original` or `jpeg`: `png` and `webp` gave JPEG page images anyway. Scripts that pass them must drop the option or pass `jpeg`. Pages drawn from their processed image are written as JPEG once, by the preprocessing worker, instead of as PNG and then converted.
 - Name each output after its file alone: every file after the first in the queue was named `<name>-ocr-<position>.pdf` (`b-ocr-2.pdf`), and a resumed session renumbered them. A number is added only when two files of one run would get the same name, as two `scan.pdf` from different folders saved to one folder; with Use Original Filename and overwrite on, the second used to replace the first.
 - Add, remove and reorder queued files when the settings folder cannot be written or the disk is full: the queue, which never outlived the window, is no longer written to `~/.config/bigocrpdf/selected-file`, and such a change was refused.
 - Read and save settings, history and the resumable session through a symbolic link, as dotfile managers such as GNU Stow, chezmoi or home-manager make: a linked `settings.json` was replaced by a file of default settings.

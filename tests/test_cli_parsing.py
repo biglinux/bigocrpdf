@@ -105,6 +105,13 @@ class TestBuildParser:
         assert args.input == Path.cwd() / "input.pdf"
         assert args.output == Path.cwd() / "output.pdf"
 
+    @pytest.mark.parametrize("image_format", ["png", "webp"])
+    def test_ocr_offers_no_image_format_a_pdf_page_cannot_keep(self, image_format: str):
+        with pytest.raises(SystemExit) as exit_info:
+            build_parser().parse_args(["ocr", "in.pdf", "--image-format", image_format])
+
+        assert exit_info.value.code == 2
+
     def test_split_by_pages(self):
         p = build_parser()
         args = p.parse_args(["split", "in.pdf", "-o", "outdir", "--pages", "5"])
