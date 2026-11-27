@@ -51,8 +51,8 @@ as its `ppocr-native` argument, and a build without it reports the engine missin
 Package names vary by distribution. Outside the packages above, provide:
 
 - Python 3.12 or newer
-- GTK 4.22 or newer, libadwaita 1.9 or newer, glycin 2.1 or newer, PyGObject, Pycairo,
-  and their GObject Introspection data
+- GTK 4.22 or newer, libadwaita 1.9 or newer, PyGObject, Pycairo, and their GObject
+  Introspection data
 - Poppler command-line tools, including `pdfinfo`, `pdfimages`, `pdftotext`, `pdftoppm`,
   `pdffonts`, and `pdfdetach`
 - bubblewrap (`bwrap`), which those tools run in; without it they run unconfined
