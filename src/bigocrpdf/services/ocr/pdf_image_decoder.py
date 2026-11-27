@@ -190,10 +190,7 @@ def _decode_in_child(pdf: bytes, declared_pixels: int, max_pixels: float) -> Ima
         return None
     header, _, pixels = child.stdout.partition(b"\n")
     fields = json.loads(header)
-    width, height = fields["size"]
-    if width * height > max_pixels:
-        return None
-    image = Image.frombytes(fields["mode"], (width, height), pixels)
+    image = Image.frombytes(fields["mode"], tuple(fields["size"]), pixels)
     if fields["palette"] is not None:
         image.putpalette(fields["palette"])
     return image
