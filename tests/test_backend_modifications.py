@@ -505,3 +505,51 @@ def test_split_parts_keep_document_settings(tmp_path: Path) -> None:
             assert str(result.Root.PageLayout) == "TwoColumnLeft"
             # Labels count from the source's first page, not the part's.
             assert "/PageLabels" not in result.Root
+
+
+@pytest.mark.parametrize(("rotate", "keeps_link"), [(0, True), (90, False)])
+def test_standalone_page_keeps_document_references(
+    tmp_path: Path, rotate: int, keeps_link: bool
+) -> None:
+    """A page redrawn from its processed image stays the page bookmarks point at.
+
+    Its links stay where the redrawn page keeps their frame; the old drawing goes.
+    """
+    original = tmp_path / "in.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 200))
+        page.Rotate = rotate
+        page.Contents = pdf.make_stream(b"% ORIGINALDRAWING")
+        link = pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name.Link,
+            Rect=pikepdf.Array([0, 0, 50, 50]),
+            A=pikepdf.Dictionary(S=pikepdf.Name.URI, URI=pikepdf.String("https://example.org")),
+        )
+        page.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(link)]))
+        with pdf.open_outline() as outline:
+            outline.root.append(pikepdf.OutlineItem("Chapter", 0))
+        pdf.docinfo["/Title"] = "Survey"
+        pdf.save(original)
+    layer = tmp_path / "text.pdf"
+    _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}])
+    merged = tmp_path / "merged.pdf"
+
+    unmerged = ProfessionalPDFOCR(OCRConfig())._merge_text_layer_pdf(
+        original, layer, merged, [True]
+    )
+
+    assert unmerged == {}
+    with pikepdf.open(merged) as result:
+        page = result.pages[0]
+        assert list(page.Resources.XObject.keys()) == ["/Page"]
+        assert page.obj.get("/Rotate", 0) == 0
+        assert result.Root.Outlines.First.Dest[0].objgen == page.objgen
+        assert str(result.docinfo["/Title"]) == "Survey"
+        assert ("/Annots" in page.obj) is keeps_link
+        drawings = [
+            obj
+            for obj in result.objects
+            if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") != pikepdf.Name.Image
+        ]
+        assert not any(b"ORIGINALDRAWING" in drawing.read_bytes() for drawing in drawings)

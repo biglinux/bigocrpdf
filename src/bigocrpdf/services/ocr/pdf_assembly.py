@@ -489,6 +489,45 @@ def overlay_text_on_original(
     return unmerged
 
 
+def _redraw_page(
+    orig_page: pikepdf.Page,
+    text_page: pikepdf.Page,
+    original_pdf: pikepdf.Pdf,
+    text_layer_pdf: pikepdf.Pdf,
+) -> None:
+    """Make the original page draw the standalone text-layer page instead.
+
+    The page object stays: outlines, links and the structure tree point at it,
+    and a page swapped for a copy would leave them on the old object, which
+    the writer then keeps whole, images included.
+    """
+    page = orig_page.obj
+    annotations = page.get("/Annots") if _same_page_frame(orig_page, text_page) else None
+    drawing = pikepdf.Dictionary(
+        {key: value for key, value in text_page.obj.items() if key != "/Parent"}
+    )
+    copied = original_pdf.copy_foreign(text_layer_pdf.make_indirect(drawing))
+    for key in list(page.keys()):
+        if key != "/Parent":
+            del page[key]
+    for key, value in copied.items():
+        page[key] = value
+    if annotations is not None:
+        page.Annots = annotations
+
+
+def _same_page_frame(first: pikepdf.Page, second: pikepdf.Page) -> bool:
+    """Whether annotations placed on one page land in the same spot on the other."""
+    try:
+        same_box = all(
+            abs(float(a) - float(b)) < 0.5
+            for a, b in zip(first.mediabox, second.mediabox, strict=True)
+        )
+    except (TypeError, ValueError):
+        return False
+    return same_box and first.obj.get("/Rotate", 0) == second.obj.get("/Rotate", 0)
+
+
 def smart_merge_pdfs(
     original_pdf_path: Path,
     text_layer_pdf_path: Path,
@@ -526,7 +565,7 @@ def smart_merge_pdfs(
             needs_standalone = page_standalone_flags[i] if i < len(page_standalone_flags) else False
 
             if needs_standalone:
-                original.pages[i] = text_layer.pages[i]
+                _redraw_page(original.pages[i], text_layer.pages[i], original, text_layer)
                 standalone_count += 1
             else:
                 try:

@@ -304,14 +304,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         A page the text layer leaves blank (typed, skipped or unreadable) is
         never standalone, so it comes from the original.
         """
-        any_standalone = any(page_standalone_flags) if page_standalone_flags else False
-        all_standalone = all(page_standalone_flags) if page_standalone_flags else False
-        if all_standalone:
-            import shutil
-
-            shutil.copy2(text_layer_pdf, merged_pdf)
-            return {}
-        if any_standalone:
+        if any(page_standalone_flags):
             return smart_merge_pdfs(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
         return overlay_text_on_original(input_pdf, text_layer_pdf, merged_pdf)
 
