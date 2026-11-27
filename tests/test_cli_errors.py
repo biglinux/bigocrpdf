@@ -321,10 +321,11 @@ def test_split_limit_below_one_part_names_its_option(
     source = _three_page_pdf(tmp_path / "input.pdf")
     parts = tmp_path / "parts"
 
-    with patch("bigocrpdf.cli.logging.basicConfig"):
-        status = main(["split", str(source), "-o", str(parts), *limit])
+    with patch("bigocrpdf.cli.logging.basicConfig"), pytest.raises(SystemExit) as stopped:
+        main(["split", str(source), "-o", str(parts), *limit])
 
-    assert status == 1
+    # A limit below one part is a usage error, refused by the parser.
+    assert stopped.value.code == 2
     assert named in capsys.readouterr().err
     assert not parts.exists()
 
