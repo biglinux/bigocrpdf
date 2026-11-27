@@ -6,6 +6,8 @@ import cv2
 import numpy as np
 import pytest
 
+from bigocrpdf.cli_ocr_commands import _build_ocr_config
+from bigocrpdf.cli_parser import build_parser
 from bigocrpdf.services.ocr import preprocess_deskew
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.ppocr_native import Detector
@@ -65,6 +67,23 @@ def test_preprocessor_checks_cancellation_between_heavy_phases(monkeypatch):
         preprocessor.process(image, cancel_check=cancel_check)
 
     assert phases == ["geometry"]
+
+
+@pytest.mark.parametrize(
+    ("flag", "cleaned"), [("--border-clean", True), ("--vintage", False), ("--vintage-bw", False)]
+)
+def test_cli_enhancement_flag_alone_reaches_ocr_input(flag, cleaned):
+    """--border-clean cleans what OCR reads; the vintage look is for the page only."""
+    args = build_parser().parse_args(
+        ["ocr", "in.pdf", "-o", "out.pdf", "--no-dewarp", "--no-deskew", "--no-perspective", flag]
+    )
+    page = _make_text_image()
+    page[:30, :30] = 0  # a scanner's dark corner, touching two edges
+
+    result = ImagePreprocessor(_build_ocr_config(args), Detector()).process(page)
+
+    assert bool((result[:30, :30] == 255).all()) is cleaned
+    assert np.array_equal(result[40:, 40:], page[40:, 40:])
 
 
 class TestRotateImage:
