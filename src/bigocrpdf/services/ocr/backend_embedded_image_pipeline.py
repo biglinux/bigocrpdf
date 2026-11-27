@@ -19,7 +19,7 @@ from bigocrpdf.services.ocr.pdf_extractor import (
     extract_image_positions,
     load_image_with_exif_rotation,
 )
-from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
+from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
 from bigocrpdf.services.ocr.pipeline_mixed_content import _prefer_native_text, record_image_failure
 from bigocrpdf.services.ocr.ppocr_native import (
     OCR_IMAGE_SUFFIX,
@@ -39,24 +39,21 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
 
     def _extract_xobj_image(self, xobj, xobj_name: str):
         """Extract a numpy RGB array from a PDF XObject, or None."""
-        if not hasattr(xobj, "Width"):
+        try:
+            px_w, px_h = int(xobj.get("/Width", 0)), int(xobj.get("/Height", 0))
+        except (TypeError, ValueError):
             return None
-        px_w, px_h = int(xobj.Width), int(xobj.Height)
         if px_w < MIN_TEXT_BOX_WIDTH_PX or px_h < MIN_TEXT_BOX_HEIGHT_PX:
             return None
-        try:
-            source = open_pdf_image(xobj, self.config.max_image_megapixels * 1_000_000)
-            if source is None:
-                logger.warning(
-                    f"Skipping {xobj_name}: it decodes past its declared size "
-                    f"or {self.config.max_image_megapixels:g} MP"
-                )
-                return None
-            with source, source.convert("RGB") as rgb_image:
-                return np.array(rgb_image)
-        except (pikepdf.PikepdfError, OSError, ValueError):
-            logger.debug(f"Could not extract {xobj_name}", exc_info=True)
+        source = open_pdf_image(xobj, self.config.max_image_megapixels * 1_000_000)
+        if source is None:
+            logger.warning(
+                f"Skipping {xobj_name}: it cannot be decoded within "
+                f"{self.config.max_image_megapixels:g} MP and the decoder's limits"
+            )
             return None
+        with source, source.convert("RGB") as rgb_image:
+            return np.array(rgb_image)
 
     def _ocr_page_embedded_images(
         self,

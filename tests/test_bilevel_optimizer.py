@@ -265,14 +265,15 @@ def test_malformed_image_skipped_alone(tmp_path: Path) -> None:
     assert count == 1
 
 
-def test_flate_bomb_never_decoded(tmp_path: Path) -> None:
-    """A 64x64 image inflating to 64 MiB is refused before pikepdf inflates it."""
+def test_flate_bomb_kept(tmp_path: Path) -> None:
+    """A 64x64 image inflating to 64 MiB is kept as it is, the page's scan re-encoded."""
     import zlib
 
+    bomb = zlib.compress(b"\0" * (64 << 20))
     pdf_path = _create_test_pdf(tmp_path, num_pages=1, bilevel=True)
     with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
         pdf.pages[0].Resources.XObject.Bomb = pdf.make_stream(
-            zlib.compress(b"\0" * (64 << 20)),
+            bomb,
             Subtype=Name.Image,
             Width=64,
             Height=64,
@@ -281,21 +282,12 @@ def test_flate_bomb_never_decoded(tmp_path: Path) -> None:
             Filter=Name.FlateDecode,
         )
         pdf.save(pdf_path)
-    decode = pikepdf.PdfImage.as_pil_image
-    decoded: list[int] = []
-
-    def tracked_decode(image: pikepdf.PdfImage):
-        decoded.append(int(image.obj.Width))
-        return decode(image)
-
-    with (
-        patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False),
-        patch.object(pikepdf.PdfImage, "as_pil_image", tracked_decode),
-    ):
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
         count = optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS)
 
     assert count == 1
-    assert 64 not in decoded
+    with pikepdf.open(pdf_path) as pdf:
+        assert pdf.pages[0].Resources.XObject.Bomb.read_raw_bytes() == bomb
 
 
 def test_masked_images_kept_even_forced(tmp_path: Path) -> None:

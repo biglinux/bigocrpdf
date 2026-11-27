@@ -272,6 +272,32 @@ def test_oversized_embedded_jpeg_is_skipped() -> None:
         assert pixels.shape == (1000, 1200, 3)
 
 
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"Width": pikepdf.Name.Foo, "ColorSpace": pikepdf.Name.DeviceGray},
+        # No color space: pikepdf cannot tell what the samples mean.
+        {"Width": 320},
+    ],
+)
+def test_undecodable_embedded_image_is_skipped(fields) -> None:
+    import zlib
+
+    with pikepdf.Pdf.new() as pdf:
+        image = pdf.make_stream(
+            zlib.compress(b"\x80" * (320 * 320)),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Height=320,
+            BitsPerComponent=8,
+            Filter=pikepdf.Name.FlateDecode,
+            **fields,
+        )
+        engine = SimpleNamespace(config=OCRConfig())
+
+        assert BackendEmbeddedImagePipelineMixin._extract_xobj_image(engine, image, "/Im0") is None
+
+
 def test_page_with_oversized_image_is_rendered() -> None:
     position = ImagePosition(name="/Im0", page_num=1, x=0, y=0, width=595, height=842)
     scan = PdfImageInfo(idx=0, img_type="image", width=10_000, height=15_000, comp_size=0)
