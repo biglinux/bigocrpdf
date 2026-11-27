@@ -338,13 +338,13 @@ def _run_full_ocr(
             logger.warning(failed_pages_message(stats.failed_pages))
         for note in stats.output_notes:
             logger.warning(note)
-        if args.sidecar_json is not None:
-            _write_requested_sidecar_json(
-                args.sidecar_json,
-                published_outputs,
-                structured_document,
-                logger,
-            )
+        if args.sidecar_json is not None and not _write_requested_sidecar_json(
+            args.sidecar_json,
+            published_outputs,
+            structured_document,
+            logger,
+        ):
+            return 1
         return 0
 
     except Exception as error:
@@ -360,8 +360,9 @@ def _write_requested_sidecar_json(
     published_outputs: list[Path],
     document: "OcrDocument | None",
     logger: logging.Logger,
-) -> None:
-    """Write the structured OCR JSON the user asked for, or say why it cannot be.
+) -> bool:
+    """Write the structured OCR JSON the user asked for, or say why it cannot be
+    and answer False.
 
     ``requested_path`` is empty when ``--sidecar-json`` was given without a
     destination, which means the default name beside the output PDF.
@@ -372,7 +373,7 @@ def _write_requested_sidecar_json(
     )
 
     if len(published_outputs) != 1:
-        logger.warning(
+        logger.error(
             ngettext(
                 "--sidecar-json needs one output PDF; the size limit produced {count} part "
                 "and structured OCR does not map onto it",
@@ -381,26 +382,26 @@ def _write_requested_sidecar_json(
                 len(published_outputs),
             ).format(count=len(published_outputs))
         )
-        return
+        return False
     if document is None:
-        logger.warning(
+        logger.error(
             _(
                 "--sidecar-json produced nothing: structured OCR does not cover every "
                 "page of the output"
             )
         )
-        return
+        return False
     published_pdf = published_outputs[0]
     json_path = Path(requested_path) if requested_path else ocr_document_json_path(published_pdf)
     try:
         write_ocr_document_json(document, published_pdf, json_path)
     except (OSError, ValueError) as error:
-        # The PDF is already published and is the deliverable; a refused extra
-        # file must not turn a finished OCR into a failed command.
-        logger.warning(_("--sidecar-json not written: {error}").format(error=error))
-        return
+        # The published PDF stays; only the exit status reports the missing JSON.
+        logger.error(_("--sidecar-json not written: {error}").format(error=error))
+        return False
     logger.info("Saved structured OCR JSON: %s", json_path)
     print(_("Saved: {path}").format(path=terminal_safe(json_path)))
+    return True
 
 
 def _prepare_selected_pages(input_pdf: Path, output_pdf: Path, pages: list[int]) -> Path:
