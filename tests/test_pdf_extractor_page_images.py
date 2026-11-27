@@ -255,3 +255,30 @@ def test_unrenderable_page_fails_alone(tmp_path: Path):
     assert extraction.images == [None, tmp_path / "page_2.png"]
     assert extraction.rendered_pages == {2}
     assert extraction.unreadable_pages == {1: "the page could not be rendered"}
+
+
+def test_fax_page_is_rendered(tmp_path: Path):
+    """A CCITT page is read from a render, never from its .params sidecar."""
+    source = tmp_path / "fax.pdf"
+    fax = Image.new("1", (800, 1000), 1)
+    fax.paste(0, (100, 100, 700, 200))
+    fax.save(source, resolution=100)
+    extractor = PDFImageExtractor(dpi=100, max_render_megapixels=45, max_image_megapixels=128)
+
+    extraction = extractor.extract(source, tmp_path / "out")
+
+    assert extraction.images == [tmp_path / "out" / "page_1.png"]
+    assert extraction.rendered_pages == {1}
+
+
+@pytest.mark.parametrize(
+    "names", [("obj-000.params", "obj-000.ccitt"), ("obj-000.ccitt", "obj-000.params")]
+)
+def test_sidecar_never_taken_as_image(tmp_path: Path, names: tuple[str, str]):
+    """Directory listing order follows creation on btrfs and tmpfs, in opposite senses."""
+    for name in names:
+        (tmp_path / name).write_bytes(b"x")
+
+    found = PDFImageExtractor()._find_file_for_index(tmp_path, 0)
+
+    assert found == tmp_path / "obj-000.ccitt"
