@@ -35,8 +35,10 @@ def _parse_page_list(text: str) -> list[int]:
                 pages.add(page)
         except ValueError:
             raise ValueError(
-                f"Invalid page specification '{part}'. "
-                "Use numbers and ranges like '1-5' or '1,3,7'."
+                _(
+                    "Invalid page specification '{part}'. "
+                    "Use numbers and ranges like '1-5' or '1,3,7'."
+                ).format(part=part)
             ) from None
     return sorted(pages)
 
@@ -59,17 +61,89 @@ def _parse_ranges(text: str) -> list[tuple[int, int]]:
             ranges.append((start, end))
         except ValueError:
             raise ValueError(
-                f"Invalid range specification '{part}'. "
-                "Use numbers and ranges like '1-5' or '1,3,7'."
+                _(
+                    "Invalid range specification '{part}'. "
+                    "Use numbers and ranges like '1-5' or '1,3,7'."
+                ).format(part=part)
             ) from None
     return ranges
+
+
+def _parse_page_order(text: str) -> list[int]:
+    """Parse a page order such as '3,1,2' into 1-indexed numbers, repeats kept."""
+    order: list[int] = []
+    for raw_part in text.split(","):
+        part = raw_part.strip()
+        if not part.isdecimal() or int(part) < 1:
+            raise ValueError(
+                _("Invalid page order '{order}'. List page numbers like '3,1,2'.").format(
+                    order=text
+                )
+            )
+        order.append(int(part))
+    return order
+
+
+def _check_at_least(option: str, value: int, minimum: int) -> None:
+    if value < minimum:
+        raise ValueError(
+            _("{option} must be at least {minimum}").format(option=option, minimum=minimum)
+        )
+
+
+def _check_between(option: str, value: int, minimum: int, maximum: int) -> None:
+    if not minimum <= value <= maximum:
+        raise ValueError(
+            _("{option} must be between {minimum} and {maximum}").format(
+                option=option, minimum=minimum, maximum=maximum
+            )
+        )
+
+
+def check_arguments(args: argparse.Namespace) -> None:
+    """Refuse values the parser accepts but the command cannot use.
+
+    The parser keeps the plain types of the frozen command-line contract, so
+    page specifications, number ranges and option pairs are checked here.
+    Raises ValueError with the message for an invalid command line.
+    """
+    command = args.command
+    if command in {"ocr", "rotate", "delete", "extract", "insert"} and args.pages:
+        _parse_page_list(args.pages)
+    if command == "ocr":
+        _check_at_least("--dpi", args.dpi, 1)
+        _check_at_least("--workers", args.workers, 0)
+        _check_between("--image-quality", args.image_quality, 1, 95)
+        if args.save_preprocessed is not None and not args.dewarp_only:
+            raise ValueError(_("--save-preprocessed works only with --dewarp-only"))
+    elif command == "split":
+        if args.pages is not None:
+            _check_at_least("--pages", args.pages, 1)
+        if args.size is not None and args.size <= 0:
+            raise ValueError(_("--size must be greater than 0"))
+        if args.ranges is not None:
+            _parse_ranges(args.ranges)
+    elif command == "compress":
+        _check_between("--quality", args.quality, 1, 95)
+        _check_at_least("--dpi", args.dpi, 1)
+    elif command == "insert":
+        _check_at_least("--at", args.at, 0)
+    elif command == "reorder" and args.order is not None:
+        _parse_page_order(args.order)
+    elif command == "export-odf" and args.preserve_text_layout and args.from_json is not None:
+        raise ValueError(
+            _(
+                "--preserve-text-layout reads the PDF text layer, "
+                "so it cannot be combined with --from-json"
+            )
+        )
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser with subcommands."""
     parser = argparse.ArgumentParser(
         prog="bigocrpdf-cli",
-        description="BigOcrPdf - comprehensive PDF toolbox.",
+        description=_("BigOcrPdf - comprehensive PDF toolbox."),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(

@@ -14,7 +14,7 @@ from gi.repository import Gio, GLib, Gtk
 
 from bigocrpdf.utils.i18n import _, describe_error
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
+from bigocrpdf.utils.pdf_utils import is_image_file, is_regular_file, run_confined
 
 if TYPE_CHECKING:
     from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
@@ -77,11 +77,33 @@ class PageThumbnailExporter:
         page_num: int,
         tmpdir: str,
     ) -> tuple[str | None, str]:
+        if is_image_file(source):
+            return self._image_file_page(source, page_num, tmpdir)
         if self._count_page_images(source, page_num) == 1:
             extracted, ext = self._extract_single_page_image(source, page_num, tmpdir)
             if extracted:
                 return extracted, ext
         return self._render_page_image(source, page_num, tmpdir), ".png"
+
+    @staticmethod
+    def _image_file_page(source: str, page_num: int, tmpdir: str) -> tuple[str | None, str]:
+        """The image file itself when it makes one page, else its frame
+        ``page_num`` written as PNG in ``tmpdir``."""
+        from PIL import Image
+
+        from bigocrpdf.utils.pdf_utils import image_page_count, open_image, upright_image_page
+
+        try:
+            with open_image(source) as image:
+                if image_page_count(image) == 1:
+                    return source, os.path.splitext(source)[1].lower()
+                path = os.path.join(tmpdir, f"page-{page_num}.png")
+                with upright_image_page(image, page_num - 1) as page:
+                    page.save(path)
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
+            logger.error(f"Could not read page {page_num} of {source}: {error}")
+            return None, ".png"
+        return path, ".png"
 
     @staticmethod
     def _count_page_images(source: str, page_num: int) -> int:
@@ -238,6 +260,27 @@ class PageThumbnailExporter:
     @staticmethod
     def _extract_page_pdf(source: str, page_num: int, save_path: str) -> str | None:
         """Extract a single page into a new PDF; return the failure message, if any."""
+        if is_image_file(source):
+            import pikepdf
+            from PIL import Image
+
+            from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
+            from bigocrpdf.ui.pdf_editor.page_operations import publish_changes_to_pdf
+
+            page = PageState(page_number=page_num, position=0, source_file=source)
+            try:
+                publish_changes_to_pdf(PDFDocument(path=source, pages=[page]), save_path)
+            except (
+                pikepdf.PikepdfError,
+                OSError,
+                ValueError,
+                IndexError,
+                Image.DecompressionBombError,
+            ) as error:
+                logger.error("Failed to save the image page as PDF: %s", error)
+                return describe_error(error)
+            return None
+
         from bigocrpdf.services.pdf_operations import extract_pages
 
         result = extract_pages(source, save_path, [page_num])

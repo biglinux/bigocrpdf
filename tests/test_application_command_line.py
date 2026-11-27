@@ -136,6 +136,42 @@ def test_open_queues_images_through_their_pdf_conversion() -> None:
     main_window.settings.add_files.assert_not_called()
 
 
+def test_several_opened_images_are_all_queued() -> None:
+    main_window = _MainWindow()
+    application = _application_with_windows(main_window)
+    image_window = MagicMock()
+
+    with (
+        patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow),
+        patch("bigocrpdf.application.ImageOcrWindow", image_window),
+        patch(
+            "bigocrpdf.application.GLib.timeout_add",
+            side_effect=lambda _delay, callback: callback(),
+        ),
+    ):
+        BigOcrPdfApp._open_normal_mode(
+            application, application, [], ["/tmp/photo1.png", "/tmp/photo2.jpg"]
+        )
+
+    image_window.assert_not_called()
+    main_window.file_manager.add_files.assert_called_once_with(
+        ["/tmp/photo1.png", "/tmp/photo2.jpg"]
+    )
+
+
+def test_one_opened_image_opens_its_image_ocr_window() -> None:
+    application = _application_with_windows()
+    image_window = MagicMock()
+
+    with patch("bigocrpdf.application.ImageOcrWindow", image_window):
+        BigOcrPdfApp._open_normal_mode(application, application, [], ["/tmp/photo1.png"])
+
+    image_window.assert_called_once_with(
+        application, image_path="/tmp/photo1.png", ocr_dependency=application.ocr_dependency
+    )
+    image_window.return_value.present.assert_called_once_with()
+
+
 def test_activation_reuses_main_window_behind_another_window() -> None:
     main_window = _MainWindow()
     application = _application_with_windows(main_window, object())

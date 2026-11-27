@@ -111,6 +111,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         self._tools = EditorToolsController(self)
         self._pdf_path = pdf_path
         self._source_path = source_path
+        # The file the person opened, named in the title, the status bar and
+        # the names offered for saving.
+        self._display_path = source_path or pdf_path
         self._on_save_callback = on_save_callback
         self._on_close_callback = on_close_callback
         self._initial_state = initial_state
@@ -128,10 +131,13 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         # made meanwhile is carried out once it succeeds.
         self._saving = False
         self._close_after_save = False
+        # Called once the close request being answered closes the window;
+        # dropped when the person keeps it open instead.
+        self._after_close: Callable[[], object] | None = None
 
         # Window configuration
-        if pdf_path:
-            self.set_title(_("PDF Editor - {}").format(os.path.basename(pdf_path)))
+        if self._display_path:
+            self.set_title(_("PDF Editor - {}").format(os.path.basename(self._display_path)))
         else:
             self.set_title(_("PDF Editor"))
         w, h = self._load_editor_window_size()
@@ -383,6 +389,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
                 on_written()
                 return
             self._close_after_save = False
+            self._after_close = None
             self._show_error(
                 _("Could not save {name}: {error}").format(name=name, error=describe_error(error))
                 + "\n\n"
@@ -494,8 +501,8 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         filters.append(pdf_filter)
         dialog.set_filters(filters)
 
-        if self._pdf_path:
-            name = os.path.splitext(os.path.basename(self._pdf_path))[0]
+        if self._display_path:
+            name = os.path.splitext(os.path.basename(self._display_path))[0]
             dialog.set_initial_name(f"{name}-edited.pdf")
         else:
             dialog.set_initial_name(_("document.pdf"))
@@ -512,10 +519,13 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         except GLib.Error as e:
             if "dismissed" not in str(e).lower():
                 logger.error(f"Save As error: {e}")
+            self._after_close = None
             return
         dest_path = gfile.get_path() if gfile else None
         if dest_path:
             self._publish(dest_path, close_after)
+        else:
+            self._after_close = None
 
     def _publish(self, dest_path: str, close_after: bool) -> None:
         """Write the PDF to ``dest_path`` in a worker, closing the editor afterwards if asked."""
@@ -567,6 +577,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         """Tell the person, and return True, when no page would be saved."""
         if document.get_output_pages():
             return False
+        self._after_close = None
         self._show_error(_("Include at least one page to save the PDF."))
         return True
 
@@ -609,6 +620,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             logger.exception("Error saving editor changes")
             accepted = False
         if not accepted:
+            self._after_close = None
             self._show_error(_("Error saving changes."))
         return accepted
 
@@ -646,14 +658,29 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             if self._document:
                 self._document.clear_modifications()
             self._close_window()
-        # "cancel" does nothing
+        else:
+            self._after_close = None
+
+    def run_after_close(self, callback: Callable[[], object]) -> None:
+        """Call ``callback`` once the close request this window is answering,
+        such as its unsaved-changes question, closes it."""
+        self._after_close = callback
 
     def _close_window(self) -> None:
         """Close the window."""
+        after_close, self._after_close = self._after_close, None
         self._prepare_close()
         if self._on_close_callback:
             self._on_close_callback()
         self.close()
+        if after_close is None:
+            return
+
+        def resume() -> bool:
+            after_close()
+            return GLib.SOURCE_REMOVE
+
+        GLib.idle_add(resume)
 
     def _prepare_close(self) -> None:
         """Idempotently cancel window-owned timers and thumbnail requests."""
