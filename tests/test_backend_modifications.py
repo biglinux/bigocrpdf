@@ -427,24 +427,29 @@ def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
     assert stats.full_text.count("NATIVEWORD") == 1
 
 
-def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
-    """Each part of a PDF/A output split by size keeps the claim, intents, layout and info."""
+def _add_large_pages(pdf: pikepdf.Pdf) -> None:
+    """Add three pages of 600 KB each, so a 1 MB limit splits them one per part."""
     import os
 
+    for _ in range(3):
+        page = pdf.add_blank_page(page_size=(200, 200))
+        noise = pdf.make_stream(
+            os.urandom(600 * 1024),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=1,
+            Height=1,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+        )
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+
+
+def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
+    """Each part of a PDF/A output split by size keeps the claim, intents, layout and info."""
     merged = tmp_path / "merged.pdf"
     with pikepdf.Pdf.new() as pdf:
-        for _ in range(3):
-            page = pdf.add_blank_page(page_size=(200, 200))
-            noise = pdf.make_stream(
-                os.urandom(600 * 1024),
-                Type=pikepdf.Name.XObject,
-                Subtype=pikepdf.Name.Image,
-                Width=1,
-                Height=1,
-                BitsPerComponent=8,
-                ColorSpace=pikepdf.Name.DeviceGray,
-            )
-            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        _add_large_pages(pdf)
         pdf.docinfo["/Title"] = "Survey"
         pdf.save(merged)
     config = OCRConfig()
@@ -462,3 +467,89 @@ def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
             assert "/OutputIntents" in result.Root
             assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
             assert str(result.docinfo["/Title"]) == "Survey"
+
+
+def test_split_parts_keep_document_settings(tmp_path: Path) -> None:
+    """Parts keep the catalog entries not bound to pages, in whatever form the source has them."""
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        _add_large_pages(pdf)
+        notes = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.OCG, Name="Notes"))
+        pdf.Root.OCProperties = pikepdf.Dictionary(
+            OCGs=pikepdf.Array([notes]),
+            D=pikepdf.Dictionary(OFF=pikepdf.Array([notes])),
+        )
+        pdf.Root.Lang = pikepdf.String("pt-BR")
+        pdf.Root.ViewerPreferences = pikepdf.Dictionary(DisplayDocTitle=True)
+        # A string where the specification asks for a name: kept as the source has it.
+        pdf.Root.PageLayout = pikepdf.String("TwoColumnLeft")
+        pdf.Root.PageLabels = pikepdf.Dictionary(
+            Nums=pikepdf.Array([0, pikepdf.Dictionary(S=pikepdf.Name.r)])
+        )
+        pdf.save(merged)
+    config = OCRConfig()
+    config.max_file_size_mb = 1
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(
+        merged, tmp_path / "out.pdf", ProcessingStats(), None
+    )
+
+    assert len(parts) == 3
+    for part in parts:
+        with pikepdf.open(part) as result:
+            optional_content = result.Root.OCProperties
+            assert optional_content.D.OFF[0].objgen == optional_content.OCGs[0].objgen
+            assert str(optional_content.OCGs[0].Name) == "Notes"
+            assert str(result.Root.Lang) == "pt-BR"
+            assert result.Root.ViewerPreferences.DisplayDocTitle
+            assert str(result.Root.PageLayout) == "TwoColumnLeft"
+            # Labels count from the source's first page, not the part's.
+            assert "/PageLabels" not in result.Root
+
+
+@pytest.mark.parametrize(("rotate", "keeps_link"), [(0, True), (90, False)])
+def test_standalone_page_keeps_document_references(
+    tmp_path: Path, rotate: int, keeps_link: bool
+) -> None:
+    """A page redrawn from its processed image stays the page bookmarks point at.
+
+    Its links stay where the redrawn page keeps their frame; the old drawing goes.
+    """
+    original = tmp_path / "in.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 200))
+        page.Rotate = rotate
+        page.Contents = pdf.make_stream(b"% ORIGINALDRAWING")
+        link = pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name.Link,
+            Rect=pikepdf.Array([0, 0, 50, 50]),
+            A=pikepdf.Dictionary(S=pikepdf.Name.URI, URI=pikepdf.String("https://example.org")),
+        )
+        page.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(link)]))
+        with pdf.open_outline() as outline:
+            outline.root.append(pikepdf.OutlineItem("Chapter", 0))
+        pdf.docinfo["/Title"] = "Survey"
+        pdf.save(original)
+    layer = tmp_path / "text.pdf"
+    _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}])
+    merged = tmp_path / "merged.pdf"
+
+    unmerged = ProfessionalPDFOCR(OCRConfig())._merge_text_layer_pdf(
+        original, layer, merged, [True]
+    )
+
+    assert unmerged == {}
+    with pikepdf.open(merged) as result:
+        page = result.pages[0]
+        assert list(page.Resources.XObject.keys()) == ["/Page"]
+        assert page.obj.get("/Rotate", 0) == 0
+        assert result.Root.Outlines.First.Dest[0].objgen == page.objgen
+        assert str(result.docinfo["/Title"]) == "Survey"
+        assert ("/Annots" in page.obj) is keeps_link
+        drawings = [
+            obj
+            for obj in result.objects
+            if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") != pikepdf.Name.Image
+        ]
+        assert not any(b"ORIGINALDRAWING" in drawing.read_bytes() for drawing in drawings)

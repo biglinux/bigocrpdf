@@ -11,6 +11,7 @@ from bigocrpdf.services.ocr.config import OCRResult
 from bigocrpdf.services.ocr.pdf_extractor import (
     OCR_INVISIBLE_GRAPHICS_STATE,
     extract_content_streams,
+    is_invisible_render_mode,
     is_ocr_invisible_graphics_state,
     may_hold_invisible_text,
     merge_page_fonts,
@@ -234,7 +235,7 @@ def _is_invisible_text_group(group: list[Any]) -> bool:
         elif op == "gs":
             graphics_state_is_invisible = is_ocr_invisible_graphics_state(operands)
         elif op == "Tr" and operands:
-            render_mode_is_invisible = int(operands[0]) == 3
+            render_mode_is_invisible = is_invisible_render_mode(operands)
         elif op in _TEXT_SHOW_OPERATORS:
             if not (render_mode_is_invisible or graphics_state_is_invisible):
                 return False
@@ -395,8 +396,9 @@ def merge_single_page(
     Returns:
         True if merge succeeded, False otherwise
     """
-    if "/Contents" not in text_page:
-        return True  # No content to merge is not an error
+    if not pikepdf.parse_content_stream(text_page, operators=" ".join(_TEXT_SHOW_OPERATORS)):
+        # A page the text layer leaves blank keeps the text layer it already has.
+        return True
 
     # Strip existing invisible OCR text from original page
     stripped = strip_invisible_text(orig_page, original_pdf)
@@ -418,8 +420,16 @@ def merge_single_page(
         if renames:
             text_streams = [_rename_stream_fonts(s, renames, original_pdf) for s in text_streams]
 
-    # Prepend text layer streams (text goes underneath original content)
-    orig_page["/Contents"] = pikepdf.Array(text_streams + orig_streams)
+    # The text layer goes underneath the original content; q/Q keeps the state
+    # it leaves (font, leading, matrix) from reaching that content.
+    orig_page["/Contents"] = pikepdf.Array(
+        [
+            pikepdf.Stream(original_pdf, b"q\n"),
+            *text_streams,
+            pikepdf.Stream(original_pdf, b"\nQ\n"),
+            *orig_streams,
+        ]
+    )
 
     logger.debug(
         f"Page {page_num + 1}: merged {len(text_streams)} text streams "
@@ -479,6 +489,45 @@ def overlay_text_on_original(
     return unmerged
 
 
+def _redraw_page(
+    orig_page: pikepdf.Page,
+    text_page: pikepdf.Page,
+    original_pdf: pikepdf.Pdf,
+    text_layer_pdf: pikepdf.Pdf,
+) -> None:
+    """Make the original page draw the standalone text-layer page instead.
+
+    The page object stays: outlines, links and the structure tree point at it,
+    and a page swapped for a copy would leave them on the old object, which
+    the writer then keeps whole, images included.
+    """
+    page = orig_page.obj
+    annotations = page.get("/Annots") if _same_page_frame(orig_page, text_page) else None
+    drawing = pikepdf.Dictionary(
+        {key: value for key, value in text_page.obj.items() if key != "/Parent"}
+    )
+    copied = original_pdf.copy_foreign(text_layer_pdf.make_indirect(drawing))
+    for key in list(page.keys()):
+        if key != "/Parent":
+            del page[key]
+    for key, value in copied.items():
+        page[key] = value
+    if annotations is not None:
+        page.Annots = annotations
+
+
+def _same_page_frame(first: pikepdf.Page, second: pikepdf.Page) -> bool:
+    """Whether annotations placed on one page land in the same spot on the other."""
+    try:
+        same_box = all(
+            abs(float(a) - float(b)) < 0.5
+            for a, b in zip(first.mediabox, second.mediabox, strict=True)
+        )
+    except (TypeError, ValueError):
+        return False
+    return same_box and first.obj.get("/Rotate", 0) == second.obj.get("/Rotate", 0)
+
+
 def smart_merge_pdfs(
     original_pdf_path: Path,
     text_layer_pdf_path: Path,
@@ -516,7 +565,7 @@ def smart_merge_pdfs(
             needs_standalone = page_standalone_flags[i] if i < len(page_standalone_flags) else False
 
             if needs_standalone:
-                original.pages[i] = text_layer.pages[i]
+                _redraw_page(original.pages[i], text_layer.pages[i], original, text_layer)
                 standalone_count += 1
             else:
                 try:
