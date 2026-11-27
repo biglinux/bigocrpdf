@@ -229,8 +229,9 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
         size_label.add_css_class("caption")
         row.add_suffix(size_label)
 
-        # Add size change indicator with theme-aware CSS classes
-        if comparison and comparison.input_size_bytes > 0:
+        # A split output's comparison covers all its parts, so no single
+        # part's row can show it; the batch total does.
+        if comparison and comparison.input_size_bytes > 0 and comparison.output_parts == 1:
             change_pct = comparison.size_change_percent
             change_label = Gtk.Label(label=f"({locale.format_string('%+.0f', change_pct)}%)")
             change_label.add_css_class("caption")

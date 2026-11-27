@@ -24,6 +24,9 @@ class PDFComparisonResult:
     input_pages: int = 0
     output_pages: int = 0
 
+    # Published files the output sizes and pages add up
+    output_parts: int = 1
+
     # Thumbnails (PNG bytes)
     input_thumbnail: bytes | None = None
     output_thumbnail: bytes | None = None
@@ -99,6 +102,7 @@ def compare_pdfs(
         input_path=input_path,
         output_path=output_paths[0],
         extracted_text=extracted_text,
+        output_parts=len(output_paths),
     )
 
     if os.path.exists(input_path):

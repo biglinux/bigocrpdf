@@ -221,3 +221,20 @@ def test_conclusion_keeps_existing_output_after_long_processing(tmp_path) -> Non
         ConclusionStatsFileListMixin.update_conclusion_page(manager)
 
     assert manager._output_files == [(str(output), 1, 3, None)]
+
+
+def test_split_part_row_omits_size_change() -> None:
+    from bigocrpdf.utils.comparison import PDFComparisonResult
+
+    def suffix_labels(comparison: PDFComparisonResult) -> list[str]:
+        row = MagicMock()
+        ConclusionStatsFileListMixin._add_file_statistics_to_row(
+            MagicMock(), row, 2, 4 * 1024 * 1024, comparison
+        )
+        return [added.args[0].get_label() for added in row.add_suffix.call_args_list]
+
+    whole = PDFComparisonResult("in.pdf", "out.pdf", 10_000, 12_000)
+    split = PDFComparisonResult("in.pdf", "out-01.pdf", 10_000, 12_000, output_parts=3)
+
+    assert any(label.endswith("%)") for label in suffix_labels(whole))
+    assert not any(label.endswith("%)") for label in suffix_labels(split))
