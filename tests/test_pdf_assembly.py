@@ -132,6 +132,46 @@ def test_invisible_text_filter_preserves_mixed_render_mode_q_group() -> None:
     assert removed == 0
 
 
+_HIDDEN_TEXT = [([], "BT"), ([3], "Tr"), (["old"], "Tj"), ([], "ET")]
+
+
+@pytest.mark.parametrize(
+    "marks",
+    [
+        [(["inline image"], "INLINE IMAGE")],
+        [([0, 0, 10, 10], "re"), ([], "f")],
+        [(["/Sh0"], "sh")],
+        [([], "BT"), ([0], "Tr"), (["shown"], "'"), ([], "ET")],
+        [([], "BT"), ([0], "Tr"), ([0, 0, "shown"], '"'), ([], "ET")],
+    ],
+    ids=["inline-image", "vector-fill", "shading", "quote", "double-quote"],
+)
+def test_strip_keeps_group_with_visible_marks(marks: list) -> None:
+    operations = [([], "q"), *_HIDDEN_TEXT, *marks, ([], "Q")]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert filtered == operations
+    assert removed == 0
+
+
+def test_strip_keeps_render_mode_for_later_text() -> None:
+    # Text render mode outlives the text object that set it (ISO 32000-1, 9.3.1).
+    operations = [*_HIDDEN_TEXT, ([], "BT"), (["later"], "Tj"), ([], "ET")]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert removed == 1
+    render_mode = 0
+    shown = []
+    for operands, operator in filtered:
+        if str(operator) == "Tr":
+            render_mode = int(operands[0])
+        elif str(operator) == "Tj":
+            shown.append((operands[0], render_mode))
+    assert shown == [("later", 3)]
+
+
 def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Path) -> None:
     pdf_path = tmp_path / "reportlab_text_layer.pdf"
     pdf_canvas = reportlab_canvas.Canvas(

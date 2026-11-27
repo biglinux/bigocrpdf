@@ -206,34 +206,43 @@ def _collect_q_group(ops: list[Any], start: int) -> tuple[list[Any], int]:
     return group, j
 
 
+# Operators that put marks on the page other than text.
+_PAINTING_OPERATORS = frozenset(
+    {"S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "sh", "Do", "INLINE IMAGE"}
+)
+_TEXT_SHOW_OPERATORS = frozenset({"Tj", "TJ", "'", '"'})
+# Operators whose effect ends with the text object; whatever else a removed
+# block sets (text state, graphics state, color) still holds after it.
+_TEXT_OBJECT_OPERATORS = frozenset(
+    {"BT", "ET", "Td", "TD", "Tm", "T*", "BMC", "BDC", "EMC", "MP", "DP"} | _TEXT_SHOW_OPERATORS
+)
+
+
 def _is_invisible_text_group(group: list[Any]) -> bool:
-    """Check if a q/Q group contains only invisible OCR text."""
+    """Whether a q/Q group or BT/ET block draws invisible text and nothing else."""
     has_invisible_text = False
-    has_visible_content = False
-    in_bt = False
-    bt_is_invisible = False
+    render_mode_is_invisible = False
     graphics_state_is_invisible = False
+    saved_states: list[tuple[bool, bool]] = []
 
-    for g_operands, g_operator in group:
-        g_op = str(g_operator)
-        if g_op == "gs" and is_ocr_invisible_graphics_state(g_operands):
-            graphics_state_is_invisible = True
-        elif g_op == "BT":
-            in_bt = True
-            bt_is_invisible = graphics_state_is_invisible
-        elif g_op == "ET":
-            in_bt = False
-        elif g_op == "Tr" and in_bt and g_operands:
-            bt_is_invisible = graphics_state_is_invisible or int(g_operands[0]) == 3
-        elif g_op in {"Tj", "TJ"} and in_bt:
-            if bt_is_invisible:
-                has_invisible_text = True
-            else:
-                has_visible_content = True
-        elif g_op == "Do":
-            has_visible_content = True
+    for operands, operator in group:
+        op = str(operator)
+        if op == "q":
+            saved_states.append((render_mode_is_invisible, graphics_state_is_invisible))
+        elif op == "Q" and saved_states:
+            render_mode_is_invisible, graphics_state_is_invisible = saved_states.pop()
+        elif op == "gs":
+            graphics_state_is_invisible = is_ocr_invisible_graphics_state(operands)
+        elif op == "Tr" and operands:
+            render_mode_is_invisible = int(operands[0]) == 3
+        elif op in _TEXT_SHOW_OPERATORS:
+            if not (render_mode_is_invisible or graphics_state_is_invisible):
+                return False
+            has_invisible_text = True
+        elif op in _PAINTING_OPERATORS:
+            return False
 
-    return has_invisible_text and not has_visible_content
+    return has_invisible_text
 
 
 def _collect_bt_block(ops: list[Any], start: int) -> tuple[list[Any], int]:
@@ -253,21 +262,18 @@ def _collect_bt_block(ops: list[Any], start: int) -> tuple[list[Any], int]:
     return group, j
 
 
-def _bt_block_is_invisible(group: list[Any]) -> bool:
-    """Check if a BT/ET block contains invisible text and no visible text."""
-    is_invisible = False
-    has_invisible_text = False
-    has_visible_text = False
-    for operands, operator in group:
+def _state_left_by_text_block(block: list[Any]) -> list[Any]:
+    """The operators of a removed text block whose settings outlive it."""
+    kept: list[Any] = []
+    for operands, operator in block:
         op = str(operator)
-        if op == "Tr" and operands:
-            is_invisible = int(operands[0]) == 3
-        elif op in {"Tj", "TJ"}:
-            if is_invisible:
-                has_invisible_text = True
-            else:
-                has_visible_text = True
-    return has_invisible_text and not has_visible_text
+        if op == '"' and len(operands) == 3:
+            # aw ac string " sets the word and character spacing it draws with.
+            kept.append(([operands[0]], pikepdf.Operator("Tw")))
+            kept.append(([operands[1]], pikepdf.Operator("Tc")))
+        elif op not in _TEXT_OBJECT_OPERATORS:
+            kept.append((operands, operator))
+    return kept
 
 
 def strip_invisible_text(page: pikepdf.Page, pdf: pikepdf.Pdf) -> int:
@@ -332,8 +338,9 @@ def _filter_invisible_text_ops(ops: list[Any]) -> tuple[list[Any], int]:
 
         elif op == "BT":
             group, j = _collect_bt_block(ops, i)
-            if _bt_block_is_invisible(group):
+            if _is_invisible_text_group(group):
                 removed += 1
+                filtered.extend(_state_left_by_text_block(group))
                 i = j
                 continue
             filtered.extend(group)
