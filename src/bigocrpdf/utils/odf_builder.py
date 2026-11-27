@@ -31,37 +31,22 @@ def _make_odf_paragraph_style(doc, name, para_kw, text_kw):
 
 def _configure_odf_document(
     doc,
-    page_size_cm: tuple[float, float] | None = None,
+    page_sizes_cm: list[tuple[float, float]],
     body_font_size_pt: float = 9.0,
 ) -> dict:
+    """Set up the document's styles; ``page_sizes_cm`` holds one size per page."""
     from odf.style import (
         Columns,
         FontFace,
-        MasterPage,
-        PageLayout,
-        PageLayoutProperties,
         SectionProperties,
         Style,
         TableProperties,
         TextProperties,
     )
 
-    page_width_cm, page_height_cm = page_size_cm or (21.0, 29.7)
     margin_cm = 1.5
-    content_width_cm = max(page_width_cm - 2 * margin_cm, 4.0)
-    page_layout = PageLayout(name="SourcePage")
-    page_layout.addElement(
-        PageLayoutProperties(
-            pagewidth=f"{page_width_cm:.2f}cm",
-            pageheight=f"{page_height_cm:.2f}cm",
-            margintop=f"{margin_cm:.2f}cm",
-            marginbottom=f"{margin_cm:.2f}cm",
-            marginleft=f"{margin_cm:.2f}cm",
-            marginright=f"{margin_cm:.2f}cm",
-        )
-    )
-    doc.automaticstyles.addElement(page_layout)
-    doc.masterstyles.addElement(MasterPage(name="Standard", pagelayoutname="SourcePage"))
+    # A table style serves every page, so it takes the narrowest page's width.
+    content_width_cm = max(min(width for width, _height in page_sizes_cm) - 2 * margin_cm, 4.0)
 
     font_face = FontFace(
         name="Liberation Sans",
@@ -76,7 +61,7 @@ def _configure_odf_document(
     styles["bold"].addElement(TextProperties(fontweight="bold"))
     doc.automaticstyles.addElement(styles["bold"])
 
-    styles["page_break"] = _make_odf_paragraph_style(doc, "PB", {"breakbefore": "page"}, {})
+    styles["page_breaks"] = _source_page_breaks(doc, page_sizes_cm, margin_cm)
     styles["column_break"] = _make_odf_paragraph_style(
         doc, "ColumnBreak", {"breakbefore": "column"}, {}
     )
@@ -106,6 +91,42 @@ def _configure_odf_document(
     )
     styles["image_frame"] = Style(name="ImgFrame", family="graphic")
     return styles
+
+
+def _source_page_breaks(doc, page_sizes_cm: list[tuple[float, float]], margin_cm: float) -> list:
+    """Add a master page per distinct size and return each page's break style.
+
+    The first page's master is Standard, which the document opens with; every
+    later page starts with a break naming its own master.
+    """
+    from odf.style import MasterPage, PageLayout, PageLayoutProperties, ParagraphProperties, Style
+
+    break_by_size: dict[tuple[str, str], Any] = {}
+    page_breaks = []
+    for width_cm, height_cm in page_sizes_cm:
+        size = (f"{width_cm:.2f}cm", f"{height_cm:.2f}cm")
+        if size not in break_by_size:
+            number = len(break_by_size) + 1
+            page_layout = PageLayout(name=f"SourcePage{number}")
+            page_layout.addElement(
+                PageLayoutProperties(
+                    pagewidth=size[0],
+                    pageheight=size[1],
+                    margintop=f"{margin_cm:.2f}cm",
+                    marginbottom=f"{margin_cm:.2f}cm",
+                    marginleft=f"{margin_cm:.2f}cm",
+                    marginright=f"{margin_cm:.2f}cm",
+                )
+            )
+            doc.automaticstyles.addElement(page_layout)
+            master_name = "Standard" if number == 1 else f"SourceMaster{number}"
+            doc.masterstyles.addElement(MasterPage(name=master_name, pagelayoutname=page_layout))
+            page_break = Style(name=f"PB{number}", family="paragraph", masterpagename=master_name)
+            page_break.addElement(ParagraphProperties(breakbefore="page"))
+            doc.automaticstyles.addElement(page_break)
+            break_by_size[size] = page_break
+        page_breaks.append(break_by_size[size])
+    return page_breaks
 
 
 def _odf_paragraph_styles(doc, body_font_size_pt: float) -> dict:
@@ -246,15 +267,21 @@ def create_odf(
     pages_elements: list[list[DocElement]],
     output_path: str,
     page_images: dict[int, list[tuple[bytes, str, int, int, float]]] | None = None,
-    page_size_cm: tuple[float, float] | None = None,
+    page_sizes_cm: list[tuple[float, float]] | None = None,
     body_font_size_pt: float = 9.0,
     cancel_event: threading.Event | None = None,
 ):
-    """Generate a structured ODF document."""
+    """Generate a structured ODF document.
+
+    ``page_sizes_cm`` holds each page's size in centimeters; without it every
+    page is A4.
+    """
     from odf.opendocument import OpenDocumentText
 
+    if page_sizes_cm is None:
+        page_sizes_cm = [(21.0, 29.7)] * max(len(pages_elements), 1)
     doc: Any = OpenDocumentText()
-    styles = _configure_odf_document(doc, page_size_cm, body_font_size_pt)
+    styles = _configure_odf_document(doc, page_sizes_cm, body_font_size_pt)
     if page_images:
         doc.automaticstyles.addElement(styles["image_frame"])
 
@@ -593,7 +620,7 @@ def _render_odf_page(
     from odf.text import P
 
     if page_idx > 0:
-        doc.text.addElement(P(stylename=styles["page_break"]))
+        doc.text.addElement(P(stylename=styles["page_breaks"][page_idx]))
 
     img_items = _page_image_items(page_idx + 1, page_images)
     if not img_items:

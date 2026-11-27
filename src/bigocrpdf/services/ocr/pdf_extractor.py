@@ -309,10 +309,15 @@ def _small_page_image_reason(
     return f"covers {width_ratio:.0%}w x {height_ratio:.0%}h of the page"
 
 
+# pdfimages -list types that draw through another image: an explicit mask, a
+# soft mask, or a stencil (/ImageMask) painting the fill color.
+_LAYER_IMAGE_TYPES = frozenset({"mask", "smask", "stencil"})
+
+
 def _add_pdfimages_mapping_line(
     line: str,
     mapping: dict[int, list[_PageImage]],
-    masked_pages: set[int],
+    layers: dict[int, list[_PageImage]],
 ) -> None:
     # Trailing fields are counted from the end because the "object" column
     # holds two tokens for regular images but one for inline ones.
@@ -333,8 +338,8 @@ def _add_pdfimages_mapping_line(
 
     if parts[2] == "image":
         mapping.setdefault(page_num, []).append(image)
-    elif parts[2] == "mask":
-        masked_pages.add(page_num)
+    elif parts[2] in _LAYER_IMAGE_TYPES:
+        layers.setdefault(page_num, []).append(image)
 
 
 def has_native_text(pdf_path: Path) -> bool:
@@ -503,8 +508,8 @@ class PDFImageExtractor:
 
         start_page, end_page = _bounded_page_range(total_pages, page_range)
         num_pages_to_process = end_page - start_page + 1
-        image_mapping, masked_pages = self._get_image_mapping(pdf_path, page_range)
-        extraction = Extraction([None] * num_pages_to_process, masked_pages=masked_pages)
+        image_mapping, layers = self._get_image_mapping(pdf_path, page_range)
+        extraction = Extraction([None] * num_pages_to_process)
 
         clear_extraction_dir(output_dir)
         self._run_pdfimages_extract(pdf_path, output_dir, start_page, end_page, page_range)
@@ -540,6 +545,17 @@ class PDFImageExtractor:
                 page_dimensions,
             )
 
+        # A layer drawn across a page image can hold the text that image lacks;
+        # a small one, such as a stamp, leaves the image readable.
+        extraction.masked_pages = {
+            page
+            for page, page_layers in layers.items()
+            if page in image_mapping
+            and any(
+                _small_page_image_reason(page_dimensions.get(page), layer) is None
+                for layer in page_layers
+            )
+        }
         return extraction
 
     def _run_pdfimages_extract(
@@ -752,22 +768,21 @@ class PDFImageExtractor:
         self,
         pdf_path: Path,
         page_range: tuple[int, int] | None = None,
-    ) -> tuple[dict[int, list[_PageImage]], set[int]]:
+    ) -> tuple[dict[int, list[_PageImage]], dict[int, list[_PageImage]]]:
         """Map page numbers to image info using pdfimages -list.
 
         When page_range is provided, uses -f/-l flags so that image
         indices match the files produced by a corresponding pdfimages -all
         call with the same range.
 
-        Also returns the set of page numbers that contain image masks (SMask /
-        soft-mask). Pages with masks typically use DjVu-like
-        foreground/background layer separation where the extracted background
-        layer is heavily compressed (~Q10) and unusable for OCR on its own.
-        Such pages should be rendered via pdftoppm to get the composited image.
+        Also returns each page's masks, soft masks and stencils. A page drawn
+        through one typically uses DjVu-like foreground/background layer
+        separation, where the extracted background lacks the text the layer
+        paints; such a page is read from a pdftoppm render of the composite.
 
         Returns:
-            Dict mapping page_num -> list of _PageImage, and the masked pages;
-            both empty when pdfimages fails.
+            Dict mapping page_num -> list of _PageImage, and page_num -> its
+            layers; both empty when pdfimages fails.
         """
         cmd = ["pdfimages", "-list"]
         if page_range:
@@ -776,10 +791,10 @@ class PDFImageExtractor:
         try:
             result = run_confined(cmd, read=[pdf_path], timeout=PDF_TOOL_TIMEOUT_SECS, check=True)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            return {}, set()
+            return {}, {}
 
         mapping: dict[int, list[_PageImage]] = {}
-        masked_pages: set[int] = set()
+        layers: dict[int, list[_PageImage]] = {}
         lines = result.stdout.splitlines()
         start_parsing = False
         for line in lines:
@@ -789,8 +804,8 @@ class PDFImageExtractor:
             if not start_parsing:
                 continue
 
-            _add_pdfimages_mapping_line(line, mapping, masked_pages)
-        return mapping, masked_pages
+            _add_pdfimages_mapping_line(line, mapping, layers)
+        return mapping, layers
 
     def _find_file_for_index(self, output_dir: Path, idx: int) -> Path | None:
         for pattern in (f"obj-{idx:03d}.*", f"obj-{idx:04d}.*"):

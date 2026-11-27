@@ -94,10 +94,11 @@ def convert_ocr_document_to_odf(
     if cancel_event is not None and cancel_event.is_set():
         raise ExportCancelled
     pages_elements = ocr_document_to_pages_elements(document)
+    page_size_cm = _odf_page_size_cm(document)
     create_odf(
         pages_elements,
         odf_path,
-        page_size_cm=_odf_page_size_cm(document),
+        page_sizes_cm=[page_size_cm] * len(pages_elements) if page_size_cm else None,
         body_font_size_pt=_odf_body_font_size_pt(document),
         cancel_event=cancel_event,
     )

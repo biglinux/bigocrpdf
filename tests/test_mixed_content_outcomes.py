@@ -11,14 +11,21 @@ import pytest
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
-from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
-from bigocrpdf.services.ocr.pdf_image_analysis import ImagePosition, PdfImageInfo
+from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
+from bigocrpdf.services.ocr.pdf_assembly import create_text_layer_commands
+from bigocrpdf.services.ocr.pdf_image_analysis import (
+    ImagePosition,
+    PdfImageInfo,
+    extract_image_positions,
+    parse_pdfimages_list,
+)
 from bigocrpdf.services.ocr.pipeline_mixed_content import (
     MixedContentMixin,
 )
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
+from tests.positional_oracle import by_token, extract_words, requires_pdftotext
 
 
 def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
@@ -214,6 +221,31 @@ def test_cancel_during_an_image_stops_the_page() -> None:
         )
 
 
+@requires_pdftotext
+def test_image_text_lands_on_scaled_page(tmp_path: Path) -> None:
+    """A page whose content ends under a scale still gets its image text in place."""
+    word = OCRResult("ZEBRAQUOTA", [[0, 0], [200, 0], [200, 40], [0, 40]], 1.0)
+    commands = create_text_layer_commands([word], 100, 500, 40, 1, 1)
+
+    class Engine(BackendEmbeddedImagePipelineMixin):
+        def _ocr_page_embedded_images(self, *_args) -> list[str]:
+            return [command for command in commands if command not in ("q", "Q")]
+
+    output = tmp_path / "scaled.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Contents = pdf.make_stream(b"0.5 0 0 0.5 0 0 cm")
+        Engine()._ocr_native_text_page_image_overlays(
+            pdf, {1: [object()]}, None, ProcessingStats(), None
+        )
+        pdf.save(output)
+
+    placed = by_token(extract_words(output))["ZEBRAQUOTA"]
+    # The image was placed at x 100 and 200 points wide, in default user space.
+    assert placed.x0 == pytest.approx(100, abs=2)
+    assert placed.x1 == pytest.approx(300, abs=2)
+
+
 def test_oversized_embedded_jpeg_is_skipped() -> None:
     import io
 
@@ -293,6 +325,57 @@ def test_fax_image_keeps_photos_as_extracted(tmp_path: Path) -> None:
     assert [path.name for path in extracted] == ["img-000.jpg", "img-001.png"]
     with Image.open(extracted[1]) as page:
         assert page.size == (800, 1000)
+
+
+def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
+    """A label image that compresses to a few kilobytes is read like any other."""
+    from PIL import Image, ImageDraw
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    label = Image.new("L", (420, 60), 255)
+    ImageDraw.Draw(label).text((10, 20), "ZEBRAQUOTA 4821", fill=0)
+    source = tmp_path / "label.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    document.drawString(72, 740, "Typed heading")
+    document.drawImage(ImageReader(label), 72, 500, width=420, height=60)
+    document.save()
+
+    class Engine(MixedContentMixin):
+        config = OCRConfig()
+        _ocr_image_in_page = MagicMock(return_value=["ZEBRAQUOTA 4821"])
+
+        def _raise_if_cancelled(self) -> None:
+            pass
+
+    image_positions = extract_image_positions(source)
+    pdfimages_map, masked_pages = parse_pdfimages_list(source)
+    images_dir = tmp_path / "images"
+    images_dir.mkdir()
+    ocr_texts: list[str] = []
+    with pikepdf.open(source) as pdf:
+        render_candidates = _mixed_render_candidates(
+            pdf, image_positions, pdfimages_map, masked_pages, OCRConfig().max_image_megapixels
+        )
+        Engine()._run_mixed_ocr_pass(
+            source,
+            pdf,
+            images_dir,
+            str(tmp_path),
+            image_positions,
+            pdfimages_map,
+            render_candidates,
+            set(),
+            ProcessingStats(),
+            ocr_texts,
+            None,
+            None,
+        )
+
+    read_path, read_position = Engine._ocr_image_in_page.call_args.args[:2]
+    assert read_path.stat().st_size < 5000
+    assert (read_position.width, read_position.height) == pytest.approx((420, 60))
+    assert ocr_texts == ["ZEBRAQUOTA 4821"]
 
 
 def _run_mixed_pipeline(

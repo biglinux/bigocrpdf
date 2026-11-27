@@ -209,3 +209,28 @@ def test_merge_failure_reports_error_and_completes() -> None:
 
     manager._show_toast.assert_called_once_with("Error merging images")
     complete.assert_called_once_with()
+
+
+@pytest.mark.parametrize(
+    ("response", "toast", "queued"),
+    [("merge", "Error merging images", []), ("separate", "Error adding files", ["valid.png"])],
+)
+def test_unreadable_image_is_reported(tmp_path, response, toast, queued) -> None:
+    from PIL import Image
+
+    valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
+    Image.new("RGB", (10, 10), "white").save(valid)
+    garbage.write_bytes(b"not an image")
+    settings = MagicMock()
+    settings._add_generated_file.return_value = True
+    show_toast = MagicMock()
+    manager = DialogsManager(MagicMock(), settings, show_toast)
+    dialog = MagicMock()
+
+    with patch("bigocrpdf.ui.dialogs_manager.Adw.AlertDialog", return_value=dialog):
+        manager.show_image_merge_dialog([str(valid), str(garbage)], heading="Heading", body="Body")
+    dialog.connect.call_args.args[1](dialog, response)
+
+    show_toast.assert_called_once_with(toast)
+    queued_originals = [call.args[1] for call in settings._add_generated_file.call_args_list]
+    assert queued_originals == [str(tmp_path / name) for name in queued]

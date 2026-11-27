@@ -420,6 +420,18 @@ def test_clipboard_texture_discards_png_after_conversion_failure():
     opened_file.assert_called_once_with(10, "wb")
     opened_file().write.assert_called_once_with(b"png")
     remove_file.assert_called_once_with("/tmp/paste.png")
+    controller.ui.show_toast.assert_called_once_with("Error adding files")
+
+
+def test_unreadable_pasted_image_is_reported(tmp_path):
+    garbage = tmp_path / "garbage.png"
+    garbage.write_bytes(b"not an image")
+    controller = _make_window_controller()
+
+    assert controller._add_clipboard_image_as_pdf(str(garbage)) is False
+
+    controller.ui.show_toast.assert_called_once_with("Error adding files")
+    controller.settings._add_generated_file.assert_not_called()
 
 
 def test_clipboard_uri_toast_reports_only_files_actually_queued():
