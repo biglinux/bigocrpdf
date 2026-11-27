@@ -420,8 +420,16 @@ def merge_single_page(
         if renames:
             text_streams = [_rename_stream_fonts(s, renames, original_pdf) for s in text_streams]
 
-    # Prepend text layer streams (text goes underneath original content)
-    orig_page["/Contents"] = pikepdf.Array(text_streams + orig_streams)
+    # The text layer goes underneath the original content; q/Q keeps the state
+    # it leaves (font, leading, matrix) from reaching that content.
+    orig_page["/Contents"] = pikepdf.Array(
+        [
+            pikepdf.Stream(original_pdf, b"q\n"),
+            *text_streams,
+            pikepdf.Stream(original_pdf, b"\nQ\n"),
+            *orig_streams,
+        ]
+    )
 
     logger.debug(
         f"Page {page_num + 1}: merged {len(text_streams)} text streams "

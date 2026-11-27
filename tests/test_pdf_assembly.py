@@ -1,5 +1,6 @@
 """Tests for PDF text escaping and assembly utilities."""
 
+import re
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
@@ -540,6 +541,34 @@ def test_blank_layer_page_keeps_earlier_ocr(tmp_path: Path, standalone: list[boo
 
     assert unmerged == {}
     assert "EARLIEROCR" in _pdftotext(out)
+
+
+def test_text_layer_state_stays_out_of_page_content(tmp_path: Path) -> None:
+    """The page's own T* keeps the default leading of zero under a merged text layer."""
+    original = tmp_path / "original.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Resources = pikepdf.Dictionary(
+            Font=pikepdf.Dictionary(
+                F9=pikepdf.Dictionary(
+                    Type=pikepdf.Name.Font,
+                    Subtype=pikepdf.Name.Type1,
+                    BaseFont=pikepdf.Name.Helvetica,
+                )
+            )
+        )
+        page.Contents = pdf.make_stream(
+            b"BT /F9 12 Tf 100 500 Td (FIRSTWORD) Tj T* (SECONDWORD) Tj ET"
+        )
+        pdf.save(original)
+    layer = _text_layer_pdf(tmp_path / "layer.pdf", "LAYERWORD")
+    out = tmp_path / "out.pdf"
+
+    assert pdf_assembly.overlay_text_on_original(original, layer, out) == {}
+
+    words = re.findall(r'yMin="([\d.]+)"[^>]*>(\w+)</word>', _pdftotext(out, "-bbox"))
+    baseline = {word: float(y_min) for y_min, word in words}
+    assert baseline["FIRSTWORD"] == baseline["SECONDWORD"]
 
 
 def test_named_render_mode_counts_as_visible() -> None:
