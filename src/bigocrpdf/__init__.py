@@ -165,10 +165,7 @@ def main() -> int:
     # Configure locale before building translated UI.
     setup_i18n()
 
-    from bigocrpdf.config import (
-        CONFIG_DIR,
-        setup_environment,
-    )
+    from bigocrpdf.config import setup_environment
     from bigocrpdf.utils.logger import logger, setup_logger
 
     # Parse arguments before configuring the requested log level.
@@ -189,8 +186,6 @@ def main() -> int:
 
     # The GUI starts without the OCR engine and shows why it is missing.
     ocr_dependency = _check_ocr_dependencies()
-
-    os.makedirs(CONFIG_DIR, exist_ok=True)
 
     # Run application
     app = BigOcrPdfApp(ocr_dependency=ocr_dependency)

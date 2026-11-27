@@ -1,6 +1,7 @@
 """Behavioral contracts for the flat OcrSettings API."""
 
 import errno
+import json
 from dataclasses import fields
 from pathlib import Path
 
@@ -33,7 +34,6 @@ def settings_environment(
         "get_config_manager",
         lambda: managers["current"],
     )
-    monkeypatch.setattr(settings_module, "CONFIG_DIR", str(tmp_path))
     return config_path, managers
 
 
@@ -187,6 +187,137 @@ def test_reset_to_defaults_reinitializes_owners_and_preserves_queue(
     assert settings.enable_bilevel_compression is DEFAULT_ENABLE_BILEVEL_COMPRESSION
     assert settings.force_bilevel_compression is DEFAULT_FORCE_BILEVEL_COMPRESSION
     assert settings.detection_full_resolution is DEFAULT_DETECTION_FULL_RESOLUTION
+
+
+def test_failed_reset_names_its_cause(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path, _managers = settings_environment
+    settings = OcrSettings()
+    settings.pdf_suffix = "custom"
+    _refuse_settings_writes(monkeypatch, config_path)
+
+    with pytest.raises(OSError, match=f"^Read-only file system: {config_path}$"):
+        settings.reset_to_defaults()
+
+    assert settings.pdf_suffix == "custom"
+    assert settings.save_error == f"Read-only file system: {config_path}"
+    monkeypatch.undo()
+    settings.reset_to_defaults()
+    assert settings.save_error is None
+
+
+def _unreadable_file(config_path: Path) -> Path:
+    config_path.chmod(0o000)
+    return config_path
+
+
+def _file_in_place_of_folder(config_path: Path) -> Path:
+    blocker = config_path.parent / "config"
+    blocker.write_text("", encoding="utf-8")
+    return blocker / "bigocrpdf" / "settings.json"
+
+
+def _folder_in_place_of_file(config_path: Path) -> Path:
+    config_path.unlink()
+    config_path.mkdir()
+    return config_path
+
+
+@pytest.mark.parametrize(
+    "make_unreachable", [_unreadable_file, _file_in_place_of_folder, _folder_in_place_of_file]
+)
+def test_unreachable_settings_open_with_defaults(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    make_unreachable,
+) -> None:
+    config_path, managers = settings_environment
+    managers["current"].set("output.suffix", "searchable")
+    unreachable = make_unreachable(config_path)
+    try:
+        managers["current"] = ConfigManager(str(unreachable))
+
+        settings = OcrSettings()
+        settings.pdf_suffix = "edited"
+
+        assert settings.pdf_suffix == "edited"
+        assert settings._save_all_settings() is False
+        assert settings.save_error is not None
+    finally:
+        config_path.chmod(0o700 if config_path.is_dir() else 0o600)
+    if config_path.is_file():
+        assert json.loads(config_path.read_text(encoding="utf-8"))["output"]["suffix"] == (
+            "searchable"
+        )
+
+
+def test_retry_after_unreadable_file_keeps_saved_settings(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+) -> None:
+    config_path, managers = settings_environment
+    saved = {
+        "version": 1,
+        "output": {"suffix": "ocr", "max_file_size_mb": 7},
+        "rapidocr": {"dpi": 600, "use_gpu": False},
+        "odf_export": {"include_images": False},
+    }
+    config_path.write_text(json.dumps(saved), encoding="utf-8")
+    config_path.chmod(0o000)
+    try:
+        managers["current"] = ConfigManager(str(config_path))
+        settings = OcrSettings()
+        assert settings.save_error == f"Permission denied: {config_path}"
+        assert settings.dpi == settings_module.DEFAULT_DPI
+        settings.pdf_suffix = "searchable"
+        assert settings._save_all_settings() is False
+    finally:
+        config_path.chmod(0o600)
+
+    # Try Again, once the person has fixed the file.
+    assert settings._save_all_settings() is True
+
+    persisted = json.loads(config_path.read_text(encoding="utf-8"))
+    assert persisted["rapidocr"] == {"dpi": 600, "use_gpu": False}
+    assert persisted["output"]["max_file_size_mb"] == 7
+    assert persisted["output"]["suffix"] == "searchable"
+    assert persisted["odf_export"] == {"include_images": False}
+    assert (settings.dpi, settings.use_gpu, settings.max_file_size_mb) == (600, False, 7)
+    assert settings.odf_include_images is False
+    assert settings.pdf_suffix == "searchable"
+    assert settings.save_error is None
+
+
+def test_save_keeps_values_another_process_saved_since(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+) -> None:
+    config_path, _managers = settings_environment
+    settings = OcrSettings()
+    ConfigManager(str(config_path)).set("rapidocr.dpi", 600)
+    settings.pdf_suffix = "searchable"
+    settings.box_thresh = 0.6
+
+    assert settings._save_all_settings()
+
+    persisted = json.loads(config_path.read_text(encoding="utf-8"))
+    assert persisted["rapidocr"]["dpi"] == 600
+    assert persisted["rapidocr"]["box_thresh"] == 0.6
+    assert persisted["output"]["suffix"] == "searchable"
+
+
+def test_setting_returned_to_its_loaded_value_is_saved(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+) -> None:
+    config_path, _managers = settings_environment
+    settings = OcrSettings()
+    settings.dpi = 450
+    assert settings._save_all_settings()
+
+    settings.dpi = settings_module.DEFAULT_DPI
+    assert settings._save_all_settings()
+
+    persisted = json.loads(config_path.read_text(encoding="utf-8"))
+    assert persisted["rapidocr"]["dpi"] == settings_module.DEFAULT_DPI
 
 
 def test_reset_to_defaults_keeps_the_queue_and_the_run_results(
