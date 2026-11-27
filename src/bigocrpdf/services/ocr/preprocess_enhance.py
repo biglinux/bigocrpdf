@@ -228,8 +228,9 @@ def denoise(img: np.ndarray) -> np.ndarray:
 
 def _noise_sigma(gray: np.ndarray) -> float:
     """Deviation of the pixel noise of a gray image, in gray levels."""
-    # Every other row and column: the median needs no more samples.
-    response = cv2.filter2D(gray, cv2.CV_32F, _NOISE_KERNEL)[1:-1:2, 1:-1:2]
+    # Every other row and column: the median needs no more samples. The
+    # response is an integer of at most 16 * 255, so int16 holds it exactly.
+    response = cv2.filter2D(gray, cv2.CV_16S, _NOISE_KERNEL)[1:-1:2, 1:-1:2]
     if response.size == 0:
         return 0.0
     return float(np.median(np.abs(response))) / (_NORMAL_MAD * _NOISE_KERNEL_GAIN)
