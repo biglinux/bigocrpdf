@@ -217,6 +217,26 @@ def test_rewritten_document_keeps_replaced_mode(tmp_path: Path, existing_mode: i
         assert stat.S_IMODE(target.stat().st_mode) == existing_mode
 
 
+@pytest.mark.parametrize(
+    ("umask", "document_mode"), ((0o022, 0o644), (0o027, 0o640), (0o077, 0o600))
+)
+def test_new_document_follows_umask_and_new_program_state_stays_private(
+    tmp_path: Path, umask: int, document_mode: int
+) -> None:
+    previous_umask = os.umask(umask)
+    try:
+        document = write_text_atomically(tmp_path / "scan.txt", "text")
+        numbered = write_text_atomically(tmp_path / "scan.txt", "text", overwrite=False)
+        state = write_text_atomically(tmp_path / "settings.json", "{}", durable=False)
+    finally:
+        os.umask(previous_umask)
+
+    assert numbered == tmp_path / "scan-1.txt"
+    assert stat.S_IMODE(document.stat().st_mode) == document_mode
+    assert stat.S_IMODE(numbered.stat().st_mode) == document_mode
+    assert stat.S_IMODE(state.stat().st_mode) == 0o600
+
+
 def test_valid_posix_filename_with_backslash_completes_transaction(
     tmp_path: Path,
 ) -> None:

@@ -137,6 +137,9 @@ checkpoints and dialog flags are program state.
 - Documents are fsynced before the rename and their directory after it, so a
   power cut also leaves one of the two. Program state is never fsynced: losing
   its last seconds costs nothing, and its loaders fall back to defaults.
+- A new document gets the mode the umask and the folder's default ACL give any
+  new file; new program state is readable by its owner only; a replaced file
+  keeps its mode.
 - Without overwrite an existing name is never replaced: a file gets the first
   free `name-N`, and a split output's parts all share one suffix. Where the
   filesystem lacks rename flags (FUSE, NFS) or hard links (vfat) the no-replace
