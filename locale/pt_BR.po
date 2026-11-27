@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 19:30-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -45,6 +45,39 @@ msgstr "Ativar modo de depuração"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Ativar saída detalhada"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Sair e descartar as alterações?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"As alterações deste editor não foram salvas:\n"
+"{editors}"
+msgstr[1] ""
+"As alterações destes editores não foram salvas:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Descartar e sair"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -103,6 +136,11 @@ msgstr ""
 #: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Close"
 msgstr "Fechar"
+
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Adicionando páginas…"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
 #, python-brace-format
@@ -1325,16 +1363,6 @@ msgstr "O arquivo já existe"
 msgid "The file '{0}' already exists. What would you like to do?"
 msgstr "O arquivo '{0}' já existe. O que deseja fazer?"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Cancelar"
-
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Overwrite"
 msgstr "Sobrescrever"
@@ -2075,10 +2103,6 @@ msgstr "Entendi"
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Show when opening the editor"
 msgstr "Mostrar ao abrir o editor"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-msgid "Adding pages…"
-msgstr "Adicionando páginas…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format

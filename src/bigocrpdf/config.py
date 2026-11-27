@@ -45,8 +45,12 @@ CONFIG_DIR: Final[str] = os.path.expanduser("~/.config/bigocrpdf")
 
 
 def init_config() -> None:
-    """Ensure configuration directory exists (call once at startup)."""
-    os.makedirs(CONFIG_DIR, exist_ok=True)
+    """Create the configuration directory. When it cannot be created, the window
+    still opens and each file kept there reports its own failure to save."""
+    try:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+    except OSError as error:
+        logging.getLogger(LOGGER_NAME).error("Cannot create %s: %s", CONFIG_DIR, error)
     # Earlier versions saved the queue, a list of the person's documents, here.
     saved_queue = os.path.join(CONFIG_DIR, "selected-file")
     try:
@@ -126,7 +130,5 @@ def setup_environment() -> argparse.Namespace:
     LOG_LEVEL = logging.DEBUG if args.debug or args.verbose else logging.WARNING
     logging.getLogger().setLevel(LOG_LEVEL)
     logging.getLogger(LOGGER_NAME).setLevel(LOG_LEVEL)
-
-    os.makedirs(CONFIG_DIR, exist_ok=True)
 
     return args

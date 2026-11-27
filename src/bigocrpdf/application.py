@@ -149,26 +149,47 @@ class BigOcrPdfApp(Adw.Application):
                 window._prepare_close()
 
     def _on_quit_action(self, *_args: object) -> None:
-        """Close every window as its close button does, then quit.
+        """Quit, asking once first when editors hold unsaved changes.
 
-        A window that refuses, such as an editor asking about unsaved changes,
-        stays open and the application keeps running; an editor whose answer
-        then closes it resumes the quit. The main window closes last, so an
-        editor's Apply still has its queue.
+        The one question covers every such editor and no window is asked on
+        its own, so a dialog open on a window neither holds nor hides the quit.
         """
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
-        windows = sorted(self.get_windows(), key=lambda window: isinstance(window, BigOcrPdfWindow))
-        for window in windows:
-            # A window destroyed with its parent is gone; a hidden one cannot
-            # take a close request, and shutdown releases it.
-            if window not in self.get_windows() or not window.get_visible():
-                continue
-            window.close()
-            if window in self.get_windows():
-                if isinstance(window, PDFEditorWindow):
-                    window.run_after_close(self._on_quit_action)
-                return
+        unsaved = [
+            window
+            for window in self.get_windows()
+            if isinstance(window, PDFEditorWindow) and window.has_unsaved_changes()
+        ]
+        if not unsaved:
+            self._close_every_window()
+            return
+
+        dialog = Adw.AlertDialog(
+            heading=_("Quit and Discard Changes?"),
+            body=ngettext(
+                "Changes in this editor are not saved:\n{editors}",
+                "Changes in these editors are not saved:\n{editors}",
+                len(unsaved),
+            ).format(editors="\n".join(window.get_title() or "" for window in unsaved)),
+        )
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("quit", _("Discard and Quit"))
+        dialog.set_response_appearance("quit", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+        dialog.connect("response", self._on_quit_answered)
+        dialog.present(self.get_active_window() or unsaved[0])
+
+    def _on_quit_answered(self, _dialog: Adw.AlertDialog, response: str) -> None:
+        if response == "quit":
+            self._close_every_window()
+
+    def _close_every_window(self) -> None:
+        """Release and close every window, whatever dialog it shows, then quit."""
+        self._prepare_windows_for_shutdown()
+        for window in self.get_windows():
+            window.destroy()
         self.quit()
 
     def _on_shutdown(self, *_args: object) -> None:
@@ -482,43 +503,55 @@ class BigOcrPdfApp(Adw.Application):
 
     def _open_images_in_editor(self, app: Adw.Application, image_paths: list[str]) -> None:
         """Open the images in a new editor, shown at once and busy while the
-        first becomes a temporary PDF off the main loop; the others are added
-        once it shows that PDF. The editor says why when it cannot."""
+        first readable one becomes a temporary PDF off the main loop; the
+        images after it are added once it shows that PDF. The editor names
+        each image it could not open."""
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
         from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
         from bigocrpdf.utils.image_pages import images_to_pdf
         from bigocrpdf.utils.temp_manager import remove_file
 
-        first_path = image_paths[0]
-        editor = PDFEditorWindow(application=app, standalone=True, source_path=first_path)
+        editor = PDFEditorWindow(application=app, standalone=True, source_path=image_paths[0])
         editor.present()
         editor._set_saving(True, _("Adding pages…"))
 
-        def convert() -> str | Exception:
-            try:
-                return images_to_pdf([first_path])
-            except Exception as error:  # the editor reports it once the main loop has it
-                logger.exception("Failed to convert %s for the editor", first_path)
-                return error
+        def convert() -> tuple[int, str | None, list[tuple[str, Exception]]]:
+            """The index of the first image converted and its PDF, and the
+            images before it that failed, with why."""
+            failures: list[tuple[str, Exception]] = []
+            for index, path in enumerate(image_paths):
+                try:
+                    return index, images_to_pdf([path]), failures
+                except Exception as error:  # the editor reports it once the main loop has it
+                    logger.exception("Failed to convert %s for the editor", path)
+                    failures.append((path, error))
+            return len(image_paths), None, failures
 
-        def converted(result: str | Exception) -> None:
+        def converted(result: tuple[int, str | None, list[tuple[str, Exception]]]) -> None:
+            index, pdf_path, failures = result
             editor._set_saving(False)
             if editor._close_after_save:
                 # Closed while the image converted: nothing is left to show it in.
                 editor._close_after_save = False
-                if isinstance(result, str):
-                    remove_file(result)
+                if pdf_path is not None:
+                    remove_file(pdf_path)
                 editor.close()
-            elif isinstance(result, Exception):
+                return
+            if failures:
                 editor._show_error(
-                    _("Could not open {name}: {error}").format(
-                        name=os.path.basename(first_path), error=describe_error(result)
+                    "\n".join(
+                        _("Could not open {name}: {error}").format(
+                            name=os.path.basename(path), error=describe_error(error)
+                        )
+                        for path, error in failures
                     )
                 )
-            elif not editor.show_document(result):
-                remove_file(result)
-            elif len(image_paths) > 1:
-                editor._add_files_to_document(image_paths[1:])
+            if pdf_path is None:
+                return
+            if not editor.show_document(pdf_path, image_paths[index]):
+                remove_file(pdf_path)
+            elif index + 1 < len(image_paths):
+                editor._add_files_to_document(image_paths[index + 1 :])
 
         run_in_worker(convert, converted)
 
