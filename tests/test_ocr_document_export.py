@@ -331,16 +331,16 @@ def test_structured_odt_preserves_preformatted_line_breaks(tmp_path: Path) -> No
     shutil.which("libreoffice") is None or shutil.which("pdfinfo") is None,
     reason="LibreOffice and Poppler are required for rendered ODT pagination validation",
 )
-def test_structured_odt_preserves_intermediate_empty_page(tmp_path: Path) -> None:
+@pytest.mark.parametrize("empty_index", [0, 1])
+def test_structured_odt_preserves_empty_page(tmp_path: Path, empty_index: int) -> None:
     output_path = tmp_path / "structured-empty-page.odt"
-    create_odf(
-        [
-            [DocElement(kind="paragraph", text="First page")],
-            [],
-            [DocElement(kind="paragraph", text="Third page")],
-        ],
-        str(output_path),
-    )
+    pages: list[list[DocElement]] = [
+        [DocElement(kind="paragraph", text="First page")],
+        [DocElement(kind="paragraph", text="Second page")],
+        [DocElement(kind="paragraph", text="Third page")],
+    ]
+    pages[empty_index] = []
+    create_odf(pages, str(output_path))
 
     profile_uri = (tmp_path / "libreoffice-structured-profile").as_uri()
     subprocess.run(
