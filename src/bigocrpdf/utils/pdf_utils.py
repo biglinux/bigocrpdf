@@ -396,6 +396,24 @@ def open_image(source: Any) -> "Image.Image":
     return Image.open(source, formats=safe_image_formats())
 
 
+def image_page_count(image: "Image.Image") -> int:
+    """The pages an opened image makes: one per frame of a TIFF, as fax and
+    scanner batches store their pages; one for any other format, whose extra
+    frames are animation or a preview."""
+    from PIL import TiffImagePlugin
+
+    return image.n_frames if isinstance(image, TiffImagePlugin.TiffImageFile) else 1
+
+
+def upright_image_page(image: "Image.Image", index: int) -> "Image.Image":
+    """Page ``index`` (from 0, see ``image_page_count``) of an opened image,
+    turned as its EXIF orientation says: a new image for the caller to close."""
+    from PIL import ImageOps
+
+    image.seek(index)
+    return ImageOps.exif_transpose(image)
+
+
 def is_jpeg(source: Any) -> bool:
     """Whether a path's file, or a binary stream from where it stands,
     starts with a JPEG start-of-image marker."""
@@ -465,6 +483,18 @@ def open_jpeg_within(
         f"JPEG of {width}x{height} does not decode within "
         f"{reduced_pixels / 1_000_000:g} MP even at 1/8 scale"
     )
+
+
+def open_page_image(path: str) -> "Image.Image":
+    """An image file opened to become PDF pages, as ``open_image`` does, except
+    that a JPEG over the OCR image limit, such as a 200 MP phone photo, decodes
+    at the largest 1/2, 1/4 or 1/8 scale within it."""
+    if not is_jpeg(path):
+        return open_image(path)
+    from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
+
+    max_pixels = DEFAULT_MAX_IMAGE_MEGAPIXELS * 1_000_000
+    return open_jpeg_within(path, max_pixels, max_pixels)[0]
 
 
 # Image extensions recognized as valid inputs.

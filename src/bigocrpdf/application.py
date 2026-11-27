@@ -29,6 +29,7 @@ from bigocrpdf.utils.adw_compat import build_shortcuts_dialog
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.icons import setup_icons
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import is_image_file
 from bigocrpdf.window import BigOcrPdfWindow
 
 
@@ -266,25 +267,18 @@ class BigOcrPdfApp(Adw.Application):
             None,
         )
 
-    _IMAGE_EXTENSIONS = frozenset(
-        {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"}
-    )
-
     @staticmethod
     def _categorize_files(files) -> tuple[list[str], list[str], list[str]]:
         """Split GFile objects into supported PDFs, images, and rejected paths."""
-        import os
-
         pdf_paths: list[str] = []
         image_paths: list[str] = []
         unsupported_paths: list[str] = []
         for gfile in files:
             path = gfile.get_path()
             if path:
-                ext = os.path.splitext(path)[1].lower()
-                if ext in BigOcrPdfApp._IMAGE_EXTENSIONS:
+                if is_image_file(path):
                     image_paths.append(path)
-                elif ext == ".pdf":
+                elif path.lower().endswith(".pdf"):
                     pdf_paths.append(path)
                 else:
                     unsupported_paths.append(path)
@@ -467,33 +461,21 @@ class BigOcrPdfApp(Adw.Application):
         tmp_pdf: str | None = None
         transferred = False
         try:
+            from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
+            from bigocrpdf.ui.pdf_editor.page_operations import write_changes_to_pdf
             from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
 
-            get_thumbnail_renderer()
-
-            # Create a temporary PDF from the first image to bootstrap the editor
+            # The editor opens a PDF: the first image's pages become one, written
+            # as the editor writes every image page.
             first_path = image_paths[0]
+            page_count = get_thumbnail_renderer().get_page_count(first_path)
+            first_pages = [
+                PageState(page_number=index + 1, position=index, source_file=first_path)
+                for index in range(page_count)
+            ]
             fd, tmp_pdf = mkstemp(suffix=".pdf", prefix="bigocr_images_")
             os.close(fd)
-
-            # Use pikepdf + Pillow to create a minimal PDF from the first image
-            from bigocrpdf.utils.pdf_utils import open_image
-
-            with open_image(first_path) as source_image:
-                img = source_image
-                if source_image.mode in ("RGBA", "LA", "P"):
-                    img = source_image.convert("RGB")
-                try:
-                    # Embed at native pixel resolution (1 px = 1 pt, i.e. 72 DPI) so the
-                    # bootstrap cover page matches the pages appended later via
-                    # _add_image_page. A non-native resolution (e.g. 150) here, or an
-                    # image carrying its own DPI metadata, would make this first page a
-                    # different physical size than the rest, which mobile viewers render
-                    # at a different scale.
-                    img.save(tmp_pdf, "PDF", resolution=72.0)
-                finally:
-                    if img is not source_image:
-                        img.close()
+            write_changes_to_pdf(PDFDocument(path=first_path, pages=first_pages), tmp_pdf)
 
             from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 

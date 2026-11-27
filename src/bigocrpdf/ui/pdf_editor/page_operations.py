@@ -139,18 +139,15 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
 
 
 def _add_image_page(source_file, page_state, new_pdf, resources: ExitStack):
-    """Convert an image file to a PDF page and append it to new_pdf."""
+    """Convert a page of an image file to a PDF page and append it to new_pdf."""
     import io
 
     import pikepdf
-    from PIL import ImageOps
 
-    from bigocrpdf.utils.pdf_utils import open_image
+    from bigocrpdf.utils.pdf_utils import open_page_image, upright_image_page
 
-    source_image = resources.enter_context(open_image(source_file))
-    img = ImageOps.exif_transpose(source_image)
-    if img is not source_image:
-        resources.callback(img.close)
+    source_image = resources.enter_context(open_page_image(source_file))
+    img = resources.enter_context(upright_image_page(source_image, page_state.page_number - 1))
     if img.mode in ("RGBA", "LA"):
         img = img.convert("RGB")
         resources.callback(img.close)
@@ -505,9 +502,6 @@ def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: Exit
         )
 
 
-_IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp")
-
-
 def write_changes_to_pdf(doc: PDFDocument, output_path: str) -> None:
     """Write the document's active, included pages to a new PDF.
 
@@ -589,7 +583,9 @@ def _append_source_page_to_pdf(
     opened_pdfs: dict,
     resources: ExitStack,
 ) -> None:
-    if source_file.lower().endswith(_IMAGE_EXTENSIONS):
+    from bigocrpdf.utils.pdf_utils import is_image_file
+
+    if is_image_file(source_file):
         _add_image_page(source_file, page_state, new_pdf, resources)
     else:
         _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources)

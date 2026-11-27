@@ -370,7 +370,7 @@ def test_image_editor_bootstrap_failure_removes_owned_pdf(tmp_path) -> None:
     with (
         patch(
             "bigocrpdf.ui.pdf_editor.thumbnail_renderer.get_thumbnail_renderer",
-            return_value=MagicMock(),
+            return_value=MagicMock(get_page_count=MagicMock(return_value=1)),
         ),
         patch(
             "bigocrpdf.utils.temp_manager.mkstemp",
