@@ -9,10 +9,7 @@ from copy import deepcopy
 from dataclasses import fields
 from typing import Any
 
-from bigocrpdf.config import (
-    CONFIG_DIR,
-    SELECTED_FILE_PATH,
-)
+from bigocrpdf.config import SELECTED_FILE_PATH
 from bigocrpdf.services.ocr.config import (
     DEFAULT_AUTO_DETECT_QUALITY,
     DEFAULT_BOX_THRESH,
@@ -226,15 +223,12 @@ class OcrSettings:
         # Output file -> the pages it holds without their text, and why.
         self.result_notes: dict[str, str] = {}
 
-        # Ensure config directory exists
-        os.makedirs(CONFIG_DIR, exist_ok=True)
-
         self.load_settings()
 
     def load_settings(self) -> None:
-        """Load all settings from JSON configuration."""
-        if not self._config.reload():
-            raise OSError("Could not refresh settings from disk")
+        """Load all settings from JSON configuration; a file that cannot be read
+        leaves the settings in memory, with the cause in ``save_error``."""
+        self._config.reload()
         self._load_persisted_settings()
         self.file_modifications = {}
 
@@ -713,7 +707,7 @@ class OcrSettings:
         """Reset all settings to their default values and save; the file queue
         and the results of the current run stay."""
         if not self._config.reset_to_defaults():
-            raise OSError("Could not reset settings")
+            raise OSError(self._config.save_error)
 
         self._load_persisted_settings()
         if not self.destination_folder:

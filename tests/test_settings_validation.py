@@ -36,7 +36,6 @@ def settings_environment(
         "get_config_manager",
         lambda: managers["current"],
     )
-    monkeypatch.setattr(settings_module, "CONFIG_DIR", str(tmp_path))
     monkeypatch.setattr(settings_module, "SELECTED_FILE_PATH", str(selected_file_path))
     return config_path, managers
 
@@ -191,6 +190,42 @@ def test_reset_to_defaults_reinitializes_owners_and_preserves_saved_queue(
     assert settings.enable_bilevel_compression is DEFAULT_ENABLE_BILEVEL_COMPRESSION
     assert settings.force_bilevel_compression is DEFAULT_FORCE_BILEVEL_COMPRESSION
     assert settings.detection_full_resolution is DEFAULT_DETECTION_FULL_RESOLUTION
+
+
+def test_failed_reset_names_its_cause(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path, _managers = settings_environment
+    settings = OcrSettings()
+    settings.pdf_suffix = "custom"
+    _refuse_settings_writes(monkeypatch, config_path)
+
+    with pytest.raises(OSError, match=f"^Read-only file system: {config_path}$"):
+        settings.reset_to_defaults()
+
+    assert settings.pdf_suffix == "custom"
+    monkeypatch.undo()
+    settings.reset_to_defaults()
+    assert settings.save_error is None
+
+
+def test_unreadable_settings_file_still_loads(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+) -> None:
+    config_path, managers = settings_environment
+    managers["current"].set("output.suffix", "searchable")
+    config_path.chmod(0o000)
+    try:
+        managers["current"] = ConfigManager(str(config_path))
+
+        settings = OcrSettings()
+
+        assert settings.pdf_suffix == "ocr"
+        assert settings.save_error == f"Permission denied: {config_path}"
+    finally:
+        config_path.chmod(0o600)
+    assert json.loads(config_path.read_text(encoding="utf-8"))["output"]["suffix"] == "searchable"
 
 
 def test_reset_to_defaults_keeps_the_queue_and_the_run_results(

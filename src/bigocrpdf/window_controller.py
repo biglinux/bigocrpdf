@@ -71,6 +71,7 @@ class WindowController:
             settings,
             ui.settings_page_manager.sync_ui_to_settings,
             ui.show_toast,
+            ui.report_settings_saved,
         )
 
     def setup_window_actions(self) -> None:
