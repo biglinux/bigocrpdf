@@ -1,5 +1,7 @@
 """Headless contracts for OCR batch completion states."""
 
+import os
+import shutil
 import zipfile
 from pathlib import Path
 from types import MethodType, SimpleNamespace
@@ -159,6 +161,35 @@ def test_failed_file_callback_keeps_input_in_queue_and_results_clean():
 
     assert window.settings.processed_files == []
     window.ocr_processor.remove_processed_file.assert_not_called()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes to any folder")
+def test_run_refused_for_unwritable_destination(tmp_path: Path):
+    destination = tmp_path / "read-only"
+    destination.mkdir()
+    destination.chmod(0o500)
+    controller = SimpleNamespace(ui=SimpleNamespace(show_toast=MagicMock()))
+    try:
+        accepted = ProcessingController._validate_output_destination(
+            controller, str(destination), 1
+        )
+    finally:
+        destination.chmod(0o700)
+
+    assert accepted is False
+    controller.ui.show_toast.assert_called_once()
+
+
+def test_run_refused_without_room_for_its_output(tmp_path: Path):
+    controller = SimpleNamespace(ui=SimpleNamespace(show_toast=MagicMock()))
+    free = shutil.disk_usage(tmp_path).free
+
+    accepted = ProcessingController._validate_output_destination(
+        controller, str(tmp_path), free * 2
+    )
+
+    assert accepted is False
+    controller.ui.show_toast.assert_called_once()
 
 
 def test_success_releases_generated_input_after_all_consumers_finish():

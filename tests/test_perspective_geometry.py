@@ -4,6 +4,8 @@ import numpy as np
 
 from bigocrpdf.services.perspective_document import (
     _is_convex_quad,
+    _valid_refined_quad,
+    detect_photo_document_borders,
     four_point_transform,
     order_points,
 )
@@ -98,3 +100,36 @@ class TestIsConvexQuad:
     def test_integer_corners_are_accepted(self):
         """Contours arrive as int32, where a wrong dtype would silently overflow."""
         assert _is_convex_quad(self.SQUARE.astype(np.int32)) is True
+
+    def test_a_large_reflex_quad_is_never_a_refined_page(self):
+        """Large enough to pass the area check, so convexity alone refuses it."""
+        dart = np.array([[0, 0], [800, 0], [800, 1000], [500, 300]], dtype="float32")
+
+        assert _valid_refined_quad(dart, 800, 1000) is False
+
+
+def _photo(dark: tuple[str, ...], frame: int = 120) -> np.ndarray:
+    """A white page with a dark band of ``frame`` pixels along each named side."""
+    image = np.full((1000, 800, 3), 255, np.uint8)
+    bands = {
+        "top": (slice(0, frame), slice(None)),
+        "bottom": (slice(-frame, None), slice(None)),
+        "left": (slice(None), slice(0, frame)),
+        "right": (slice(None), slice(-frame, None)),
+    }
+    for side in dark:
+        image[bands[side]] = 40
+    return image
+
+
+class TestPhotoBorders:
+    def test_a_page_on_a_desk_is_found(self):
+        assert detect_photo_document_borders(_photo(("top", "bottom", "left", "right"))) is not None
+
+    def test_two_dark_sides_are_a_scan_not_a_photo(self):
+        """A bound scan shows a binding shadow, not a desk around the page."""
+        assert detect_photo_document_borders(_photo(("left", "right"), 40)) is None
+
+    def test_a_thin_dark_frame_is_a_scan_not_a_photo(self):
+        """Every side is dark, but the page fills over 92% of the image."""
+        assert detect_photo_document_borders(_photo(("top", "bottom", "left", "right"), 12)) is None

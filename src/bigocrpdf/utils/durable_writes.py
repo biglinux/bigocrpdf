@@ -201,7 +201,8 @@ def _temp_beside(target: Path) -> Path:
 
 
 def _copy_regular_file(source: Path, destination: Path) -> None:
-    descriptor = os.open(source, _NOFOLLOW_READ)
+    # O_NONBLOCK keeps a FIFO from blocking the open before the S_ISREG refusal.
+    descriptor = os.open(source, _NOFOLLOW_READ | getattr(os, "O_NONBLOCK", 0))
     with os.fdopen(descriptor, "rb") as source_stream:
         source_stat = os.fstat(source_stream.fileno())
         if not stat.S_ISREG(source_stat.st_mode):
