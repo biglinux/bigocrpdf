@@ -16,7 +16,12 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from bigocrpdf.ui.session_recovery_controller import SessionRecoveryController
 from bigocrpdf.ui.settings_reset_controller import SettingsResetController
 from bigocrpdf.ui.welcome_dialog_controller import WelcomeDialogController
-from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
+from bigocrpdf.ui.widgets import (
+    get_default_clipboard,
+    offers_copied_files,
+    paste_into_focused_text,
+    read_copied_files,
+)
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import images_to_pdf, is_image_file
@@ -152,7 +157,7 @@ class WindowController:
         - Image data (screenshots / copied images)
         - File URIs (files copied in a file manager)
         """
-        if not self._is_queue_page():
+        if paste_into_focused_text(self.parent) or not self._is_queue_page():
             return
 
         clipboard = get_default_clipboard()

@@ -8,7 +8,11 @@ from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock, call, patch
 
+import gi
 import pytest
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
 
 import bigocrpdf
 from bigocrpdf import OcrDependencyState, config
@@ -1188,7 +1192,7 @@ def test_image_window_exposes_paste_as_a_window_action() -> None:
     window = SimpleNamespace(
         ocr_dependency=_OCR_AVAILABLE,
         _on_cancel_processing=MagicMock(),
-        paste_from_clipboard=MagicMock(),
+        _on_paste_action=MagicMock(),
         add_action=MagicMock(),
     )
 
@@ -1202,8 +1206,36 @@ def test_image_window_exposes_paste_as_a_window_action() -> None:
         "cancel-processing",
         "paste-clipboard",
     ]
+    paste_action.connect.assert_called_once_with("activate", window._on_paste_action)
     paste_action.set_enabled.assert_called_once_with(True)
     assert window.add_action.call_args_list == [call(cancel_action), call(paste_action)]
+
+
+def test_image_window_paste_keeps_ctrl_v_in_a_focused_text_field() -> None:
+    text_view = MagicMock(spec=Gtk.TextView)
+    text_view.get_editable.return_value = True
+    text_view.activate_action.return_value = True
+    window = SimpleNamespace(
+        get_focus=MagicMock(return_value=text_view), paste_from_clipboard=MagicMock()
+    )
+
+    ImageOcrWindow._on_paste_action(cast(Any, window))
+
+    text_view.activate_action.assert_called_once_with("clipboard.paste", None)
+    window.paste_from_clipboard.assert_not_called()
+
+
+def test_image_window_paste_reads_an_image_outside_text_fields() -> None:
+    read_only_text = MagicMock(spec=Gtk.TextView)
+    read_only_text.get_editable.return_value = False
+    window = SimpleNamespace(
+        get_focus=MagicMock(return_value=read_only_text), paste_from_clipboard=MagicMock()
+    )
+
+    ImageOcrWindow._on_paste_action(cast(Any, window))
+
+    read_only_text.activate_action.assert_not_called()
+    window.paste_from_clipboard.assert_called_once_with()
 
 
 def test_image_copy_reports_failure_when_clipboard_rejects_content() -> None:

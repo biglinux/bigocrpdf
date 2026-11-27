@@ -386,6 +386,20 @@ def test_paste_shortcut_does_not_read_clipboard_outside_queue(page_name):
     get_clipboard.assert_not_called()
 
 
+def test_paste_shortcut_pastes_into_focused_entry():
+    controller = _make_window_controller()
+    entry_text = MagicMock(spec=Gtk.Text)
+    entry_text.get_editable.return_value = True
+    entry_text.activate_action.return_value = True
+    controller.parent.get_focus.return_value = entry_text
+
+    with patch("bigocrpdf.window_controller.get_default_clipboard") as get_clipboard:
+        controller._on_paste_clipboard_action(MagicMock(), None)
+
+    entry_text.activate_action.assert_called_once_with("clipboard.paste", None)
+    get_clipboard.assert_not_called()
+
+
 def test_pending_clipboard_read_cannot_mutate_queue_after_page_transition():
     controller = _make_window_controller("terminal")
     controller._add_clipboard_supported_files = MagicMock()
