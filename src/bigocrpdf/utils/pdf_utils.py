@@ -7,7 +7,6 @@ import stat
 import subprocess
 import threading
 from collections.abc import Iterable, Mapping
-from contextlib import ExitStack
 from functools import cache, lru_cache
 from typing import TYPE_CHECKING, Any
 
@@ -527,8 +526,10 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
     """Convert one or more images to a single PDF file.
 
     Every page of every image (see ``image_page_count``) becomes a page,
-    upright by its EXIF orientation and in RGB. Each page is released before
-    the next is decoded.
+    upright by its EXIF orientation and in RGB. Each page is written to its
+    own PDF in a temporary folder before the next is decoded, and qpdf joins
+    them reading one at a time, so memory follows the largest image rather
+    than the sum: pikepdf would hold every page it merges in memory.
 
     Args:
         image_paths: List of image file paths to convert
@@ -542,31 +543,33 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
         ValueError: No image paths.
         RuntimeError: If conversion fails
     """
-    import io
-
     import pikepdf
     from PIL import Image
+
+    from bigocrpdf.utils.temp_manager import mkdtemp, remove_dir
 
     if not image_paths:
         raise ValueError("No image paths provided")
 
-    with ExitStack() as resources:
-        merged = resources.enter_context(pikepdf.new())
+    page_folder = mkdtemp(
+        prefix="bigocr_pages_",
+        needed_bytes=sum(os.path.getsize(path) for path in image_paths if os.path.isfile(path)),
+    )
+    try:
+        page_files: list[str] = []
         unreadable: list[str] = []
         for path in image_paths:
             try:
                 with open_page_image(path) as source:
                     for index in range(image_page_count(source)):
-                        page_pdf = io.BytesIO()
+                        page_file = os.path.join(page_folder, f"{len(page_files)}.pdf")
                         with upright_image_page(source, index) as image:
                             if image.mode == "RGB":
-                                image.save(page_pdf, format="PDF")
+                                image.save(page_file, format="PDF")
                             else:
                                 with image.convert("RGB") as rgb_image:
-                                    rgb_image.save(page_pdf, format="PDF")
-                        # pikepdf copies a page's streams only when the merged PDF
-                        # is saved, so each one-page PDF stays open until then.
-                        merged.pages.extend(resources.enter_context(pikepdf.open(page_pdf)).pages)
+                                    rgb_image.save(page_file, format="PDF")
+                        page_files.append(page_file)
             except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
                 logger.exception(f"Failed to open image {path}")
                 unreadable.append(path)
@@ -585,16 +588,18 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
             os.close(fd)
 
         try:
-            merged.save(output_path)
+            pikepdf.Job(["qpdf", "--empty", "--pages", *page_files, "--", output_path]).run()
         except (OSError, pikepdf.PdfError) as e:
             if owns_output:
                 from bigocrpdf.utils.temp_manager import remove_file
 
                 remove_file(output_path)
             raise RuntimeError(f"Failed to create PDF from images: {e}") from e
+    finally:
+        remove_dir(page_folder)
 
-        logger.info(f"Created PDF from {len(image_paths)} image(s): {output_path}")
-        return output_path
+    logger.info(f"Created PDF from {len(image_paths)} image(s): {output_path}")
+    return output_path
 
 
 # Map the user-facing page-layout setting to a PDF catalog ``/PageLayout``

@@ -79,7 +79,7 @@ def test_images_to_pdf_removes_owned_output_when_save_fails(tmp_path) -> None:
 
     with (
         patch("bigocrpdf.utils.temp_manager.mkstemp", side_effect=create_temp),
-        patch.object(pikepdf.Pdf, "save", side_effect=OSError("disk write failed")),
+        patch.object(pikepdf.Job, "run", side_effect=OSError("disk write failed")),
         pytest.raises(RuntimeError, match="Failed to create PDF"),
     ):
         images_to_pdf([str(image_path)])
