@@ -542,29 +542,12 @@ def test_ui_cleanup_continues_after_terminal_cleanup_failure():
     assert [str(error) for error in raised.value.exceptions] == ["failed"]
 
 
-def test_reset_syncs_settings_owner_before_toast_and_preserves_queue():
-    settings = SimpleNamespace(
-        selected_files=["scan.pdf"],
-        original_file_paths={"scan.pdf": "original.png"},
-        page_ranges={"scan.pdf": (2, 4)},
-        file_modifications={"scan.pdf": {"rotation": 90}},
-    )
-
-    def reset_to_defaults():
-        settings.selected_files = []
-        settings.original_file_paths = {}
-        settings.page_ranges = {}
-        settings.file_modifications = {}
-
-    settings.reset_to_defaults = MagicMock(side_effect=reset_to_defaults)
+def test_reset_syncs_settings_owner_before_toast():
+    settings = SimpleNamespace(reset_to_defaults=MagicMock())
     event_order = []
 
     def sync_ui_to_settings():
         event_order.append("sync")
-        assert settings.selected_files == ["scan.pdf"]
-        assert settings.original_file_paths == {"scan.pdf": "original.png"}
-        assert settings.page_ranges == {"scan.pdf": (2, 4)}
-        assert settings.file_modifications == {"scan.pdf": {"rotation": 90}}
 
     settings_page_manager = SimpleNamespace(
         sync_ui_to_settings=MagicMock(side_effect=sync_ui_to_settings)
@@ -589,22 +572,9 @@ def test_reset_syncs_settings_owner_before_toast_and_preserves_queue():
     assert event_order == ["sync", "toast"]
 
 
-def test_failed_reset_preserves_queue_and_reports_error():
-    settings = SimpleNamespace(
-        selected_files=["scan.pdf"],
-        original_file_paths={"scan.pdf": "original.png"},
-        page_ranges={"scan.pdf": (2, 4)},
-        file_modifications={"scan.pdf": {"rotation": 90}},
-        reset_to_defaults=MagicMock(side_effect=OSError("disk full")),
-    )
-
-    def sync_ui_to_settings():
-        assert settings.selected_files == ["scan.pdf"]
-        assert settings.original_file_paths == {"scan.pdf": "original.png"}
-        assert settings.page_ranges == {"scan.pdf": (2, 4)}
-        assert settings.file_modifications == {"scan.pdf": {"rotation": 90}}
-
-    sync = MagicMock(side_effect=sync_ui_to_settings)
+def test_failed_reset_resyncs_and_reports_error():
+    settings = SimpleNamespace(reset_to_defaults=MagicMock(side_effect=OSError("disk full")))
+    sync = MagicMock()
     show_toast = MagicMock()
     reset = SettingsResetController(MagicMock(), settings, sync, show_toast)
 

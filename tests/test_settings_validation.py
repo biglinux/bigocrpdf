@@ -193,6 +193,33 @@ def test_reset_to_defaults_reinitializes_owners_and_preserves_saved_queue(
     assert settings.detection_full_resolution is DEFAULT_DETECTION_FULL_RESOLUTION
 
 
+def test_reset_to_defaults_keeps_the_queue_and_the_run_results(
+    settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
+) -> None:
+    queued = tmp_path / "queued.pdf"
+    queued.write_bytes(b"%PDF-1.4\n")
+    settings = OcrSettings()
+    assert settings.add_files([str(queued)]) == 1
+    settings.original_file_paths = {str(queued): str(tmp_path / "photo.png")}
+    settings.file_modifications = {str(queued): {"rotation": 90}}
+    settings.processed_files = [str(tmp_path / "done-ocr.pdf")]
+    settings.extracted_text = {str(tmp_path / "done-ocr.pdf"): "text"}
+    settings.result_notes = {str(tmp_path / "done-ocr.pdf"): "note"}
+    settings.comparison_results = ["comparison"]
+    settings.pdf_suffix = "custom"
+
+    settings.reset_to_defaults()
+
+    assert settings.pdf_suffix == "ocr"
+    assert settings.selected_files == [str(queued)]
+    assert settings.original_file_paths == {str(queued): str(tmp_path / "photo.png")}
+    assert settings.file_modifications == {str(queued): {"rotation": 90}}
+    assert settings.processed_files == [str(tmp_path / "done-ocr.pdf")]
+    assert settings.extracted_text == {str(tmp_path / "done-ocr.pdf"): "text"}
+    assert settings.result_notes == {str(tmp_path / "done-ocr.pdf"): "note"}
+    assert settings.comparison_results == ["comparison"]
+
+
 def test_selected_files_round_trip_preserves_newline_and_replaces_symlink(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
     tmp_path: Path,
