@@ -233,11 +233,20 @@ class DecodingProcess:
 def _body_length(
     header: dict[str, Any], fields: dict[str, Any], modes: Collection[str], payload_length: int
 ) -> int:
-    """How many bytes follow ``header``: ValueError unless it is a frame the
-    request ``fields`` allows, an image within its pixels and ``fit`` in one
-    of ``modes``, a page count within its ``max_pages``, or a stored JPEG no
-    larger than the file."""
-    if "mode" in header:
+    """How many bytes follow ``header``: ValueError unless it is the frame the
+    request ``fields`` asks for, a page count for ``count`` within its
+    ``max_pages``, a stored JPEG for ``jpeg`` no larger than the file, and
+    otherwise an image within its pixels and ``fit`` in one of ``modes``."""
+    action = fields.get("action")
+    if action == "count":
+        expected = "pages"
+    elif action == "jpeg":
+        expected = "stored"
+    else:
+        expected = "mode"
+    if expected not in header:
+        raise ValueError(f"an answer without {expected!r}: {sorted(header)!r}")
+    if expected == "mode":
         mode, size, palette = header["mode"], header.get("size"), header.get("palette")
         if mode not in modes:
             raise ValueError(f"an image in mode {mode!r}")
@@ -261,19 +270,15 @@ def _body_length(
         ):
             raise ValueError("a malformed palette")
         return -(-size[0] * MODE_BITS[mode] // 8) * size[1]
-    if "pages" in header:
+    if expected == "pages":
         pages = header["pages"]
         if not (type(pages) is int and 0 < pages <= fields["max_pages"]):
             raise ValueError(f"{pages!r} pages")
         return 0
-    if "stored" in header:
-        length = header.get("length", 0)
-        if header["stored"] is not None and not (
-            type(length) is int and 0 < length <= payload_length
-        ):
-            raise ValueError(f"a stored JPEG of {length!r} bytes")
-        return 0 if header["stored"] is None else length
-    raise ValueError(f"an answer of no known kind: {sorted(header)!r}")
+    length = header.get("length", 0)
+    if header["stored"] is not None and not (type(length) is int and 0 < length <= payload_length):
+        raise ValueError(f"a stored JPEG of {length!r} bytes")
+    return 0 if header["stored"] is None else length
 
 
 def _start() -> subprocess.Popen[bytes]:

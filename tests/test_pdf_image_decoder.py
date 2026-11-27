@@ -3,6 +3,7 @@ and time-limited child process for every image."""
 
 import base64
 import io
+import json
 import os
 import shutil
 import signal
@@ -719,3 +720,48 @@ def test_unstartable_decoder_is_diagnosed_once(monkeypatch, caplog) -> None:
 
 def test_decoder_ready_where_it_runs() -> None:
     assert decoder_state() == "ready"
+
+
+_ANSWER_ONE_FRAME = """
+import json, os, sys
+request = json.loads(sys.stdin.buffer.readline())
+sys.stdin.buffer.read(request["length"])
+for answer in (json.loads(sys.argv[1]), {"done": True}):
+    header = json.dumps(answer).encode()
+    os.write(1, len(header).to_bytes(8, "big") + header)
+"""
+
+
+@pytest.mark.parametrize(
+    ("fields", "answer"),
+    [
+        ({"kind": "image", "max_pixels": 100}, {"pages": 1}),
+        ({"kind": "image", "max_pixels": 100}, {"stored": None}),
+        ({"kind": "file", "action": "count", "max_pixels": 100, "max_pages": 9}, {"stored": None}),
+        (
+            {"kind": "file", "action": "count", "max_pixels": 100, "max_pages": 9},
+            {"mode": "L", "size": [1, 1]},
+        ),
+        (
+            {"kind": "file", "action": "jpeg", "max_pixels": 100, "max_pages": 9},
+            {"pages": 1},
+        ),
+        (
+            {"kind": "file", "action": "pages", "max_pixels": 100, "max_pages": 9},
+            {"pages": 1},
+        ),
+    ],
+)
+def test_answer_of_another_request_refused(monkeypatch, fields, answer) -> None:
+    """A decoding process answering with a frame its request does not ask
+    for is refused like any malformed answer."""
+    monkeypatch.setattr(
+        decoding_process,
+        "confined",
+        lambda *_args, **_kwargs: [sys.executable, "-c", _ANSWER_ONE_FRAME, json.dumps(answer)],
+    )
+    with (
+        decoding_process.DecodingProcess() as process,
+        pytest.raises(decoding_process.ImageDecodeError, match="malformed answer"),
+    ):
+        list(process.frames(fields, b"payload", ("L",)))
