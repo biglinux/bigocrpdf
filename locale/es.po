@@ -838,14 +838,14 @@ msgstr "Error de hilo de procesamiento: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr ""
-"El usuario canceló el procesamiento mientras se procesaba el archivo: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Falta de memoria al procesar {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Falta de memoria al procesar {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr ""
+"El usuario canceló el procesamiento mientras se procesaba el archivo: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

@@ -24,6 +24,7 @@ remap = ChunkedOCRMixin._map_crop_only_ocr_to_original_image
 
 def _result(**overrides) -> dict:
     base = {
+        "standalone": False,
         "crop_applied": True,
         "geometry_applied": False,
         "crop_offset_px": (10, 20),
@@ -98,6 +99,17 @@ class TestCropOnlyRemap:
         shifting the boxes on top of that would displace them twice.
         """
         result = _result(geometry_applied=True)
+        original_boxes = [list(map(list, box)) for box in result["ocr_raw"]["boxes"]]
+
+        remap(result)
+
+        assert result["ocr_raw"]["boxes"] == original_boxes
+        assert (result["ocr_img_w"], result["ocr_img_h"]) == (80, 160)
+
+    def test_standalone_crop_keeps_processed_frame(self):
+        """A standalone page draws the cropped image at the page size and maps
+        the text by the cropped image's size, so the boxes must stay in it."""
+        result = _result(standalone=True)
         original_boxes = [list(map(list, box)) for box in result["ocr_raw"]["boxes"]]
 
         remap(result)

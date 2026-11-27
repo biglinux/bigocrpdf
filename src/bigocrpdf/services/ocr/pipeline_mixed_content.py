@@ -46,6 +46,11 @@ from bigocrpdf.services.ocr.pipeline_mixed_content_pages import (
     omitted_pages,
 )
 from bigocrpdf.services.ocr.ppocr_native import Worker
+from bigocrpdf.services.ocr.rotation import (
+    PageRotation,
+    apply_editor_changes,
+    apply_editor_modifications,
+)
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
@@ -65,6 +70,12 @@ def record_image_failure(
         )
     earlier = stats.failed_pages.get(page_num)
     stats.failed_pages[page_num] = f"{earlier}; {cause}" if earlier else str(cause)
+
+
+def _apply_page_modifications(pdf: pikepdf.Pdf, page_modifications: list[dict] | None) -> None:
+    """Apply the editor's rotations and removals to every page of ``pdf``."""
+    rotations = [PageRotation(page_number=n) for n in range(1, len(pdf.pages) + 1)]
+    apply_editor_changes(pdf, apply_editor_modifications(rotations, page_modifications))
 
 
 def _prefer_native_text(
@@ -199,12 +210,17 @@ class MixedContentMixin(OCRJobHost):
         image_positions = extract_image_positions(input_pdf)
         pdfimages_map, masked_pages = parse_pdfimages_list(input_pdf)
 
+        page_modifications = self.config.page_modifications
         if not image_positions and not pdfimages_map:
             logger.info("No images found in PDF. Copying original.")
             with pikepdf.open(input_pdf) as source_pdf:
                 stats.pages_total = len(source_pdf.pages)
-            stats.pages_processed = stats.pages_total
-            shutil.copy2(input_pdf, output_pdf)
+                if page_modifications:
+                    _apply_page_modifications(source_pdf, page_modifications)
+                    source_pdf.save(output_pdf)
+                stats.pages_processed = len(source_pdf.pages)
+            if not page_modifications:
+                shutil.copy2(input_pdf, output_pdf)
             stats.warnings.append("No images found to OCR in mixed content PDF")
             self._calculate_final_stats(stats, start_time)
             return stats
@@ -230,8 +246,9 @@ class MixedContentMixin(OCRJobHost):
             f"{len(render_candidates)} page(s) to render"
         )
 
+        excluded_pages = omitted_pages(page_modifications)
         all_image_pages = set(image_positions.keys()) | set(pdfimages_map.keys())
-        text_only_pages = set(range(1, total_pages + 1)) - all_image_pages
+        text_only_pages = set(range(1, total_pages + 1)) - all_image_pages - excluded_pages
         if text_only_pages:
             native_text = self._extract_native_text(input_pdf, text_only_pages)
             logger.info(f"Extracted native text for {len(text_only_pages)} text-only page(s)")
@@ -255,7 +272,6 @@ class MixedContentMixin(OCRJobHost):
                     1,
                 )
                 with pikepdf.open(input_pdf, allow_overwriting_input=True) as pdf:
-                    excluded_pages = omitted_pages(self.config.page_modifications)
                     self._run_mixed_ocr_pass(
                         input_pdf,
                         pdf,
@@ -272,25 +288,11 @@ class MixedContentMixin(OCRJobHost):
                     )
                     self._raise_if_cancelled()
 
-                    if excluded_pages:
-                        for idx in sorted(excluded_pages, reverse=True):
-                            if 0 < idx <= len(pdf.pages):
-                                del pdf.pages[idx - 1]
-                                logger.info(f"Removed excluded page {idx} from output")
+                    _apply_page_modifications(pdf, page_modifications)
 
                     if progress_callback:
                         progress_callback(90, 100, _("Saving PDF..."))
-                    positioned_pages = {
-                        page_num
-                        for page_num in image_positions
-                        if page_num not in render_candidates
-                    }
-                    render_pages = render_candidates - excluded_pages
-                    stats.pages_processed = (
-                        len(positioned_pages)
-                        + len(render_pages)
-                        - len(excluded_pages & all_image_pages)
-                    )
+                    stats.pages_processed = len(pdf.pages)
                     pdf.save(output_pdf)
             finally:
                 ocr_worker.close()

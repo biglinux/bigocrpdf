@@ -830,13 +830,13 @@ msgstr "Fel i bearbetningstråden: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "Bearbetningen avbröts av användaren under bearbetningen av filen: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Otillräckligt med minne för att bearbeta {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Otillräckligt med minne för att bearbeta {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "Bearbetningen avbröts av användaren under bearbetningen av filen: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

@@ -828,13 +828,13 @@ msgstr "Villa í vinnsluþræði: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "Notandi hætti við vinnslu meðan unnið var með skrána: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Minnið kláraðist við vinnslu {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Minnið kláraðist við vinnslu {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "Notandi hætti við vinnslu meðan unnið var með skrána: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

@@ -801,12 +801,12 @@ msgstr ""
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
+msgid "Out of memory processing {0}"
 msgstr ""
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
+msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 
 #: src/bigocrpdf/services/processor.py

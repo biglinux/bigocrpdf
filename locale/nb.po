@@ -829,13 +829,13 @@ msgstr "Behandlingstrådfeil: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "Behandlingen ble avbrutt av brukeren under behandling av filen: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Ikke nok minne til å behandle {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Ikke nok minne til å behandle {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "Behandlingen ble avbrutt av brukeren under behandling av filen: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

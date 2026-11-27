@@ -814,13 +814,13 @@ msgstr "처리 스레드 오류: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "파일 처리 중 사용자가 취소했습니다: {0}"
+msgid "Out of memory processing {0}"
+msgstr "{0} 처리 중 메모리가 부족해졌습니다"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "{0} 처리 중 메모리가 부족해졌습니다"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "파일 처리 중 사용자가 취소했습니다: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."
