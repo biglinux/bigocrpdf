@@ -57,28 +57,19 @@ def test_remote_save_destination_is_rejected() -> None:
     )
 
 
-def test_broken_symlink_requires_an_explicit_choice(tmp_path: Path) -> None:
+def test_replacement_confirmed_in_the_chooser_is_written(tmp_path: Path) -> None:
     target = tmp_path / "text.txt"
-    target.symlink_to(tmp_path / "missing.txt")
-    controller = _controller()
-    controller._show_file_exists_dialog = MagicMock()
+    target.write_text("existing", encoding="utf-8")
+    show_toast = MagicMock()
+    controller = FileSaveController(MagicMock(), show_toast)
     dialog = MagicMock()
     dialog.save_finish.return_value = Gio.File.new_for_path(str(target))
 
-    controller._on_save_dialog_response(dialog, MagicMock(), "text")
+    controller._on_save_dialog_response(dialog, MagicMock(), "new")
 
-    controller._show_file_exists_dialog.assert_called_once_with(str(target), "text")
-
-
-def test_auto_rename_preserves_existing_file(tmp_path: Path) -> None:
-    target = tmp_path / "text.txt"
-    target.write_text("existing", encoding="utf-8")
-    controller = _controller()
-
-    controller._write_text_to_file(str(target), "new", overwrite=False)
-
-    assert target.read_text(encoding="utf-8") == "existing"
-    assert (tmp_path / "text-1.txt").read_text(encoding="utf-8") == "new"
+    assert target.read_text(encoding="utf-8") == "new"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["text.txt"]
+    show_toast.assert_called_once_with("Text saved to text.txt")
 
 
 def test_overwrite_replaces_symlink_without_touching_target(tmp_path: Path) -> None:
@@ -88,7 +79,7 @@ def test_overwrite_replaces_symlink_without_touching_target(tmp_path: Path) -> N
     target.symlink_to(victim)
     controller = _controller()
 
-    controller._write_text_to_file(str(target), "replacement", overwrite=True)
+    controller._write_text_to_file(str(target), "replacement")
 
     assert victim.read_text(encoding="utf-8") == "KEEP"
     assert not target.is_symlink()
@@ -100,7 +91,7 @@ def test_missing_parent_is_reported_without_creating_directories(tmp_path: Path)
     controller = _controller()
     controller._show_error_dialog = MagicMock()
 
-    controller._write_text_to_file(str(target), "text", overwrite=False)
+    controller._write_text_to_file(str(target), "text")
 
     assert not target.parent.exists()
     controller._show_error_dialog.assert_called_once()

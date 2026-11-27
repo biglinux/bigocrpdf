@@ -821,6 +821,19 @@ def test_image_loader_composites_transparency_onto_white(tmp_path):
     assert loaded.tolist() == [[[255, 255, 255]]]
 
 
+def test_image_loader_scales_16_bit_gray_to_8_bits(tmp_path):
+    import numpy as np
+
+    image_path = tmp_path / "scan16.png"
+    ramp = [0, 9362, 18724, 28086, 37448, 46810, 56172, 65535]
+    Image.fromarray(np.array([ramp], dtype=np.uint16)).save(image_path)
+
+    loaded = ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
+
+    assert loaded[0, :, 0].tolist() == [round(value * 255 / 65535) for value in ramp]
+    assert (loaded[0, :, 0] == loaded[0, :, 2]).all()
+
+
 def test_image_loader_rejects_corrupted_images(tmp_path):
     image_path = tmp_path / "broken.png"
     image_path.write_bytes(b"not an image")

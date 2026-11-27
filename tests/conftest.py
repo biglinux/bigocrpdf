@@ -45,3 +45,22 @@ def _probe_pdf_sandbox():
     from bigocrpdf.utils.pdf_utils import sandbox_state
 
     sandbox_state()
+
+
+@pytest.fixture
+def finish_image_conversions():
+    """Return a function that waits for the images-to-PDF workers and runs the
+    main-loop callbacks they queued, as the GTK main loop would."""
+    import threading
+
+    from gi.repository import GLib
+
+    def finish() -> None:
+        for thread in threading.enumerate():
+            if thread.name == "images-to-pdf":
+                thread.join(timeout=60)
+        context = GLib.MainContext.default()
+        while context.iteration(False):
+            pass
+
+    return finish

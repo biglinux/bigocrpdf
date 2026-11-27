@@ -24,6 +24,7 @@ from bigocrpdf.utils.pdf_utils import (
     is_jpeg,
     is_regular_file,
     open_jpeg_within,
+    rgb_image,
     run_confined,
     sandbox_state,
 )
@@ -103,6 +104,59 @@ def test_images_to_pdf_writes_page_per_image(tmp_path) -> None:
     with pikepdf.open(output) as pdf:
         # One pixel per point: Pillow writes PDF pages at 72 dpi.
         assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(30, 40), (50, 20)]
+
+
+def _page_gray(pdf_path) -> list[list[int]]:
+    """The gray samples of the only image on the first page, row by row."""
+    with pikepdf.open(pdf_path) as pdf:
+        [raw] = pdf.pages[0].get_images().values()
+        with pikepdf.PdfImage(raw).as_pil_image() as page_image, page_image.convert("L") as gray:
+            return [[gray.getpixel((x, y)) for x in range(gray.width)] for y in range(gray.height)]
+
+
+def test_images_to_pdf_scales_16_bit_gray(tmp_path) -> None:
+    import numpy as np
+
+    scan = tmp_path / "scan16.png"
+    ramp = np.repeat(np.linspace(0, 65535, 64).astype(np.uint16)[None, :], 16, axis=0)
+    Image.fromarray(ramp).save(scan)
+    output = tmp_path / "scan.pdf"
+
+    images_to_pdf([str(scan)], str(output))
+
+    expected = [round(value * 255 / 65535) for value in ramp[0].tolist()]
+    # Pillow stores RGB pages as JPEG, which moves samples a little.
+    first_row = _page_gray(output)[0]
+    assert max(abs(a - b) for a, b in zip(first_row, expected, strict=True)) <= 8
+
+
+def test_images_to_pdf_composites_transparency_on_white(tmp_path) -> None:
+    overlay = tmp_path / "overlay.png"
+    Image.new("RGBA", (16, 16), (255, 0, 0, 0)).save(overlay)
+    output = tmp_path / "overlay.pdf"
+
+    images_to_pdf([str(overlay)], str(output))
+
+    assert min(min(row) for row in _page_gray(output)) >= 250
+
+
+@pytest.mark.parametrize(
+    ("mode", "samples", "expected"),
+    [
+        ("I;16", [0, 32896, 65535], [0, 128, 255]),
+        ("I", [-5, 32896, 70000], [0, 128, 255]),
+        ("F", [-0.5, 0.5, 2.0], [0, 128, 255]),
+    ],
+)
+def test_rgb_image_scales_wide_gray(mode, samples, expected) -> None:
+    import numpy as np
+
+    dtype = {"I;16": np.uint16, "I": np.int32, "F": np.float32}[mode]
+    with Image.fromarray(np.array([samples], dtype=dtype)) as wide:
+        assert wide.mode == mode
+        with rgb_image(wide) as rgb:
+            assert rgb.mode == "RGB"
+            assert [rgb.getpixel((x, 0)) for x in range(3)] == [(v, v, v) for v in expected]
 
 
 def test_unreadable_image_fails_merge(tmp_path) -> None:

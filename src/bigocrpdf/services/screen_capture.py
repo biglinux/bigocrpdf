@@ -32,7 +32,12 @@ from bigocrpdf.services.ocr.text_formatting_controller import (
 )
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_jpeg, open_jpeg_within, safe_image_formats
+from bigocrpdf.utils.pdf_utils import (
+    is_jpeg,
+    open_jpeg_within,
+    rgb_image,
+    safe_image_formats,
+)
 from bigocrpdf.utils.temp_manager import mkstemp as tm_mkstemp
 from bigocrpdf.utils.temp_manager import remove_file as tm_remove
 
@@ -1240,30 +1245,13 @@ class ScreenCaptureService:
 
     @staticmethod
     def _image_to_rgb_array(image: Image.Image) -> np.ndarray:
-        """Composite transparency on white and return owned RGB pixels."""
-        has_alpha = "A" in image.getbands() or "transparency" in image.info
-        if not has_alpha:
-            rgb_image = image if image.mode == "RGB" else image.convert("RGB")
-            try:
-                rgb_image.load()
-                return np.asarray(rgb_image, dtype=np.uint8).copy()
-            finally:
-                if rgb_image is not image:
-                    rgb_image.close()
-
-        foreground = image.convert("RGBA")
-        alpha = foreground.getchannel("A")
-        foreground_rgb = foreground.convert("RGB")
-        background = Image.new("RGB", foreground.size, (255, 255, 255))
+        """Return owned 8-bit RGB pixels of the image as a page shows it."""
+        rgb = rgb_image(image)
         try:
-            background.paste(foreground_rgb, (0, 0), alpha)
-            background.load()
-            return np.asarray(background, dtype=np.uint8).copy()
+            return np.array(rgb, dtype=np.uint8)
         finally:
-            background.close()
-            foreground_rgb.close()
-            alpha.close()
-            foreground.close()
+            if rgb is not image:
+                rgb.close()
 
     @staticmethod
     def _validate_image_header(
