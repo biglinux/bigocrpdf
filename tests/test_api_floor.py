@@ -19,9 +19,8 @@ GIR_DIRS = (Path("/usr/share/gir-1.0"), Path("/usr/share/gir-1.0/gir-1.0"))
 
 SRC_ROOT = Path(bigocrpdf.__file__).parent
 
-GIR_FILES = {"Adw": "Adw-1.gir", "Gtk": "Gtk-4.0.gir", "Gly": "Gly-2.gir"}
-# glycin is no runtime check of its own: the package requires the version.
-FLOORS = {"Adw": bigocrpdf._MIN_ADW_VERSION, "Gtk": bigocrpdf._MIN_GTK_VERSION, "Gly": (2, 1)}
+GIR_FILES = {"Adw": "Adw-1.gir", "Gtk": "Gtk-4.0.gir"}
+FLOORS = {"Adw": bigocrpdf._MIN_ADW_VERSION, "Gtk": bigocrpdf._MIN_GTK_VERSION}
 
 TYPE_TAGS = {f"{NS}{tag}" for tag in ("class", "interface", "record", "enumeration", "bitfield")}
 TOP_LEVEL_TAGS = TYPE_TAGS | {f"{NS}{tag}" for tag in ("function", "constant", "callback")}

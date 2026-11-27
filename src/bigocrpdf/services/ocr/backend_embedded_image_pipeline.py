@@ -27,8 +27,8 @@ from bigocrpdf.services.ocr.ppocr_native import (
     temp_file,
 )
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
+from bigocrpdf.utils.decoding_child import as_page_mode
 from bigocrpdf.utils.i18n import _
-from bigocrpdf.utils.image_page_child import as_page_mode
 from bigocrpdf.utils.logger import logger
 
 
@@ -390,8 +390,8 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
 
     A stencil mask is painted in the fill color, a color key names colors the
     enhancement changes, and a soft mask with /Matte holds colors premultiplied
-    in the image's color space. Glycin decodes JPEG and JPEG 2000 streams as
-    stored, without their /Decode. A mask image covers the image's square, so
+    in the image's color space. The decoder returns JPEG and JPEG 2000 streams
+    as stored, without their /Decode. A mask image covers the image's square, so
     it stays aligned only over the same pixels.
     """
     soft_mask = xobj.get(pikepdf.Name.SMask)

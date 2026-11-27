@@ -1,11 +1,15 @@
 """Image files read as pages, and the PDF pages made of them."""
 
 import errno
+import io
+import json
 import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
+import threading
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,9 +18,10 @@ import pikepdf
 import pytest
 from PIL import Image, ImageOps
 
-from bigocrpdf.utils import image_pages
+from bigocrpdf.utils import decoding_process, image_pages
 from bigocrpdf.utils.image_pages import (
     IMAGE_FILE_EXTENSIONS,
+    MAX_PAGE_PIXELS,
     ImageFile,
     ImageTooLargeError,
     UnreadableImageError,
@@ -81,6 +86,15 @@ def _close(actual: list[tuple[int, ...]], expected: list[tuple[int, ...]]) -> bo
     )
 
 
+def _holds_jpeg_without_metadata(xobject: pikepdf.Stream, photo: Path) -> bool:
+    """Whether the page draws the photo's own JPEG data, every metadata
+    segment left out."""
+    data = xobject.read_raw_bytes()
+    with Image.open(io.BytesIO(data)) as kept, Image.open(photo) as original:
+        same_pixels = kept.tobytes() == original.tobytes()
+    return same_pixels and b"Exif" not in data and len(data) < photo.stat().st_size
+
+
 def test_png_pages_keep_every_pixel(tmp_path: Path) -> None:
     rng = np.random.default_rng(7)
     color, gray = tmp_path / "color.png", tmp_path / "gray.png"
@@ -137,7 +151,7 @@ def test_jpeg_page_keeps_the_file_data(tmp_path: Path) -> None:
     with pikepdf.open(output) as pdf:
         xobject = _page_xobject(pdf)
         assert xobject.Filter == pikepdf.Name.DCTDecode
-        assert xobject.read_raw_bytes() == photo.read_bytes()
+        assert _holds_jpeg_without_metadata(xobject, photo)
         assert list(pdf.pages[0].MediaBox) == [0, 0, 80, 60]
 
 
@@ -153,7 +167,7 @@ def test_turned_jpeg_page_shows_upright(tmp_path: Path, orientation: int) -> Non
     assert rendered.size == shown.size
     assert _close(_quadrant_colors(rendered), _quadrant_colors(shown))
     with pikepdf.open(output) as pdf:
-        assert _page_xobject(pdf).read_raw_bytes() == photo.read_bytes()
+        assert _holds_jpeg_without_metadata(_page_xobject(pdf), photo)
 
 
 def test_mirrored_jpeg_page_is_decoded_upright(tmp_path: Path) -> None:
@@ -180,7 +194,7 @@ def test_jpeg_over_budget_keeps_its_data_on_a_reduced_page(tmp_path, monkeypatch
     with pikepdf.open(output) as pdf:
         # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
         assert list(pdf.pages[0].MediaBox) == [0, 0, 25, 20]
-        assert _page_xobject(pdf).read_raw_bytes() == photo.read_bytes()
+        assert _holds_jpeg_without_metadata(_page_xobject(pdf), photo)
 
 
 def test_jpeg_thumbnail_over_budget_decodes_at_eighth_scale(tmp_path: Path) -> None:
@@ -189,9 +203,9 @@ def test_jpeg_thumbnail_over_budget_decodes_at_eighth_scale(tmp_path: Path) -> N
     _quadrant_photo(photo, (400, 320))
 
     with ImageFile(str(photo)) as image:
-        [(header, _pixels)] = image._child("pages", 40_000, (40, 40), 0, 1)
+        [frame] = image._frames("pages", 40_000, (40, 40), 0, 1)
 
-    assert header["scale"] == 8
+    assert frame.header["scale"] == 8
 
 
 @pytest.mark.parametrize("orientation", [1, 6])
@@ -413,3 +427,171 @@ def test_longest_file_name_converts(tmp_path: Path) -> None:
 
 def test_queue_extensions_name_a_format() -> None:
     assert set(IMAGE_EXTENSIONS) <= set(IMAGE_FILE_EXTENSIONS)
+
+
+@pytest.mark.parametrize(
+    ("name", "size"),
+    [
+        ("long.png", (16_000, 1_000)),
+        ("long.jpg", (16_000, 1_000)),
+        ("tall.jpg", (1_080, 20_000)),
+        ("icon.png", (2, 2)),
+    ],
+)
+def test_page_takes_any_image_size(tmp_path: Path, name: str, size: tuple[int, int]) -> None:
+    """A page is one point per pixel even past the 3 to 14400 units PDF
+    readers are asked to support, as a long screenshot or an icon is."""
+    image_path = tmp_path / name
+    Image.new("RGB", size, "white").save(image_path)
+    output = tmp_path / "page.pdf"
+
+    images_to_pdf([str(image_path)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        assert list(pdf.pages[0].MediaBox) == [0, 0, *size]
+
+
+def test_progressive_photo_thumbnail_fits(tmp_path: Path) -> None:
+    photo = tmp_path / "progressive.jpg"
+    Image.new("RGB", (1600, 1200), "gray").save(photo, progressive=True)
+
+    with ImageFile(str(photo)) as image, image.page(0, MAX_PAGE_PIXELS, (200, 150)) as page:
+        assert page.size == (200, 150)
+
+
+def test_tiff_of_exactly_the_page_limit_converts(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(image_pages, "DEFAULT_MAX_PDF_PAGES", 2)
+    batch = tmp_path / "batch.tiff"
+    Image.new("1", (8, 8)).save(batch, save_all=True, append_images=[Image.new("1", (8, 8))])
+    output = tmp_path / "batch.pdf"
+
+    images_to_pdf([str(batch)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        assert len(pdf.pages) == 2
+
+
+def test_tiff_past_the_page_limit_yields_no_page(tmp_path, monkeypatch) -> None:
+    """A TIFF over the limit is refused before any of its pages is decoded."""
+    monkeypatch.setattr(image_pages, "DEFAULT_MAX_PDF_PAGES", 2)
+    batch = tmp_path / "batch.tiff"
+    Image.new("1", (8, 8)).save(batch, save_all=True, append_images=[Image.new("1", (8, 8))] * 2)
+
+    with ImageFile(str(batch)) as image, pytest.raises(UnreadableImageError):
+        next(image.pages(1e6))
+
+
+@pytest.mark.parametrize(
+    ("name", "options", "stored_filter"),
+    [
+        ("lossless.webp", {"lossless": True}, pikepdf.Name.FlateDecode),
+        ("lossy.webp", {"quality": 80}, pikepdf.Name.DCTDecode),
+        ("jpeg.tiff", {"compression": "jpeg"}, pikepdf.Name.DCTDecode),
+        ("lzw.tiff", {"compression": "tiff_lzw"}, pikepdf.Name.FlateDecode),
+    ],
+)
+def test_page_lossy_as_its_data_was(tmp_path, name, options, stored_filter) -> None:
+    """A page is stored lossily only when its own data was lossy, whatever
+    its file name's format allows."""
+    rng = np.random.default_rng(5)
+    image_path = tmp_path / name
+    Image.fromarray(rng.integers(0, 256, (48, 64, 3), dtype=np.uint8)).save(image_path, **options)
+    output = tmp_path / "page.pdf"
+
+    images_to_pdf([str(image_path)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        assert _page_xobject(pdf).Filter == stored_filter
+
+
+def test_set_cancel_stops_the_conversion(tmp_path: Path) -> None:
+    image_path = tmp_path / "scan.png"
+    Image.new("L", (10, 10), 255).save(image_path)
+    cancel = threading.Event()
+    cancel.set()
+
+    with pytest.raises(InterruptedError):
+        images_to_pdf([str(image_path)], str(tmp_path / "out.pdf"), cancel_event=cancel)
+    with ImageFile(str(image_path), cancel_event=cancel) as image, pytest.raises(InterruptedError):
+        image.page_count()
+
+
+def test_photo_page_carries_no_photo_metadata(tmp_path: Path) -> None:
+    """Guards: privacy: a PDF made of a photo publishes none of its Exif,
+    such as where it was taken or the camera's serial number."""
+    exif = Image.Exif()
+    exif[0x010F] = "ZebraCamMaker"
+    exif[0xA431] = "SERIAL-4821"
+    exif.get_ifd(0x8825).update({1: "S", 2: (23.0, 33.0, 1.5), 3: "W", 4: (46.0, 37.0, 59.0)})
+    photo = tmp_path / "photo.jpg"
+    Image.new("RGB", (64, 48), "teal").save(photo, exif=exif, comment=b"private note")
+    output = tmp_path / "photo.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    data = output.read_bytes()
+    for secret in (b"Exif", b"ZebraCamMaker", b"SERIAL-4821", b"private note"):
+        assert secret not in data
+    with pikepdf.open(output) as pdf:
+        assert _holds_jpeg_without_metadata(_page_xobject(pdf), photo)
+
+
+def _frame(header: dict) -> bytes:
+    encoded = json.dumps(header).encode()
+    return len(encoded).to_bytes(8, "big") + encoded
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        _frame({"mode": "RGB", "size": [100_000, 100_000], "palette": None}),
+        _frame({"mode": "I", "size": [8, 8], "palette": None}),
+        _frame({"mode": "RGB", "size": [8, "8"], "palette": None}),
+        _frame({"mode": "RGB"}),
+        _frame({"pages": 10**9}),
+        _frame({"stored": {"mode": "RGB"}, "length": 10**9}),
+        _frame({"hello": 1}),
+        len(b"{not json").to_bytes(8, "big") + b"{not json",
+        (1 << 40).to_bytes(8, "big"),
+    ],
+    ids=["huge", "mode", "size type", "no size", "pages", "stored length", "kind", "json"]
+    + ["header length"],
+)
+def test_malformed_decoder_answer_is_unreadable(tmp_path, monkeypatch, answer: bytes) -> None:
+    """Guards: security refusal: a decoder an image took over can neither
+    make the app buffer what it claims nor raise past the image's refusal."""
+    script = (
+        f"import sys, time; sys.stdout.buffer.write({answer!r}); sys.stdout.flush(); time.sleep(30)"
+    )
+    monkeypatch.setattr(
+        decoding_process, "confined", lambda *_args, **_kwargs: [sys.executable, "-c", script]
+    )
+    photo = tmp_path / "photo.jpg"
+    Image.new("RGB", (8, 8)).save(photo)
+
+    with ImageFile(str(photo)) as image:
+        for read in (image.page_count, lambda: image.page(0, 1e6), lambda: list(image.pages(1e6))):
+            with pytest.raises(UnreadableImageError):
+                read()
+    with pytest.raises(UnreadableImagesError):
+        images_to_pdf([str(photo)], str(tmp_path / "out.pdf"))
+
+
+def test_png_bomb_refused_out_of_process(tmp_path: Path) -> None:
+    """Guards: security refusal: a file of a few kilobytes declaring 400 MP
+    leaves the app's memory as it was."""
+    bomb = tmp_path / "bomb.png"
+    Image.new("1", (20_000, 20_000)).save(bomb)
+    assert bomb.stat().st_size < 1 << 20
+
+    with open("/proc/self/clear_refs", "w", encoding="ascii") as clear_refs:
+        clear_refs.write("5")
+    with pytest.raises(ImageTooLargeError), ImageFile(str(bomb)) as image:
+        image.page(0, MAX_PAGE_PIXELS).close()
+    status = Path("/proc/self/status").read_text(encoding="ascii").splitlines()
+    peak, resident = (
+        int(next(line for line in status if line.startswith(field)).split()[1])
+        for field in ("VmHWM:", "VmRSS:")
+    )
+
+    assert (peak - resident) * 1024 < 64 << 20

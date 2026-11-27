@@ -25,7 +25,7 @@ from bigocrpdf.services.ocr.ppocr_native import OCR_IMAGE_SUFFIX, Detector
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
 from bigocrpdf.services.ocr.preprocess_orientation import correct_orientation, detect_orientation
 from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
-from bigocrpdf.utils.image_page_child import as_page_mode
+from bigocrpdf.utils.decoding_child import as_page_mode
 from bigocrpdf.utils.logger import DEFAULT_LOG_FORMAT
 from bigocrpdf.utils.pdf_utils import open_image_header
 
@@ -34,8 +34,7 @@ logger = logging.getLogger(__name__)
 # One per pool process: it starts on the first page that needs it, and its
 # worker exits with the process when its input closes.
 _detector = Detector()
-# Likewise for the decoding process of the JPEG and JPEG 2000 streams glycin
-# does not decode.
+# Likewise for the decoding process of the JPEG and JPEG 2000 streams.
 _decoder = PdfImageDecoder()
 # The streams ``pdfimages -all`` writes as the PDF stores them, by the name it
 # gives them; it writes every other image in an encoding of its own.
