@@ -396,8 +396,9 @@ def merge_single_page(
     Returns:
         True if merge succeeded, False otherwise
     """
-    if "/Contents" not in text_page:
-        return True  # No content to merge is not an error
+    if not pikepdf.parse_content_stream(text_page, operators=" ".join(_TEXT_SHOW_OPERATORS)):
+        # A page the text layer leaves blank keeps the text layer it already has.
+        return True
 
     # Strip existing invisible OCR text from original page
     stripped = strip_invisible_text(orig_page, original_pdf)

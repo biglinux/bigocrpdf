@@ -505,6 +505,43 @@ def test_unmerged_page_is_reported(tmp_path: Path, standalone: list[bool] | None
         assert len(merged.pages) == 2
 
 
+def _text_layer_pdf(path: Path, text: str | None) -> Path:
+    """One 612x792 page as the pipeline's text layer draws it; None leaves it blank."""
+    pdf = reportlab_canvas.Canvas(str(path), pagesize=(612, 792))
+    if text is not None:
+        line = OCRResult(text=text, box=[[40, 40], [560, 40], [560, 70], [40, 70]], confidence=0.99)
+        TextLayerRenderer(OCRConfig()).render(pdf, [line], (612, 792))
+    pdf.showPage()
+    pdf.save()
+    return path
+
+
+def _pdftotext(path: Path, *options: str) -> str:
+    return subprocess.run(
+        ["pdftotext", *options, str(path), "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+    ).stdout
+
+
+@pytest.mark.parametrize("standalone", (None, [False]))
+def test_blank_layer_page_keeps_earlier_ocr(tmp_path: Path, standalone: list[bool] | None) -> None:
+    """A page the text layer leaves blank (failed, excluded, typed) keeps its earlier OCR text."""
+    original = _text_layer_pdf(tmp_path / "original.pdf", "EARLIEROCR")
+    layer = _text_layer_pdf(tmp_path / "layer.pdf", None)
+    out = tmp_path / "out.pdf"
+
+    if standalone is None:
+        unmerged = pdf_assembly.overlay_text_on_original(original, layer, out)
+    else:
+        unmerged = pdf_assembly.smart_merge_pdfs(original, layer, out, standalone)
+
+    assert unmerged == {}
+    assert "EARLIEROCR" in _pdftotext(out)
+
+
 def test_named_render_mode_counts_as_visible() -> None:
     operations = [
         ([], "q"),
