@@ -423,28 +423,33 @@ def test_clipboard_texture_discards_png_after_conversion_failure():
             return_value=(10, "/tmp/paste.png"),
         ),
         patch("bigocrpdf.window_controller.os.fdopen", opened_file),
-        patch(
-            "bigocrpdf.window_controller.images_to_pdf",
-            side_effect=OSError("conversion failed"),
-        ),
         patch("bigocrpdf.window_controller.remove_file") as remove_file,
     ):
+        controller.ui.dialogs_manager.queue_images_as_pdfs.return_value = 0
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     opened_file.assert_called_once_with(10, "wb")
     opened_file().write.assert_called_once_with(b"png")
+    controller.ui.dialogs_manager.queue_images_as_pdfs.assert_called_once_with([["/tmp/paste.png"]])
     remove_file.assert_called_once_with("/tmp/paste.png")
-    controller.ui.show_toast.assert_called_once_with("Error adding files")
+    controller.ui.update_file_info.assert_not_called()
 
 
 def test_unreadable_pasted_image_is_reported(tmp_path):
+    from bigocrpdf.ui.dialogs_manager import DialogsManager
+
     garbage = tmp_path / "garbage.png"
     garbage.write_bytes(b"not an image")
     controller = _make_window_controller()
+    controller.ui.dialogs_manager = DialogsManager(
+        MagicMock(), controller.settings, controller.ui.show_toast
+    )
 
     assert controller._add_clipboard_image_as_pdf(str(garbage)) is False
 
-    controller.ui.show_toast.assert_called_once_with("Error adding files")
+    (toast,) = controller.ui.show_toast.call_args.args
+    assert controller.ui.show_toast.call_count == 1
+    assert "garbage.png" in toast
     controller.settings._add_generated_file.assert_not_called()
 
 

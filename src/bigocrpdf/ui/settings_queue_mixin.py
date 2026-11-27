@@ -1174,7 +1174,7 @@ class SettingsQueueMixin:
 
     def _on_drop(self, _drop_target: Gtk.DropTarget, value, _x: float, _y: float) -> bool:
         """Handle file drop events for both single and multiple files."""
-        from bigocrpdf.utils.pdf_utils import images_to_pdf, is_image_file
+        from bigocrpdf.utils.pdf_utils import is_image_file
 
         if not isinstance(value, Gdk.FileList):
             logger.warning("Unsupported drop value type: %s", type(value).__name__)
@@ -1203,14 +1203,7 @@ class SettingsQueueMixin:
         if len(image_files) > 1:
             self._show_drop_image_merge_dialog(image_files)
         elif image_files:
-            try:
-                pdf_path = images_to_pdf(image_files)
-            except (OSError, RuntimeError, ValueError) as error:
-                logger.error("Failed to convert dropped image to PDF: %s", error)
-                self.window.ui.show_toast(_("Error adding files"))
-            else:
-                if not self.window.settings._add_generated_file(pdf_path, image_files[0]):
-                    self.window.ui.show_toast(_("Error adding files"))
+            self.window.ui.dialogs_manager.queue_images_as_pdfs([image_files])
 
         self.refresh_queue_status()
         return True

@@ -513,6 +513,16 @@ def is_image_file(file_path: str) -> bool:
     return file_path.lower().endswith(IMAGE_EXTENSIONS)
 
 
+class UnreadableImagesError(ValueError):
+    """Images that could not be read, so no PDF was made of them."""
+
+    def __init__(self, paths: list[str]) -> None:
+        super().__init__(
+            "Could not read image(s): " + ", ".join(os.path.basename(path) for path in paths)
+        )
+        self.paths = paths
+
+
 def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str:
     """Convert one or more images to a single PDF file.
 
@@ -529,8 +539,8 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
         Path to the created PDF file
 
     Raises:
-        ValueError: No image paths, or images that could not be read, named in
-            the message; no PDF is written then.
+        UnreadableImagesError: Images that could not be read; no PDF is written then.
+        ValueError: No image paths.
         RuntimeError: If conversion fails
     """
     import io
@@ -547,13 +557,13 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
         for path in image_paths:
             page_pdf = io.BytesIO()
             try:
-                with open_image(path) as source, ImageOps.exif_transpose(source) as image:
+                with open_page_image(path) as source, ImageOps.exif_transpose(source) as image:
                     if image.mode == "RGB":
                         image.save(page_pdf, format="PDF")
                     else:
                         with image.convert("RGB") as rgb_image:
                             rgb_image.save(page_pdf, format="PDF")
-            except (OSError, ValueError, Image.DecompressionBombError):
+            except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
                 logger.exception(f"Failed to open image {path}")
                 unreadable.append(path)
                 continue
@@ -562,9 +572,7 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
             merged.pages.extend(resources.enter_context(pikepdf.open(page_pdf)).pages)
 
         if unreadable:
-            raise ValueError(
-                "Could not read image(s): " + ", ".join(os.path.basename(p) for p in unreadable)
-            )
+            raise UnreadableImagesError(unreadable)
 
         owns_output = output_path is None
         if owns_output:

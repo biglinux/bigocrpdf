@@ -1314,12 +1314,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr ""
+#, python-brace-format
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #: src/bigocrpdf/ui/file_selection_manager.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/window_controller.py
 msgid "Error adding files"
 msgstr ""
 
@@ -1915,11 +1917,11 @@ msgid "Saved: {}"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Error saving changes."
+msgid "Include at least one page to save the PDF."
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Include at least one page to save the PDF."
+msgid "Error saving changes."
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py

@@ -113,6 +113,22 @@ def test_unreadable_image_fails_merge(tmp_path) -> None:
     assert not output.exists()
 
 
+def test_images_to_pdf_reduces_jpeg_over_limit(tmp_path, monkeypatch) -> None:
+    # A model of a 200 MP phone photo against the 128 MP OCR limit, which is
+    # also past Pillow's decompression-bomb refusal (twice MAX_IMAGE_PIXELS).
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1_000)
+    monkeypatch.setattr("bigocrpdf.services.ocr.config.DEFAULT_MAX_IMAGE_MEGAPIXELS", 0.001)
+    photo = tmp_path / "phone.jpg"
+    Image.new("RGB", (100, 80), "white").save(photo)
+    output = tmp_path / "merged.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
+        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(25, 20)]
+
+
 class TestIsImageFile:
     def test_png_is_image(self):
         assert is_image_file("photo.png") is True
