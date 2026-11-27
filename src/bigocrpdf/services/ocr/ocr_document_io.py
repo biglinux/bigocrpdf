@@ -223,8 +223,6 @@ def publish_ocr_pdfs(
     source_mode = _mode_of_regular_file_in(source, directory) if source is not None else None
     for index, (staged_pdf, _requested) in enumerate(items):
         _validated_pdf_page_count(staged_pdf)
-        if source_mode is not None:
-            os.chmod(staged_pdf, source_mode)
         if canonical_family_root is not None and len(items) > 1:
             _write_split_family(
                 staged_pdf,
@@ -234,6 +232,9 @@ def publish_ocr_pdfs(
                     part_count=len(items),
                 ),
             )
+        # Last: the source's mode can forbid the rewrite above.
+        if source_mode is not None:
+            os.chmod(staged_pdf, source_mode)
 
     if overwrite:
         published = [

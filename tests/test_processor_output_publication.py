@@ -88,6 +88,30 @@ def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) ->
     assert (target.stat().st_mode & 0o777 == 0o604) is same_folder
 
 
+@pytest.mark.parametrize("overwrite", (True, False))
+def test_split_output_of_a_read_only_source_is_published(tmp_path: Path, overwrite: bool) -> None:
+    from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
+
+    source = tmp_path / "doc.pdf"
+    _write_pdf(source)
+    source.chmod(0o444)
+    stage = tmp_path / ".stage"
+    stage.mkdir()
+    staged = [stage / "doc-ocr-01.pdf", stage / "doc-ocr-02.pdf"]
+    for part in staged:
+        _write_pdf(part)
+
+    published = publish_ocr_pdfs(
+        [(part, tmp_path / part.name) for part in staged],
+        overwrite=overwrite,
+        family_root=tmp_path / "doc-ocr.pdf",
+        source=source,
+    )
+
+    assert published == [tmp_path / part.name for part in staged]
+    assert [part.stat().st_mode & 0o777 for part in published] == [0o444, 0o444]
+
+
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
