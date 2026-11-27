@@ -39,17 +39,36 @@ from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import staging_directory
 
+# Catalog entries that address the source's pages, by reference or by index,
+# and the tagged-PDF claim, which needs the page-bound structure tree.
+_PAGE_BOUND_CATALOG_KEYS = frozenset(
+    {
+        "/Type",
+        "/Pages",
+        "/Outlines",
+        "/Names",
+        "/Dests",
+        "/OpenAction",
+        "/PageLabels",
+        "/Threads",
+        "/AcroForm",
+        "/StructTreeRoot",
+        "/MarkInfo",
+    }
+)
+
 
 def _copy_document_properties(source: pikepdf.Pdf, part: pikepdf.Pdf) -> None:
-    """Give a split part the PDF/A claim (XMP), output intent, page layout and info.
+    """Give a split part the source's info and every catalog entry not bound to its pages.
 
-    Outlines and named destinations point at pages and stay behind.
+    Those carry the PDF/A claim (XMP), output intents, optional content,
+    language and viewer settings.
     """
-    for key in ("/Metadata", "/OutputIntents"):
-        if key in source.Root:
-            part.Root[key] = part.copy_foreign(source.make_indirect(source.Root[key]))
-    if "/PageLayout" in source.Root:
-        part.Root.PageLayout = pikepdf.Name(str(source.Root.PageLayout))
+    shared = pikepdf.Dictionary(
+        {key: value for key, value in source.Root.items() if key not in _PAGE_BOUND_CATALOG_KEYS}
+    )
+    for key, value in part.copy_foreign(source.make_indirect(shared)).items():
+        part.Root[key] = value
     part.trailer.Info = part.copy_foreign(source.make_indirect(source.docinfo))
 
 
@@ -285,14 +304,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         A page the text layer leaves blank (typed, skipped or unreadable) is
         never standalone, so it comes from the original.
         """
-        any_standalone = any(page_standalone_flags) if page_standalone_flags else False
-        all_standalone = all(page_standalone_flags) if page_standalone_flags else False
-        if all_standalone:
-            import shutil
-
-            shutil.copy2(text_layer_pdf, merged_pdf)
-            return {}
-        if any_standalone:
+        if any(page_standalone_flags):
             return smart_merge_pdfs(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
         return overlay_text_on_original(input_pdf, text_layer_pdf, merged_pdf)
 

@@ -111,7 +111,9 @@ def _update_page_text_scan_state(
         state.text_block_is_invisible = False
         return
     if op == "Tr" and state.in_text and operands:
-        state.text_block_is_invisible = state.graphics_state_is_invisible or int(operands[0]) == 3
+        state.text_block_is_invisible = (
+            state.graphics_state_is_invisible or is_invisible_render_mode(operands)
+        )
         return
     if op in {"Tj", "TJ"} and state.in_text:
         _record_page_text_operator(state)
@@ -133,6 +135,11 @@ _INVISIBLE_TEXT_MARK = re.compile(
 
 def is_ocr_invisible_graphics_state(operands: list) -> bool:
     return bool(operands) and str(operands[0]) == OCR_INVISIBLE_GRAPHICS_STATE
+
+
+def is_invisible_render_mode(operands: list) -> bool:
+    """Whether ``Tr`` operands select render mode 3; a non-numeric operand counts as visible."""
+    return bool(operands) and operands[0] == 3
 
 
 def may_hold_invisible_text(raw_content: bytes) -> bool:
