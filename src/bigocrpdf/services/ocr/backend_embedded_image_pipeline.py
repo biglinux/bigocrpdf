@@ -239,7 +239,10 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         except (AttributeError, KeyError):
             logger.warning(f"Page {page_num}: its resources hold no image {img_pos.name}")
             return []
-        img = self._decode_xobject(xobj, img_pos.name)
+        # An XObject several draws share is written back once, at its first
+        # draw; the later ones read it as it was.
+        original = self._original_images.get(xobj.objgen)
+        img = self._decode_xobject(xobj if original is None else original, img_pos.name)
         if img is None:
             return []
         # The pixels come as stored; they are read, and their text placed, as
@@ -249,6 +252,8 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             processed_img = img
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
+        if not skip_preprocessing and original is None:
+            self._original_images[xobj.objgen] = xobj.copy()
             mirrored, degrees = img_pos.turn
             self._replace_pdf_image(
                 page,

@@ -305,6 +305,7 @@ class MixedContentMixin(OCRJobHost):
                     pdf.save(assembled_pdf)
             finally:
                 ocr_worker.close()
+                self._original_images.clear()
 
         parts = [native_text.strip()] if native_text.strip() else []
         if ocr_texts:
