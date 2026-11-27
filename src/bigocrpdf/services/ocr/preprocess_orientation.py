@@ -17,6 +17,8 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_HOUGH_MAX_SIDE = 1600
+
 
 def detect_orientation(img: np.ndarray, config: "OCRConfig") -> int:
     """Detect document orientation (0, 90, 180, or 270 degrees).
@@ -31,7 +33,9 @@ def detect_orientation(img: np.ndarray, config: "OCRConfig") -> int:
         config: OCR configuration object
 
     Returns:
-        Angle to rotate to correct orientation (CW rotation needed)
+        Angle to rotate to correct orientation (CW rotation needed). The
+        direction of a quarter turn is a guess: the pipeline reads the page
+        the other way up too and keeps the better reading.
     """
     if not config.enable_orientation_detection:
         return 0
@@ -54,6 +58,11 @@ def detect_orientation(img: np.ndarray, config: "OCRConfig") -> int:
 
 
 def _hough_orientation_vote(gray: np.ndarray) -> tuple[int, np.ndarray | None]:
+    # Text lines still vote clearly at this size, where Canny and Hough on a
+    # full-resolution scan cost several times more.
+    scale = _HOUGH_MAX_SIDE / max(gray.shape)
+    if scale < 1:
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     edges = cv2.Canny(gray, 50, 150)
     lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=100, minLineLength=50, maxLineGap=10)
     if lines is None or len(lines) <= 20:

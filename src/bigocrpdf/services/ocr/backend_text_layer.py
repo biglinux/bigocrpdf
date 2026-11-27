@@ -39,6 +39,7 @@ class BackendTextLayerMixin(OCRJobHost):
         input_pdf: Path | None = None,
         retry_level: int = 0,
         preprocess_trace: dict | None = None,
+        image_upside_down: bool = False,
     ) -> float:
         """Render a page's OCR results to a PDF page.
 
@@ -52,7 +53,14 @@ class BackendTextLayerMixin(OCRJobHost):
 
         # The worker writes the page as JPEG, which reportlab embeds as it is (DCTDecode).
         if use_processed_for_page and draw_image_path:
+            c.saveState()
+            if image_upside_down:
+                # The OCR read this image turned 180 degrees: the page draws it
+                # that way up, and its encoded stream stays untouched.
+                c.translate(pdf_width, pdf_height)
+                c.rotate(180)
             c.drawImage(draw_image_path, 0, 0, width=pdf_width, height=pdf_height)
+            c.restoreState()
 
         total_confidence = 0.0
         if ocr_results:
@@ -311,6 +319,7 @@ class BackendTextLayerMixin(OCRJobHost):
                 input_pdf=Path(work_item["input_pdf"]) if work_item.get("input_pdf") else None,
                 retry_level=int(result.get("retry_level", 0)),
                 preprocess_trace=result.get("preprocess_trace"),
+                image_upside_down=result.get("image_upside_down", False),
             )
 
             return confidence, use_processed_for_page
