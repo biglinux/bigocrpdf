@@ -1,7 +1,7 @@
 """JBIG2 and CCITT Group 4 encoding for PDF image compression.
 
 Provides encoding functions for bi-level (1-bit) images using:
-- jbig2enc (preferred): better compression via symbol matching
+- jbig2enc (preferred): lossless generic region, about half the size of G4
 - CCITT Group 4 via Pillow (fallback): universal, no external deps
 
 Both produce raw streams suitable for embedding in PDF via pikepdf.
@@ -13,7 +13,6 @@ import shutil
 import struct
 import subprocess
 import tempfile
-from pathlib import Path
 
 import numpy as np
 from PIL import Image, TiffImagePlugin
@@ -28,56 +27,41 @@ def jbig2enc_available() -> bool:
     return shutil.which("jbig2") is not None
 
 
-def encode_jbig2_with_globals(img: np.ndarray | None) -> tuple[bytes, bytes] | None:
-    """Encode a binary image to JBIG2 with separate globals stream.
+def encode_jbig2(img: np.ndarray | None) -> bytes | None:
+    """Encode a binary image as a lossless JBIG2 generic region, ready for PDF.
 
-    Uses symbol mode (-s) for better compression on text documents.
-    Returns both the page data and the globals (symbol dictionary),
-    which are needed for proper JBIG2 embedding in PDF.
+    Symbol mode (-s) is never used: it draws glyphs it judges alike from one
+    representative, so a published page can show another character than the
+    scan. The generic region needs no JBIG2Globals stream.
 
     Args:
         img: Single-channel binary image (0 and 255 values, uint8).
 
     Returns:
-        Tuple of (page_data, globals_data), or None on failure.
+        The JBIG2Decode stream data, or None on failure.
     """
     if img is None or img.size == 0:
         return None
 
-    with tempfile.TemporaryDirectory(prefix="jbig2_") as tmpdir:
-        input_path = Path(tmpdir) / "input.png"
-
-        pil_img = Image.fromarray(img).convert("1")
-        pil_img.save(input_path, "PNG")
-
+    # jbig2 reads only a file it can seek, so a pipe fails; /dev/stdin reopens
+    # this unnamed file, which a killed job cannot leave behind.
+    with tempfile.TemporaryFile() as bitmap:
+        Image.fromarray(img).convert("1").save(bitmap, "PPM")
+        bitmap.seek(0)
         try:
-            # Symbol mode: -s -p creates output.sym + output.0000 files
             result = subprocess.run(  # noqa: TID251  # encodes images this job rendered
-                ["jbig2", "-s", "-p", "-b", str(Path(tmpdir) / "output"), str(input_path)],
+                ["jbig2", "-p", "/dev/stdin"],
+                stdin=bitmap,
                 capture_output=True,
                 check=False,
-                cwd=tmpdir,
                 timeout=JBIG2_ENCODER_TIMEOUT_SECS,
             )
         except (subprocess.TimeoutExpired, FileNotFoundError):
             return None
 
-        if result.returncode != 0:
-            return None
-
-        page_file = Path(tmpdir) / "output.0000"
-        sym_file = Path(tmpdir) / "output.sym"
-
-        if not page_file.exists():
-            return None
-
-        page_data = page_file.read_bytes()
-        globals_data = sym_file.read_bytes() if sym_file.exists() else b""
-
-        if not page_data:
-            return None
-
-        return page_data, globals_data
+    if result.returncode != 0 or not result.stdout:
+        return None
+    return result.stdout
 
 
 def encode_ccitt_g4(img: np.ndarray | None) -> tuple[bytes, int, int] | None:

@@ -11,7 +11,7 @@ from PIL import Image
 from bigocrpdf.services.ocr.jbig2_encoder import (
     _extract_ccitt_from_tiff,
     encode_ccitt_g4,
-    encode_jbig2_with_globals,
+    encode_jbig2,
     jbig2enc_available,
 )
 
@@ -40,28 +40,18 @@ class TestJbig2encAvailable(unittest.TestCase):
         self.assertTrue(jbig2enc_available())
 
 
-class TestEncodeJbig2WithGlobals(unittest.TestCase):
+class TestEncodeJbig2(unittest.TestCase):
     def test_none_input(self):
-        self.assertIsNone(encode_jbig2_with_globals(None))
+        self.assertIsNone(encode_jbig2(None))
 
     def test_empty_input(self):
-        self.assertIsNone(encode_jbig2_with_globals(np.array([], dtype=np.uint8)))
+        self.assertIsNone(encode_jbig2(np.array([], dtype=np.uint8)))
 
     @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
-    def test_returns_tuple(self):
-        img = _make_binary_image()
-        result = encode_jbig2_with_globals(img)
-        self.assertIsNotNone(result)
-        self.assertIsInstance(result, tuple)
-        self.assertEqual(len(result), 2)
-
-    @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
-    def test_page_and_globals_are_bytes(self):
-        img = _make_binary_image()
-        page_data, globals_data = encode_jbig2_with_globals(img)
-        self.assertIsInstance(page_data, bytes)
-        self.assertIsInstance(globals_data, bytes)
-        self.assertGreater(len(page_data), 0)
+    def test_returns_stream_data(self):
+        data = encode_jbig2(_make_binary_image())
+        self.assertIsInstance(data, bytes)
+        self.assertGreater(len(data), 0)
 
 
 class TestEncodeCcittG4(unittest.TestCase):
