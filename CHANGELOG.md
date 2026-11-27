@@ -4,6 +4,7 @@ All notable user-visible and release-engineering changes are documented here.
 
 ## Unreleased
 
+- Photo perspective correction keeps the proportions of a page tilted about one axis within 2% at a 20 degree tilt, instead of making it about 15% shorter.
 - Keep images as they are when they become PDF pages, in the queue, the editor and Save Page as PDF: a JPEG keeps its own data, turned by the page as its orientation says; a black-and-white scan stays CCITT Group 4; gray and PNG pages are stored losslessly; only color pages of a WebP, an AVIF or a mirrored JPEG are encoded as JPEG again, at quality 92. Every page was a JPEG at quality 75 before, a fax page included: a 50-page fax TIFF makes a 3.4 MB PDF instead of 25.8 MB, ten 12 MP photos one of 40 MB instead of 15.5 MB.
 - Read image files in glycin's sandbox, and TIFF pages and photos over 128 MP in a memory-limited process in the PDF tools' sandbox, never in the window's own process. An image whose content is another format than its name says, such as a JPEG named `.png`, is refused. Saving ten 12 MP photos from the editor peaks at 235 MB instead of 991 MB, and a 50-page fax at 90 MB instead of 873 MB.
 - Show "Converting Images…" on the Start button while added images become PDFs, and start OCR only after: a merge finishing after Start used to join the running batch. Images convert in the order they were added, an image still converting counts as queued, and PDFs added with images show at once.

@@ -197,12 +197,12 @@ class TestCorrectPhotoPerspective:
 
         assert (corrected.shape[1], corrected.shape[0]) == expected
 
-    def test_a_page_tilted_about_one_axis_keeps_its_measured_shape(self):
-        """One vanishing point gives no focal length: the quad's sides are all there is."""
-        corners = _photographed_corners(1000, 1400, 20, 0)
-        top, bottom = corners[1, 0] - corners[0, 0], corners[2, 0] - corners[3, 0]
-        side = np.linalg.norm(corners[3] - corners[0])
+    @pytest.mark.parametrize(("pitch", "yaw"), [(20, 0), (0, 20), (-20, 0), (30, 0), (0, -30)])
+    @pytest.mark.parametrize(("width", "height"), [(1000, 1200), (1200, 1000)])
+    def test_a_page_tilted_about_one_axis_nears_its_proportions(self, width, height, pitch, yaw):
+        """One vanishing point gives no focal length; a phone's, near the
+        camera's 0.9, keeps the page within 2% at a 20 degree tilt, 5% at 30."""
+        corners = _photographed_corners(width, height, pitch, yaw)
+        tolerance = 0.02 if max(abs(pitch), abs(yaw)) <= 20 else 0.05
 
-        corrected = correct_photo_perspective(np.zeros(_FRAME, np.uint8), corners)
-
-        assert (corrected.shape[1], corrected.shape[0]) == (int(max(top, bottom)), int(side))
+        assert _corrected_aspect(corners) == pytest.approx(height / width, rel=tolerance)
