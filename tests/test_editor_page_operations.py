@@ -434,3 +434,33 @@ def test_apply_changes_fails_instead_of_saving_partial_output(
 
     assert not apply_changes_to_pdf(document, str(output_pdf))
     assert not output_pdf.exists()
+
+
+def test_page_tree_whose_parent_chain_loops_is_saved(tmp_path: Path) -> None:
+    import signal
+
+    from bigocrpdf.services.ocr.rotation import extract_page_rotations
+
+    source_pdf = tmp_path / "loop.pdf"
+    output_pdf = tmp_path / "out.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        page = pdf.pages[0]
+        node = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Pages, Count=1))
+        node.Kids = pikepdf.Array([page.obj])
+        node.Parent = node
+        page.obj.Parent = node
+        pdf.save(source_pdf)
+    document = PDFDocument(path=str(source_pdf), total_pages=1)
+
+    def interrupt(_signum: int, _frame: object) -> None:
+        raise RuntimeError("the /Parent walk did not end")
+
+    previous = signal.signal(signal.SIGALRM, interrupt)
+    signal.alarm(5)
+    try:
+        assert apply_changes_to_pdf(document, str(output_pdf))
+        assert [page.original_pdf_rotation for page in extract_page_rotations(source_pdf)] == [0]
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)

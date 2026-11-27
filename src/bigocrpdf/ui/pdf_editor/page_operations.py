@@ -174,24 +174,6 @@ def _add_image_page(source_file, page_state, new_pdf, resources: ExitStack):
     _apply_page_flips(new_pdf, new_pdf.pages[-1], page_state, final_rotation)
 
 
-def _resolve_source_rotation(src_page) -> int:
-    """Resolve the effective /Rotate from a page, including inherited values."""
-    try:
-        if "/Rotate" in src_page:
-            return int(src_page["/Rotate"])
-        node = src_page.obj if hasattr(src_page, "obj") else src_page
-        while node is not None:
-            if "/Rotate" in node:
-                return int(node["/Rotate"])
-            parent = node.get("/Parent")
-            node = parent if parent is not None else None
-    except (TypeError, ValueError):
-        # A /Rotate that is no number, or a parent that is no dictionary, leaves
-        # the page upright, as PDF readers show it.
-        return 0
-    return 0
-
-
 def _page_flip_matrix(
     page_box: list[float],
     rotation: int,
@@ -490,6 +472,8 @@ def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: Exit
     """Copy a PDF page to new_pdf with rotation handling."""
     import pikepdf
 
+    from bigocrpdf.services.ocr.rotation import inherited_rotation
+
     if source_file not in opened_pdfs:
         opened_pdfs[source_file] = resources.enter_context(pikepdf.open(source_file))
 
@@ -500,7 +484,7 @@ def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: Exit
         raise IndexError(f"Invalid page index {original_idx} for {source_file}")
 
     src_page = src_pdf.pages[original_idx]
-    source_rotation = _resolve_source_rotation(src_page)
+    source_rotation = inherited_rotation(src_page)
 
     new_pdf.pages.append(src_page)
     new_page = new_pdf.pages[-1]
