@@ -69,13 +69,6 @@ msgstr[1] ""
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] ""
@@ -1916,10 +1909,6 @@ msgid "document.pdf"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Include at least one page to save the PDF."
-msgstr ""
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Saved: {}"
@@ -1927,6 +1916,10 @@ msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
+msgstr ""
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py

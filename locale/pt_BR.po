@@ -71,13 +71,6 @@ msgstr[1] "PDF combinado ({count} arquivos)"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "Adicionado {count} arquivo da linha de comando"
-msgstr[1] "Adicionados {count} arquivos da linha de comando"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count} arquivo aberto"

@@ -303,7 +303,7 @@ class OcrSettings:
             ).format(count=len(file_paths))
         )
 
-        # Filter and collect valid files (PDFs and Images)
+        # Filter and collect the PDFs not queued yet
         valid_files = self._filter_valid_files(file_paths)
 
         if valid_files:
@@ -467,7 +467,7 @@ class OcrSettings:
         self.original_file_paths.update(original_file_paths)
 
     def _filter_valid_files(self, file_paths: list[str]) -> list[str]:
-        """Filter a list of paths to only include valid files (PDF and Images)
+        """Filter a list of paths to the existing PDFs not queued yet.
 
         Args:
             file_paths: List of file paths to filter
@@ -489,19 +489,9 @@ class OcrSettings:
                 logger.warning(_("File does not exist: {0}").format(file_path))
                 continue
 
-            # Skip non-supported files
-            ext = os.path.splitext(file_path)[1].lower()
-            if ext not in [
-                ".pdf",
-                ".jpg",
-                ".jpeg",
-                ".png",
-                ".bmp",
-                ".tif",
-                ".tiff",
-                ".webp",
-                ".avif",
-            ]:
+            # OCR opens every queued file as a PDF: an image is queued as the
+            # PDF made from it.
+            if not file_path.lower().endswith(".pdf"):
                 logger.warning(_("Unsupported file type: {0}").format(file_path))
                 continue
 

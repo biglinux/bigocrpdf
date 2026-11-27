@@ -99,10 +99,10 @@ class FileSelectionManager:
         if callback is not None:
             callback(file_paths)
         else:
-            self._add_files_to_settings(file_paths)
+            self.add_files(file_paths)
 
-    def _add_files_to_settings(self, file_paths: list[str]) -> None:
-        """Add selected PDFs and materialize selected images as PDFs."""
+    def add_files(self, file_paths: list[str]) -> None:
+        """Queue the PDFs, and the images once turned into PDFs."""
         image_files = [path for path in file_paths if is_image_file(path)]
         pdf_files = [path for path in file_paths if not is_image_file(path)]
 

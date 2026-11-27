@@ -115,7 +115,7 @@ def test_single_converted_image_publishes_its_original_path() -> None:
         "bigocrpdf.ui.file_selection_manager.images_to_pdf",
         return_value="/tmp/generated.pdf",
     ):
-        manager._add_files_to_settings(["source.png"])
+        manager.add_files(["source.png"])
 
     settings._add_generated_file.assert_called_once_with("/tmp/generated.pdf", "source.png")
     _ui(manager).update_file_info.assert_called_once_with()
@@ -132,7 +132,7 @@ def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path) -> None:
         "bigocrpdf.ui.file_selection_manager.images_to_pdf",
         side_effect=RuntimeError("conversion failed"),
     ):
-        manager._add_files_to_settings([str(pdf), str(image)])
+        manager.add_files([str(pdf), str(image)])
 
     settings.add_files.assert_called_once_with([str(pdf)])
     _ui(manager).update_file_info.assert_called_once_with()

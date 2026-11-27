@@ -231,11 +231,12 @@ class BigOcrPdfApp(Adw.Application):
 
             load_css()
 
-            # Check if we already have a window open
-            win = self.get_active_window()
-            if not isinstance(win, BigOcrPdfWindow):
-                win = BigOcrPdfWindow(app, ocr_dependency=self.ocr_dependency)
+            existing = self._find_main_window()
+            if existing is not None:
+                existing.present()
+                return
 
+            win = BigOcrPdfWindow(app, ocr_dependency=self.ocr_dependency)
             win.present()
 
             if self.ocr_dependency.is_available:
@@ -257,6 +258,13 @@ class BigOcrPdfApp(Adw.Application):
             error_dialog.set_message(_("Error starting application"))
             error_dialog.set_detail(str(e))
             error_dialog.show()
+
+    def _find_main_window(self) -> BigOcrPdfWindow | None:
+        """The application's main window, if it has one, whichever window has the focus."""
+        return next(
+            (window for window in self.get_windows() if isinstance(window, BigOcrPdfWindow)),
+            None,
+        )
 
     _IMAGE_EXTENSIONS = frozenset(
         {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"}
@@ -375,27 +383,18 @@ class BigOcrPdfApp(Adw.Application):
             logger.info(f"Opened image OCR window with: {image_paths[0]}")
             return
 
-        win = self.get_active_window()
-        if not isinstance(win, BigOcrPdfWindow):
+        win = self._find_main_window()
+        if win is None:
             win = BigOcrPdfWindow(app, ocr_dependency=self.ocr_dependency)
+            if not self.ocr_dependency.is_available:
+                GLib.idle_add(win.show_ocr_unavailable_dialog)
         win.present()
-        if not self.ocr_dependency.is_available:
-            GLib.idle_add(win.show_ocr_unavailable_dialog)
 
         input_paths = [*pdf_paths, *image_paths]
         if input_paths:
 
-            def add_files_when_ready():
-                added = win.settings.add_files(input_paths)
-                if added > 0:
-                    logger.info(
-                        ngettext(
-                            "Added {count} file from command line",
-                            "Added {count} files from command line",
-                            added,
-                        ).format(count=added)
-                    )
-                    win.ui.update_file_info()
+            def add_files_when_ready() -> bool:
+                win.file_manager.add_files(input_paths)
                 return False
 
             GLib.timeout_add(100, add_files_when_ready)
