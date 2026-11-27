@@ -14,6 +14,7 @@ from bigocrpdf.services.ocr.ocr_postprocess import read_refined
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
+from bigocrpdf.services.ocr.page_worker import _apply_pdf_rotation, turn_image
 from bigocrpdf.services.ocr.pdf_assembly import append_text_to_page, create_text_layer_commands
 from bigocrpdf.services.ocr.pdf_extractor import (
     extract_image_positions,
@@ -76,6 +77,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             img_array = self._extract_xobj_image(xobjects[img_pos.name], img_pos.name)
             if img_array is None:
                 continue
+            img_array = turn_image(img_array, img_pos.turn)
             image_results = self._ocr_via_persistent(
                 img_array, ocr_worker, stats, page_num, (number, len(readable))
             )
@@ -237,6 +239,9 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         if img is None:
             logger.warning(f"Could not load image: {img_path}")
             return []
+        # pdfimages writes the pixels as stored; they are read, and their text
+        # placed, as the page's drawing shows them.
+        img, *_ = _apply_pdf_rotation(img, str(img_path), page_num, 0, img_pos.turn)
 
         # A photo decoded at a reduced JPEG scale is read, never written back
         # over its full-size original.
@@ -251,10 +256,14 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
             if not reduced:
+                mirrored, degrees = img_pos.turn
                 self._replace_pdf_image(
                     page,
                     img_pos.name,
-                    apply_independent_effects(processed_img, self.config),
+                    turn_image(
+                        apply_independent_effects(processed_img, self.config),
+                        (mirrored, degrees if mirrored else -degrees),
+                    ),
                     geometry_kept=not (
                         self.preprocessor.geometry_applied or self.preprocessor.crop_applied
                     ),

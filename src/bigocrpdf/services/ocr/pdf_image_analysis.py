@@ -11,6 +11,9 @@ import pikepdf
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import run_confined
 
+# (mirrored, degrees): mirror left-right, then turn clockwise.
+ImageTurn = tuple[bool, int]
+
 
 @dataclass
 class ImagePosition:
@@ -22,6 +25,8 @@ class ImagePosition:
     y: float  # Y coordinate (PDF points)
     width: float  # Display width (PDF points)
     height: float  # Display height (PDF points)
+    # How the drawing shows the stored pixels (_image_turn_from_ctm).
+    turn: ImageTurn = (False, 0)
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,28 @@ def _multiply_ctm(current: list[float], m: list[float]) -> list[float]:
     ]
 
 
+def _image_bounds_from_ctm(ctm: list[float]) -> tuple[float, float, float, float]:
+    """(x, y, width, height) of the box holding the unit square ``ctm`` draws
+    an image into, whatever it turns or mirrors."""
+    a, b, c, d, e, f = ctm
+    xs = [e, a + e, c + e, a + c + e]
+    ys = [f, b + f, d + f, b + d + f]
+    return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+
+def _image_turn_from_ctm(ctm: list[float]) -> ImageTurn:
+    """The unit square puts the first stored row at its top, so a negative
+    scale or a quarter-turn in the matrix shows the pixels turned or mirrored
+    while pdfimages extracts them as stored."""
+    a, b, c, d = ctm[:4]
+    mirrored = a * d - b * c < 0
+    # Where the image's top-to-bottom axis points on the page, y growing down.
+    down_x, down_y = -c, d
+    if abs(down_y) >= abs(down_x):
+        return mirrored, 0 if down_y >= 0 else 180
+    return mirrored, 90 if down_x < 0 else 270
+
+
 def _get_page_xobjects(page) -> dict[str, dict]:
     """Return {name: {width, height, obj}} for image XObjects on a page.
 
@@ -132,11 +159,7 @@ def _parse_page_images(commands, xobjects, page_num) -> list[ImagePosition]:
         elif op == "Do" and len(operands) == 1:
             img_name = str(operands[0])
             if img_name in xobjects:
-                a, b, c, d, e, f = ctm
-                width = (a * a + b * b) ** 0.5
-                height = (c * c + d * d) ** 0.5
-                x = e
-                y = f - height if d < 0 else f
+                x, y, width, height = _image_bounds_from_ctm(ctm)
                 positions.append(
                     ImagePosition(
                         name=img_name,
@@ -145,6 +168,7 @@ def _parse_page_images(commands, xobjects, page_num) -> list[ImagePosition]:
                         y=y,
                         width=width,
                         height=height,
+                        turn=_image_turn_from_ctm(ctm),
                     )
                 )
                 logger.debug(

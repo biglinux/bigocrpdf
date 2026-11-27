@@ -28,6 +28,7 @@ from bigocrpdf.services.ocr.pdf_extractor import (
     _small_page_image_reason,
     load_image_with_exif_rotation,
 )
+from bigocrpdf.services.ocr.pdf_image_analysis import ImagePosition
 from bigocrpdf.utils.pdf_utils import open_jpeg_within
 
 # A page whose box maps one point per source pixel, as ImageMagick and phone
@@ -302,13 +303,42 @@ def test_reduced_photo_keeps_its_original(tmp_path: Path, limit, written_back):
     pipeline._raise_if_cancelled = lambda: None
     pipeline._replace_pdf_image = MagicMock()
     pipeline._ocr_via_persistent = MagicMock(return_value=[])
-    position = SimpleNamespace(width=400, height=300, x=0, y=0, name="/Im0")
+    position = ImagePosition("/Im0", 1, 0, 0, 400, 300)
     stored = SimpleNamespace(Width=400, Height=300)
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": stored}))
 
     pipeline._ocr_image_in_page(path, position, None, page, 1, 400, 300, None, None)
 
     assert pipeline._replace_pdf_image.called is written_back
+
+
+@pytest.mark.parametrize("turn", [(False, 90), (False, 180), (True, 0), (True, 270)])
+def test_turned_image_written_back_as_stored(tmp_path: Path, turn):
+    """An image read as its drawing shows it is written back as it was stored."""
+    stored = np.zeros((30, 40, 3), np.uint8)
+    stored[:5, :10] = 255
+    path = tmp_path / "scan.png"
+    Image.fromarray(stored).save(path)
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    pipeline.config = OCRConfig()
+    read = []
+    pipeline.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: read.append(img) or img,
+        geometry_applied=False,
+        crop_applied=False,
+    )
+    pipeline._raise_if_cancelled = lambda: None
+    pipeline._replace_pdf_image = MagicMock()
+    pipeline._ocr_via_persistent = MagicMock(return_value=[])
+    position = ImagePosition("/Im0", 1, 0, 0, 40, 30, turn=turn)
+    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": SimpleNamespace()}))
+
+    pipeline._ocr_image_in_page(path, position, None, page, 1, 400, 300, None, None)
+
+    mirrored, degrees = turn
+    shown = np.rot90(stored[:, ::-1] if mirrored else stored, -degrees // 90)
+    assert np.array_equal(read[0], shown)
+    assert np.array_equal(pipeline._replace_pdf_image.call_args.args[2], stored)
 
 
 def _gray_image(pdf: pikepdf.Pdf, value: int, **keys) -> pikepdf.Stream:
