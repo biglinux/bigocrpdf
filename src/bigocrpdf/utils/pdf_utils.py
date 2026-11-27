@@ -642,10 +642,8 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
         if owns_output:
             from bigocrpdf.utils.temp_manager import mkstemp
 
-            base = os.path.splitext(os.path.basename(image_paths[0]))[0]
-            if len(image_paths) > 1:
-                base = f"{base}_+{len(image_paths) - 1}"
-            fd, output_path = mkstemp(prefix=f"bigocr_{base}_", suffix=".pdf")
+            # A fixed name: an image's own name can be too long for the temporary one.
+            fd, output_path = mkstemp(prefix="bigocr_images_", suffix=".pdf")
             os.close(fd)
 
         try:

@@ -93,6 +93,21 @@ def test_images_to_pdf_removes_owned_output_when_save_fails(tmp_path) -> None:
     assert not os.path.exists(generated_path)
 
 
+def test_images_to_pdf_accepts_longest_name(tmp_path) -> None:
+    # 255 bytes is the longest file name ext4, btrfs and tmpfs accept.
+    image_path = tmp_path / f"{'é' * 125}x.png"
+    assert len(image_path.name.encode()) == 255
+    Image.new("RGB", (10, 10), "white").save(image_path)
+
+    output = images_to_pdf([str(image_path)])
+
+    try:
+        with pikepdf.open(output) as pdf:
+            assert len(pdf.pages) == 1
+    finally:
+        os.remove(output)
+
+
 def test_images_to_pdf_writes_page_per_image(tmp_path) -> None:
     portrait, landscape = tmp_path / "portrait.png", tmp_path / "landscape.jpg"
     Image.new("LA", (30, 40)).save(portrait)
