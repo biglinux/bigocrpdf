@@ -98,6 +98,11 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr ""
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Could not open {name}: {error}"
@@ -1925,10 +1930,6 @@ msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Show when opening the editor"
-msgstr ""
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-msgid "Adding pages…"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
