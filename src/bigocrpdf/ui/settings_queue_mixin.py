@@ -1205,9 +1205,12 @@ class SettingsQueueMixin:
         elif image_files:
             try:
                 pdf_path = images_to_pdf(image_files)
-                self.window.settings._add_generated_file(pdf_path, image_files[0])
             except (OSError, RuntimeError, ValueError) as error:
                 logger.error("Failed to convert dropped image to PDF: %s", error)
+                self.window.ui.show_toast(_("Error adding files"))
+            else:
+                if not self.window.settings._add_generated_file(pdf_path, image_files[0]):
+                    self.window.ui.show_toast(_("Error adding files"))
 
         self.refresh_queue_status()
         return True
