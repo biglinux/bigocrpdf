@@ -836,15 +836,15 @@ msgstr "Verwerkingsdraadfout: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Out of memory processing {0}"
+msgstr "Geheugen vol bij het verwerken van {0}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "De verwerking is door de gebruiker geannuleerd tijdens de verwerking van het "
 "bestand: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Geheugen vol bij het verwerken van {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

@@ -836,13 +836,13 @@ msgstr "Töötluslõime viga: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "Kasutaja tühistas töötluse faili {0} töötlemise ajal"
+msgid "Out of memory processing {0}"
+msgstr "Faili {0} töötlemisel sai mälu otsa"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Faili {0} töötlemisel sai mälu otsa"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "Kasutaja tühistas töötluse faili {0} töötlemise ajal"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

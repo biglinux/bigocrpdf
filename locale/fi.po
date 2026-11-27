@@ -831,13 +831,13 @@ msgstr "Käsittelysäikeen virhe: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "Käyttäjä peruutti käsittelyn tiedoston {0} käsittelyn aikana"
+msgid "Out of memory processing {0}"
+msgstr "Muisti loppui käsitellessä {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Muisti loppui käsitellessä {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "Käyttäjä peruutti käsittelyn tiedoston {0} käsittelyn aikana"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

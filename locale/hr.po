@@ -843,13 +843,13 @@ msgstr "Pogreška u niti za obradu: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "Korisnik je otkazao obradu tijekom obrade datoteke {0}"
+msgid "Out of memory processing {0}"
+msgstr "Nema više memorije za obradu {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Nema više memorije za obradu {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "Korisnik je otkazao obradu tijekom obrade datoteke {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

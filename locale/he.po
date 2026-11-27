@@ -836,13 +836,13 @@ msgstr "שגיאה בתהליכון העיבוד: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "העיבוד בוטל על ידי המשתמש במהלך עיבוד הקובץ: {0}"
+msgid "Out of memory processing {0}"
+msgstr "אין זיכרון פנוי לעיבוד {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "אין זיכרון פנוי לעיבוד {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "העיבוד בוטל על ידי המשתמש במהלך עיבוד הקובץ: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

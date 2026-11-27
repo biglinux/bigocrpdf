@@ -843,14 +843,14 @@ msgstr "Eroare în firul de procesare: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr ""
-"Procesarea a fost anulată de utilizator în timpul procesării fișierului {0}"
+msgid "Out of memory processing {0}"
+msgstr "Memorie insuficientă pentru procesarea {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Memorie insuficientă pentru procesarea {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr ""
+"Procesarea a fost anulată de utilizator în timpul procesării fișierului {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."
