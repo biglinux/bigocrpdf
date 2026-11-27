@@ -443,6 +443,7 @@ def _add_large_pages(pdf: pikepdf.Pdf) -> None:
             ColorSpace=pikepdf.Name.DeviceGray,
         )
         page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        page.Contents = pdf.make_stream(b"/Im0 Do")
 
 
 def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
@@ -553,3 +554,38 @@ def test_standalone_page_keeps_document_references(
             if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") != pikepdf.Name.Image
         ]
         assert not any(b"ORIGINALDRAWING" in drawing.read_bytes() for drawing in drawings)
+
+
+def test_size_split_parts_stay_within_the_limit(tmp_path: Path) -> None:
+    """Pages sharing one resource dictionary take only their own image into a part."""
+    import os
+
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        images = {
+            f"/Im{index}": pdf.make_stream(
+                os.urandom(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            for index in range(3)
+        }
+        resources = pdf.make_indirect(pikepdf.Dictionary(XObject=pikepdf.Dictionary(images)))
+        for index in range(3):
+            page = pdf.add_blank_page(page_size=(200, 200))
+            page.obj.Resources = resources
+            page.Contents = pdf.make_stream(f"/Im{index} Do".encode())
+        pdf.save(merged)
+    config = OCRConfig()
+    config.max_file_size_mb = 1
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(
+        merged, tmp_path / "out.pdf", ProcessingStats(), None
+    )
+
+    assert len(parts) == 3
+    assert all(part.stat().st_size < 1024 * 1024 for part in parts)

@@ -569,3 +569,47 @@ def _saved(pdf: pikepdf.Pdf) -> bytes:
     buffer = BytesIO()
     pdf.save(buffer)
     return buffer.getvalue()
+
+
+def _pages_sharing_resources(path: Path, pages: int, image_bytes: int) -> None:
+    """Pages that share one /Resources dictionary, each drawing its own image of it."""
+    with pikepdf.Pdf.new() as pdf:
+        images = {
+            f"/Im{index}": pdf.make_stream(
+                os.urandom(image_bytes),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            for index in range(pages)
+        }
+        resources = pdf.make_indirect(pikepdf.Dictionary(XObject=pikepdf.Dictionary(images)))
+        for index in range(pages):
+            page = pdf.add_blank_page(page_size=(200, 200))
+            page.obj.Resources = resources
+            page.Contents = pdf.make_stream(f"q 200 0 0 200 0 0 cm /Im{index} Do Q".encode())
+        pdf.save(path)
+
+
+@pytest.mark.parametrize(
+    "split",
+    [
+        lambda source, parts: pdf_operations.split_by_size(source, parts, 0.5),
+        lambda source, parts: pdf_operations.split_by_pages(source, parts, 1),
+        lambda source, parts: pdf_operations.split_by_ranges(source, parts, [(1, 2), (3, 4)]),
+    ],
+)
+def test_split_parts_carry_only_their_pages_images(tmp_path: Path, split) -> None:
+    """Pages sharing one resource dictionary leave the others' images behind."""
+    source = tmp_path / "shared.pdf"
+    _pages_sharing_resources(source, 4, 300 * 1024)
+
+    result = split(source, tmp_path / "parts")
+
+    sizes = [Path(part).stat().st_size for part in result.output_files]
+    assert len(sizes) > 1
+    assert max(sizes) < 0.7 * 1024 * 1024
+    assert sum(sizes) < 1.2 * source.stat().st_size

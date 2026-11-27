@@ -443,6 +443,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                 for idx in pages:
                     part_pdf.pages.append(source_pdf.pages[idx])
                 _copy_document_properties(source_pdf, part_pdf)
+                part_pdf.remove_unreferenced_resources()
                 part_pdf.save(str(part_path), min_version=source_pdf.pdf_version)
                 part_pdf.close()
                 parts.append(part_path)

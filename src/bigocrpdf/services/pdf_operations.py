@@ -190,8 +190,9 @@ def _range_label(start: int, end: int) -> str:
 
 
 def _save_split_part(pdf: pikepdf.Pdf, path: Path) -> None:
-    """Save and close one staged split part."""
+    """Save and close one staged split part, with only the resources its pages use."""
     try:
+        pdf.remove_unreferenced_resources()
         pdf.save(path)
     finally:
         pdf.close()
@@ -239,6 +240,8 @@ def page_groups_within_size(pdf: pikepdf.Pdf, max_bytes: int) -> list[list[int]]
     for page in pdf.pages:
         single = pikepdf.Pdf.new()
         single.pages.append(page)
+        # Pages may share one resource dictionary that holds every page's images.
+        single.remove_unreferenced_resources()
         buffer = io.BytesIO()
         single.save(buffer)
         page_sizes.append(buffer.tell())
