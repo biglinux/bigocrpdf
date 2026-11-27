@@ -281,9 +281,8 @@ class OcrProcessor:
             return True
 
         self._reset_file_progress()
-        self._record_terminal_input(success=success)
-        if not success:
-            self._record_failure(file_path, _("No page could be processed."))
+        # The input reaches its terminal state only once on_file_complete
+        # returns: a raising callback leaves it to _fail_unfinished_inputs.
         self._record_file_processing_result(
             file_path,
             output_files,
@@ -292,6 +291,9 @@ class OcrProcessor:
             ocr_boxes,
             checkpoint,
         )
+        self._record_terminal_input(success=success)
+        if not success:
+            self._record_failure(file_path, _("No page could be processed."))
         return True
 
     def _prepare_current_file(self, file_path: str) -> None:

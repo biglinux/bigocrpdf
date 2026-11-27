@@ -568,9 +568,10 @@ def test_overwriting_a_relative_output_keeps_the_published_file(
     ("engine_error", "callback_error", "succeeded", "cause"),
     (
         (MemoryError(), None, 0, "Out of memory processing a.pdf"),
-        (None, RuntimeError("viewer broke"), 1, "viewer broke"),
+        (None, RuntimeError("viewer broke"), 0, "viewer broke"),
+        (None, [None, None, RuntimeError("viewer broke")], 2, "viewer broke"),
     ),
-    ids=["engine", "callback"],
+    ids=["engine", "callback", "last-file-callback"],
 )
 def test_stopped_run_reports_unfinished_inputs(
     tmp_path: Path, engine_error, callback_error, succeeded: int, cause: str
