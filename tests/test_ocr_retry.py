@@ -50,6 +50,7 @@ def _read_page(
         "temp_out_path": None,
         "temp_ocr_path": str(page),
         "standalone": False,
+        "orientation_angle": 0,
         "proc_w": 1,
         "proc_h": 1,
         "orig_w": 1,

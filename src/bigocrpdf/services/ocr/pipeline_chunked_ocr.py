@@ -12,6 +12,7 @@ from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, 
 from pathlib import Path
 from typing import Any
 
+import cv2
 from reportlab import rl_config
 from reportlab.pdfgen import canvas
 
@@ -29,7 +30,7 @@ from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
 from bigocrpdf.services.ocr.page_worker import process_page, worker_init
 from bigocrpdf.services.ocr.pdf_extractor import Extraction, clear_extraction_dir
 from bigocrpdf.services.ocr.pdf_page_geometry import render_page_for_ocr
-from bigocrpdf.services.ocr.ppocr_native import ReadError, Worker
+from bigocrpdf.services.ocr.ppocr_native import OCR_IMAGE_SUFFIX, ReadError, Worker, temp_file
 from bigocrpdf.services.ocr.resource_manager import (
     PipelineConfig,
     ResourceProfile,
@@ -114,6 +115,41 @@ def _record_ocr_image_size(result: dict, image_path: str) -> None:
         result["ocr_img_w"], result["ocr_img_h"] = image.size
 
 
+def _keep_better_quarter_turn(result: dict, ocr_worker: Worker, ocr_path: str) -> None:
+    """Read a page turned sideways once more, the other way up, and keep the better reading.
+
+    detect_orientation sees that the lines run vertically, not which way the
+    text faces. The page image follows the reading kept: ``image_upside_down``
+    has it drawn turned 180 degrees, over the OCR boxes of that reading.
+    """
+    if (
+        result["orientation_angle"] not in (90, 270)
+        or not result["standalone"]
+        or result.get("ocr_raw") is None
+    ):
+        return
+    page_num = result["page_num"]
+    image = cv2.imread(ocr_path, cv2.IMREAD_UNCHANGED)
+    if image is None:
+        logger.warning(f"Page {page_num}: could not read {ocr_path} to check the quarter turn")
+        return
+    with temp_file(OCR_IMAGE_SUFFIX) as turned_path:
+        if not cv2.imwrite(turned_path, cv2.rotate(image, cv2.ROTATE_180)):
+            raise OSError(f"OpenCV could not write image: {turned_path}")
+        del image
+        try:
+            turned_raw = read_refined(ocr_worker.recognize, turned_path)
+        except ReadError as exc:
+            logger.warning(f"Page {page_num}: reading the other quarter turn failed: {exc}")
+            return
+    if choose_better_ocr_result(result["ocr_raw"], turned_raw) is not turned_raw:
+        return
+    result["ocr_raw"] = turned_raw
+    result["orientation_angle"] = 360 - result["orientation_angle"]
+    result["image_upside_down"] = True
+    logger.info(f"Page {page_num}: orientation {result['orientation_angle']}° CW reads better")
+
+
 class ChunkedOCRMixin(OCRJobHost):
     """Mixin providing the chunked OCR pipeline for image-only PDFs."""
 
@@ -154,6 +190,8 @@ class ChunkedOCRMixin(OCRJobHost):
                 except ReadError as exc:
                     result["ocr_raw"] = None
                     result["ocr_error"] = str(exc)
+                if rendered_ocr is None:
+                    _keep_better_quarter_turn(result, ocr_worker, ocr_path)
                 self._retry_chunk_ocr_if_needed(
                     result,
                     page_info,

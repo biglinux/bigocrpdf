@@ -40,6 +40,7 @@ class BackendTextLayerMixin(OCRJobHost):
         input_pdf: Path | None = None,
         retry_level: int = 0,
         preprocess_trace: dict | None = None,
+        image_upside_down: bool = False,
     ) -> float:
         """Render a page's OCR results to a PDF page.
 
@@ -51,22 +52,30 @@ class BackendTextLayerMixin(OCRJobHost):
 
         c.setPageSize((pdf_width, pdf_height))
 
-        # reportlab embeds a JPEG file as it is (DCTDecode); any other format
-        # becomes Flate-compressed raw pixels, much larger and slower to
-        # write, so those are converted to JPEG first.
-        if use_processed_for_page and draw_image_path and draw_image_path.endswith(".jpg"):
-            c.drawImage(draw_image_path, 0, 0, width=pdf_width, height=pdf_height)
-        elif use_processed_for_page and draw_image_path:
-            jpg_path = draw_image_path + ".jpg"
-            try:
-                with (
-                    open_image(draw_image_path) as source,
-                    source.convert("RGB") as rgb_image,
-                ):
-                    rgb_image.save(jpg_path, "JPEG", quality=95)
-                c.drawImage(jpg_path, 0, 0, width=pdf_width, height=pdf_height)
-            finally:
-                Path(jpg_path).unlink(missing_ok=True)
+        if use_processed_for_page and draw_image_path:
+            c.saveState()
+            if image_upside_down:
+                # The OCR read this image turned 180 degrees: the page draws it
+                # that way up, and its encoded stream stays untouched.
+                c.translate(pdf_width, pdf_height)
+                c.rotate(180)
+            # reportlab embeds a JPEG file as it is (DCTDecode); any other format
+            # becomes Flate-compressed raw pixels, much larger and slower to
+            # write, so those are converted to JPEG first.
+            if draw_image_path.endswith(".jpg"):
+                c.drawImage(draw_image_path, 0, 0, width=pdf_width, height=pdf_height)
+            else:
+                jpg_path = draw_image_path + ".jpg"
+                try:
+                    with (
+                        open_image(draw_image_path) as source,
+                        source.convert("RGB") as rgb_image,
+                    ):
+                        rgb_image.save(jpg_path, "JPEG", quality=95)
+                    c.drawImage(jpg_path, 0, 0, width=pdf_width, height=pdf_height)
+                finally:
+                    Path(jpg_path).unlink(missing_ok=True)
+            c.restoreState()
 
         total_confidence = 0.0
         if ocr_results:
@@ -325,6 +334,7 @@ class BackendTextLayerMixin(OCRJobHost):
                 input_pdf=Path(work_item["input_pdf"]) if work_item.get("input_pdf") else None,
                 retry_level=int(result.get("retry_level", 0)),
                 preprocess_trace=result.get("preprocess_trace"),
+                image_upside_down=result.get("image_upside_down", False),
             )
 
             return confidence, use_processed_for_page
