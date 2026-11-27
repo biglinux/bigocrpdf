@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+import os
 import signal
 import sys
 from pathlib import Path
@@ -45,6 +46,26 @@ def _input_files(args: argparse.Namespace) -> list[Path]:
     """The files the command reads, each of which must be a regular file."""
     named = [getattr(args, option, None) for option in ("input", "insert_from", "from_json")]
     return [*(path for path in named if path is not None), *getattr(args, "inputs", [])]
+
+
+def _overwritten_document(args: argparse.Namespace) -> Path | None:
+    """A file the command reads or publishes that a text or JSON output would replace.
+
+    Commands writing a PDF over their own input stay valid: they publish
+    atomically in the same format.
+    """
+    if args.command.startswith("export-"):
+        written = args.output
+        kept = _input_files(args)
+    elif args.command == "ocr" and args.sidecar_json:
+        written = Path(args.sidecar_json)
+        kept = [*_input_files(args), args.output]
+    else:
+        return None
+    if written is None:
+        return None
+    target = os.path.realpath(written)
+    return next((path for path in kept if os.path.realpath(path) == target), None)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -92,6 +113,12 @@ def main(argv: list[str] | None = None) -> int:
                 _("Error: {path} is not a file").format(path=terminal_safe(path)), file=sys.stderr
             )
             return 1
+    if (replaced := _overwritten_document(args)) is not None:
+        print(
+            _("Error: the output would replace {path}").format(path=terminal_safe(replaced)),
+            file=sys.stderr,
+        )
+        return 1
 
     handlers = {
         "ocr": _cmd_ocr,

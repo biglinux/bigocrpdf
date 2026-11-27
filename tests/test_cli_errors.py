@@ -460,3 +460,28 @@ def test_log_records_cannot_drive_the_terminal() -> None:
 
     assert text.startswith("Saved evil\\x1b]0;PWNED\\x07.pdf\nTraceback")
     assert "\x1b" not in text
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["export-txt", "{source}", "-o", "{source}"],
+        ["export-md", "{source}", "-o", "{source}"],
+        ["export-odf", "{source}", "-o", "{source}"],
+        ["ocr", "{source}", "-o", "{output}", "--sidecar-json", "{output}"],
+        ["ocr", "{source}", "-o", "{output}", "--sidecar-json", "{source}"],
+    ],
+)
+def test_output_replacing_a_document_refused(tmp_path: Path, capsys, command: list[str]) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    original = source.read_bytes()
+    output = tmp_path / "out.pdf"
+    argv = [part.format(source=source, output=output) for part in command]
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(argv)
+
+    assert status == 1
+    assert "would replace" in capsys.readouterr().err
+    assert source.read_bytes() == original
+    assert not output.exists()
