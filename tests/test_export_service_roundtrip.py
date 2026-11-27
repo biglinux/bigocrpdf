@@ -278,8 +278,17 @@ class TestBlankPagesKeepTheirPlace:
             str(pdf_with_blank_middle), include_front_matter=True
         )
 
-        assert markdown.splitlines().count("---") == 2
+        assert markdown.splitlines().count("***") == 2
         assert "pages: 3" in with_front_matter.splitlines()
+
+    def test_markdown_with_blank_first_page_opens_no_front_matter(self, tmp_path: Path):
+        # Obsidian, Hugo and Jekyll read a document opening with --- as YAML.
+        pdf = _text_pdf(tmp_path / "blank-first.pdf", ["", "SECONDWORDS"])
+
+        markdown = convert_pdf_to_markdown(str(pdf))
+
+        assert markdown.splitlines()[0] != "---"
+        assert markdown.splitlines().count("***") == 1
 
     def test_wordless_pdf_exports_no_text(self, tmp_path: Path):
         pdf = _text_pdf(tmp_path / "blank.pdf", ["", ""])

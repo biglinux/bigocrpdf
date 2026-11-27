@@ -770,8 +770,10 @@ def create_markdown(pages_elements: list[list[DocElement]]) -> str:
 
     for page_idx, elements in enumerate(pages_elements):
         if page_idx > 0:
+            # Not ---: a document opening with it, after a blank first page,
+            # is YAML front matter to Obsidian, Hugo and Jekyll.
             _ensure_blank_line(lines)
-            lines.append("---")
+            lines.append("***")
             lines.append("")
         element_index = 0
         while element_index < len(elements):
