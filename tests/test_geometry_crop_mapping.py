@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from bigocrpdf.services.ocr import pipeline_chunked_ocr
 from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.ocr_postprocess import apply_ocr_box_offset
@@ -176,3 +177,30 @@ def test_fresh_render_keeps_its_coordinates(tmp_path: Path, monkeypatch):
 
     assert result["ocr_raw"]["boxes"] == [box]
     assert (result["ocr_img_w"], result["ocr_img_h"]) == (8, 6)
+
+
+@pytest.mark.parametrize(("geometry_applied", "rendered"), [(True, False), (False, True)])
+def test_masked_page_read_from_render_only_without_geometry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, geometry_applied: bool, rendered: bool
+):
+    """A corrected page is drawn from its corrected image, so its text must
+    come from that image, never from a render of the original composite."""
+    render = str(tmp_path / "render.ppm")
+    renders: list[tuple] = []
+    monkeypatch.setattr(
+        pipeline_chunked_ocr,
+        "render_page_for_ocr",
+        lambda *args: renders.append(args) or render,
+    )
+    result = {
+        "temp_ocr_path": "processed.ppm",
+        "geometry_applied": geometry_applied,
+        "_render_page_size": (612.0, 792.0),
+    }
+
+    path = ChunkedOCRMixin._chunk_ocr_path(
+        SimpleNamespace(config=OCRConfig()), result, 1, tmp_path / "in.pdf", {1}, tmp_path
+    )
+
+    assert path == ((render, render) if rendered else ("processed.ppm", None))
+    assert len(renders) == int(rendered)
