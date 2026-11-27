@@ -271,6 +271,31 @@ def test_ocr_document_odt_export_writes_content_xml(tmp_path: Path) -> None:
     assert 'fo:page-height="29.70cm"' in styles
 
 
+def test_ocr_document_odt_sizes_each_page(tmp_path: Path) -> None:
+    document = OcrDocument(
+        pages=[
+            OcrPage(
+                page_index=page_index,
+                width_px=width_px,
+                height_px=height_px,
+                dpi=300,
+                text_results=[OCRResult(f"Page {page_index} text", _box(20, 20, 120), 0.97)],
+            )
+            for page_index, width_px, height_px in ((1, 600, 800), (2, 1200, 800))
+        ]
+    )
+    output_path = tmp_path / "out.odt"
+
+    convert_ocr_document_to_odf(document, str(output_path))
+
+    with zipfile.ZipFile(output_path) as odt:
+        content = odt.read("content.xml").decode("utf-8")
+        styles = odt.read("styles.xml").decode("utf-8")
+    assert 'fo:page-width="22.27cm" fo:page-height="29.70cm"' in styles
+    assert 'fo:page-width="29.70cm" fo:page-height="19.80cm"' in styles
+    assert 'style:master-page-name="SourceMaster2"' in content
+
+
 def test_structured_odt_reflows_paragraph_without_ocr_line_breaks(tmp_path: Path) -> None:
     document = OcrDocument(
         pages=[
