@@ -8,11 +8,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from bigocrpdf.services.export_service import text_copy_path
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import omitted_pages
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.utils.checkpoint_manager import CheckpointManager, get_checkpoint_manager
+from bigocrpdf.utils.durable_writes import numbered_path
 from bigocrpdf.utils.history_manager import HistoryManager, get_history_manager
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
@@ -87,6 +89,9 @@ class OcrProcessor:
         # Published outputs and what the person should know about each: pages
         # left without their text, a PDF/A request that produced a regular PDF.
         self._output_notes: dict[str, str] = {}
+        # Resolved path of each output and TXT copy this run has named, so two
+        # inputs with one name never write the same file.
+        self._run_output_paths: set[str] = set()
 
         # Progress tracking (simplified)
         self._file_progress = 0.0  # Progress within current file (0.0-1.0)
@@ -191,6 +196,7 @@ class OcrProcessor:
             self._successful_input_count = 0
             self._failures = []
             self._output_notes = {}
+        self._run_output_paths = set()
         # Store original file count before processing removes files from queue
         self._total_files_at_start = len(self.settings.selected_files)
         self.settings.processed_files = []
@@ -208,6 +214,13 @@ class OcrProcessor:
             self.settings.file_modifications,
             self.settings.original_file_paths,
         )
+        # A resumed batch names its remaining outputs as one uninterrupted run
+        # would have: the names its finished files took stay taken.
+        originals = checkpoint.get_original_file_paths()
+        for path in checkpoint.get_processed_files():
+            self._claim_output_path_for(originals.get(path, path))
+        for output in checkpoint.get_output_files().values():
+            self.claim_text_copy_path(output)
 
     def _process_all_files(self) -> None:
         """Process all selected files in sequence."""
@@ -215,12 +228,12 @@ class OcrProcessor:
             files_to_process = list(self.settings.selected_files)
             checkpoint = self.checkpoint_manager
             try:
-                for i, file_path in enumerate(files_to_process):
+                for file_path in files_to_process:
                     if self._stop_requested:
                         logger.info(_("Processing stopped by user"))
                         break
 
-                    if not self._process_file_with_checkpoint(file_path, i, checkpoint):
+                    if not self._process_file_with_checkpoint(file_path, checkpoint):
                         break
             except Exception as error:
                 logger.exception(_("Processing thread error: {0}").format(error))  # noqa: TRY401  # the translated message names the error
@@ -261,14 +274,11 @@ class OcrProcessor:
             self._record_terminal_input(success=False)
             self._record_failure(file_path, reason)
 
-    def _process_file_with_checkpoint(self, file_path: str, index: int, checkpoint) -> bool:
+    def _process_file_with_checkpoint(self, file_path: str, checkpoint) -> bool:
         self._prepare_current_file(file_path)
 
         try:
-            success, extracted_text, ocr_boxes, output_files = self._process_single_file(
-                file_path,
-                index,
-            )
+            success, extracted_text, ocr_boxes, output_files = self._process_single_file(file_path)
         except InterruptedError:
             logger.info(_("Processing cancelled by user during file: {0}").format(file_path))
             return False
@@ -348,11 +358,7 @@ class OcrProcessor:
         if self.on_all_complete:
             self.on_all_complete()
 
-    def _process_single_file(
-        self,
-        file_path: str,
-        index: int,
-    ) -> tuple[bool, str, list, list[str]]:
+    def _process_single_file(self, file_path: str) -> tuple[bool, str, list, list[str]]:
         """Process a single file with OCR.
 
         Returns:
@@ -362,7 +368,7 @@ class OcrProcessor:
             logger.error(_("Error: File not found or invalid: {0}").format(file_path))
             return False, "", [], []
 
-        requested_output = self._get_output_file_path(file_path, index)
+        requested_output = self._get_output_file_path(file_path)
         if not requested_output:
             return False, "", [], []
 
@@ -541,29 +547,46 @@ class OcrProcessor:
             force_full_ocr=bool(file_path and file_path in self.settings.original_file_paths),
         )
 
-    def _get_output_file_path(self, file_path: str, index: int) -> str | None:
+    def _get_output_file_path(self, file_path: str) -> str | None:
         """Determine the output file path for a processed file.
 
         If the file was edited (merged by editor), uses the original file's
         name and directory for the output path.
         """
-        try:
-            # Resolve original path for edited files (editor creates temp files in /tmp)
-            original_path = self.settings.original_file_paths.get(file_path, file_path)
-            input_filename = os.path.basename(original_path)
-            base_name = os.path.splitext(input_filename)[0]
+        # Resolve original path for edited files (editor creates temp files in /tmp)
+        return self._claim_output_path_for(
+            self.settings.original_file_paths.get(file_path, file_path)
+        )
 
+    def _claim_output_path_for(self, original_path: str) -> str | None:
+        """Take the output path of the person's file *original_path* for this run."""
+        try:
+            base_name = os.path.splitext(os.path.basename(original_path))[0]
             output_dir = self._get_output_directory(original_path)
             if not output_dir:
-                logger.error(_("Could not determine output directory for {0}").format(file_path))
+                logger.error(
+                    _("Could not determine output directory for {0}").format(original_path)
+                )
                 return None
-
-            output_file = self._create_output_file_path(output_dir, base_name, index)
-
-            return output_file
+            requested = Path(self._create_output_file_path(output_dir, base_name))
+            return str(self._claim_output_path(requested))
         except OSError as e:
-            logger.exception(_("Error creating output path for {0}: {1}").format(file_path, e))  # noqa: TRY401  # the translated message names the error
+            logger.exception(_("Error creating output path for {0}: {1}").format(original_path, e))  # noqa: TRY401  # the translated message names the error
             return None
+
+    def claim_text_copy_path(self, output_file: str) -> Path:
+        """Take the path of the TXT copy of *output_file* for this run."""
+        folder = self.settings.txt_folder if self.settings.separate_txt_folder else None
+        return self._claim_output_path(text_copy_path(output_file, folder))
+
+    def _claim_output_path(self, requested: Path) -> Path:
+        """Take *requested*, or its first ``-N`` when an earlier file of this run took it."""
+        counter = 0
+        while os.path.realpath(numbered_path(requested, counter)) in self._run_output_paths:
+            counter += 1
+        claimed = numbered_path(requested, counter)
+        self._run_output_paths.add(os.path.realpath(claimed))
+        return claimed
 
     def _get_output_directory(self, file_path: str) -> str | None:
         """Determine the output directory for a processed file."""
@@ -575,18 +598,12 @@ class OcrProcessor:
         else:
             return os.path.dirname(file_path)
 
-    def _create_output_file_path(self, output_dir: str, base_name: str, index: int) -> str:
+    def _create_output_file_path(self, output_dir: str, base_name: str) -> str:
         """Create the output file path based on settings."""
-        use_original = self.settings.use_original_filename
-
-        if use_original:
+        if self.settings.use_original_filename:
             return os.path.join(output_dir, f"{base_name}.pdf")
-        else:
-            suffix = self.settings.get_pdf_suffix() or "ocr"
-            if index == 0:
-                return os.path.join(output_dir, f"{base_name}-{suffix}.pdf")
-            else:
-                return os.path.join(output_dir, f"{base_name}-{suffix}-{index + 1}.pdf")
+        suffix = self.settings.get_pdf_suffix() or "ocr"
+        return os.path.join(output_dir, f"{base_name}-{suffix}.pdf")
 
     def get_progress(self) -> float:
         """Get the current OCR processing progress.

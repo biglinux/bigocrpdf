@@ -12,12 +12,10 @@ if TYPE_CHECKING:
 
 __version__ = "4.0.0"
 
-# The real floor, not the version we develop against.  Widgets introduced after
-# this point are used through bigocrpdf.utils.adw_compat, which falls back when
-# they are absent: an AppImage runs on whatever its build container shipped,
-# and Ubuntu 24.04 carries GTK 4.14 with libadwaita 1.5.
-_MIN_GTK_VERSION = (4, 14)
-_MIN_ADW_VERSION = (1, 5)
+# The supported floor is what Ubuntu 26.04 LTS ships, not the version we
+# develop against; tests/test_api_floor.py holds the code to it.
+_MIN_GTK_VERSION = (4, 22)
+_MIN_ADW_VERSION = (1, 9)
 
 
 def run_quitting_on_termination(app: "Gio.Application") -> int:
@@ -169,7 +167,6 @@ def main() -> int:
 
     from bigocrpdf.config import (
         CONFIG_DIR,
-        SELECTED_FILE_PATH,
         setup_environment,
     )
     from bigocrpdf.utils.logger import logger, setup_logger
@@ -194,14 +191,6 @@ def main() -> int:
     ocr_dependency = _check_ocr_dependencies()
 
     os.makedirs(CONFIG_DIR, exist_ok=True)
-
-    # Always start with a clean file queue
-    try:
-        if os.path.exists(SELECTED_FILE_PATH):
-            os.remove(SELECTED_FILE_PATH)
-            logger.info("Cleared file queue at startup")
-    except OSError as e:
-        logger.error(f"Error clearing file queue: {e}")
 
     # Run application
     app = BigOcrPdfApp(ocr_dependency=ocr_dependency)

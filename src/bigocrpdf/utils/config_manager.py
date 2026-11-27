@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from bigocrpdf.utils.durable_writes import (
-    read_regular_file_bytes,
+    read_program_state_bytes,
     write_file_atomically,
     write_text_file_atomically,
 )
@@ -32,7 +32,6 @@ LEGACY_PATHS: Final[dict[str, str]] = {
     "align": os.path.join(CONFIG_DIR, "align"),
     "same_folder": os.path.join(CONFIG_DIR, "same-folder"),
     "savefile": os.path.join(CONFIG_DIR, "savefile"),
-    "selected_file": os.path.join(CONFIG_DIR, "selected-file"),
 }
 
 # Default configuration values
@@ -164,8 +163,6 @@ class ConfigManager:
                 defaults = self._get_default_config()
                 self._config = defaults
                 self._base_config = copy.deepcopy(defaults)
-            if os.path.islink(self.config_path):
-                return self.reset_to_defaults()
             return False
 
         if raw_config is not None:
@@ -186,8 +183,10 @@ class ConfigManager:
             if self._upgrade_config():
                 self.save()
             return True
-        # Check for legacy files and migrate
-        self._base_config = {}
+        # Check for legacy files and migrate. Defaults are the base: when the
+        # save fails (a linked folder not mounted yet), a later save merges
+        # only migrated values and real edits into the file that appears.
+        self._base_config = self._get_default_config()
         self._config = self._get_default_config()
         self._migrate_from_legacy()
         self.save()
@@ -235,7 +234,7 @@ class ConfigManager:
     def _recover_invalid_config(self, raw_config: bytes, reason: str) -> None:
         """Preserve an invalid document, then atomically publish fresh defaults."""
         logger.error(f"Invalid configuration: {reason}")
-        self._base_config = {}
+        self._base_config = self._get_default_config()
         self._config = self._get_default_config()
         backup_path = self._next_corrupt_backup_path()
         try:
@@ -441,7 +440,7 @@ class ConfigManager:
 
     def _read_raw_config(self) -> bytes | None:
         try:
-            return read_regular_file_bytes(self.config_path)
+            return read_program_state_bytes(self.config_path)
         except FileNotFoundError:
             return None
 

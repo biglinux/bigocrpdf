@@ -32,7 +32,6 @@ from bigocrpdf.ui.widgets import (
     read_copied_files,
 )
 from bigocrpdf.utils.a11y import set_a11y_label
-from bigocrpdf.utils.adw_compat import build_shortcuts_dialog
 from bigocrpdf.utils.config_manager import get_config_manager
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
@@ -40,24 +39,29 @@ from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 from bigocrpdf.utils.timer import safe_remove_source
 
 
-def shortcuts_dialog() -> Adw.Dialog:
+def shortcuts_dialog() -> Adw.ShortcutsDialog:
     """The keyboard shortcuts an image window answers, whichever app opened it."""
-    return build_shortcuts_dialog(
+    groups = (
         (
+            _("File"),
             (
-                _("File"),
-                (
-                    (_("Paste from clipboard"), SHORTCUTS.get("paste-clipboard", "<Control>v")),
-                    (_("Quit"), SHORTCUTS.get("quit", "<Control>q")),
-                ),
+                (_("Paste from clipboard"), SHORTCUTS.get("paste-clipboard", "<Control>v")),
+                (_("Quit"), SHORTCUTS.get("quit", "<Control>q")),
             ),
-            (
-                _("Processing"),
-                ((_("Cancel processing"), SHORTCUTS.get("cancel-processing", "Escape")),),
-            ),
-            (_("General"), ((_("Keyboard shortcuts"), "<Control>question"),)),
-        )
+        ),
+        (
+            _("Processing"),
+            ((_("Cancel processing"), SHORTCUTS.get("cancel-processing", "Escape")),),
+        ),
+        (_("General"), ((_("Keyboard shortcuts"), "<Control>question"),)),
     )
+    dialog = Adw.ShortcutsDialog()
+    for title, shortcuts in groups:
+        section = Adw.ShortcutsSection(title=title)
+        for shortcut_title, accelerator in shortcuts:
+            section.add(Adw.ShortcutsItem.new(shortcut_title, accelerator))
+        dialog.add(section)
+    return dialog
 
 
 @dataclass(frozen=True)

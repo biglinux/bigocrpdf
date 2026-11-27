@@ -26,7 +26,6 @@ from bigocrpdf.ui.image_ocr_window import ImageOcrWindow
 from bigocrpdf.ui.image_ocr_window import shortcuts_dialog as image_shortcuts_dialog
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import shutdown_thumbnail_renderer
 from bigocrpdf.ui.widgets import load_css
-from bigocrpdf.utils.adw_compat import build_shortcuts_dialog
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.icons import setup_icons
 from bigocrpdf.utils.logger import logger
@@ -552,7 +551,7 @@ class BigOcrPdfApp(Adw.Application):
         else:
             self._build_shortcuts_dialog().present(window)
 
-    def _build_shortcuts_dialog(self) -> Adw.Dialog:
+    def _build_shortcuts_dialog(self) -> Adw.ShortcutsDialog:
         """Build the keyboard shortcuts dialog."""
         groups = (
             (
@@ -580,7 +579,13 @@ class BigOcrPdfApp(Adw.Application):
             ),
         )
 
-        return build_shortcuts_dialog(groups)
+        dialog = Adw.ShortcutsDialog()
+        for title, shortcuts in groups:
+            section = Adw.ShortcutsSection(title=title)
+            for shortcut_title, accelerator in shortcuts:
+                section.add(Adw.ShortcutsItem.new(shortcut_title, accelerator))
+            dialog.add(section)
+        return dialog
 
     def on_about_action(self, _action: Gio.SimpleAction, _param: Any) -> None:
         """Show about dialog.

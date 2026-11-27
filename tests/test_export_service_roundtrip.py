@@ -17,7 +17,7 @@ import pikepdf
 import pytest
 from reportlab.pdfgen import canvas
 
-from bigocrpdf.services.export_service import save_odf_file, save_text_file
+from bigocrpdf.services.export_service import save_odf_file, save_text_file, text_copy_path
 from bigocrpdf.utils.tsv_odf_converter import (
     convert_pdf_to_markdown,
     convert_pdf_to_odf,
@@ -91,7 +91,9 @@ class TestSaveTextFile:
         destination.mkdir()
 
         result = save_text_file(
-            str(searchable_pdf), extracted_text="", separate_folder=str(destination)
+            str(searchable_pdf),
+            extracted_text="",
+            txt_path=text_copy_path(str(searchable_pdf), str(destination)),
         )
 
         assert Path(result).parent == destination

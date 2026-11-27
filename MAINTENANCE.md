@@ -35,14 +35,16 @@ Name a new module after the domain concept it owns. `utils/` and the
 
 ## Runtime contract
 
-BigOCRPDF is a Linux GTK 4.14+/libadwaita 1.5+ application on Python 3.12+. Python remains responsible for
+BigOCRPDF is a Linux GTK 4.22+/libadwaita 1.9+ application on Python 3.12+. Python remains responsible for
 GTK state, asynchronous delivery, OCR orchestration, and PDF/document models.
 Shell is limited to validation, staging, and packaging.
 
-The base runtime includes GTK4, libadwaita, ppocr-native, the text-layer font
+The base runtime includes GTK4, libadwaita, glycin, ppocr-native, the text-layer font
 Noto Sans from `noto-fonts`, Poppler tools, bubblewrap, pikepdf, Pillow, OpenCV,
 NumPy, SciPy, ReportLab, and odfpy. `jbig2enc` is optional; when it is absent,
-bilevel output must continue through CCITT Group 4.
+bilevel output must continue through CCITT Group 4. JBIG2 stays in lossless
+generic mode (`jbig2 -p`, never `-s`): symbol coding substitutes look-alike
+glyphs.
 
 `services/ocr/ppocr_native.py` owns the OCR engine: it finds the `ppocr-native`
 executable and the plans in `PPOCR_NATIVE_PLANS` (default
@@ -129,14 +131,33 @@ algorithm.
 
 ## Durable state
 
-Published documents are user data; configuration, the queue, history,
-checkpoints and dialog flags are program state.
+Published documents are user data; configuration, history, checkpoints and
+dialog flags are program state. The queue lives only in memory: a checkpoint,
+not the queue, carries an interrupted run to the next start, and startup
+removes the `selected-file` list earlier versions kept the queue in.
 
 - Every write goes to a temporary file in the destination directory and is
   renamed over the target, so a reader sees the old or the complete new file.
 - Documents are fsynced before the rename and their directory after it, so a
   power cut also leaves one of the two. Program state is never fsynced: losing
   its last seconds costs nothing, and its loaders fall back to defaults.
+- A new document gets the mode the umask and the folder's default ACL give any
+  new file, and a new OCR output beside the document it read takes that
+  document's mode; new program state is readable by its owner only. A replaced
+  file keeps its mode, and its temporary file is never readable by more people
+  while it is written.
+- Program state named by a symbolic link (a dotfile manager's link) is read,
+  replaced and removed at the link's target, so the link stays: only the user
+  writes the program's configuration and state folders, so a link there is no
+  attack. A document's path is not followed: saving over a link replaces the
+  link.
+- Settings a link names in a folder not there yet (an unmounted disk or vault)
+  load as defaults; once the file appears, the next reload or save keeps its
+  values and adds only the person's edits. History that exists but cannot be
+  read is not saved for the rest of the session.
+- Within one run, and across the runs that resume it, no two inputs write the
+  same output or TXT copy: a name an earlier input took gets the first free
+  `name-N`, and a resumed run's checkpoint keeps the files already finished.
 - Without overwrite an existing name is never replaced: a file gets the first
   free `name-N`, and a split output's parts all share one suffix. Where the
   filesystem lacks rename flags (FUSE, NFS) or hard links (vfat) the no-replace
@@ -172,13 +193,13 @@ real accessible event; an invisible label is not proof of an announcement.
 Use native GTK/libadwaita components and theme tokens. Do not add visual decoration
 or custom transient widgets when the toolkit already owns the interaction.
 
-The supported floor is GTK 4.14 with libadwaita 1.5, which is what an AppImage
-built on Ubuntu 24.04 carries; it is not the version we develop against. Widgets
-introduced after that floor go through `utils/adw_compat.py`, which probes with
-`hasattr` (a symbol can be missing because the library is old or because its
-typelib was bundled incompletely) and falls back to an equivalent that renders
-the same. `tests/test_adw_compat.py` exercises both branches and fails if such a
-widget is used directly anywhere else.
+The supported floor is what Ubuntu 26.04 LTS ships: GTK 4.22, libadwaita 1.9 and
+glycin 2.1 (GObject introspection `Gly` 2). It is not the version we develop
+against. A future AppImage builds on Ubuntu 26.04, so it carries the same floor.
+`tests/test_api_floor.py` reads the installed introspection data and fails when
+the code uses a GTK or libadwaita class, function, constructor, method, property
+or enumeration member introduced after `_MIN_GTK_VERSION` or `_MIN_ADW_VERSION`
+in `bigocrpdf/__init__.py`.
 
 Every symbolic icon the interface references is bundled as a `hicolor` theme
 under `src/bigocrpdf/resources/icontheme/`, which `utils/icons.py` appends to the
@@ -250,8 +271,8 @@ The gate covers Python compilation, Ruff, formatting, Pyright, gettext freshness
 and completeness, staged desktop/AppStream data, ShellCheck, shfmt, pytest, and the
 frozen CLI/settings compatibility snapshot in `tools/compatibility-baseline.json`.
 It runs locally before a release: the CI workflow only triggers the package
-builds, and the PKGBUILD has no `check()`. Arch's GTK is newer than the 4.14/1.5
-floor; `tests/test_adw_compat.py` exercises the fallbacks that floor needs.
+builds, and the PKGBUILD has no `check()`. Arch's GTK is newer than the 4.22/1.9
+floor; `tests/test_api_floor.py` keeps the code within it.
 
 Before release, also run `bash tools/quality.sh` with ppocr-native and its plans
 installed, or with `PATH` and `PPOCR_NATIVE_PLANS` pointing at a build: it holds

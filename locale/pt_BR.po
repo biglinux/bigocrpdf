@@ -481,8 +481,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Formato de imagem no PDF de saída. Padrão: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Qualidade da imagem para JPEG/WebP (1-95, padrão: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "Qualidade da imagem para JPEG (1-95, padrão: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -1189,23 +1189,6 @@ msgid "Adding valid file: {0}"
 msgstr "Adicionando arquivo válido: {0}"
 
 #: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "Salvo {count} arquivo selecionado"
-msgstr[1] "Salvos {count} arquivos selecionados"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Erro ao salvar arquivos selecionados: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Erro ao carregar arquivos selecionados: {0}"
-
-#: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
 msgstr "Estado de processamento redefinido com sucesso"
 
@@ -1734,7 +1717,7 @@ msgid "Reset Settings"
 msgstr "Redefinir configurações"
 
 #: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py src/bigocrpdf/utils/adw_compat.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Keyboard Shortcuts"
 msgstr "Atalhos de teclado"
 

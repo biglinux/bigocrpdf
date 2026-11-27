@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from bigocrpdf.config import CONFIG_DIR
-from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
+from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
 # History configuration
@@ -96,12 +96,14 @@ class HistoryManager:
     def __init__(self) -> None:
         """Initialize the history manager."""
         self._entries: list[HistoryEntry] = []
+        # The file exists but cannot be read: saving would replace it.
+        self._unreadable = False
         self._load_history()
 
     def _load_history(self) -> None:
         """Load history from disk."""
         try:
-            data = json.loads(read_regular_file_bytes(HISTORY_FILE).decode("utf-8"))
+            data = json.loads(read_program_state_bytes(HISTORY_FILE).decode("utf-8"))
             if not isinstance(data, dict):
                 raise ValueError("history root must be an object")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
             raw_entries = data.get("entries", [])
@@ -118,12 +120,18 @@ class HistoryManager:
             logger.debug(f"Loaded {len(self._entries)} history entries")
         except FileNotFoundError:
             self._entries = []
-        except (json.JSONDecodeError, OSError, TypeError, ValueError) as e:
+        except OSError as e:
+            logger.warning(f"History cannot be read and will not be saved: {e}")
+            self._unreadable = True
+            self._entries = []
+        except (json.JSONDecodeError, TypeError, ValueError) as e:
             logger.warning(f"Failed to load history: {e}")
             self._entries = []
 
     def _save_history(self) -> None:
         """Save history to disk."""
+        if self._unreadable:
+            return
         try:
             os.makedirs(CONFIG_DIR, exist_ok=True)
             data = {"entries": [entry.to_dict() for entry in self._entries]}

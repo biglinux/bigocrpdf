@@ -1,5 +1,6 @@
 """Tests for history_manager module."""
 
+import errno
 import json
 import os
 import tempfile
@@ -105,33 +106,44 @@ class TestHistoryManager:
         finally:
             os.unlink(path)
 
-    def test_save_replaces_symlink_without_overwriting_its_target(self, tmp_path: Path):
-        victim = tmp_path / "victim.json"
-        original = '{"entries": []}\n'
-        victim.write_text(original, encoding="utf-8")
-        history_path = tmp_path / "history.json"
-        history_path.symlink_to(victim)
-
-        with patch("bigocrpdf.utils.history_manager.HISTORY_FILE", str(history_path)):
-            manager = HistoryManager()
-            manager.add_entry("/input.pdf", "/output.pdf")
-
-        assert victim.read_text(encoding="utf-8") == original
-        assert not history_path.is_symlink()
-
-    def test_load_does_not_follow_history_symlink(self, tmp_path: Path):
-        victim = tmp_path / "victim.json"
-        victim.write_text(
-            json.dumps({"entries": [{"input_path": "/secret.pdf", "output_path": "/out.pdf"}]}),
+    def test_symlinked_history_is_read_and_saved_through_the_link(self, tmp_path: Path):
+        target = tmp_path / "dotfiles-history.json"
+        target.write_text(
+            json.dumps({"entries": [{"input_path": "/first.pdf", "output_path": "/out.pdf"}]}),
             encoding="utf-8",
         )
         history_path = tmp_path / "history.json"
-        history_path.symlink_to(victim)
+        history_path.symlink_to(target)
 
         with patch("bigocrpdf.utils.history_manager.HISTORY_FILE", str(history_path)):
             manager = HistoryManager()
+            assert manager.count == 1
+            manager.add_entry("/second.pdf", "/output.pdf")
 
-        assert manager.count == 0
+        assert history_path.is_symlink()
+        entries = json.loads(target.read_text(encoding="utf-8"))["entries"]
+        assert sorted(entry["input_path"] for entry in entries) == ["/first.pdf", "/second.pdf"]
+
+    @pytest.mark.parametrize("error", (errno.EACCES, errno.EIO, errno.ESTALE))
+    def test_unreadable_linked_history_is_never_replaced(self, tmp_path: Path, error: int):
+        target = tmp_path / "dotfiles-history.json"
+        entries = [{"input_path": f"/{index}.pdf", "output_path": "/out.pdf"} for index in range(5)]
+        document = json.dumps({"entries": entries})
+        target.write_text(document, encoding="utf-8")
+        history_path = tmp_path / "history.json"
+        history_path.symlink_to(target)
+
+        with (
+            patch("bigocrpdf.utils.history_manager.HISTORY_FILE", str(history_path)),
+            patch(
+                "bigocrpdf.utils.history_manager.read_program_state_bytes",
+                side_effect=OSError(error, os.strerror(error)),
+            ),
+        ):
+            manager = HistoryManager()
+            manager.add_entry("/new.pdf", "/output.pdf")
+
+        assert target.read_text(encoding="utf-8") == document
         assert history_path.is_symlink()
 
     def test_load_keeps_valid_entries_and_skips_invalid_ones(self, tmp_path: Path):

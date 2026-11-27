@@ -42,12 +42,19 @@ else:
 
 
 CONFIG_DIR: Final[str] = os.path.expanduser("~/.config/bigocrpdf")
-SELECTED_FILE_PATH: Final[str] = os.path.join(CONFIG_DIR, "selected-file")
 
 
 def init_config() -> None:
     """Ensure configuration directory exists (call once at startup)."""
     os.makedirs(CONFIG_DIR, exist_ok=True)
+    # Earlier versions saved the queue, a list of the person's documents, here.
+    saved_queue = os.path.join(CONFIG_DIR, "selected-file")
+    try:
+        os.unlink(saved_queue)
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        logging.getLogger(LOGGER_NAME).warning(f"Could not remove {saved_queue}: {error}")
 
 
 LOG_LEVEL: int = logging.WARNING

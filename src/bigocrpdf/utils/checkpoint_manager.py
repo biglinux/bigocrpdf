@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
+from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
 # Default checkpoint directory (XDG compliant)
@@ -71,6 +71,8 @@ class CheckpointManager:
         self._checkpoint_dir = checkpoint_dir or CHECKPOINT_DIR
         self._checkpoint_path = self._checkpoint_dir / CHECKPOINT_FILE
         self._current_checkpoint: CheckpointData | None = None
+        # The session resume_session restored, until the next session continues it.
+        self._resumed: CheckpointData | None = None
 
         # Ensure directory exists
         self._checkpoint_dir.mkdir(parents=True, exist_ok=True)
@@ -90,6 +92,10 @@ class CheckpointManager:
             original_file_paths: Person's file behind each generated input,
                 which names its output
 
+        A session started after resume_session continues the resumed batch:
+        the files it finished stay recorded with their outputs, so the names
+        they took stay known through a second interruption.
+
         Returns:
             Session ID for tracking
         """
@@ -97,7 +103,7 @@ class CheckpointManager:
         session_id = f"session_{int(time.time() * 1000)}"
 
         unique_files = list(dict.fromkeys(files))
-        self._current_checkpoint = CheckpointData(
+        checkpoint = CheckpointData(
             session_id=session_id,
             files_to_process=unique_files,
             files_completed=[],
@@ -115,6 +121,10 @@ class CheckpointManager:
             last_update=time.time(),
             is_complete=False,
         )
+        if self._resumed is not None:
+            _keep_finished_files(self._resumed, checkpoint)
+            self._resumed = None
+        self._current_checkpoint = checkpoint
 
         self._save_checkpoint()
         logger.info(f"Started checkpoint session: {session_id}")
@@ -279,6 +289,7 @@ class CheckpointManager:
 
         # Restore checkpoint as current
         self._current_checkpoint = checkpoint
+        self._resumed = checkpoint
 
         logger.info(f"Resuming session {checkpoint.session_id}: {len(pending)} files remaining")
 
@@ -289,6 +300,20 @@ class CheckpointManager:
         if not self._current_checkpoint:
             return {}
         return copy.deepcopy(self._current_checkpoint.file_modifications)
+
+    def get_processed_files(self) -> list[str]:
+        """Return the finished files of the active checkpoint, in queue order."""
+        if not self._current_checkpoint:
+            return []
+        checkpoint = self._current_checkpoint
+        processed = set(checkpoint.files_completed) | set(checkpoint.files_failed)
+        return [path for path in checkpoint.files_to_process if path in processed]
+
+    def get_output_files(self) -> dict[str, str]:
+        """Return the output of each completed file of the active checkpoint."""
+        if not self._current_checkpoint:
+            return {}
+        return dict(self._current_checkpoint.output_files)
 
     def get_original_file_paths(self) -> dict[str, str]:
         """Return the person's file behind each generated input of the active checkpoint."""
@@ -310,12 +335,14 @@ class CheckpointManager:
             return False
 
         try:
-            self._checkpoint_path.unlink(missing_ok=True)
+            # A linked checkpoint keeps its link, as a save does.
+            Path(os.path.realpath(self._checkpoint_path)).unlink(missing_ok=True)
         except OSError as e:
             logger.error(f"Failed to discard checkpoint: {e}")
             return False
 
         self._current_checkpoint = None
+        self._resumed = None
         logger.info("Checkpoint session discarded")
         return True
 
@@ -360,7 +387,7 @@ class CheckpointManager:
             CheckpointData if valid checkpoint exists, None otherwise
         """
         try:
-            data = json.loads(read_regular_file_bytes(self._checkpoint_path).decode("utf-8"))
+            data = json.loads(read_program_state_bytes(self._checkpoint_path).decode("utf-8"))
             return _checkpoint_from_document(data)
 
         except FileNotFoundError:
@@ -368,6 +395,30 @@ class CheckpointManager:
         except (json.JSONDecodeError, OSError, TypeError, ValueError) as e:
             logger.error(f"Invalid checkpoint file: {e}")
             return None
+
+
+def _keep_finished_files(earlier: CheckpointData, checkpoint: CheckpointData) -> None:
+    """Record in *checkpoint* each file *earlier* finished that it does not queue again."""
+    finished = {
+        path
+        for path in [*earlier.files_completed, *earlier.files_failed]
+        if path not in checkpoint.files_to_process
+    }
+    checkpoint.files_to_process = [
+        *(path for path in earlier.files_to_process if path in finished),
+        *checkpoint.files_to_process,
+    ]
+    checkpoint.files_completed = [path for path in earlier.files_completed if path in finished]
+    checkpoint.files_failed = [path for path in earlier.files_failed if path in finished]
+    checkpoint.output_files = {
+        path: output for path, output in earlier.output_files.items() if path in finished
+    }
+    checkpoint.file_errors = {
+        path: error for path, error in earlier.file_errors.items() if path in finished
+    }
+    checkpoint.original_file_paths |= {
+        path: original for path, original in earlier.original_file_paths.items() if path in finished
+    }
 
 
 def _checkpoint_from_document(document: object) -> CheckpointData:

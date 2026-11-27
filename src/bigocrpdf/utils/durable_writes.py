@@ -2,17 +2,17 @@
 
 A reader sees the old file or the complete new one, never a partial file. User
 documents are synced before and after the rename, so a power cut keeps one of
-the two as well; program state (settings, queue, history, flags) is not,
+the two as well; program state (settings, history, flags) is not,
 because losing its last seconds costs nothing and its loaders fall back to
 defaults.
 """
 
 from __future__ import annotations
 
-import contextlib
 import ctypes
 import errno
 import os
+import secrets
 import shutil
 import stat
 import tempfile
@@ -44,6 +44,11 @@ def read_regular_file_bytes(path: str | Path) -> bytes:
             os.close(descriptor)
 
 
+def read_program_state_bytes(path: str | Path) -> bytes:
+    """Read program state as ``read_regular_file_bytes`` does, through a symbolic link."""
+    return read_regular_file_bytes(os.path.realpath(path))
+
+
 def write_file_atomically(
     path: str | Path,
     writer: PathWriter,
@@ -51,20 +56,26 @@ def write_file_atomically(
     overwrite: bool = True,
     durable: bool = True,
 ) -> Path:
-    """Let *writer* fill a private file beside *path*, then publish it; return the path used.
+    """Let *writer* fill a file beside *path*, then publish it; return the path used.
 
-    A file it replaces keeps its access mode. ``durable=False`` is for program
-    state: atomic, but never synced.
+    A file it replaces keeps its access mode, and its content is never readable
+    by more people while it is written; a new document gets the mode the umask
+    allows. ``durable=False`` is for program state: atomic but never synced,
+    private when new, and published at the target of a symbolic link *path*
+    names, so a linked dotfile stays linked.
     """
-    target = Path(path)
-    temp_path = _temp_beside(target)
+    target = Path(path) if durable else Path(os.path.realpath(path))
+    replaced_mode = regular_file_mode(target) if overwrite else None
+    if replaced_mode is not None:
+        # The writer needs to write and may read back what it wrote.
+        temp_mode = (replaced_mode & 0o666) | 0o600
+    else:
+        temp_mode = 0o666 if durable else 0o600
+    temp_path = _temp_beside(target, temp_mode)
     try:
         writer(temp_path)
-        if overwrite:
-            with contextlib.suppress(FileNotFoundError):
-                replaced = os.lstat(target)
-                if stat.S_ISREG(replaced.st_mode):
-                    os.chmod(temp_path, stat.S_IMODE(replaced.st_mode) & 0o777)
+        if replaced_mode is not None:
+            os.chmod(temp_path, replaced_mode)
         return publish_file_atomically(temp_path, target, overwrite=overwrite, durable=durable)
     finally:
         temp_path.unlink(missing_ok=True)
@@ -105,14 +116,12 @@ def copy_file_atomically(
     *,
     overwrite: bool,
 ) -> Path:
-    """Copy a regular file beside its destination, then publish the complete copy."""
-    target = Path(requested_target)
-    temp_path = _temp_beside(target)
-    try:
-        _copy_regular_file(Path(source), temp_path)
-        return publish_file_atomically(temp_path, target, overwrite=overwrite)
-    finally:
-        temp_path.unlink(missing_ok=True)
+    """Copy a regular file and publish the copy as ``write_file_atomically`` does."""
+    return write_file_atomically(
+        requested_target,
+        lambda temp_path: _copy_regular_file(Path(source), temp_path),
+        overwrite=overwrite,
+    )
 
 
 def publish_file_atomically(
@@ -137,7 +146,7 @@ def publish_file_atomically(
             raise
     local = _temp_beside(target)
     try:
-        _copy_regular_file(staged, local)
+        os.chmod(local, _copy_regular_file(staged, local))
         published = _publish(local, target, overwrite=overwrite, durable=durable)
     finally:
         local.unlink(missing_ok=True)
@@ -188,19 +197,27 @@ def numbered_path(path: Path, counter: int) -> Path:
     return path if counter == 0 else path.with_name(f"{path.stem}-{counter}{path.suffix}")
 
 
-def _temp_beside(target: Path) -> Path:
-    try:
-        descriptor, name = tempfile.mkstemp(
-            prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
-        )
-    except OSError as error:
-        # The caller asked for the target; the private file's random name means nothing to it.
-        raise OSError(error.errno, error.strerror, str(target)) from error
-    os.close(descriptor)
-    return Path(name)
+def _temp_beside(target: Path, mode: int = 0o600) -> Path:
+    """Create an empty file named ``.<target>.<random>.tmp`` beside *target*.
+
+    The kernel applies the umask and the directory's default ACL to *mode*.
+    """
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+    for _attempt in range(tempfile.TMP_MAX):
+        name = target.parent / f".{target.name}.{secrets.token_hex(4)}.tmp"
+        try:
+            os.close(os.open(name, flags, mode))
+        except FileExistsError:
+            continue
+        except OSError as error:
+            # The caller asked for the target; the temporary name means nothing to it.
+            raise OSError(error.errno, error.strerror, str(target)) from error
+        return name
+    raise FileExistsError(errno.EEXIST, "No free temporary name", str(target))
 
 
-def _copy_regular_file(source: Path, destination: Path) -> None:
+def _copy_regular_file(source: Path, destination: Path) -> int:
+    """Copy the content of *source* into *destination*; return the source's access mode."""
     # O_NONBLOCK keeps a FIFO from blocking the open before the S_ISREG refusal.
     descriptor = os.open(source, _NOFOLLOW_READ | getattr(os, "O_NONBLOCK", 0))
     with os.fdopen(descriptor, "rb") as source_stream:
@@ -209,7 +226,18 @@ def _copy_regular_file(source: Path, destination: Path) -> None:
             raise ValueError(f"Copy source is not a regular file: {source}")
         with open(destination, "wb") as destination_stream:
             shutil.copyfileobj(source_stream, destination_stream)
-            os.fchmod(destination_stream.fileno(), stat.S_IMODE(source_stat.st_mode) & 0o777)
+    return stat.S_IMODE(source_stat.st_mode) & 0o777
+
+
+def regular_file_mode(path: Path) -> int | None:
+    """The access mode of *path* when it is a regular file, else None."""
+    try:
+        path_stat = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(path_stat.st_mode):
+        return None
+    return stat.S_IMODE(path_stat.st_mode) & 0o777
 
 
 def _rename_without_replacement(source: Path, target: Path) -> None:

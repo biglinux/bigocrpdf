@@ -296,7 +296,7 @@ def _add_ocr_output_options(ocr_parser: argparse.ArgumentParser) -> None:
         "--image-format",
         type=str,
         default="original",
-        choices=["original", "jpeg", "png", "webp"],
+        choices=["original", "jpeg"],
         help=_("Image format in output PDF. Default: original."),
     )
     output.add_argument(
@@ -304,7 +304,7 @@ def _add_ocr_output_options(ocr_parser: argparse.ArgumentParser) -> None:
         type=int,
         default=85,
         metavar="Q",
-        help=_("Image quality for JPEG/WebP (1-95, default: 85)."),
+        help=_("Image quality for JPEG (1-95, default: 85)."),
     )
     output.add_argument(
         "--sidecar-json",

@@ -35,7 +35,7 @@ def test_failed_processed_image_write_removes_reserved_file(tmp_path: Path) -> N
         patch.object(page_worker.cv2, "imwrite", return_value=False),
         pytest.raises(OSError, match="could not write"),
     ):
-        page_worker._save_processed_image(image, "jpeg", 85, tmp_path)
+        page_worker._save_page_jpeg(image, 85, tmp_path)
 
     assert list(tmp_path.iterdir()) == []
 
@@ -66,7 +66,7 @@ def test_page_failure_cleans_output_created_before_later_failure(
     with (
         patch.object(page_worker, "_create_page_preprocessor", return_value=_preprocessor()),
         patch.object(page_worker, "_load_page_source_image", return_value=image),
-        patch.object(page_worker, "_determine_output_format", return_value=("jpeg", 85)),
+        patch.object(page_worker, "_page_jpeg_quality", return_value=85),
         patch.object(
             page_worker,
             "_save_ocr_image",
@@ -94,7 +94,7 @@ def test_successful_page_transfers_only_scratch_owned_outputs(
     with (
         patch.object(page_worker, "_create_page_preprocessor", return_value=_preprocessor()),
         patch.object(page_worker, "_load_page_source_image", return_value=image),
-        patch.object(page_worker, "_determine_output_format", return_value=("jpeg", 85)),
+        patch.object(page_worker, "_page_jpeg_quality", return_value=85),
     ):
         result = page_worker.process_page(args)
 
@@ -115,7 +115,7 @@ def test_ocr_reads_the_page_without_the_scanner_effect(tmp_path: Path) -> None:
         "page_num": 1,
         "img_path": "source.png",
         "config": SimpleNamespace(
-            enable_scanner_effect=True, scanner_effect_strength=1.0, image_export_format="png"
+            enable_scanner_effect=True, scanner_effect_strength=1.0, image_export_format="jpeg"
         ),
         "scratch_dir": str(tmp_path),
     }
@@ -123,14 +123,15 @@ def test_ocr_reads_the_page_without_the_scanner_effect(tmp_path: Path) -> None:
     with (
         patch.object(page_worker, "_create_page_preprocessor", return_value=_preprocessor()),
         patch.object(page_worker, "_load_page_source_image", return_value=image),
-        patch.object(page_worker, "_determine_output_format", return_value=("png", 0)),
+        patch.object(page_worker, "_page_jpeg_quality", return_value=100),
     ):
         result = page_worker.process_page(args)
 
     ocr_image = page_worker.cv2.imread(result["temp_ocr_path"])
     page_image = page_worker.cv2.imread(result["temp_out_path"])
     assert np.array_equal(ocr_image, image)
-    assert not np.array_equal(page_image, image)
+    # JPEG alone moves this noise by about 15 levels on average, the effect by about 65.
+    assert np.abs(page_image.astype(int) - image).mean() > 40
 
 
 @pytest.mark.parametrize("force_overlay", [False, True])
@@ -144,7 +145,7 @@ def test_overlay_page_writes_only_ocr_input(tmp_path: Path, force_overlay: bool)
         "config": SimpleNamespace(
             enable_scanner_effect=True,
             scanner_effect_strength=1.0,
-            image_export_format="png" if force_overlay else "original",
+            image_export_format="jpeg" if force_overlay else "original",
         ),
         "force_overlay": force_overlay,
         "scratch_dir": str(tmp_path),

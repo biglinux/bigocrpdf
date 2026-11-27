@@ -1468,7 +1468,7 @@ msgid "Reset Settings"
 msgstr "설정 초기화"
 
 #: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py src/bigocrpdf/utils/adw_compat.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Keyboard Shortcuts"
 msgstr "키보드 단축키"
 
