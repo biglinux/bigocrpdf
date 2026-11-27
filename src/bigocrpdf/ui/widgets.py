@@ -44,6 +44,20 @@ def get_default_clipboard() -> Gdk.Clipboard | None:
     return display.get_clipboard() if display is not None else None
 
 
+def paste_into_focused_text(window: Gtk.Window) -> bool:
+    """Paste into the window's focused editable text and return True, or
+    return False when the focus is elsewhere.
+
+    An application accelerator runs before the focused widget sees the key, so
+    the action that owns Ctrl+V gives a text field its own paste.
+    """
+    focus = window.get_focus()
+    # Entries, spin buttons and entry rows take the focus in their inner Gtk.Text.
+    if not isinstance(focus, (Gtk.Text, Gtk.TextView)) or not focus.get_editable():
+        return False
+    return focus.activate_action("clipboard.paste", None)
+
+
 def parse_clipboard_file_paths(raw: str) -> list[str]:
     """Return existing local files from a copied-file clipboard payload."""
     file_paths: list[str] = []

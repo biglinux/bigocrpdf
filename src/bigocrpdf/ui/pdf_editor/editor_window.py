@@ -481,7 +481,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
     def _save_as(self, close_after: bool) -> None:
         """Show the Save dialog and save the PDF, closing the editor afterwards if asked."""
-        if not self._document or self._saving:
+        if not self._document or self._saving or self._refuses_empty_output(self._document):
             return
 
         dialog = Gtk.FileDialog()
@@ -545,10 +545,12 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         in a worker first.
         """
         document = self._document
+        if document is None or self._saving or self._refuses_empty_output(document):
+            return
         if self._save_in_place and self._pdf_path:
             self._publish(self._pdf_path, close_after=True)
             return
-        if document is None or self._on_save_callback is None or self._saving:
+        if self._on_save_callback is None:
             return
         original_page_count = self._original_page_count
         if original_page_count is None:
@@ -561,6 +563,13 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             logger.info("Editor changes saved as metadata (no intermediate file)")
             self._close_window()
 
+    def _refuses_empty_output(self, document: PDFDocument) -> bool:
+        """Tell the person, and return True, when no page would be saved."""
+        if document.get_output_pages():
+            return False
+        self._show_error(_("Include at least one page to save the PDF."))
+        return True
+
     def _apply_merged(self, document: PDFDocument) -> None:
         """Write the merged PDF in a worker, then hand it to the caller and close."""
         from bigocrpdf.ui.pdf_editor.page_operations import write_changes_to_pdf
@@ -570,7 +579,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         fd, temp_path = mkstemp(suffix=".pdf", prefix="bigocr_merge_")
         os.close(fd)
         snapshot = document.snapshot()
-        page_count = sum(page.included_for_ocr for page in snapshot.pages)
+        page_count = len(snapshot.get_output_pages())
 
         def write() -> None:
             try:

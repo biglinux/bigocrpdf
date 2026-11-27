@@ -1,5 +1,6 @@
 """Dialogs of the main window."""
 
+import os
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -13,7 +14,7 @@ from bigocrpdf.ui.pdf_options_controller import PDFOptionsController
 from bigocrpdf.ui.text_viewer_controller import TextViewerController
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import images_to_pdf
+from bigocrpdf.utils.pdf_utils import UnreadableImagesError, images_to_pdf
 
 if TYPE_CHECKING:
     from bigocrpdf.services.settings import OcrSettings
@@ -85,7 +86,7 @@ class DialogsManager:
 
         def on_response(_dialog: Adw.AlertDialog, response: str) -> None:
             if response == "merge":
-                if self._convert_and_queue_images(image_files, image_files[0]):
+                if self.queue_images_as_pdfs([image_files]):
                     self._show_toast(
                         ngettext(
                             "Merged {count} image into one PDF",
@@ -93,15 +94,8 @@ class DialogsManager:
                             len(image_files),
                         ).format(count=len(image_files))
                     )
-                else:
-                    self._show_toast(_("Error merging images"))
             elif response == "separate":
-                queued = [
-                    self._convert_and_queue_images([image_path], image_path)
-                    for image_path in image_files
-                ]
-                if not all(queued):
-                    self._show_toast(_("Error adding files"))
+                self.queue_images_as_pdfs([[image_path] for image_path in image_files])
 
             if on_complete is not None:
                 on_complete()
@@ -109,10 +103,36 @@ class DialogsManager:
         dialog.connect("response", on_response)
         dialog.present(self._parent)
 
-    def _convert_and_queue_images(self, image_files: list[str], original_path: str) -> bool:
-        try:
-            pdf_path = images_to_pdf(image_files)
-        except (OSError, RuntimeError, ValueError) as error:
-            logger.error("Failed to convert images to PDF: %s", error)
-            return False
-        return self._settings._add_generated_file(pdf_path, original_path)
+    def queue_images_as_pdfs(self, groups: list[list[str]]) -> int:
+        """Queue one PDF made of each group of images, named after its first
+        image, and return how many were queued. A toast says what failed,
+        naming the images that could not be read."""
+        queued = 0
+        unreadable: list[str] = []
+        other_failure = False
+        for image_files in groups:
+            try:
+                pdf_path = images_to_pdf(image_files)
+            except UnreadableImagesError as error:
+                unreadable.extend(error.paths)
+                continue
+            except (OSError, RuntimeError, ValueError) as error:
+                logger.error("Failed to convert images to PDF: %s", error)
+                other_failure = True
+                continue
+            if self._settings._add_generated_file(pdf_path, image_files[0]):
+                queued += 1
+            else:
+                other_failure = True
+
+        if unreadable:
+            self._show_toast(
+                ngettext(
+                    "Could not read the image {files}",
+                    "Could not read the images {files}",
+                    len(unreadable),
+                ).format(files=", ".join(os.path.basename(path) for path in unreadable))
+            )
+        elif other_failure:
+            self._show_toast(_("Error adding files"))
+        return queued

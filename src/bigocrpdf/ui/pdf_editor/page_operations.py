@@ -139,18 +139,15 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
 
 
 def _add_image_page(source_file, page_state, new_pdf, resources: ExitStack):
-    """Convert an image file to a PDF page and append it to new_pdf."""
+    """Convert a page of an image file to a PDF page and append it to new_pdf."""
     import io
 
     import pikepdf
-    from PIL import ImageOps
 
-    from bigocrpdf.utils.pdf_utils import open_image
+    from bigocrpdf.utils.pdf_utils import open_page_image, upright_image_page
 
-    source_image = resources.enter_context(open_image(source_file))
-    img = ImageOps.exif_transpose(source_image)
-    if img is not source_image:
-        resources.callback(img.close)
+    source_image = resources.enter_context(open_page_image(source_file))
+    img = resources.enter_context(upright_image_page(source_image, page_state.page_number - 1))
     if img.mode in ("RGBA", "LA"):
         img = img.convert("RGB")
         resources.callback(img.close)
@@ -172,24 +169,6 @@ def _add_image_page(source_file, page_state, new_pdf, resources: ExitStack):
         page.Rotate = final_rotation
     new_pdf.pages.append(page)
     _apply_page_flips(new_pdf, new_pdf.pages[-1], page_state, final_rotation)
-
-
-def _resolve_source_rotation(src_page) -> int:
-    """Resolve the effective /Rotate from a page, including inherited values."""
-    try:
-        if "/Rotate" in src_page:
-            return int(src_page["/Rotate"])
-        node = src_page.obj if hasattr(src_page, "obj") else src_page
-        while node is not None:
-            if "/Rotate" in node:
-                return int(node["/Rotate"])
-            parent = node.get("/Parent")
-            node = parent if parent is not None else None
-    except (TypeError, ValueError):
-        # A /Rotate that is no number, or a parent that is no dictionary, leaves
-        # the page upright, as PDF readers show it.
-        return 0
-    return 0
 
 
 def _page_flip_matrix(
@@ -490,6 +469,8 @@ def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: Exit
     """Copy a PDF page to new_pdf with rotation handling."""
     import pikepdf
 
+    from bigocrpdf.services.ocr.rotation import inherited_rotation
+
     if source_file not in opened_pdfs:
         opened_pdfs[source_file] = resources.enter_context(pikepdf.open(source_file))
 
@@ -500,7 +481,7 @@ def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: Exit
         raise IndexError(f"Invalid page index {original_idx} for {source_file}")
 
     src_page = src_pdf.pages[original_idx]
-    source_rotation = _resolve_source_rotation(src_page)
+    source_rotation = inherited_rotation(src_page)
 
     new_pdf.pages.append(src_page)
     new_page = new_pdf.pages[-1]
@@ -521,9 +502,6 @@ def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: Exit
         )
 
 
-_IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp")
-
-
 def write_changes_to_pdf(doc: PDFDocument, output_path: str) -> None:
     """Write the document's active, included pages to a new PDF.
 
@@ -536,10 +514,12 @@ def write_changes_to_pdf(doc: PDFDocument, output_path: str) -> None:
         new_pdf = pikepdf.Pdf.new()
         resources.callback(new_pdf.close)
         opened_pdfs: dict[str, pikepdf.Pdf] = {}
-        active_pages = [page for page in doc.get_active_pages() if page.included_for_ocr]
+        output_pages = doc.get_output_pages()
+        if not output_pages:
+            raise ValueError("the document has no included page")
 
         _append_active_pages_to_pdf(
-            active_pages,
+            output_pages,
             doc.path,
             new_pdf,
             opened_pdfs,
@@ -603,7 +583,9 @@ def _append_source_page_to_pdf(
     opened_pdfs: dict,
     resources: ExitStack,
 ) -> None:
-    if source_file.lower().endswith(_IMAGE_EXTENSIONS):
+    from bigocrpdf.utils.pdf_utils import is_image_file
+
+    if is_image_file(source_file):
         _add_image_page(source_file, page_state, new_pdf, resources)
     else:
         _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources)

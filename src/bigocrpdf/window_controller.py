@@ -16,10 +16,15 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from bigocrpdf.ui.session_recovery_controller import SessionRecoveryController
 from bigocrpdf.ui.settings_reset_controller import SettingsResetController
 from bigocrpdf.ui.welcome_dialog_controller import WelcomeDialogController
-from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
+from bigocrpdf.ui.widgets import (
+    get_default_clipboard,
+    offers_copied_files,
+    paste_into_focused_text,
+    read_copied_files,
+)
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import images_to_pdf, is_image_file
+from bigocrpdf.utils.pdf_utils import is_image_file
 from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 
 if TYPE_CHECKING:
@@ -152,7 +157,7 @@ class WindowController:
         - Image data (screenshots / copied images)
         - File URIs (files copied in a file manager)
         """
-        if not self._is_queue_page():
+        if paste_into_focused_text(self.parent) or not self._is_queue_page():
             return
 
         clipboard = get_default_clipboard()
@@ -223,16 +228,7 @@ class WindowController:
         )
 
     def _add_clipboard_image_as_pdf(self, image_file: str) -> bool:
-        try:
-            pdf_path = images_to_pdf([image_file])
-        except (OSError, RuntimeError, ValueError) as error:
-            logger.error("Failed to convert pasted image to PDF: %s", error)
-            added = False
-        else:
-            added = self.settings._add_generated_file(pdf_path, image_file)
-        if not added:
-            self.ui.show_toast(_("Error adding files"))
-        return added
+        return self.ui.dialogs_manager.queue_images_as_pdfs([[image_file]]) == 1
 
     def _on_clipboard_texture_ready(
         self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult
@@ -265,18 +261,12 @@ class WindowController:
             return
 
         try:
-            pdf_path = images_to_pdf([tmp_path])
-            added = self.settings._add_generated_file(pdf_path, tmp_path)
-        except (OSError, RuntimeError, ValueError) as error:
-            logger.error("Failed to convert clipboard image to PDF: %s", error)
-            added = False
+            added = self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]])
         finally:
             remove_file(tmp_path)
         if added:
             self.ui.update_file_info()
             self.ui.show_toast(_("Image from clipboard added"))
-        else:
-            self.ui.show_toast(_("Error adding files"))
 
     def setup_global_drag_drop(self) -> None:
         """Set up global drag and drop for the entire window."""

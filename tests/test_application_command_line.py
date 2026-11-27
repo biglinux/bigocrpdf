@@ -94,3 +94,62 @@ def test_edit_mode_sends_images_to_the_editor() -> None:
 
     application._open_edit_mode.assert_called_once_with(application, [], ["/tmp/photo.png"])
     application._open_normal_mode.assert_not_called()
+
+
+class _MainWindow:
+    """Stands in for BigOcrPdfWindow, which the application finds by type."""
+
+    def __init__(self) -> None:
+        self.present = MagicMock()
+        self.file_manager = MagicMock()
+        self.settings = MagicMock()
+
+
+def _application_with_windows(*windows: object) -> SimpleNamespace:
+    application = SimpleNamespace(
+        ocr_dependency=SimpleNamespace(is_available=True),
+        get_windows=MagicMock(return_value=list(windows)),
+        get_active_window=MagicMock(return_value=windows[-1] if windows else None),
+    )
+    application._find_main_window = lambda: BigOcrPdfApp._find_main_window(application)
+    return application
+
+
+def test_open_queues_images_through_their_pdf_conversion() -> None:
+    main_window = _MainWindow()
+    application = _application_with_windows(main_window)
+
+    with (
+        patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow),
+        patch(
+            "bigocrpdf.application.GLib.timeout_add",
+            side_effect=lambda _delay, callback: callback(),
+        ),
+    ):
+        BigOcrPdfApp._open_normal_mode(
+            application, application, ["/tmp/scan.pdf"], ["/tmp/photo1.png", "/tmp/photo2.jpg"]
+        )
+
+    main_window.file_manager.add_files.assert_called_once_with(
+        ["/tmp/scan.pdf", "/tmp/photo1.png", "/tmp/photo2.jpg"]
+    )
+    main_window.settings.add_files.assert_not_called()
+
+
+def test_activation_reuses_main_window_behind_another_window() -> None:
+    main_window = _MainWindow()
+    application = _application_with_windows(main_window, object())
+
+    with (
+        patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow),
+        patch("bigocrpdf.application.init_config"),
+        patch("bigocrpdf.application.load_css"),
+        patch("bigocrpdf.application.GLib.timeout_add") as timeout_add,
+    ):
+        BigOcrPdfApp.on_activate(application, application)
+        BigOcrPdfApp._open_normal_mode(application, application, ["/tmp/scan.pdf"], [])
+
+    # Both entries raise the existing window; only the queue add is scheduled,
+    # no second welcome or session check.
+    assert main_window.present.call_count == 2
+    timeout_add.assert_called_once()

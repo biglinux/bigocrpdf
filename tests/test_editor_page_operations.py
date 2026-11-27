@@ -434,3 +434,133 @@ def test_apply_changes_fails_instead_of_saving_partial_output(
 
     assert not apply_changes_to_pdf(document, str(output_pdf))
     assert not output_pdf.exists()
+
+
+def _page_image(pdf: pikepdf.Pdf, index: int) -> Image.Image:
+    (image,) = pdf.pages[index].Resources.XObject.values()
+    return pikepdf.PdfImage(image).as_pil_image().convert("RGB")
+
+
+def _exif_rotated_photo(path: Path) -> None:
+    """A 600x300 stored photo, red band on its stored left, that EXIF
+    orientation 6 shows turned clockwise: 300x600, band on top."""
+    stored = Image.new("RGB", (600, 300), "white")
+    stored.paste((255, 0, 0), (0, 0, 100, 300))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    stored.save(path, "JPEG", exif=exif, quality=95)
+
+
+def test_saved_image_page_is_upright_as_its_thumbnail(tmp_path: Path) -> None:
+    from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRenderer
+
+    photo = tmp_path / "exif6.jpg"
+    output_pdf = tmp_path / "out.pdf"
+    _exif_rotated_photo(photo)
+
+    thumbnail = ThumbnailRenderer._render_image_page(str(photo), 0, 100)
+    document = PDFDocument(
+        path=str(photo), pages=[PageState(page_number=1, position=0, source_file=str(photo))]
+    )
+    assert apply_changes_to_pdf(document, str(output_pdf))
+
+    assert (thumbnail.get_width(), thumbnail.get_height()) == (100, 200)
+    pixels = thumbnail.get_pixels()
+    top = thumbnail.get_rowstride() * 10 + 50 * 3
+    bottom = thumbnail.get_rowstride() * 190 + 50 * 3
+    assert pixels[top] > 200 > pixels[top + 1]
+    assert min(pixels[bottom : bottom + 3]) > 200
+    with pikepdf.open(output_pdf) as saved:
+        assert list(saved.pages[0].MediaBox) == [0, 0, 300, 600]
+        page = _page_image(saved, 0)
+    red, green, _blue = page.getpixel((150, 30))
+    assert red > 200 > green
+    assert min(page.getpixel((150, 570))) > 200
+
+
+def test_every_frame_of_a_multipage_tiff_becomes_a_page(tmp_path: Path) -> None:
+    from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRenderer
+
+    tiff = tmp_path / "batch.tiff"
+    output_pdf = tmp_path / "out.pdf"
+    first = Image.new("RGB", (40, 60), "white")
+    second = Image.new("RGB", (50, 30), "black")
+    first.save(tiff, save_all=True, append_images=[second])
+
+    page_count = ThumbnailRenderer().get_page_count(str(tiff))
+    document = PDFDocument(
+        path=str(tiff),
+        pages=[
+            PageState(page_number=index + 1, position=index, source_file=str(tiff))
+            for index in range(page_count)
+        ],
+    )
+    assert apply_changes_to_pdf(document, str(output_pdf))
+
+    assert page_count == 2
+    with pikepdf.open(output_pdf) as saved:
+        assert [list(page.MediaBox) for page in saved.pages] == [[0, 0, 40, 60], [0, 0, 50, 30]]
+        assert _page_image(saved, 1).getpixel((10, 10)) == (0, 0, 0)
+
+
+def test_avif_page_is_counted_and_saved(tmp_path: Path) -> None:
+    from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRenderer
+
+    photo = tmp_path / "photo.avif"
+    output_pdf = tmp_path / "out.pdf"
+    Image.new("RGB", (64, 48), "white").save(photo)
+
+    page_count = ThumbnailRenderer().get_page_count(str(photo))
+    document = PDFDocument(
+        path=str(photo), pages=[PageState(page_number=1, position=0, source_file=str(photo))]
+    )
+
+    assert page_count == 1
+    assert apply_changes_to_pdf(document, str(output_pdf))
+    with pikepdf.open(output_pdf) as saved:
+        assert list(saved.pages[0].MediaBox) == [0, 0, 64, 48]
+
+
+def test_document_without_an_included_page_is_never_written(tmp_path: Path) -> None:
+    source_pdf = tmp_path / "source.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.save(source_pdf)
+    original = source_pdf.read_bytes()
+    document = PDFDocument(path=str(source_pdf), total_pages=1)
+    document.pages[0].included_for_ocr = False
+
+    with pytest.raises(ValueError, match="no included page"):
+        publish_changes_to_pdf(document, source_pdf)
+
+    assert source_pdf.read_bytes() == original
+
+
+def test_page_tree_whose_parent_chain_loops_is_saved(tmp_path: Path) -> None:
+    import signal
+
+    from bigocrpdf.services.ocr.rotation import extract_page_rotations
+
+    source_pdf = tmp_path / "loop.pdf"
+    output_pdf = tmp_path / "out.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        page = pdf.pages[0]
+        node = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Pages, Count=1))
+        node.Kids = pikepdf.Array([page.obj])
+        node.Parent = node
+        page.obj.Parent = node
+        pdf.save(source_pdf)
+    document = PDFDocument(path=str(source_pdf), total_pages=1)
+
+    def interrupt(_signum: int, _frame: object) -> None:
+        raise RuntimeError("the /Parent walk did not end")
+
+    previous = signal.signal(signal.SIGALRM, interrupt)
+    signal.alarm(5)
+    try:
+        assert apply_changes_to_pdf(document, str(output_pdf))
+        assert [page.original_pdf_rotation for page in extract_page_rotations(source_pdf)] == [0]
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)

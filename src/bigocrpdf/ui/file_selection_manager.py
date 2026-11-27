@@ -12,7 +12,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import images_to_pdf, is_image_file
+from bigocrpdf.utils.pdf_utils import is_image_file
 
 if TYPE_CHECKING:
     from bigocrpdf.services.settings import OcrSettings
@@ -99,10 +99,10 @@ class FileSelectionManager:
         if callback is not None:
             callback(file_paths)
         else:
-            self._add_files_to_settings(file_paths)
+            self.add_files(file_paths)
 
-    def _add_files_to_settings(self, file_paths: list[str]) -> None:
-        """Add selected PDFs and materialize selected images as PDFs."""
+    def add_files(self, file_paths: list[str]) -> None:
+        """Queue the PDFs, and the images once turned into PDFs."""
         image_files = [path for path in file_paths if is_image_file(path)]
         pdf_files = [path for path in file_paths if not is_image_file(path)]
 
@@ -115,15 +115,9 @@ class FileSelectionManager:
         added = self.settings.add_files(pdf_files)
         conversion_failed = False
         if image_files:
-            image_path = image_files[0]
-            try:
-                pdf_path = images_to_pdf([image_path])
-            except (OSError, RuntimeError, ValueError) as error:
-                conversion_failed = True
-                logger.error("Failed to convert image to PDF: %s", error)
-                self.ui.show_toast(_("Error adding files"))
-            else:
-                added += int(self.settings._add_generated_file(pdf_path, image_path))
+            queued = self.ui.dialogs_manager.queue_images_as_pdfs([image_files])
+            added += queued
+            conversion_failed = not queued
 
         if added:
             self.ui.update_file_info()

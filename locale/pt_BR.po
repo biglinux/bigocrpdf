@@ -71,13 +71,6 @@ msgstr[1] "PDF combinado ({count} arquivos)"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "Adicionado {count} arquivo da linha de comando"
-msgstr[1] "Adicionados {count} arquivos da linha de comando"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count} arquivo aberto"
@@ -1390,8 +1383,16 @@ msgstr[0] "{count} imagem mesclada em um PDF"
 msgstr[1] "{count} imagens mescladas em um PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Erro ao mesclar imagens"
+#, python-brace-format
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Não foi possível ler a imagem {files}"
+msgstr[1] "Não foi possível ler as imagens {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Erro ao adicionar arquivos"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1442,10 +1443,6 @@ msgstr "Selecionar arquivos"
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 msgid "PDFs and Images"
 msgstr "PDFs e imagens"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Erro ao adicionar arquivos"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
@@ -2021,6 +2018,10 @@ msgstr "documento.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Salvo: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "Inclua pelo menos uma página para salvar o PDF."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."

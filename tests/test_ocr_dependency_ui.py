@@ -8,7 +8,11 @@ from types import MethodType, ModuleType, SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock, call, patch
 
+import gi
 import pytest
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
 
 import bigocrpdf
 from bigocrpdf import OcrDependencyState, config
@@ -320,7 +324,7 @@ def test_pdf_application_presents_before_scheduling_unavailable_dialog() -> None
     )
     application = SimpleNamespace(
         ocr_dependency=_OCR_UNAVAILABLE,
-        get_active_window=MagicMock(return_value=None),
+        _find_main_window=MagicMock(return_value=None),
     )
     window_constructor = MagicMock(return_value=window)
 
@@ -366,7 +370,7 @@ def test_image_editor_bootstrap_failure_removes_owned_pdf(tmp_path) -> None:
     with (
         patch(
             "bigocrpdf.ui.pdf_editor.thumbnail_renderer.get_thumbnail_renderer",
-            return_value=MagicMock(),
+            return_value=MagicMock(get_page_count=MagicMock(return_value=1)),
         ),
         patch(
             "bigocrpdf.utils.temp_manager.mkstemp",
@@ -839,16 +843,60 @@ def test_image_application_quit_prepares_windows_before_quitting() -> None:
     app.quit.assert_called_once_with()
 
 
-def test_pdf_application_quit_prepares_windows_before_quitting() -> None:
-    app = SimpleNamespace(
-        _prepare_windows_for_shutdown=MagicMock(),
-        quit=MagicMock(),
-    )
+class _ClosableWindow:
+    """A window that leaves the application's list when it accepts a close request."""
 
-    BigOcrPdfApp._on_quit_action(app)
+    def __init__(self, open_windows: list[Any], closed: list[str], name: str) -> None:
+        self._open_windows = open_windows
+        self._closed = closed
+        self.name = name
+        self.refuses_close = False
+        open_windows.append(self)
 
-    app._prepare_windows_for_shutdown.assert_called_once_with()
+    def get_visible(self) -> bool:
+        return True
+
+    def close(self) -> None:
+        if not self.refuses_close:
+            self._open_windows.remove(self)
+            self._closed.append(self.name)
+
+
+class _MainWindow(_ClosableWindow):
+    pass
+
+
+def _quitting_application(open_windows: list[Any]) -> SimpleNamespace:
+    return SimpleNamespace(get_windows=lambda: list(open_windows), quit=MagicMock())
+
+
+def test_pdf_application_quit_closes_every_window_main_window_last() -> None:
+    open_windows: list[Any] = []
+    closed: list[str] = []
+    _MainWindow(open_windows, closed, "main")
+    _ClosableWindow(open_windows, closed, "editor")
+    app = _quitting_application(open_windows)
+
+    with patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow):
+        BigOcrPdfApp._on_quit_action(cast(Any, app))
+
+    assert closed == ["editor", "main"]
     app.quit.assert_called_once_with()
+
+
+def test_pdf_application_quit_stops_at_an_editor_with_unsaved_changes() -> None:
+    open_windows: list[Any] = []
+    closed: list[str] = []
+    _MainWindow(open_windows, closed, "main")
+    editor = _ClosableWindow(open_windows, closed, "editor")
+    editor.refuses_close = True
+    app = _quitting_application(open_windows)
+
+    with patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow):
+        BigOcrPdfApp._on_quit_action(cast(Any, app))
+
+    assert closed == []
+    app.quit.assert_not_called()
 
 
 def test_pdf_application_shutdown_prepares_windows_before_releasing_renderer() -> None:
@@ -1188,7 +1236,7 @@ def test_image_window_exposes_paste_as_a_window_action() -> None:
     window = SimpleNamespace(
         ocr_dependency=_OCR_AVAILABLE,
         _on_cancel_processing=MagicMock(),
-        paste_from_clipboard=MagicMock(),
+        _on_paste_action=MagicMock(),
         add_action=MagicMock(),
     )
 
@@ -1202,8 +1250,36 @@ def test_image_window_exposes_paste_as_a_window_action() -> None:
         "cancel-processing",
         "paste-clipboard",
     ]
+    paste_action.connect.assert_called_once_with("activate", window._on_paste_action)
     paste_action.set_enabled.assert_called_once_with(True)
     assert window.add_action.call_args_list == [call(cancel_action), call(paste_action)]
+
+
+def test_image_window_paste_keeps_ctrl_v_in_a_focused_text_field() -> None:
+    text_view = MagicMock(spec=Gtk.TextView)
+    text_view.get_editable.return_value = True
+    text_view.activate_action.return_value = True
+    window = SimpleNamespace(
+        get_focus=MagicMock(return_value=text_view), paste_from_clipboard=MagicMock()
+    )
+
+    ImageOcrWindow._on_paste_action(cast(Any, window))
+
+    text_view.activate_action.assert_called_once_with("clipboard.paste", None)
+    window.paste_from_clipboard.assert_not_called()
+
+
+def test_image_window_paste_reads_an_image_outside_text_fields() -> None:
+    read_only_text = MagicMock(spec=Gtk.TextView)
+    read_only_text.get_editable.return_value = False
+    window = SimpleNamespace(
+        get_focus=MagicMock(return_value=read_only_text), paste_from_clipboard=MagicMock()
+    )
+
+    ImageOcrWindow._on_paste_action(cast(Any, window))
+
+    read_only_text.activate_action.assert_not_called()
+    window.paste_from_clipboard.assert_called_once_with()
 
 
 def test_image_copy_reports_failure_when_clipboard_rejects_content() -> None:
