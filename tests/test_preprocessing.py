@@ -1,14 +1,18 @@
 """Tests for image preprocessing functions."""
 
+from types import SimpleNamespace
+
 import cv2
 import numpy as np
 import pytest
 
+from bigocrpdf.services.ocr import preprocess_deskew
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.ppocr_native import Detector
 from bigocrpdf.services.ocr.preprocess_deskew import (
     _detect_skew_hough,
     measure_box_angles,
+    probmap_angle_deskew,
     rotate_image,
 )
 from bigocrpdf.services.ocr.preprocess_enhance import (
@@ -203,6 +207,26 @@ class TestDenoise:
         # Denoised should have lower variance than noisy input
         assert result.std() < noisy.std() + 5  # allow some tolerance
 
+    @pytest.mark.parametrize(("noise_sigma", "filter_name"), [(0, "bilateral"), (20, "nl_means")])
+    def test_only_a_noisy_page_takes_nl_means(self, monkeypatch, noise_sigma, filter_name):
+        """Sharp text alone must not count as noise: NL-means costs 20 times more."""
+        used = []
+        monkeypatch.setattr(
+            cv2, "bilateralFilter", lambda img, **_kwargs: used.append("bilateral") or img
+        )
+        monkeypatch.setattr(
+            cv2, "fastNlMeansDenoisingColored", lambda img, *_args: used.append("nl_means") or img
+        )
+        page = np.full((400, 600, 3), 255, dtype=np.uint8)
+        for y in range(30, 400, 30):
+            cv2.putText(page, "Hello World text line", (10, y), 0, 0.8, (0, 0, 0), 2)
+        noise = np.random.default_rng(7).normal(0, noise_sigma, page.shape[:2])
+        noisy = np.clip(page * 0.8 + 20 + noise[..., None], 0, 255).astype(np.uint8)
+
+        denoise(noisy)
+
+        assert used == [filter_name]
+
 
 class TestSharpenText:
     """Tests for sharpen_text."""
@@ -268,3 +292,30 @@ class TestTrimWhiteBorders:
         result = trim_white_borders(img)
         assert result.ndim == 3
         assert result.shape[2] == 3
+
+
+def test_deskew_leaves_an_image_too_narrow_for_a_text_line():
+    detector = SimpleNamespace(
+        boxes=lambda *_args: [],
+        probability_map=lambda image: np.zeros(image.shape[:2], np.float32),
+    )
+    narrow = _make_bgr(h=40, w=8, value=255)
+
+    result = probmap_angle_deskew(detector, narrow)
+
+    np.testing.assert_array_equal(result, narrow)
+
+
+def test_deskew_of_a_single_line_turns_no_further_than_the_clamp(monkeypatch):
+    turned = []
+    monkeypatch.setattr(
+        preprocess_deskew, "rotate_image", lambda image, angle: turned.append(angle) or image
+    )
+    # Five boxes on one line, so the fit has no vertical spread.
+    fit = preprocess_deskew._weighted_angle_fit(
+        np.full(5, 12.0), np.full(5, 100.0), np.ones(5), 1000
+    )
+
+    preprocess_deskew._apply_ocr_box_angle_fit(None, _make_bgr(), fit, 100, 1000)
+
+    assert turned == [5.0]

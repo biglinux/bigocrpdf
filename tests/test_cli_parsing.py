@@ -226,3 +226,37 @@ def test_dash_named_input_stays_a_file() -> None:
     args = build_parser().parse_args(["info", "--", "-name.pdf"])
 
     assert args.input == Path.cwd() / "-name.pdf"
+
+
+@pytest.mark.parametrize(
+    ("flag", "step"),
+    [
+        ("--auto-contrast", "apply_clahe"),
+        ("--auto-brightness", "auto_adjust_brightness"),
+        ("--denoise", "denoise"),
+        ("--border-clean", "clean_borders"),
+        ("--vintage", "apply_vintage_look"),
+        ("--vintage-bw", "apply_vintage_look"),
+    ],
+)
+def test_each_enhancement_flag_alone_reaches_its_step(monkeypatch, flag, step):
+    import numpy as np
+
+    from bigocrpdf.cli_ocr_commands import _build_ocr_config
+    from bigocrpdf.services.ocr.ppocr_native import Detector
+    from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
+
+    calls = []
+    monkeypatch.setattr(
+        f"bigocrpdf.services.ocr.preprocess_enhance.{step}",
+        lambda img, *_args, **_kwargs: calls.append(step) or img,
+    )
+    args = build_parser().parse_args(
+        ["ocr", "in.pdf", "-o", "out.pdf", "--no-dewarp", "--no-deskew", "--no-perspective", flag]
+    )
+
+    # Flat gray has the low contrast that gates CLAHE.
+    image = np.full((64, 64, 3), 128, dtype=np.uint8)
+    ImagePreprocessor(_build_ocr_config(args), Detector()).process(image)
+
+    assert calls == [step]
