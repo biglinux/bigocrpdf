@@ -1,5 +1,7 @@
 """Tests for image preprocessing functions."""
 
+from types import SimpleNamespace
+
 import cv2
 import numpy as np
 import pytest
@@ -9,6 +11,7 @@ from bigocrpdf.services.ocr.ppocr_native import Detector
 from bigocrpdf.services.ocr.preprocess_deskew import (
     _detect_skew_hough,
     measure_box_angles,
+    probmap_angle_deskew,
     rotate_image,
 )
 from bigocrpdf.services.ocr.preprocess_enhance import (
@@ -268,3 +271,15 @@ class TestTrimWhiteBorders:
         result = trim_white_borders(img)
         assert result.ndim == 3
         assert result.shape[2] == 3
+
+
+def test_deskew_leaves_an_image_too_narrow_for_a_text_line():
+    detector = SimpleNamespace(
+        boxes=lambda *_args: [],
+        probability_map=lambda image: np.zeros(image.shape[:2], np.float32),
+    )
+    narrow = _make_bgr(h=40, w=8, value=255)
+
+    result = probmap_angle_deskew(detector, narrow)
+
+    np.testing.assert_array_equal(result, narrow)

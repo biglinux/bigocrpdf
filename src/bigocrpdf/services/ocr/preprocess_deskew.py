@@ -294,6 +294,9 @@ def detect_skew(img: np.ndarray) -> float:
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     h, w = gray.shape
+    # Too narrow for a text line, and for the line kernel, which would be empty.
+    if w < _MORPH_KERN_WIDTH_DIV:
+        return 0.0
 
     inverted = cv2.bitwise_not(gray)
     _, binary = cv2.threshold(inverted, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
