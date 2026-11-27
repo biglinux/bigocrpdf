@@ -406,6 +406,51 @@ class TestDeskewDiagnostics:
         assert params["n_baselines"] == 4
         assert params["angle_mean"] == pytest.approx(2.0, abs=0.2)
 
+    @pytest.mark.parametrize(
+        ("ys", "path"),
+        [([10.0, 60.0, 110.0, 160.0], "rotate_mean"), ([80.0] * 4, "rotate_mean_no_y_variance")],
+    )
+    def test_uniform_skew_is_clamped_to_five_degrees(self, page, monkeypatch, ys, path):
+        from bigocrpdf.services.ocr import preprocess_deskew
+
+        monkeypatch.setattr(
+            preprocess_deskew,
+            "_probmap_measured_angles",
+            lambda _detector, img, min_width, max_side, known=None: (
+                [9.0, 9.1, 8.9, 9.0],
+                ys,
+                [200.0] * 4,
+            ),
+        )
+        trace: dict[str, float | str] = {}
+
+        result = preprocess_deskew.probmap_angle_deskew(None, page, trace=trace)
+
+        assert trace["path"] == path
+        assert trace.get("applied_angle") in (None, 5.0)
+        np.testing.assert_array_equal(result, preprocess_deskew.rotate_image(page, 5.0))
+
+    def test_angle_spread_unrelated_to_height_is_no_perspective(self, page, monkeypatch):
+        """The angles span over 3 degrees from top to bottom, but scatter
+        around that trend far more than they follow it."""
+        from bigocrpdf.services.ocr import preprocess_deskew
+
+        ys = [float(y) for y in range(10, 400, 33)]
+        angles = [4.0 * y / 400 - 2.0 + (5.0 if i % 2 else -5.0) for i, y in enumerate(ys)]
+        monkeypatch.setattr(
+            preprocess_deskew,
+            "_probmap_measured_angles",
+            lambda _detector, img, min_width, max_side, known=None: (angles, ys, [200.0] * 12),
+        )
+        trace: dict[str, float | str] = {}
+
+        result = preprocess_deskew.probmap_angle_deskew(None, page, trace=trace)
+
+        assert trace["angle_span"] > 3.0
+        assert trace["r_squared"] < 0.4
+        assert trace["path"] not in {"angular_perspective", "refine_perspective"}
+        assert result is page
+
 
 class TestBorderTrimming:
     def test_a_dark_frame_is_trimmed_and_recorded(self):

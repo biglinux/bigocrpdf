@@ -261,6 +261,15 @@ class TestCleanBorders:
         # Borders should be mostly white now
         assert result[0, 0].mean() > 200
 
+    def test_keeps_dark_content_covering_most_of_the_page(self):
+        """A photograph bleeding off the edge is content, not a scanner border."""
+        img = np.full((200, 200, 3), 255, dtype=np.uint8)
+        img[:, :140] = 30
+
+        result = clean_borders(img)
+
+        np.testing.assert_array_equal(result, img)
+
 
 class TestTrimWhiteBorders:
     """Tests for trim_white_borders."""
