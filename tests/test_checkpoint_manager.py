@@ -309,3 +309,17 @@ class TestCheckpointManager:
 
         assert checkpoint_path.is_symlink()
         assert json.loads(target.read_text(encoding="utf-8"))["files_to_process"] == ["other.pdf"]
+
+    def test_discarding_a_linked_checkpoint_removes_its_target(self, tmp_path: Path):
+        target = tmp_path / "dotfiles" / "checkpoint.json"
+        target.parent.mkdir()
+        checkpoint_path = tmp_path / "checkpoint.json"
+        checkpoint_path.symlink_to(target)
+        manager = self._make_manager(tmp_path)
+        manager.start_session(["file.pdf"])
+
+        assert manager.discard_session() is True
+
+        assert checkpoint_path.is_symlink()
+        assert not target.exists()
+        assert self._make_manager(tmp_path).has_incomplete_session() is False

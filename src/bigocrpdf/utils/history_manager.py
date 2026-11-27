@@ -96,6 +96,8 @@ class HistoryManager:
     def __init__(self) -> None:
         """Initialize the history manager."""
         self._entries: list[HistoryEntry] = []
+        # The file exists but cannot be read: saving would replace it.
+        self._unreadable = False
         self._load_history()
 
     def _load_history(self) -> None:
@@ -118,12 +120,18 @@ class HistoryManager:
             logger.debug(f"Loaded {len(self._entries)} history entries")
         except FileNotFoundError:
             self._entries = []
-        except (json.JSONDecodeError, OSError, TypeError, ValueError) as e:
+        except OSError as e:
+            logger.warning(f"History cannot be read and will not be saved: {e}")
+            self._unreadable = True
+            self._entries = []
+        except (json.JSONDecodeError, TypeError, ValueError) as e:
             logger.warning(f"Failed to load history: {e}")
             self._entries = []
 
     def _save_history(self) -> None:
         """Save history to disk."""
+        if self._unreadable:
+            return
         try:
             os.makedirs(CONFIG_DIR, exist_ok=True)
             data = {"entries": [entry.to_dict() for entry in self._entries]}

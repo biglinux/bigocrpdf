@@ -310,7 +310,8 @@ class CheckpointManager:
             return False
 
         try:
-            self._checkpoint_path.unlink(missing_ok=True)
+            # A linked checkpoint keeps its link, as a save does.
+            Path(os.path.realpath(self._checkpoint_path)).unlink(missing_ok=True)
         except OSError as e:
             logger.error(f"Failed to discard checkpoint: {e}")
             return False
