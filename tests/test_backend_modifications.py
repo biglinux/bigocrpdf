@@ -236,3 +236,113 @@ def test_undecodable_page_names_its_cause() -> None:
     )
 
     assert stats.failed_pages == {3: "Unsupported or corrupted image file."}
+
+
+def _jpeg(pdf: pikepdf.Pdf, bilevel: bool) -> pikepdf.Stream:
+    """A 200x200 JPEG: black bars on white as a rebuilt scan, else a color photo."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    if bilevel:
+        pixels = np.full((200, 200, 3), 255, dtype=np.uint8)
+        pixels[40:60, 20:180] = 0
+        pixels[100:120, 20:140] = 0
+    else:
+        pixels = np.zeros((200, 200, 3), dtype=np.uint8)
+        pixels[:, :, 0] = np.linspace(0, 255, 200, dtype=np.uint8)
+        pixels[:, :, 1] = 128
+    data = io.BytesIO()
+    Image.fromarray(pixels).save(data, "JPEG", quality=95)
+    return pdf.make_stream(
+        data.getvalue(),
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Image,
+        Width=200,
+        Height=200,
+        BitsPerComponent=8,
+        ColorSpace=pikepdf.Name.DeviceRGB,
+        Filter=pikepdf.Name.DCTDecode,
+    )
+
+
+def _merged_pdf(path: Path, pages: list[dict[str, pikepdf.Stream]]) -> None:
+    """Write a PDF whose pages draw the given images, each over the whole page."""
+    with pikepdf.Pdf.new() as pdf:
+        for images in pages:
+            page = pdf.add_blank_page(page_size=(200, 200))
+            built = {f"/{name}": build(pdf) for name, build in images.items()}
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(built))
+            drawn = b" ".join(f"q 200 0 0 200 0 0 cm {name} Do Q".encode() for name in built)
+            page.Contents = pdf.make_stream(drawn)
+        pdf.save(path)
+
+
+def _post_process(
+    tmp_path: Path, config: OCRConfig, standalone: list[bool], encodings: dict[int, str]
+) -> Path:
+    """Run the post-processing phase over the merged PDF already at merged.pdf."""
+    from bigocrpdf.services.ocr.rotation import PageRotation, apply_editor_modifications
+
+    backend: Any = ProfessionalPDFOCR(config)
+    backend._page_standalone_flags = standalone
+    backend._page_original_encodings = encodings
+    backend._merge_text_layer_pdf = MagicMock(return_value={})
+    backend._finalize_output = MagicMock(return_value=[])
+    rotations = apply_editor_modifications(
+        [PageRotation(page_number=number) for number in range(1, len(standalone) + 1)],
+        config.page_modifications,
+    )
+    merged = tmp_path / "merged.pdf"
+    ctx = {"page_rotations": rotations, "native_text_pages": set()}
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+        backend._post_process_pdf(
+            tmp_path / "in.pdf",
+            tmp_path / "out.pdf",
+            merged,
+            tmp_path / "text.pdf",
+            ctx,
+            ProcessingStats(),
+            None,
+        )
+    return merged
+
+
+def _filters(path: Path) -> list[dict[str, str]]:
+    with pikepdf.open(path) as pdf:
+        return [
+            {str(name): str(image.Filter) for name, image in page.Resources.XObject.items()}
+            for page in pdf.pages
+        ]
+
+
+def test_photo_beside_fax_scan_keeps_color(tmp_path: Path) -> None:
+    """On a page kept from a fax original, only the pipeline's own image is re-encoded."""
+
+    def fax(pdf: pikepdf.Pdf) -> pikepdf.Stream:
+        return pdf.make_stream(
+            b"\0" * 64,
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=200,
+            Height=200,
+            BitsPerComponent=1,
+            ColorSpace=pikepdf.Name.DeviceGray,
+            Filter=pikepdf.Name.CCITTFaxDecode,
+        )
+
+    _merged_pdf(
+        tmp_path / "merged.pdf",
+        [
+            {"Scan": fax, "Photo": lambda pdf: _jpeg(pdf, False)},
+            {"Page": lambda pdf: _jpeg(pdf, True)},
+        ],
+    )
+
+    merged = _post_process(tmp_path, OCRConfig(), [False, True], {1: "ccitt", 2: "ccitt"})
+
+    assert _filters(merged) == [
+        {"/Scan": "/CCITTFaxDecode", "/Photo": "/DCTDecode"},
+        {"/Page": "/CCITTFaxDecode"},
+    ]

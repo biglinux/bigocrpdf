@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 def optimize_bilevel_images(
     pdf_path: Path,
-    page_encodings: dict[int, str],
+    bilevel_pages: set[int],
     max_pixels: float,
     force_bilevel: bool = False,
 ) -> int:
@@ -42,9 +42,9 @@ def optimize_bilevel_images(
 
     Args:
         pdf_path: Path to PDF to optimize (modified in-place).
-        page_encodings: {page_num: original_encoding} from input PDF.
+        bilevel_pages: Pages, numbered from 1, whose images to re-encode.
         max_pixels: Largest image decoded; larger ones are kept as they are.
-        force_bilevel: Convert all images to bilevel.
+        force_bilevel: Re-encode the images of every page.
 
     Returns:
         Number of images optimized.
@@ -75,7 +75,7 @@ def optimize_bilevel_images(
                         xobjects,
                         key,
                         page_num,
-                        page_encodings,
+                        bilevel_pages,
                         max_pixels,
                         force_bilevel,
                         has_jbig2,
@@ -119,7 +119,7 @@ def _try_optimize_image(
     xobjects: pikepdf.Dictionary,
     key: str,
     page_num: int,
-    page_encodings: dict[int, str],
+    bilevel_pages: set[int],
     max_pixels: float,
     force_bilevel: bool,
     has_jbig2: bool,
@@ -132,7 +132,7 @@ def _try_optimize_image(
         obj = _candidate_image_stream(xobjects, key)
         if obj is None:
             return False
-        if not _should_optimize_image(obj, page_num, page_encodings, force_bilevel):
+        if not _should_optimize_image(obj, page_num, bilevel_pages, force_bilevel):
             return False
 
         binary = _extract_binary_image(obj, max_pixels)
@@ -165,13 +165,17 @@ def _candidate_image_stream(
         return None
     if obj.get("/Filter") in (Name.JBIG2Decode, Name.CCITTFaxDecode):
         return None
+    # The replacement is an opaque gray image: it carries no mask, no /Decode
+    # and no stencil mask's meaning.
+    if any(name in obj for name in ("/SMask", "/Mask", "/Decode", "/ImageMask")):
+        return None
     return obj
 
 
 def _should_optimize_image(
     obj: pikepdf.Stream,
     page_num: int,
-    page_encodings: dict[int, str],
+    bilevel_pages: set[int],
     force_bilevel: bool,
 ) -> bool:
     """Return whether an image should be converted to bilevel output."""
@@ -182,8 +186,7 @@ def _should_optimize_image(
     if width < MIN_IMAGE_DIMENSION_PX or height < MIN_IMAGE_DIMENSION_PX:
         return False
 
-    orig_enc = page_encodings.get(page_num, "")
-    return force_bilevel or orig_enc in ("jbig2", "ccitt")
+    return force_bilevel or page_num in bilevel_pages
 
 
 def _extract_binary_image(obj: pikepdf.Stream, max_pixels: float) -> np.ndarray | None:

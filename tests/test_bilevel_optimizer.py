@@ -70,16 +70,16 @@ class _PdfTestCase(unittest.TestCase):
 
 class TestOptimizeBilevelImages(_PdfTestCase):
     def test_nonexistent_pdf(self):
-        result = optimize_bilevel_images(Path("/nonexistent.pdf"), {1: "jbig2"}, _MAX_PIXELS)
+        result = optimize_bilevel_images(Path("/nonexistent.pdf"), {1}, _MAX_PIXELS)
         self.assertEqual(result, 0)
 
     @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
     def test_optimizes_bilevel_pages(self):
         pdf_path = self.create_test_pdf(num_pages=2, bilevel=True)
-        encodings = {1: "jbig2", 2: "jbig2"}
+        bilevel_pages = {1, 2}
 
         before_size = pdf_path.stat().st_size
-        count = optimize_bilevel_images(pdf_path, encodings, _MAX_PIXELS)
+        count = optimize_bilevel_images(pdf_path, bilevel_pages, _MAX_PIXELS)
         after_size = pdf_path.stat().st_size
 
         self.assertEqual(count, 2)
@@ -88,7 +88,7 @@ class TestOptimizeBilevelImages(_PdfTestCase):
     @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
     def test_jbig2_filter_applied(self):
         pdf_path = self.create_test_pdf(num_pages=1, bilevel=True)
-        optimize_bilevel_images(pdf_path, {1: "jbig2"}, _MAX_PIXELS)
+        optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS)
 
         with pikepdf.open(pdf_path) as pdf:
             page = pdf.pages[0]
@@ -101,9 +101,9 @@ class TestOptimizeBilevelImages(_PdfTestCase):
     def test_optimizes_all_pages_regardless_of_flags(self):
         """Optimizer processes all pages, not just standalone ones."""
         pdf_path = self.create_test_pdf(num_pages=2, bilevel=True)
-        encodings = {1: "jbig2", 2: "jbig2"}
+        bilevel_pages = {1, 2}
 
-        count = optimize_bilevel_images(pdf_path, encodings, _MAX_PIXELS)
+        count = optimize_bilevel_images(pdf_path, bilevel_pages, _MAX_PIXELS)
         # Both pages should be optimized
         self.assertEqual(count, 2)
 
@@ -114,7 +114,7 @@ class TestOptimizeBilevelImages(_PdfTestCase):
             "bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available",
             return_value=False,
         ):
-            count = optimize_bilevel_images(pdf_path, {1: "jbig2"}, _MAX_PIXELS)
+            count = optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS)
 
         self.assertEqual(count, 1)
         with pikepdf.open(pdf_path) as pdf:
@@ -127,17 +127,17 @@ class TestOptimizeBilevelImages(_PdfTestCase):
 
     def test_skips_non_bilevel_without_force(self):
         pdf_path = self.create_test_pdf(num_pages=1, bilevel=False)
-        encodings = {}  # No bilevel encoding
+        bilevel_pages: set[int] = set()
 
-        count = optimize_bilevel_images(pdf_path, encodings, _MAX_PIXELS)
+        count = optimize_bilevel_images(pdf_path, bilevel_pages, _MAX_PIXELS)
         self.assertEqual(count, 0)
 
     @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
     def test_force_bilevel_converts_color(self):
         pdf_path = self.create_test_pdf(num_pages=1, bilevel=False)
-        encodings = {}
+        bilevel_pages: set[int] = set()
 
-        count = optimize_bilevel_images(pdf_path, encodings, _MAX_PIXELS, force_bilevel=True)
+        count = optimize_bilevel_images(pdf_path, bilevel_pages, _MAX_PIXELS, force_bilevel=True)
         self.assertEqual(count, 1)
 
     def test_save_failure_reports_no_optimized_images(self):
@@ -150,7 +150,7 @@ class TestOptimizeBilevelImages(_PdfTestCase):
             ),
             patch.object(pikepdf.Pdf, "save", side_effect=OSError("disk full")),
         ):
-            count = optimize_bilevel_images(pdf_path, {1: "jbig2"}, _MAX_PIXELS)
+            count = optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS)
 
         self.assertEqual(count, 0)
 
@@ -220,7 +220,7 @@ def test_malformed_image_skipped_alone(tmp_path: Path) -> None:
         pdf.save(pdf_path)
 
     with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
-        count = optimize_bilevel_images(pdf_path, {1: "jbig2"}, _MAX_PIXELS)
+        count = optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS)
 
     assert count == 1
 
@@ -252,7 +252,33 @@ def test_flate_bomb_never_decoded(tmp_path: Path) -> None:
         patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False),
         patch.object(pikepdf.PdfImage, "as_pil_image", tracked_decode),
     ):
-        count = optimize_bilevel_images(pdf_path, {1: "jbig2"}, _MAX_PIXELS)
+        count = optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS)
 
     assert count == 1
     assert 64 not in decoded
+
+
+def test_masked_images_kept_even_forced(tmp_path: Path) -> None:
+    """An opaque gray replacement would lose a soft mask, a stencil or a /Decode."""
+    pdf_path = _create_test_pdf(tmp_path, num_pages=1, bilevel=True)
+    with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+        xobjects = pdf.pages[0].Resources.XObject
+        gray = {"Subtype": Name.Image, "Width": 64, "Height": 64, "BitsPerComponent": 8}
+        gray["ColorSpace"] = Name.DeviceGray
+        alpha = pdf.make_stream(b"\x80" * 4096, **gray)
+        xobjects.Logo = pdf.make_stream(b"\0" * 4096, SMask=alpha, **gray)
+        xobjects.Inverted = pdf.make_stream(b"\0" * 4096, Decode=[1, 0], **gray)
+        xobjects.Stencil = pdf.make_stream(
+            b"\0" * 512, Subtype=Name.Image, Width=64, Height=64, ImageMask=True
+        )
+        pdf.save(pdf_path)
+
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+        count = optimize_bilevel_images(pdf_path, set(), _MAX_PIXELS, force_bilevel=True)
+
+    assert count == 1
+    with pikepdf.open(pdf_path) as pdf:
+        xobjects = pdf.pages[0].Resources.XObject
+        assert "/SMask" in xobjects.Logo
+        assert "/Decode" in xobjects.Inverted
+        assert "/ImageMask" in xobjects.Stencil

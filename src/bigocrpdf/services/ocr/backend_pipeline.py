@@ -251,7 +251,9 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             apply_final_rotation_to_pdf(merged_pdf, page_rotations, start_page)
 
         # Optimize bilevel images (JBIG2/CCITT re-encoding)
-        self._optimize_bilevel_pages(merged_pdf, page_result_encodings, stats, progress_callback)
+        self._optimize_bilevel_pages(
+            merged_pdf, page_result_encodings, page_standalone_flags, stats, progress_callback
+        )
 
         split_parts = self._finalize_output(merged_pdf, output_pdf, stats, progress_callback)
         if split_parts:
@@ -297,11 +299,20 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
     def _optimize_bilevel_pages(
         self,
         merged_pdf: Path,
-        page_result_encodings: dict,
+        page_result_encodings: dict[int, str],
+        page_standalone_flags: list[bool],
         stats: ProcessingStats,
         progress_callback: Callable[[int, int, str], None] | None,
     ) -> None:
-        if not self.config.enable_bilevel_compression or not page_result_encodings:
+        # A standalone page holds the one image the pipeline drew from the scan;
+        # any other page keeps the original's images, its scan already bilevel.
+        bilevel_pages = {
+            page_num
+            for page_num, standalone in enumerate(page_standalone_flags, 1)
+            if standalone and page_result_encodings.get(page_num) in ("jbig2", "ccitt")
+        }
+        force_bilevel = self.config.force_bilevel_compression
+        if not self.config.enable_bilevel_compression or not (bilevel_pages or force_bilevel):
             return
         if progress_callback:
             progress_callback(88, 100, _("Optimizing image compression..."))
@@ -311,9 +322,9 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
 
         n_opt = optimize_bilevel_images(
             merged_pdf,
-            page_result_encodings,
+            bilevel_pages,
             self.config.max_image_megapixels * 1_000_000,
-            force_bilevel=self.config.force_bilevel_compression,
+            force_bilevel=force_bilevel,
         )
         if n_opt:
             stats.warnings.append(
