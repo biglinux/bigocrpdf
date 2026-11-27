@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 09:36-0300\n"
+"POT-Creation-Date: 2026-11-27 10:49-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -187,9 +187,24 @@ msgstr ""
 msgid "Error: {path} not found"
 msgstr ""
 
-#: src/bigocrpdf/cli.py src/bigocrpdf/cli_pdf_commands.py
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr ""
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
 #, python-brace-format
 msgid "Error: {message}"
+msgstr ""
+
+#: src/bigocrpdf/cli_editor_commands.py
+msgid "Error: the editor needs a graphical display"
+msgstr ""
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
 msgstr ""
 
 #: src/bigocrpdf/cli_export_commands.py
@@ -260,11 +275,16 @@ msgid "{option} must be between {minimum} and {maximum}"
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
 msgid "--save-preprocessed works only with --dewarp-only"
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
-msgid "--size must be greater than 0"
+msgid "--size must be a finite number greater than 0"
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
@@ -910,6 +930,11 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr ""
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr ""
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr ""
 
@@ -924,10 +949,6 @@ msgstr ""
 
 #: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
-msgstr ""
-
-#: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
 msgstr ""
 
 #: src/bigocrpdf/services/processor.py
@@ -2007,10 +2028,6 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
-msgstr ""
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py

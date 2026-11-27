@@ -1,6 +1,7 @@
 """Argument parser and page-range parsing for the BigOcrPdf CLI."""
 
 import argparse
+import math
 from pathlib import Path
 
 from bigocrpdf.config import APP_VERSION
@@ -14,37 +15,10 @@ def _absolute_path(text: str) -> Path:
     return Path(text).absolute()
 
 
-def _parse_page_list(text: str) -> list[int]:
-    """Parse a page specification string into sorted 1-indexed numbers."""
-    pages: set[int] = set()
-    for raw_part in text.split(","):
-        part = raw_part.strip()
-        if not part:
-            continue
-        try:
-            if "-" in part:
-                start_s, end_s = part.split("-", 1)
-                s, e = int(start_s.strip()), int(end_s.strip())
-                if s < 1 or e < s:
-                    raise ValueError
-                pages.update(range(s, e + 1))
-            else:
-                page = int(part)
-                if page < 1:
-                    raise ValueError
-                pages.add(page)
-        except ValueError:
-            raise ValueError(
-                _(
-                    "Invalid page specification '{part}'. "
-                    "Use numbers and ranges like '1-5' or '1,3,7'."
-                ).format(part=part)
-            ) from None
-    return sorted(pages)
-
-
-def _parse_ranges(text: str) -> list[tuple[int, int]]:
-    """Parse a range specification into 1-indexed inclusive tuples."""
+def _parse_intervals(text: str, invalid: str) -> list[tuple[int, int]]:
+    """Parse a comma-separated list of numbers and ranges into 1-indexed
+    inclusive tuples, in the order given; ``invalid`` is the message for a
+    malformed part, formatted with ``part``."""
     ranges: list[tuple[int, int]] = []
     for raw_part in text.split(","):
         part = raw_part.strip()
@@ -55,18 +29,44 @@ def _parse_ranges(text: str) -> list[tuple[int, int]]:
                 start_s, end_s = part.split("-", 1)
                 start, end = int(start_s.strip()), int(end_s.strip())
             else:
-                start = end = int(part.strip())
+                start = end = int(part)
             if start < 1 or end < start:
                 raise ValueError
             ranges.append((start, end))
         except ValueError:
-            raise ValueError(
-                _(
-                    "Invalid range specification '{part}'. "
-                    "Use numbers and ranges like '1-5' or '1,3,7'."
-                ).format(part=part)
-            ) from None
+            raise ValueError(invalid.format(part=part)) from None
     return ranges
+
+
+def _parse_page_ranges(text: str) -> list[tuple[int, int]]:
+    """Parse a page specification into the ranges it names, unexpanded."""
+    return _parse_intervals(
+        text,
+        _("Invalid page specification '{part}'. Use numbers and ranges like '1-5' or '1,3,7'."),
+    )
+
+
+def _parse_page_list(text: str) -> list[int]:
+    """Parse a page specification string into sorted 1-indexed numbers."""
+    return sorted(
+        {page for start, end in _parse_page_ranges(text) for page in range(start, end + 1)}
+    )
+
+
+def _document_pages(spec: str, pdf_path: Path) -> list[int]:
+    """The pages the page specification ``spec`` names in ``pdf_path``,
+    refused before they are listed when a range ends past its last page."""
+    from bigocrpdf.services.pdf_operations import pages_named
+
+    return pages_named(pdf_path, _parse_page_ranges(spec))
+
+
+def _parse_ranges(text: str) -> list[tuple[int, int]]:
+    """Parse a range specification into 1-indexed inclusive tuples."""
+    return _parse_intervals(
+        text,
+        _("Invalid range specification '{part}'. Use numbers and ranges like '1-5' or '1,3,7'."),
+    )
 
 
 def _parse_page_order(text: str) -> list[int]:
@@ -100,6 +100,11 @@ def _check_between(option: str, value: int, minimum: int, maximum: int) -> None:
         )
 
 
+def _check_names_pages(option: str, ranges: list[tuple[int, int]]) -> None:
+    if not ranges:
+        raise ValueError(_("{option} names no page").format(option=option))
+
+
 def check_arguments(args: argparse.Namespace) -> None:
     """Refuse values the parser accepts but the command cannot use.
 
@@ -108,8 +113,8 @@ def check_arguments(args: argparse.Namespace) -> None:
     Raises ValueError with the message for an invalid command line.
     """
     command = args.command
-    if command in {"ocr", "rotate", "delete", "extract", "insert"} and args.pages:
-        _parse_page_list(args.pages)
+    if command in {"ocr", "rotate", "delete", "extract", "insert"} and args.pages is not None:
+        _check_names_pages("--pages", _parse_page_ranges(args.pages))
     if command == "ocr":
         _check_at_least("--dpi", args.dpi, 1)
         _check_at_least("--workers", args.workers, 0)
@@ -119,10 +124,10 @@ def check_arguments(args: argparse.Namespace) -> None:
     elif command == "split":
         if args.pages is not None:
             _check_at_least("--pages", args.pages, 1)
-        if args.size is not None and args.size <= 0:
-            raise ValueError(_("--size must be greater than 0"))
+        if args.size is not None and not 0 < args.size < math.inf:
+            raise ValueError(_("--size must be a finite number greater than 0"))
         if args.ranges is not None:
-            _parse_ranges(args.ranges)
+            _check_names_pages("--ranges", _parse_ranges(args.ranges))
     elif command == "compress":
         _check_between("--quality", args.quality, 1, 95)
         _check_at_least("--dpi", args.dpi, 1)

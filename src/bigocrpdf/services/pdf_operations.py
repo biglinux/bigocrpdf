@@ -31,11 +31,19 @@ _JPEG_COLOR_SPACES = {
 }
 
 
-def _friendly_error(e: Exception) -> str:
-    """Map common exceptions to user-friendly messages (Nielsen's heuristic #9)."""
+def _friendly_error(e: Exception, sources: tuple[str | Path, ...]) -> str:
+    """Map common exceptions to user-friendly messages (Nielsen's heuristic #9).
+
+    ``sources`` are the files the operation reads: a permission error on one
+    of them is about reading it, any other is about writing the output.
+    """
     if isinstance(e, FileNotFoundError):
         return _("Could not find the file. Was it moved or deleted?")
     if isinstance(e, PermissionError):
+        if e.filename is not None and os.fspath(e.filename) in {os.fspath(s) for s in sources}:
+            return _("You do not have permission to read {name}.").format(
+                name=os.path.basename(e.filename)
+            )
         return _("Cannot write to this folder. Choose a different location.")
     if isinstance(e, pikepdf.PasswordError):
         return _("This PDF is password-protected. Remove the password first.")
@@ -44,11 +52,12 @@ def _friendly_error(e: Exception) -> str:
     return str(e)
 
 
-def _fail(e: Exception) -> "OperationResult":
-    """Create a failed OperationResult from an exception."""
+def _fail(e: Exception, *sources: str | Path) -> "OperationResult":
+    """Create a failed OperationResult from an exception raised while reading
+    ``sources``."""
     return OperationResult(
         success=False,
-        message=_friendly_error(e),
+        message=_friendly_error(e, sources),
     )
 
 
@@ -142,15 +151,42 @@ def get_pdf_info(pdf_path: str | Path) -> PDFInfo:
             encrypted=pdf.is_encrypted,
         )
 
-        # Extract metadata if available
-        with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
-            info.title = str(meta.get("dc:title", ""))
-            info.author = str(meta.get("dc:creator", ""))
-
-        if "/Creator" in pdf.docinfo:
-            info.creator = str(pdf.docinfo["/Creator"])
+        # Read outside a with block: leaving one writes the XMP back over the
+        # Info dictionary, which empties it when the document has no XMP.
+        meta = pdf.open_metadata()
+        docinfo = pdf.docinfo
+        info.title = str(meta.get("dc:title") or docinfo.get("/Title", ""))
+        author = meta.get("dc:creator")  # a list of names when the XMP is well formed
+        if isinstance(author, list):
+            author = ", ".join(author)
+        info.author = str(author or docinfo.get("/Author", ""))
+        info.creator = str(docinfo.get("/Creator") or meta.get("xmp:CreatorTool", ""))
 
     return info
+
+
+def pages_named(pdf_path: str | Path, ranges: list[tuple[int, int]]) -> list[int]:
+    """The sorted page numbers ``ranges`` (1-indexed, inclusive) name in ``pdf_path``.
+
+    The ranges are checked against the page count before any page is listed,
+    so a range past the last page costs nothing to refuse.
+
+    Raises:
+        ValueError: naming the ranges outside the document, or why it cannot be read.
+    """
+    try:
+        with pikepdf.open(pdf_path) as pdf:
+            total = len(pdf.pages)
+    except (OSError, pikepdf.PdfError) as error:
+        raise ValueError(_friendly_error(error, (pdf_path,))) from error
+    outside = [_range_label(start, end) for start, end in ranges if end > total]
+    if outside:
+        raise ValueError(f"Pages outside the document ({total} pages): {', '.join(outside)}")
+    return sorted({page for start, end in ranges for page in range(start, end + 1)})
+
+
+def _range_label(start: int, end: int) -> str:
+    return str(start) if start == end else f"{start}-{end}"
 
 
 def _save_split_part(pdf: pikepdf.Pdf, path: Path) -> None:
@@ -353,7 +389,7 @@ def _refuse_bad_ranges(ranges: list[tuple[int, int]], total: int) -> None:
     """
     if not ranges:
         raise ValueError("No page ranges to split")
-    labels = [str(start) if start == end else f"{start}-{end}" for start, end in ranges]
+    labels = [_range_label(start, end) for start, end in ranges]
     outside = [
         label
         for label, (start, end) in zip(labels, ranges, strict=True)
@@ -387,43 +423,33 @@ def merge_pdfs(
 
     dst = pikepdf.Pdf.new()
     total_pages = 0
-    merged_files = 0
     open_sources: list[pikepdf.Pdf] = []
 
     try:
+        # An input that cannot be read fails the merge: a document without it
+        # would read as complete.
         for input_path in input_paths:
             path = Path(input_path)
-            if not path.is_file():
-                logger.warning("Skipping missing file: %s", path)
-                continue
-
             src = pikepdf.open(path)
             open_sources.append(src)
             count = len(src.pages)
             for page in src.pages:
                 dst.pages.append(page)
             total_pages += count
-            merged_files += 1
             logger.info("Merged %d pages from %s", count, path.name)
-
-        if merged_files == 0:
-            return OperationResult(
-                success=False,
-                message=_("No readable input files were provided."),
-            )
 
         _save_pdf_atomically(dst, output_path)
         logger.info("Merged PDF saved: %s (%d pages)", output_path, total_pages)
 
         return OperationResult(
             success=True,
-            message=f"Merged {merged_files} files → {total_pages} pages",
+            message=f"Merged {len(input_paths)} files → {total_pages} pages",
             output_path=str(output_path),
             pages_affected=total_pages,
         )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Merge failed: %s", e)
-        return _fail(e)
+        return _fail(e, *input_paths)
     finally:
         for src in open_sources:
             src.close()
@@ -472,7 +498,7 @@ def extract_pages(
             )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Extract failed: %s", e)
-        return _fail(e)
+        return _fail(e, pdf_path)
 
 
 def delete_pages(
@@ -533,7 +559,7 @@ def delete_pages(
             )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Delete pages failed: %s", e)
-        return _fail(e)
+        return _fail(e, pdf_path)
 
 
 def insert_pages(
@@ -621,7 +647,7 @@ def insert_pages(
             )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Insert pages failed: %s", e)
-        return _fail(e)
+        return _fail(e, pdf_path, insert_path)
 
 
 def rotate_pages(
@@ -679,7 +705,7 @@ def rotate_pages(
             )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Rotate failed: %s", e)
-        return _fail(e)
+        return _fail(e, pdf_path)
 
 
 def compress_pdf(
@@ -753,7 +779,7 @@ def compress_pdf(
         )
     except (OSError, pikepdf.PikepdfError, ValueError) as e:
         logger.error("Compress failed: %s", e)
-        return _fail(e)
+        return _fail(e, pdf_path)
 
 
 def _compress_page_images(
@@ -951,7 +977,7 @@ def reorder_pages(
             )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Reorder failed: %s", e)
-        return _fail(e)
+        return _fail(e, pdf_path)
 
 
 def reverse_pages(
@@ -974,4 +1000,4 @@ def reverse_pages(
         return reorder_pages(pdf_path, output_path, order)
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Reverse failed: %s", e)
-        return _fail(e)
+        return _fail(e, pdf_path)

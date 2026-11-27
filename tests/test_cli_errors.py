@@ -29,7 +29,14 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
     (
         (["split", "-o", "parts", "--ranges", "not-a-range"], "Invalid range specification"),
         (["split", "-o", "parts", "--pages", "0"], "--pages must be at least 1"),
-        (["split", "-o", "parts", "--size", "0"], "--size must be greater than 0"),
+        (["split", "-o", "parts", "--size", "0"], "--size must be a finite number greater than 0"),
+        (["split", "-o", "parts", "--size", "nan"], "--size must be a finite number"),
+        (["split", "-o", "parts", "--size", "inf"], "--size must be a finite number"),
+        (["split", "-o", "parts", "--ranges", ","], "--ranges names no page"),
+        (["ocr", "-o", "out.pdf", "--pages", ","], "--pages names no page"),
+        (["rotate", "-o", "out.pdf", "--angle", "90", "--pages", ""], "--pages names no page"),
+        (["insert", "-o", "out.pdf", "--from", "{source}", "--pages", ""], "--pages names no page"),
+        (["delete", "-o", "out.pdf", "--pages", " , "], "--pages names no page"),
         (["reorder", "-o", "out.pdf", "--order", "1,,2"], "Invalid page order '1,,2'"),
         (["extract", "-o", "out.pdf", "--pages", "2-x"], "Invalid page specification '2-x'"),
         (["rotate", "-o", "out.pdf", "--angle", "90", "--pages", "0"], "'0'"),
@@ -75,18 +82,34 @@ def test_missing_from_json_file_is_refused(tmp_path: Path, capsys) -> None:
     assert not source.with_suffix(".txt").exists()
 
 
-def test_ocr_failure_is_one_line_without_verbose(tmp_path: Path, caplog) -> None:
+@pytest.mark.parametrize("extra", [[], ["--dewarp-only", "--save-preprocessed", "{saved}"]])
+def test_ocr_page_outside_document_is_one_line(tmp_path: Path, capsys, extra: list[str]) -> None:
     source = _three_page_pdf(tmp_path / "input.pdf")
     output = tmp_path / "out.pdf"
+    saved = tmp_path / "saved"
+    options = [option.format(saved=saved) for option in extra]
 
     with patch("bigocrpdf.cli.logging.basicConfig"):
-        status = main(["ocr", str(source), "-o", str(output), "--pages", "5"])
+        status = main(["ocr", str(source), "-o", str(output), "--pages", "2,5-7", *options])
 
-    [record] = [record for record in caplog.records if record.levelname == "ERROR"]
     assert status == 1
-    assert "Page 5 is out of range; document has 3 pages" in record.getMessage()
-    assert record.exc_info is None
-    assert "Traceback" not in caplog.text
+    assert capsys.readouterr().err == "Error: Pages outside the document (3 pages): 5-7\n"
+    assert not output.exists()
+    assert not saved.exists()
+
+
+def test_poppler_failure_names_the_tool_not_the_sandbox(tmp_path: Path, capsys) -> None:
+    source = tmp_path / "input.pdf"
+    source.write_bytes(b"not a PDF")
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["export-txt", str(source)])
+
+    error = capsys.readouterr().err
+    assert status == 1
+    assert error.startswith("Error: pdftotext failed with exit status 1: ")
+    assert "--unshare-all" not in error
+    assert not source.with_suffix(".txt").exists()
 
 
 def test_ocr_creates_the_output_folder(tmp_path: Path) -> None:
@@ -194,6 +217,7 @@ def _three_page_pdf(path: Path) -> Path:
         (["rotate", "--angle", "90", "--pages", "2,8"], "8"),
         (["insert", "--from", "{source}", "--pages", "1,40"], "40"),
         (["insert", "--from", "{source}", "--at", "50"], "50"),
+        (["delete", "--pages", "2,1-10000000"], "(3 pages): 1-10000000"),
         (["reorder", "--order", "3,1,7"], "7"),
         (["reorder", "--order", "3,1"], "missing 2"),
         (["reorder", "--order", "3,1,1,2"], "repeated 1"),
@@ -275,8 +299,8 @@ def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> 
         "import sys, time\n"
         "from bigocrpdf import cli\n"
         "def running(_args, _logger):\n"
-        "    print('running', flush=True)\n"
         "    try:\n"
+        "        print('running', flush=True)\n"
         "        time.sleep(30)\n"
         "    finally:\n"
         "        print('cleaned up', flush=True)\n"
@@ -355,3 +379,84 @@ def test_insert_names_a_missing_source(tmp_path: Path, capsys) -> None:
     assert status == 1
     assert "gone.pdf not found" in capsys.readouterr().err
     assert not output.exists()
+
+
+@pytest.mark.parametrize("command", [["merge", "{source}", "{folder}"], ["info", "{folder}"]])
+def test_folder_input_is_refused(tmp_path: Path, capsys, command: list[str]) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    folder = tmp_path / "folder"
+    folder.mkdir()
+    merged = tmp_path / "merged.pdf"
+    arguments = [argument.format(source=source, folder=folder) for argument in command]
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main([*arguments, "-o", str(merged)] if command[0] == "merge" else arguments)
+
+    assert status == 1
+    assert capsys.readouterr().err == f"Error: {folder} is not a file\n"
+    assert not merged.exists()
+
+
+_HOSTILE_NAME = "evil\x1b]0;PWNED\x07.pdf"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["info", "{hostile}"],
+        ["split", "{hostile}", "-o", "{parts}", "--pages", "2"],
+        ["extract", "{source}", "-o", "{hostile}", "--pages", "1"],
+        ["compress", "{damaged}", "-o", "{parts}/out.pdf"],
+        ["extract", "{damaged}", "-o", "{parts}/out.pdf", "--pages", "1"],
+        ["info", "{folder}/{hostile_name}"],
+    ],
+    ids=["info", "split", "report", "failure", "error", "missing"],
+)
+def test_printed_names_cannot_drive_the_terminal(
+    tmp_path: Path, capsys, command: list[str]
+) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    hostile = _three_page_pdf(tmp_path / _HOSTILE_NAME)
+    folder = tmp_path / _HOSTILE_NAME.removesuffix(".pdf")
+    damaged = tmp_path / "damaged" / _HOSTILE_NAME
+    damaged.parent.mkdir()
+    damaged.write_bytes(b"%PDF-1.7 damaged")
+    arguments = [
+        argument.format(
+            source=source,
+            hostile=hostile,
+            hostile_name=_HOSTILE_NAME,
+            folder=folder,
+            damaged=damaged,
+            parts=tmp_path / "parts",
+        )
+        for argument in command
+    ]
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        main(arguments)
+
+    captured = capsys.readouterr()
+    printed = captured.out + captured.err
+    assert "evil\\x1b]0;PWNED\\x07" in printed
+    assert "\x1b" not in printed
+    assert "\x07" not in printed
+
+
+def test_log_records_cannot_drive_the_terminal() -> None:
+    import logging
+
+    from bigocrpdf.cli_terminal import TerminalSafeFormatter
+
+    record = logging.LogRecord(
+        "bigocrpdf", logging.INFO, __file__, 1, "Saved %s", (_HOSTILE_NAME,), None
+    )
+    try:
+        raise ValueError(_HOSTILE_NAME)
+    except ValueError:
+        record.exc_info = sys.exc_info()
+
+    text = TerminalSafeFormatter("%(message)s").format(record)
+
+    assert text.startswith("Saved evil\\x1b]0;PWNED\\x07.pdf\nTraceback")
+    assert "\x1b" not in text

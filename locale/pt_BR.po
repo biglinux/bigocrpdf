@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 09:36-0300\n"
+"POT-Creation-Date: 2026-11-27 10:49-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -195,10 +195,25 @@ msgstr "Com tecnologia de"
 msgid "Error: {path} not found"
 msgstr "Erro: {path} não encontrado"
 
-#: src/bigocrpdf/cli.py src/bigocrpdf/cli_pdf_commands.py
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Erro: {path} não é um arquivo"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
 #, python-brace-format
 msgid "Error: {message}"
 msgstr "Erro: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+msgid "Error: the editor needs a graphical display"
+msgstr "Erro: o editor precisa de um ambiente gráfico"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "Não foi possível abrir o arquivo PDF ou o arquivo não contém páginas."
 
 #: src/bigocrpdf/cli_export_commands.py
 #, python-brace-format
@@ -279,12 +294,17 @@ msgid "{option} must be between {minimum} and {maximum}"
 msgstr "{option} deve estar entre {minimum} e {maximum}"
 
 #: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} não indica nenhuma página"
+
+#: src/bigocrpdf/cli_parser.py
 msgid "--save-preprocessed works only with --dewarp-only"
 msgstr "--save-preprocessed só funciona com --dewarp-only"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "--size must be greater than 0"
-msgstr "--size deve ser maior que 0"
+msgid "--size must be a finite number greater than 0"
+msgstr "--size deve ser um número finito maior que 0"
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -961,6 +981,11 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Não foi possível encontrar o arquivo. Ele foi movido ou excluído?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Você não tem permissão para ler {name}."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Não é possível gravar nesta pasta. Escolha um local diferente."
 
@@ -976,10 +1001,6 @@ msgstr "O arquivo PDF parece estar danificado ou inválido: {error}"
 #: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Nenhum arquivo de entrada fornecido."
-
-#: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Nenhum arquivo de entrada legível foi fornecido."
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -2122,10 +2143,6 @@ msgstr "Divisão falhou: {}"
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "Editor de PDF - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "Não foi possível abrir o arquivo PDF ou o arquivo não contém páginas."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format

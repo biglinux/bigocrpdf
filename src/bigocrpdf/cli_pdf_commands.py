@@ -3,11 +3,11 @@
 import argparse
 import logging
 import sys
-import unicodedata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from bigocrpdf.cli_parser import _parse_page_list, _parse_page_order, _parse_ranges
+from bigocrpdf.cli_parser import _document_pages, _parse_page_order, _parse_ranges
+from bigocrpdf.cli_terminal import terminal_safe
 from bigocrpdf.utils.i18n import _, ngettext
 
 if TYPE_CHECKING:
@@ -17,9 +17,9 @@ if TYPE_CHECKING:
 def _report(result: "OperationResult", output: Path) -> int:
     """Print what an operation did, or why it failed, and return the exit status."""
     if result.success:
-        print(f"{result.message} → {output}")
+        print(terminal_safe(f"{result.message} → {output}"))
         return 0
-    print(_("Error: {message}").format(message=result.message), file=sys.stderr)
+    print(_("Error: {message}").format(message=terminal_safe(result.message)), file=sys.stderr)
     return 1
 
 
@@ -49,7 +49,7 @@ def _cmd_split(args: argparse.Namespace, logger: logging.Logger) -> int:
         ).format(count=result.parts, pages=pages)
     )
     for f in result.output_files:
-        print(f"  → {f}")
+        print(f"  → {terminal_safe(f)}")
     return 0
 
 
@@ -77,8 +77,8 @@ def _cmd_rotate(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Handle the 'rotate' command."""
     from bigocrpdf.services.pdf_operations import get_pdf_info, rotate_pages
 
-    if args.pages:
-        pages = _parse_page_list(args.pages)
+    if args.pages is not None:
+        pages = _document_pages(args.pages, args.input)
     else:
         info = get_pdf_info(args.input)
         pages = list(range(1, info.page_count + 1))
@@ -90,7 +90,7 @@ def _cmd_delete(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Handle the 'delete' command."""
     from bigocrpdf.services.pdf_operations import delete_pages
 
-    pages = _parse_page_list(args.pages)
+    pages = _document_pages(args.pages, args.input)
     return _report(delete_pages(args.input, args.output, pages), args.output)
 
 
@@ -98,7 +98,7 @@ def _cmd_extract(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Handle the 'extract' command."""
     from bigocrpdf.services.pdf_operations import extract_pages
 
-    pages = _parse_page_list(args.pages)
+    pages = _document_pages(args.pages, args.input)
     return _report(extract_pages(args.input, args.output, pages), args.output)
 
 
@@ -106,7 +106,7 @@ def _cmd_insert(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Handle the 'insert' command."""
     from bigocrpdf.services.pdf_operations import insert_pages
 
-    source_pages = _parse_page_list(args.pages) if args.pages else None
+    source_pages = None if args.pages is None else _document_pages(args.pages, args.insert_from)
     result = insert_pages(
         args.input,
         args.insert_from,
@@ -128,24 +128,13 @@ def _cmd_reorder(args: argparse.Namespace, logger: logging.Logger) -> int:
     return _report(result, args.output)
 
 
-def _terminal_safe(text: str) -> str:
-    """``text`` with control and format characters other than tab written as
-    escapes, so a value read from a document cannot drive the terminal."""
-    return "".join(
-        char.encode("unicode_escape").decode("ascii")
-        if char != "\t" and unicodedata.category(char) in {"Cc", "Cf", "Zl", "Zp"}
-        else char
-        for char in text
-    )
-
-
 def _cmd_info(args: argparse.Namespace, _logger: logging.Logger) -> int:
     """Handle the 'info' command."""
     from bigocrpdf.services.pdf_operations import get_pdf_info
 
     info = get_pdf_info(str(args.input))
     rows = [
-        (_("File:"), str(info.path)),
+        (_("File:"), terminal_safe(info.path)),
         (_("Pages:"), str(info.page_count)),
         (
             _("Size:"),
@@ -162,7 +151,7 @@ def _cmd_info(args: argparse.Namespace, _logger: logging.Logger) -> int:
         (_("Creator:"), info.creator),
     ):
         if value:
-            rows.append((label, _terminal_safe(value)))
+            rows.append((label, terminal_safe(value)))
     width = max(len(label) for label, _value in rows)
     for label, value in rows:
         print(f"{label:<{width}} {value}")

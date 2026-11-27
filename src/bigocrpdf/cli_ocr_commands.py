@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from bigocrpdf.cli_parser import _parse_page_list
+from bigocrpdf.cli_parser import _document_pages
+from bigocrpdf.cli_terminal import terminal_safe
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.temp_manager import staging_directory
 
@@ -19,7 +20,8 @@ if TYPE_CHECKING:
 def _cmd_ocr(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Handle the 'ocr' command."""
     config = _build_ocr_config(args)
-    page_range, page_set = _parse_ocr_page_selection(args.pages)
+    pages = None if args.pages is None else _document_pages(args.pages, args.input)
+    page_range, page_set = _ocr_page_selection(pages)
     if args.dewarp_only:
         return _run_dewarp_only(args, config, page_range, logger, page_set=page_set)
     return _run_full_ocr(args, config, page_range, logger, page_set=page_set)
@@ -75,14 +77,13 @@ def _build_ocr_config(args: argparse.Namespace) -> "OCRConfig":
     )
 
 
-def _parse_ocr_page_selection(
-    pages: str | None,
+def _ocr_page_selection(
+    pages_list: list[int] | None,
 ) -> tuple[tuple[int, int] | None, set[int] | None]:
-    """Parse OCR page selection into extraction range and optional sparse page set."""
+    """Turn the selected pages into an extraction range and optional sparse page set."""
     page_range = None
     page_set = None
-    if pages:
-        pages_list = _parse_page_list(pages)
+    if pages_list:
         if len(pages_list) == 1:
             page_range = (pages_list[0], pages_list[0])
         elif pages_list:
@@ -191,8 +192,8 @@ def _run_dewarp_only(
     """Run only preprocessing (dewarp/deskew) and save images; fails when
     no requested page gave an image."""
     if args.save_preprocessed:
+        # Made with the first image, so a run that saves none leaves no folder.
         save_dir = args.save_preprocessed
-        save_dir.mkdir(parents=True, exist_ok=True)
     else:
         save_dir = Path(tempfile.mkdtemp(prefix="bigocrpdf_debug_"))
 
@@ -227,6 +228,7 @@ def _run_dewarp_only(
             # A page pdftoppm rendered has its /Rotate applied already.
             rotation = 0 if page_num in extraction.rendered_pages else page_rotations[page_num - 1]
             img = _load_dewarp_image(img_path, page_num, rotation, logger)
+            save_dir.mkdir(parents=True, exist_ok=True)
             _save_dewarp_images(img, page_num, save_dir, preprocessor, logger)
             saved += 1
 
@@ -263,7 +265,7 @@ def _run_full_ocr(
     ocr = ProfessionalPDFOCR(config)
 
     def progress_cb(current: int, total: int, message: str) -> None:
-        print(f"\r[{current}/{total}] {message}", end="", flush=True)
+        print(f"\r[{current}/{total}] {terminal_safe(message)}", end="", flush=True)
 
     logger.info(f"Processing {args.input} → {args.output}")
     logger.info(
@@ -398,7 +400,7 @@ def _write_requested_sidecar_json(
         logger.warning(_("--sidecar-json not written: {error}").format(error=error))
         return
     logger.info("Saved structured OCR JSON: %s", json_path)
-    print(_("Saved: {path}").format(path=json_path))
+    print(_("Saved: {path}").format(path=terminal_safe(json_path)))
 
 
 def _prepare_selected_pages(input_pdf: Path, output_pdf: Path, pages: list[int]) -> Path:
