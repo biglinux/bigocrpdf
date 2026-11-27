@@ -198,15 +198,38 @@ def run_confined(
     """
     encoding = "utf-8" if text else None
     errors = "replace" if text else None
-    return subprocess.run(  # noqa: TID251  # the owner of Poppler subprocesses
-        confined(argv, read=read, write=write),
-        capture_output=True,
-        timeout=timeout,
-        check=check,
-        encoding=encoding,
-        errors=errors,
-        env=env,
-    )
+    try:
+        completed = subprocess.run(  # noqa: TID251  # the owner of Poppler subprocesses
+            confined(argv, read=read, write=write),
+            capture_output=True,
+            timeout=timeout,
+            check=False,
+            encoding=encoding,
+            errors=errors,
+            env=env,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise subprocess.TimeoutExpired(
+            os.path.basename(argv[0]), error.timeout, error.output, error.stderr
+        ) from error
+    if check and completed.returncode:
+        raise PdfToolError(completed.returncode, argv, completed.stdout, completed.stderr)
+    return completed
+
+
+class PdfToolError(subprocess.CalledProcessError):
+    """A Poppler tool's failure, told by the tool's name, its exit status and
+    the last line of its error output rather than the sandbox command line."""
+
+    def __str__(self) -> str:
+        stderr = self.stderr
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", "replace")
+        cause = next(
+            (line.strip() for line in reversed((stderr or "").splitlines()) if line.strip()), ""
+        )
+        status = f"{os.path.basename(self.cmd[0])} failed with exit status {self.returncode}"
+        return f"{status}: {cause}" if cause else status
 
 
 def is_regular_file(path: str | os.PathLike[str]) -> bool:
