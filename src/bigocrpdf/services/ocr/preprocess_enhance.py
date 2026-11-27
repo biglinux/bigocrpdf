@@ -71,7 +71,7 @@ def sharpen_text(img: np.ndarray) -> np.ndarray:
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
     l_channel = lab[:, :, 0]
 
-    blur_score = cv2.Laplacian(l_channel, cv2.CV_64F).var()
+    blur_score = cv2.Laplacian(l_channel, cv2.CV_16S).var()
 
     # Only sharpen if blur score indicates the image could benefit
     # Clean scans have blur_score > 1000; photos typically 200-800
@@ -198,7 +198,7 @@ def denoise(img: np.ndarray) -> np.ndarray:
     """
     # Analyze noise level to choose strategy
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
+    laplacian_var = cv2.Laplacian(gray, cv2.CV_16S).var()
 
     if laplacian_var > _NOISE_LAPLACIAN_THRESHOLD:
         # Very noisy image: use stronger NL-means denoising
@@ -232,19 +232,16 @@ def clean_borders(img: np.ndarray) -> np.ndarray:
     _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
 
-    border_mask = np.zeros((h, w), dtype=np.uint8)
-
-    for i in range(1, num_labels):
-        x, y, w_b, h_b, area = stats[i]
-        touches_edge = (
-            (x <= _BORDER_EDGE_PX)
-            or (y <= _BORDER_EDGE_PX)
-            or (x + w_b >= w - _BORDER_EDGE_PX)
-            or (y + h_b >= h - _BORDER_EDGE_PX)
-        )
-
-        if touches_edge and area <= (h * w * _BORDER_MAX_AREA_RATIO):
-            border_mask[labels == i] = 255
+    x, y, w_b, h_b, area = stats[:num_labels, :5].T
+    touches_edge = (
+        (x <= _BORDER_EDGE_PX)
+        | (y <= _BORDER_EDGE_PX)
+        | (x + w_b >= w - _BORDER_EDGE_PX)
+        | (y + h_b >= h - _BORDER_EDGE_PX)
+    )
+    is_border = touches_edge & (area <= h * w * _BORDER_MAX_AREA_RATIO)
+    is_border[0] = False  # label 0 is the background
+    border_mask = np.where(is_border, np.uint8(255), np.uint8(0))[labels]
 
     kernel = np.ones((_BORDER_DILATE_KERN, _BORDER_DILATE_KERN), dtype=np.uint8)
     border_mask = cv2.dilate(border_mask, kernel, iterations=_BORDER_DILATE_ITERS)
@@ -297,11 +294,14 @@ def apply_scanner_effect(img: np.ndarray, strength: float = 1.0) -> np.ndarray:
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
     l_channel, a_channel, b_channel = cv2.split(lab)
 
-    normalized = _normalize_background(l_channel, *l_channel.shape).astype(np.float32)
-    paper = float(np.median(normalized))
-    noise = 1.4826 * float(np.median(np.abs(normalized - paper)))
+    normalized = _normalize_background(l_channel, *l_channel.shape)
+    counts = _level_counts(normalized)
+    levels = np.arange(256, dtype=np.float32)
+    paper = _counted_median(levels, counts)
+    noise = 1.4826 * _counted_median(np.abs(levels - np.float32(paper)), counts)
     white = max(paper - 3.0 * strength * max(noise, 1.0), 1.0)
-    enhanced_l = np.clip(normalized * (255.0 / white), 0, 255).astype(np.uint8)
+    white_point = np.clip(levels * (255.0 / white), 0, 255).astype(np.uint8)
+    enhanced_l = cv2.LUT(normalized, white_point)
 
     paper_mask = enhanced_l == 255
     a_channel[paper_mask] = 128
@@ -309,6 +309,30 @@ def apply_scanner_effect(img: np.ndarray, strength: float = 1.0) -> np.ndarray:
 
     result_lab = cv2.merge([enhanced_l, a_channel, b_channel])
     return np.asarray(cv2.cvtColor(result_lab, cv2.COLOR_LAB2BGR))
+
+
+def _level_counts(plane: np.ndarray) -> np.ndarray:
+    """How many pixels of a uint8 plane hold each level, exactly.
+
+    calcHist counts in float32, exact up to 2**24, so it runs on strips of at
+    most that many pixels.
+    """
+    rows = max(1, 2**24 // plane.shape[1])
+    counts = np.zeros(256, dtype=np.int64)
+    for top in range(0, plane.shape[0], rows):
+        strip = cv2.calcHist([plane[top : top + rows]], [0], None, [256], [0, 256])
+        counts += strip.ravel().astype(np.int64)
+    return counts
+
+
+def _counted_median(values: np.ndarray, counts: np.ndarray) -> float:
+    """The median np.median gives for ``counts[i]`` copies of each ``values[i]``."""
+    order = np.argsort(values, kind="stable")
+    cumulative = np.cumsum(counts[order])
+    total = int(cumulative[-1])
+    ranks = [(total - 1) // 2, total // 2]
+    low, high = values[order[np.searchsorted(cumulative, ranks, side="right")]]
+    return (float(low) + float(high)) / 2
 
 
 def _normalize_background(channel: np.ndarray, h: int, w: int) -> np.ndarray:
@@ -346,15 +370,11 @@ def _normalize_background(channel: np.ndarray, h: int, w: int) -> np.ndarray:
     else:
         background = bg_small
 
-    # Normalize: avoid division by zero
-    bg = background.astype(np.float32)
-    bg = np.maximum(bg, 1.0)
-
-    l_float = channel.astype(np.float32)
-    result = cv2.divide(l_float, bg, scale=255)
-
-    normalized = np.clip(result, 0, 255).astype(np.uint8)
-    return np.asarray(normalized)
+    # Normalize: avoid division by zero. The background is a new float32 array.
+    np.maximum(background, 1.0, out=background)
+    result = cv2.divide(channel.astype(np.float32), background, scale=255)
+    np.clip(result, 0, 255, out=result)
+    return result.astype(np.uint8)
 
 
 def apply_vintage_look(image: np.ndarray, config: "OCRConfig") -> np.ndarray:

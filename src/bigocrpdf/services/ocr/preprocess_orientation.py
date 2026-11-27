@@ -78,10 +78,9 @@ def _hough_orientation_vote(gray: np.ndarray) -> tuple[int, np.ndarray | None]:
 
 
 def _edge_energy_vote(gray: np.ndarray) -> int:
-    sobelx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)
-    sobely = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
-    horizontal_energy = np.sum(np.abs(sobely))
-    vertical_energy = np.sum(np.abs(sobelx))
+    # A 3x3 Sobel of uint8 stays within +-1020, so int16 holds it exactly.
+    horizontal_energy = cv2.norm(cv2.Sobel(gray, cv2.CV_16S, 0, 1, ksize=3), cv2.NORM_L1)
+    vertical_energy = cv2.norm(cv2.Sobel(gray, cv2.CV_16S, 1, 0, ksize=3), cv2.NORM_L1)
     energy_ratio = vertical_energy / (horizontal_energy + 1e-10)
 
     if energy_ratio > 1.15:
