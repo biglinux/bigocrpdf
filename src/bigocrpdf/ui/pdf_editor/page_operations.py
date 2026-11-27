@@ -138,37 +138,19 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
     return True
 
 
-def _add_image_page(source_file, page_state, new_pdf, resources: ExitStack):
-    """Convert a page of an image file to a PDF page and append it to new_pdf."""
-    import io
-
+def _add_image_page(source_file, page_state, new_pdf, opened_pdfs, resources: ExitStack):
+    """Append a page of an image file: the file becomes a PDF once per write,
+    made as the queue makes it, whose page is then copied like a PDF's."""
     import pikepdf
 
-    from bigocrpdf.utils.pdf_utils import open_page_image, upright_image_page
+    from bigocrpdf.utils.image_pages import images_to_pdf
+    from bigocrpdf.utils.temp_manager import remove_file
 
-    source_image = resources.enter_context(open_page_image(source_file))
-    img = resources.enter_context(upright_image_page(source_image, page_state.page_number - 1))
-    if img.mode in ("RGBA", "LA"):
-        img = img.convert("RGB")
-        resources.callback(img.close)
-
-    pdf_bytes = resources.enter_context(io.BytesIO())
-    img.save(pdf_bytes, format="PDF")
-    pdf_bytes.seek(0)
-
-    temp_pdf = resources.enter_context(pikepdf.Pdf.open(pdf_bytes))
-    page = temp_pdf.pages[0]
-    # Force the page box to the image's native pixel size (1 px = 1 pt).
-    # PIL sizes the page from the image DPI, so images of the same resolution
-    # but differing embedded DPI would otherwise yield inconsistent physical
-    # page sizes, which mobile viewers (honoring per-page MediaBox) render at
-    # different scales. Pinning to native pixels keeps every image page uniform.
-    page.MediaBox = [0, 0, img.width, img.height]
-    final_rotation = page_state.rotation
-    if final_rotation != 0:
-        page.Rotate = final_rotation
-    new_pdf.pages.append(page)
-    _apply_page_flips(new_pdf, new_pdf.pages[-1], page_state, final_rotation)
+    if source_file not in opened_pdfs:
+        converted = images_to_pdf([source_file])
+        resources.callback(remove_file, converted)
+        opened_pdfs[source_file] = resources.enter_context(pikepdf.open(converted))
+    _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources)
 
 
 def _page_flip_matrix(
@@ -545,7 +527,7 @@ def apply_changes_to_pdf(doc: PDFDocument | None, output_path: str) -> bool:
 
     try:
         write_changes_to_pdf(doc, output_path)
-    except (pikepdf.PikepdfError, OSError, ValueError, IndexError):
+    except (pikepdf.PikepdfError, OSError, ValueError, IndexError, RuntimeError):
         logger.exception("Failed to save PDF")
         return False
     return True
@@ -586,6 +568,6 @@ def _append_source_page_to_pdf(
     from bigocrpdf.utils.pdf_utils import is_image_file
 
     if is_image_file(source_file):
-        _add_image_page(source_file, page_state, new_pdf, resources)
+        _add_image_page(source_file, page_state, new_pdf, opened_pdfs, resources)
     else:
         _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources)

@@ -274,10 +274,7 @@ class EditorToolsController:
         )
 
     def _finish_split(self, dialog, result, mode: str, value: float) -> None:
-        """Finish the split operation after directory selection."""
-        from bigocrpdf.utils.temp_manager import mkstemp as _mkstemp
-        from bigocrpdf.utils.temp_manager import remove_file as _rmfile
-
+        """Split the document into the chosen directory, in a worker."""
         try:
             folder = dialog.select_folder_finish(result)
             if not folder:
@@ -288,43 +285,55 @@ class EditorToolsController:
         except GLib.Error:
             return
 
-        from bigocrpdf.ui.pdf_editor.page_operations import apply_changes_to_pdf
-
-        fd, tmp_path = _mkstemp(suffix=".pdf", prefix="bigocr_split_")
-        os.close(fd)
-
         document = self._owner._document
         if document is None:
-            _rmfile(tmp_path)
-            return
-
-        if not apply_changes_to_pdf(document, tmp_path):
-            self._owner._show_error(_("Failed to prepare document for splitting."))
-            _rmfile(tmp_path)
             return
 
         from bigocrpdf.services.pdf_operations import split_by_pages, split_by_size
+        from bigocrpdf.ui.pdf_editor.page_operations import apply_changes_to_pdf
+        from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
+        from bigocrpdf.utils.temp_manager import mkstemp as _mkstemp
+        from bigocrpdf.utils.temp_manager import remove_file as _rmfile
 
+        # The worker writes a copy, since the user may keep editing meanwhile.
+        snapshot = document.snapshot()
         original_stem = Path(document.path).stem
-        try:
-            if mode == "pages":
-                result_split = split_by_pages(
-                    tmp_path, output_dir, int(value), prefix=original_stem
-                )
-            else:
-                result_split = split_by_size(tmp_path, output_dir, value, prefix=original_stem)
 
-            self._owner._show_info(
-                _("Parts: {parts} · Pages: {pages}").format(
-                    parts=result_split.parts,
-                    pages=result_split.total_pages,
-                )
+        def split() -> tuple[bool, str]:
+            """Whether the parts were written, and the message saying so or why not."""
+            fd, tmp_path = _mkstemp(suffix=".pdf", prefix="bigocr_split_")
+            os.close(fd)
+            try:
+                if not apply_changes_to_pdf(snapshot, tmp_path):
+                    return False, _("Failed to prepare document for splitting.")
+                if mode == "pages":
+                    parts = split_by_pages(tmp_path, output_dir, int(value), prefix=original_stem)
+                else:
+                    parts = split_by_size(tmp_path, output_dir, value, prefix=original_stem)
+            except Exception as error:
+                # The result must reach the main loop, or the busy banner stays.
+                logger.exception("Split failed")
+                return False, _("Split failed: {}").format(str(error))
+            finally:
+                _rmfile(tmp_path)
+            return True, _("Parts: {parts} · Pages: {pages}").format(
+                parts=parts.parts, pages=parts.total_pages
             )
-        except Exception as e:
-            logger.exception("Split failed")
-            self._owner._show_error(_("Split failed: {}").format(str(e)))
-        finally:
-            _rmfile(tmp_path)
+
+        def split_done(outcome: tuple[bool, str]) -> None:
+            succeeded, message = outcome
+            self._owner._actions["split-pages"].set_enabled(True)
+            self._owner._actions["split-size"].set_enabled(True)
+            self._owner._end_busy()
+            if succeeded:
+                self._owner._show_info(message)
+            else:
+                self._owner._show_error(message)
+
+        self._owner._actions["split-pages"].set_enabled(False)
+        self._owner._actions["split-size"].set_enabled(False)
+        self._owner._show_busy(_("Splitting…"))
+        run_in_worker(split, split_done)
 
     def reverse(self, _action, _param) -> None:
         """Reverse the page order."""

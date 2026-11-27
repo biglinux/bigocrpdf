@@ -1,0 +1,415 @@
+"""Image files read as pages, and the PDF pages made of them."""
+
+import errno
+import os
+import shutil
+import struct
+import subprocess
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+
+import numpy as np
+import pikepdf
+import pytest
+from PIL import Image, ImageOps
+
+from bigocrpdf.utils import image_pages
+from bigocrpdf.utils.image_pages import (
+    IMAGE_FILE_EXTENSIONS,
+    ImageFile,
+    ImageTooLargeError,
+    UnreadableImageError,
+    UnreadableImagesError,
+    images_to_pdf,
+)
+from bigocrpdf.utils.pdf_utils import IMAGE_EXTENSIONS
+
+# Colors of the four quadrants of a test photo, top-left, top-right,
+# bottom-left and bottom-right, far apart enough to survive JPEG.
+_QUADRANTS = ((220, 30, 30), (30, 200, 30), (30, 30, 220), (240, 240, 240))
+
+
+def _quadrant_photo(path: Path, size: tuple[int, int], orientation: int = 1) -> Image.Image:
+    """A JPEG of four colored quadrants, stored as ``size``, that Exif
+    ``orientation`` shows turned; the image as a viewer shows it."""
+    width, height = size
+    stored = Image.new("RGB", size)
+    for index, color in enumerate(_QUADRANTS):
+        left, top = (index % 2) * width // 2, (index // 2) * height // 2
+        stored.paste(color, (left, top, left + width // 2, top + height // 2))
+    exif = Image.Exif()
+    exif[0x0112] = orientation
+    stored.save(path, "JPEG", exif=exif, quality=95)
+    with Image.open(path) as saved:
+        return ImageOps.exif_transpose(saved).convert("RGB")
+
+
+def _render(pdf_path: Path, index: int = 0) -> Image.Image:
+    """Page ``index`` as Poppler shows it, one pixel per point."""
+    if shutil.which("pdftoppm") is None:
+        pytest.skip("pdftoppm is required to render PDF pages")
+    page = str(index + 1)
+    rendered = subprocess.run(
+        ["pdftoppm", "-r", "72", "-png", "-f", page, "-l", page, "-singlefile", str(pdf_path)],
+        capture_output=True,
+        check=True,
+    ).stdout
+    with tempfile.TemporaryFile() as buffer:
+        buffer.write(rendered)
+        buffer.seek(0)
+        with Image.open(buffer) as image:
+            return image.convert("RGB")
+
+
+def _page_xobject(pdf: pikepdf.Pdf, index: int = 0) -> pikepdf.Stream:
+    (xobject,) = pdf.pages[index].Resources.XObject.values()
+    return xobject
+
+
+def _quadrant_colors(image: Image.Image) -> list[tuple[int, ...]]:
+    width, height = image.size
+    points = ((width // 4, height // 4), (3 * width // 4, height // 4))
+    points += ((width // 4, 3 * height // 4), (3 * width // 4, 3 * height // 4))
+    return [tuple(image.getpixel(point)) for point in points]  # type: ignore[arg-type]
+
+
+def _close(actual: list[tuple[int, ...]], expected: list[tuple[int, ...]]) -> bool:
+    return all(
+        max(abs(a - b) for a, b in zip(seen, wanted, strict=True)) <= 12
+        for seen, wanted in zip(actual, expected, strict=True)
+    )
+
+
+def test_png_pages_keep_every_pixel(tmp_path: Path) -> None:
+    rng = np.random.default_rng(7)
+    color, gray = tmp_path / "color.png", tmp_path / "gray.png"
+    Image.fromarray(rng.integers(0, 256, (37, 53, 3), dtype=np.uint8)).save(color)
+    Image.fromarray(rng.integers(0, 256, (41, 29), dtype=np.uint8)).save(gray)
+    output = tmp_path / "pages.pdf"
+
+    images_to_pdf([str(color), str(gray)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        for index, source in enumerate((color, gray)):
+            xobject = _page_xobject(pdf, index)
+            assert xobject.Filter == pikepdf.Name.FlateDecode
+            with Image.open(source) as expected:
+                stored = pikepdf.PdfImage(xobject).as_pil_image()
+                assert stored.mode == expected.mode
+                assert stored.tobytes() == expected.tobytes()
+
+
+def test_bilevel_pages_stay_ccitt_g4(tmp_path: Path) -> None:
+    rng = np.random.default_rng(3)
+    pages = [Image.fromarray(rng.integers(0, 2, (64, 96), dtype=np.uint8) * 255).convert("1")]
+    pages.append(Image.new("1", (40, 24), 1))
+    pages[1].paste(0, (5, 5, 20, 12))
+    fax = tmp_path / "fax.tiff"
+    pages[0].save(fax, save_all=True, append_images=pages[1:], compression="group4")
+    drawing = tmp_path / "drawing.png"
+    pages[1].save(drawing)
+    output = tmp_path / "fax.pdf"
+
+    images_to_pdf([str(fax), str(drawing)], str(output))
+
+    sources = (pages[0], pages[1], pages[1])
+    with pikepdf.open(output) as pdf:
+        for index, source in enumerate(sources):
+            xobject = _page_xobject(pdf, index)
+            assert xobject.Filter == pikepdf.Name.CCITTFaxDecode
+            assert xobject.BitsPerComponent == 1
+            stored = pikepdf.PdfImage(xobject).as_pil_image().convert("L")
+            assert stored.tobytes() == source.convert("L").tobytes()
+    # Poppler smooths the edges of a bilevel image: the block shows black inside.
+    shown = _render(output, 1).convert("L")
+    assert shown.getpixel((12, 8)) == 0
+    assert shown.getpixel((30, 18)) == 255
+
+
+def test_jpeg_page_keeps_the_file_data(tmp_path: Path) -> None:
+    photo = tmp_path / "photo.jpg"
+    _quadrant_photo(photo, (80, 60))
+    output = tmp_path / "photo.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        xobject = _page_xobject(pdf)
+        assert xobject.Filter == pikepdf.Name.DCTDecode
+        assert xobject.read_raw_bytes() == photo.read_bytes()
+        assert list(pdf.pages[0].MediaBox) == [0, 0, 80, 60]
+
+
+@pytest.mark.parametrize("orientation", [3, 6, 8])
+def test_turned_jpeg_page_shows_upright(tmp_path: Path, orientation: int) -> None:
+    photo = tmp_path / "turned.jpg"
+    shown = _quadrant_photo(photo, (80, 40), orientation)
+    output = tmp_path / "turned.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    rendered = _render(output)
+    assert rendered.size == shown.size
+    assert _close(_quadrant_colors(rendered), _quadrant_colors(shown))
+    with pikepdf.open(output) as pdf:
+        assert _page_xobject(pdf).read_raw_bytes() == photo.read_bytes()
+
+
+def test_mirrored_jpeg_page_is_decoded_upright(tmp_path: Path) -> None:
+    photo = tmp_path / "mirrored.jpg"
+    shown = _quadrant_photo(photo, (80, 40), orientation=5)
+    output = tmp_path / "mirrored.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    rendered = _render(output)
+    assert rendered.size == shown.size
+    assert _close(_quadrant_colors(rendered), _quadrant_colors(shown))
+
+
+def test_jpeg_over_budget_keeps_its_data_on_a_reduced_page(tmp_path, monkeypatch) -> None:
+    # A model of a 200 MP phone photo against the 128 MP page budget.
+    monkeypatch.setattr(image_pages, "MAX_PAGE_PIXELS", 1_000)
+    photo = tmp_path / "phone.jpg"
+    _quadrant_photo(photo, (100, 80))
+    output = tmp_path / "phone.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
+        assert list(pdf.pages[0].MediaBox) == [0, 0, 25, 20]
+        assert _page_xobject(pdf).read_raw_bytes() == photo.read_bytes()
+
+
+def test_jpeg_thumbnail_over_budget_decodes_at_eighth_scale(tmp_path: Path) -> None:
+    # The budget alone would decode it at 1/2; the thumbnail needs 1/8.
+    photo = tmp_path / "phone.jpg"
+    _quadrant_photo(photo, (400, 320))
+
+    with ImageFile(str(photo)) as image:
+        [(header, _pixels)] = image._child("pages", 40_000, (40, 40), 0, 1)
+
+    assert header["scale"] == 8
+
+
+@pytest.mark.parametrize("orientation", [1, 6])
+def test_photo_thumbnail_is_upright_and_fits(tmp_path: Path, orientation: int) -> None:
+    photo = tmp_path / "photo.jpg"
+    shown = _quadrant_photo(photo, (1600, 800), orientation)
+    box = (100, 400)
+
+    with ImageFile(str(photo)) as image, image.page(0, 1e9, fit=box) as page:
+        scale = min(box[0] / shown.width, box[1] / shown.height)
+        assert page.size == (round(shown.width * scale), round(shown.height * scale))
+        assert _close(_quadrant_colors(page), _quadrant_colors(shown))
+
+
+@pytest.mark.parametrize(
+    ("samples", "expected"),
+    [
+        # 16-bit samples, 0..65535 by their format.
+        (np.array([0, 257, 32768, 65535], dtype=np.uint16), [0, 1, 128, 255]),
+        # 32-bit samples that hold 8-bit values.
+        (np.array([0, 1, 128, 255], dtype=np.int32), [0, 1, 128, 255]),
+        (np.array([0.0, 1.0, 128.0, 255.0], dtype=np.float32), [0, 1, 128, 255]),
+        # Float samples on the 0..1 scale.
+        (np.array([0.0, 0.25, 0.5, 1.0], dtype=np.float32), [0, 64, 128, 255]),
+    ],
+)
+def test_wide_tiff_samples_scale_to_8_bits(tmp_path: Path, samples, expected) -> None:
+    scan = tmp_path / "scan.tiff"
+    Image.fromarray(samples.reshape(1, -1)).save(scan)
+
+    with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
+        assert page.mode == "L"
+        assert list(page.tobytes()) == expected
+
+
+def test_16_bit_png_scales_to_8_bits(tmp_path: Path) -> None:
+    scan = tmp_path / "scan16.png"
+    ramp = np.linspace(0, 65535, 64).astype(np.uint16)
+    Image.fromarray(ramp.reshape(1, -1)).save(scan)
+
+    with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
+        assert list(page.tobytes()) == [round(value * 255 / 65535) for value in ramp.tolist()]
+
+
+def test_transparent_16_bit_gray_sample_shows_white(tmp_path: Path) -> None:
+    scan = tmp_path / "scan16.png"
+    Image.fromarray(np.array([[0, 1000, 65535]], dtype=np.uint16)).save(scan, transparency=1000)
+
+    with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
+        assert list(page.tobytes()) == [0, 255, 255]
+
+
+@pytest.mark.parametrize("name", ["overlay.png", "overlay.tiff"])
+def test_transparency_lies_on_white(tmp_path: Path, name: str) -> None:
+    overlay = tmp_path / name
+    Image.new("RGBA", (16, 16), (255, 0, 0, 0)).save(overlay)
+
+    with ImageFile(str(overlay)) as image, image.page(0, 1e6) as page:
+        assert page.mode == "RGB"
+        assert page.getextrema() == ((255, 255), (255, 255), (255, 255))
+
+
+@pytest.mark.parametrize("compression", [None, "tiff_lzw"])
+def test_turned_tiff_page_is_turned_once(tmp_path: Path, compression: str | None) -> None:
+    stored = Image.new("L", (60, 30), 255)
+    stored.paste(0, (0, 0, 20, 30))
+    scan = tmp_path / "turned.tiff"
+    stored.save(scan, compression=compression, tiffinfo={0x0112: 6})
+
+    with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
+        # Orientation 6 shows the stored left edge at the top.
+        assert page.size == (30, 60)
+        assert page.getpixel((15, 5)) == 0
+        assert page.getpixel((15, 55)) == 255
+
+
+@pytest.mark.parametrize(
+    ("name", "content_format"),
+    [("photo.png", "JPEG"), ("scan.tif", "PNG"), ("photo.webp", "PNG"), ("photo.jpg", "PNG")],
+)
+def test_extension_names_the_only_format_read(tmp_path, name, content_format) -> None:
+    path = tmp_path / name
+    Image.new("RGB", (8, 8), "white").save(path, content_format)
+
+    with pytest.raises(UnreadableImageError), ImageFile(str(path)) as image:
+        image.page_count()
+
+
+def test_unknown_extension_and_fifo_are_refused(tmp_path: Path) -> None:
+    unknown = tmp_path / "scan.unknown"
+    Image.new("RGB", (8, 8)).save(unknown, "PNG")
+    fifo = tmp_path / "pipe.png"
+    os.mkfifo(fifo)
+
+    for path in (unknown, fifo):
+        with pytest.raises(UnreadableImageError):
+            ImageFile(str(path))
+
+
+def test_tiff_whose_next_page_is_past_its_end_is_unreadable(tmp_path: Path) -> None:
+    scan = tmp_path / "broken.tiff"
+    Image.new("L", (8, 8), 255).save(scan)
+    data = bytearray(scan.read_bytes())
+    (first_page,) = struct.unpack_from("<I", data, 4)
+    (entries,) = struct.unpack_from("<H", data, first_page)
+    struct.pack_into("<I", data, first_page + 2 + 12 * entries, len(data) + 4096)
+    scan.write_bytes(data)
+
+    with pytest.raises(UnreadableImagesError) as raised:
+        images_to_pdf([str(scan)], str(tmp_path / "broken.pdf"))
+
+    assert raised.value.paths == [str(scan)]
+
+
+def test_tiff_over_the_page_limit_is_refused(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(image_pages, "DEFAULT_MAX_PDF_PAGES", 2)
+    batch = tmp_path / "batch.tiff"
+    Image.new("1", (8, 8)).save(batch, save_all=True, append_images=[Image.new("1", (8, 8))] * 2)
+
+    with pytest.raises(UnreadableImageError), ImageFile(str(batch)) as image:
+        image.page_count()
+    with pytest.raises(UnreadableImagesError):
+        images_to_pdf([str(batch)], str(tmp_path / "batch.pdf"))
+
+
+@pytest.mark.parametrize("name", ["poster.png", "poster.tiff"])
+def test_page_over_the_pixel_budget_is_refused(tmp_path: Path, name: str) -> None:
+    poster = tmp_path / name
+    Image.new("L", (100, 100), 255).save(poster)
+
+    with pytest.raises(ImageTooLargeError), ImageFile(str(poster)) as image:
+        image.page(0, 9_999).close()
+
+
+def test_fit_bounds_a_long_strip(tmp_path: Path) -> None:
+    strip = tmp_path / "strip.png"
+    Image.new("L", (1, 20_000), 0).save(strip)
+
+    with ImageFile(str(strip)) as image, image.page(0, 1e6, fit=(50, 200)) as page:
+        assert page.width <= 50
+        assert page.height <= 200
+
+
+def test_every_tiff_page_becomes_a_page(tmp_path: Path) -> None:
+    batch, photo = tmp_path / "batch.tiff", tmp_path / "photo.png"
+    Image.new("L", (40, 60), 255).save(
+        batch, save_all=True, append_images=[Image.new("1", (50, 30))]
+    )
+    Image.new("RGB", (20, 10), "white").save(photo)
+    output = tmp_path / "merged.pdf"
+
+    images_to_pdf([str(batch), str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(40, 60), (50, 30), (20, 10)]
+
+
+def test_unreadable_image_fails_the_merge(tmp_path: Path) -> None:
+    valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
+    Image.new("RGB", (10, 10), "white").save(valid)
+    garbage.write_bytes(b"not an image")
+    output = tmp_path / "merged.pdf"
+
+    with pytest.raises(UnreadableImagesError, match=r"garbage\.png"):
+        images_to_pdf([str(valid), str(garbage)], str(output))
+
+    assert not output.exists()
+
+
+def test_page_write_failure_is_no_unreadable_image(tmp_path: Path) -> None:
+    image_path = tmp_path / "source.png"
+    Image.new("RGB", (10, 10), "white").save(image_path)
+    disk_full = OSError(errno.ENOSPC, "No space left on device")
+
+    with (
+        patch.object(image_pages, "_write_page_pdf", side_effect=disk_full),
+        pytest.raises(OSError) as raised,
+    ):
+        images_to_pdf([str(image_path)], str(tmp_path / "out.pdf"))
+
+    assert raised.value.errno == errno.ENOSPC
+
+
+def test_join_failure_removes_the_owned_output(tmp_path: Path) -> None:
+    image_path = tmp_path / "source.png"
+    Image.new("RGB", (10, 10), "white").save(image_path)
+    generated_path = ""
+
+    def create_temp(*, prefix: str, suffix: str) -> tuple[int, str]:
+        nonlocal generated_path
+        fd, generated_path = tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=tmp_path)
+        return fd, generated_path
+
+    with (
+        patch("bigocrpdf.utils.temp_manager.mkstemp", side_effect=create_temp),
+        patch.object(pikepdf.Job, "run", side_effect=OSError("disk write failed")),
+        pytest.raises(RuntimeError, match="Failed to create PDF"),
+    ):
+        images_to_pdf([str(image_path)])
+
+    assert generated_path
+    assert not os.path.exists(generated_path)
+
+
+def test_longest_file_name_converts(tmp_path: Path) -> None:
+    # 255 bytes is the longest file name ext4, btrfs and tmpfs accept.
+    image_path = tmp_path / f"{'é' * 125}x.png"
+    assert len(image_path.name.encode()) == 255
+    Image.new("RGB", (10, 10), "white").save(image_path)
+
+    output = images_to_pdf([str(image_path)])
+
+    try:
+        with pikepdf.open(output) as pdf:
+            assert len(pdf.pages) == 1
+    finally:
+        os.remove(output)
+
+
+def test_queue_extensions_name_a_format() -> None:
+    assert set(IMAGE_EXTENSIONS) <= set(IMAGE_FILE_EXTENSIONS)

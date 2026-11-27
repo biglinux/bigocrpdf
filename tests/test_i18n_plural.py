@@ -65,6 +65,7 @@ def test_header_queue_count_uses_singular_and_plural(count: int, expected: str) 
         clear_queue_button=MagicMock(),
         view_toggle_button=MagicMock(),
         start_button=MagicMock(),
+        _converting=False,
     )
     header._apply_ocr_availability_to_button = lambda button: (
         HeaderBar._apply_ocr_availability_to_button(header, button)
@@ -122,6 +123,7 @@ def test_header_queue_update_restores_the_idle_button_label() -> None:
         clear_queue_button=MagicMock(),
         view_toggle_button=MagicMock(),
         start_button=MagicMock(),
+        _converting=False,
     )
     header._apply_ocr_availability_to_button = lambda button: (
         HeaderBar._apply_ocr_availability_to_button(header, button)
