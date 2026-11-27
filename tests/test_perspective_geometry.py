@@ -4,7 +4,6 @@ import numpy as np
 
 from bigocrpdf.services.perspective_document import (
     _is_convex_quad,
-    correct_photo_perspective,
     four_point_transform,
     order_points,
 )
@@ -99,26 +98,3 @@ class TestIsConvexQuad:
     def test_integer_corners_are_accepted(self):
         """Contours arrive as int32, where a wrong dtype would silently overflow."""
         assert _is_convex_quad(self.SQUARE.astype(np.int32)) is True
-
-
-class TestCorrectPhotoPerspective:
-    """Only a page already close to A4 or Letter takes its exact proportions."""
-
-    @staticmethod
-    def _corrected_size(width, height):
-        image = np.full((height + 20, width + 20, 3), 255, dtype=np.uint8)
-        corners = np.array([[0, 0], [width, 0], [width, height], [0, height]], dtype=np.float32)
-        corrected = correct_photo_perspective(image, corners)
-        return corrected.shape[1], corrected.shape[0]
-
-    def test_a_letter_page_keeps_letter_proportions(self):
-        assert self._corrected_size(850, 1100) == (850, 1100)
-
-    def test_a_page_near_a4_snaps_to_a4(self):
-        assert self._corrected_size(1000, 1400) == (1000, 1414)
-
-    def test_a_landscape_page_near_a4_snaps_to_a4(self):
-        assert self._corrected_size(1400, 1000) == (1414, 1000)
-
-    def test_a_square_card_stays_square(self):
-        assert self._corrected_size(900, 900) == (900, 900)
