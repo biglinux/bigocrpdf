@@ -3,10 +3,10 @@
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk
 
 from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
-from bigocrpdf.utils.adw_compat import create_wrap_box
 from bigocrpdf.utils.i18n import _
 
 
@@ -34,7 +34,7 @@ class ConclusionPageBuilderMixin(ConclusionPageState):
             )
         )
 
-        columns_box = create_wrap_box(
+        columns_box = Adw.WrapBox(
             child_spacing=32,
             line_spacing=16,
             margin_start=16,

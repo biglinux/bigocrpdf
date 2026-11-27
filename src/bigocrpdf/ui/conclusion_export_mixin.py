@@ -14,7 +14,6 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
 from bigocrpdf.ui.widgets import launch_file
 from bigocrpdf.utils.a11y import set_a11y_label
-from bigocrpdf.utils.adw_compat import create_spinner
 from bigocrpdf.utils.durable_writes import write_text_atomically
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
@@ -308,7 +307,7 @@ class ConclusionExportMixin(ConclusionPageState):
         box.set_halign(Gtk.Align.CENTER)
         box.set_valign(Gtk.Align.CENTER)
 
-        box.append(create_spinner(40))
+        box.append(Adw.Spinner(width_request=40, height_request=40, halign=Gtk.Align.CENTER))
 
         title_label = Gtk.Label(label=title_text)
         title_label.add_css_class("title-4")

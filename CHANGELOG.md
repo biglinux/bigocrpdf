@@ -4,6 +4,7 @@ All notable user-visible and release-engineering changes are documented here.
 
 ## Unreleased
 
+- Require GTK 4.22, libadwaita 1.9 and glycin 2.1 or newer, as Ubuntu 26.04 LTS ships, instead of GTK 4.14 and libadwaita 1.5.
 - Store black-and-white page images with lossless JBIG2: symbol coding drew the characters it judged alike from one shape, so a page could show another digit or letter than the scan, as Xerox copiers once did. Ten scanned pages take 282 KB instead of 98 KB, still half of what CCITT Group 4, used without `jbig2enc`, takes.
 - `bigocrpdf-cli ocr --image-format` takes `original` or `jpeg`: `png` and `webp` gave JPEG page images anyway. Scripts that pass them must drop the option or pass `jpeg`. Pages drawn from their processed image are written as JPEG once, by the preprocessing worker, instead of as PNG and then converted.
 - Name each output after its file alone: every file after the first in the queue was named `<name>-ocr-<position>.pdf` (`b-ocr-2.pdf`), and a resumed session renumbered them. A number is added only when two files of one run would get the same name, as two `scan.pdf` from different folders saved to one folder; with Use Original Filename and overwrite on, the second used to replace the first.

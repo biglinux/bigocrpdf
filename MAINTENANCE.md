@@ -35,11 +35,11 @@ Name a new module after the domain concept it owns. `utils/` and the
 
 ## Runtime contract
 
-BigOCRPDF is a Linux GTK 4.14+/libadwaita 1.5+ application on Python 3.12+. Python remains responsible for
+BigOCRPDF is a Linux GTK 4.22+/libadwaita 1.9+ application on Python 3.12+. Python remains responsible for
 GTK state, asynchronous delivery, OCR orchestration, and PDF/document models.
 Shell is limited to validation, staging, and packaging.
 
-The base runtime includes GTK4, libadwaita, ppocr-native, the text-layer font
+The base runtime includes GTK4, libadwaita, glycin, ppocr-native, the text-layer font
 Noto Sans from `noto-fonts`, Poppler tools, bubblewrap, pikepdf, Pillow, OpenCV,
 NumPy, SciPy, ReportLab, and odfpy. `jbig2enc` is optional; when it is absent,
 bilevel output must continue through CCITT Group 4. JBIG2 stays in lossless
@@ -182,13 +182,13 @@ real accessible event; an invisible label is not proof of an announcement.
 Use native GTK/libadwaita components and theme tokens. Do not add visual decoration
 or custom transient widgets when the toolkit already owns the interaction.
 
-The supported floor is GTK 4.14 with libadwaita 1.5, which is what an AppImage
-built on Ubuntu 24.04 carries; it is not the version we develop against. Widgets
-introduced after that floor go through `utils/adw_compat.py`, which probes with
-`hasattr` (a symbol can be missing because the library is old or because its
-typelib was bundled incompletely) and falls back to an equivalent that renders
-the same. `tests/test_adw_compat.py` exercises both branches and fails if such a
-widget is used directly anywhere else.
+The supported floor is what Ubuntu 26.04 LTS ships: GTK 4.22, libadwaita 1.9 and
+glycin 2.1 (GObject introspection `Gly` 2). It is not the version we develop
+against. A future AppImage builds on Ubuntu 26.04, so it carries the same floor.
+`tests/test_api_floor.py` reads the installed introspection data and fails when
+the code uses a GTK or libadwaita class, function, constructor, method, property
+or enumeration member introduced after `_MIN_GTK_VERSION` or `_MIN_ADW_VERSION`
+in `bigocrpdf/__init__.py`.
 
 Every symbolic icon the interface references is bundled as a `hicolor` theme
 under `src/bigocrpdf/resources/icontheme/`, which `utils/icons.py` appends to the
@@ -260,8 +260,8 @@ The gate covers Python compilation, Ruff, formatting, Pyright, gettext freshness
 and completeness, staged desktop/AppStream data, ShellCheck, shfmt, pytest, and the
 frozen CLI/settings compatibility snapshot in `tools/compatibility-baseline.json`.
 It runs locally before a release: the CI workflow only triggers the package
-builds, and the PKGBUILD has no `check()`. Arch's GTK is newer than the 4.14/1.5
-floor; `tests/test_adw_compat.py` exercises the fallbacks that floor needs.
+builds, and the PKGBUILD has no `check()`. Arch's GTK is newer than the 4.22/1.9
+floor; `tests/test_api_floor.py` keeps the code within it.
 
 Before release, also run `bash tools/quality.sh` with ppocr-native and its plans
 installed, or with `PATH` and `PPOCR_NATIVE_PLANS` pointing at a build: it holds

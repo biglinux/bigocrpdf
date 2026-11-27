@@ -12,12 +12,10 @@ if TYPE_CHECKING:
 
 __version__ = "4.0.0"
 
-# The real floor, not the version we develop against.  Widgets introduced after
-# this point are used through bigocrpdf.utils.adw_compat, which falls back when
-# they are absent: an AppImage runs on whatever its build container shipped,
-# and Ubuntu 24.04 carries GTK 4.14 with libadwaita 1.5.
-_MIN_GTK_VERSION = (4, 14)
-_MIN_ADW_VERSION = (1, 5)
+# The supported floor is what Ubuntu 26.04 LTS ships, not the version we
+# develop against; tests/test_api_floor.py holds the code to it.
+_MIN_GTK_VERSION = (4, 22)
+_MIN_ADW_VERSION = (1, 9)
 
 
 def run_quitting_on_termination(app: "Gio.Application") -> int:
