@@ -89,7 +89,11 @@ PARA_INDENT_MAX = 60.0  # max_x shift; beyond this, it's not a first-line indent
 
 
 def parse_tsv_pages(pdf_path: str) -> dict[int, list[Word]]:
-    """Parse pdftotext -tsv output into words per page."""
+    """Parse pdftotext -tsv output into words per page.
+
+    Every page of the PDF is a key, so a blank page keeps its place with an
+    empty list and the pages after it keep their numbers.
+    """
     source = os.path.abspath(pdf_path)
     result = run_confined(["pdftotext", "-tsv", source, "-"], read=[source], timeout=60, check=True)
 
@@ -98,6 +102,10 @@ def parse_tsv_pages(pdf_path: str) -> dict[int, list[Word]]:
     next(reader, None)  # skip header
 
     for row in reader:
+        # Level 1 is the page row pdftotext writes for every page, words or not.
+        if len(row) >= 2 and row[0] == "1" and row[1].isdecimal():
+            pages.setdefault(int(row[1]), [])
+            continue
         if len(row) < 12 or row[0] != "5":
             continue
         text = row[11].strip() if len(row) > 11 else ""
