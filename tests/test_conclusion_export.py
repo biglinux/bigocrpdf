@@ -111,3 +111,67 @@ def test_single_export_failure_preserves_existing_target(tmp_path) -> None:
         )
 
     assert target.read_text(encoding="utf-8") == "KEEP"
+
+
+def _chosen_export_path(tmp_path, typed_name: str) -> tuple[Any, MagicMock]:
+    """Run the export chooser's response for a typed name; return the owner and callback."""
+    from gi.repository import Gio
+
+    owner: Any = ConclusionExportMixin.__new__(ConclusionExportMixin)
+    owner.window = MagicMock()
+    owner._confirm_export_replace = MagicMock()
+    callback = MagicMock()
+    with patch("bigocrpdf.ui.conclusion_export_mixin.Gtk.FileDialog") as file_dialog:
+        owner._show_export_file_dialog(
+            title="Export",
+            initial_name="scan-ocr.md",
+            filter_name="Markdown",
+            patterns=("*.md",),
+            mime_type="text/markdown",
+            callback=callback,
+            error_context="Markdown",
+            extensions=(".md",),
+            default_extension=".md",
+        )
+    on_saved = file_dialog.return_value.save.call_args.kwargs["callback"]
+    chooser = MagicMock()
+    chooser.save_finish.return_value = Gio.File.new_for_path(str(tmp_path / typed_name))
+    on_saved(chooser, MagicMock())
+    return owner, callback
+
+
+def test_export_asks_before_replacing_the_name_it_completed(tmp_path) -> None:
+    (tmp_path / "scan-ocr.md").write_text("existing", encoding="utf-8")
+
+    owner, callback = _chosen_export_path(tmp_path, "scan-ocr")
+
+    callback.assert_not_called()
+    owner._confirm_export_replace.assert_called_once_with(str(tmp_path / "scan-ocr.md"), callback)
+
+
+@pytest.mark.parametrize("typed_name", ["scan-ocr", "scan-ocr.md"])
+def test_export_needs_no_second_question(tmp_path, typed_name) -> None:
+    # A new completed name, or a typed name the chooser itself confirmed.
+    if typed_name.endswith(".md"):
+        (tmp_path / typed_name).write_text("existing", encoding="utf-8")
+
+    owner, callback = _chosen_export_path(tmp_path, typed_name)
+
+    callback.assert_called_once_with(str(tmp_path / "scan-ocr.md"))
+    owner._confirm_export_replace.assert_not_called()
+
+
+@pytest.mark.parametrize(("response", "exported"), [("overwrite", True), ("cancel", False)])
+def test_export_replace_question_decides_the_export(response, exported) -> None:
+    owner: Any = ConclusionExportMixin.__new__(ConclusionExportMixin)
+    owner.window = MagicMock()
+    callback = MagicMock()
+    dialog = MagicMock()
+
+    with patch("bigocrpdf.ui.conclusion_export_mixin.Adw.AlertDialog", return_value=dialog):
+        owner._confirm_export_replace("/exports/scan-ocr.md", callback)
+    dialog.connect.call_args.args[1](dialog, response)
+
+    assert callback.call_count == int(exported)
+    if exported:
+        callback.assert_called_once_with("/exports/scan-ocr.md")

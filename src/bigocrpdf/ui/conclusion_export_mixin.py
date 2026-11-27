@@ -162,7 +162,8 @@ class ConclusionExportMixin(ConclusionPageState):
             css_classes=["suggested-action", "pill"],
         )
         set_a11y_label(export_button, _("Export"))
-        export_button.connect("clicked", lambda _button: on_export(dialog))
+        # The dialog comes from the button: a handler holding its own dialog keeps it alive.
+        export_button.connect("clicked", lambda button: on_export(button.get_ancestor(Adw.Dialog)))
         content.append(export_button)
         toolbar_view.set_content(content)
         dialog.set_child(toolbar_view)
@@ -222,9 +223,34 @@ class ConclusionExportMixin(ConclusionPageState):
                 return
             if not output_path.lower().endswith(extensions):
                 output_path += default_extension
+                # The chooser asked about the name as typed, not this one.
+                if os.path.lexists(output_path):
+                    self._confirm_export_replace(output_path, callback)
+                    return
             callback(output_path)
 
         dialog.save(parent=self.window, cancellable=None, callback=on_saved)
+
+    def _confirm_export_replace(self, output_path: str, callback: Callable[[str], None]) -> None:
+        """Ask before an export replaces the file its completed name points to."""
+        dialog = Adw.AlertDialog(
+            heading=_("File Already Exists"),
+            body=_("The file '{0}' already exists. What would you like to do?").format(
+                os.path.basename(output_path)
+            ),
+        )
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("overwrite", _("Overwrite"))
+        dialog.set_response_appearance("overwrite", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+
+        def on_response(_dialog: Adw.AlertDialog, response: str) -> None:
+            if response == "overwrite":
+                callback(output_path)
+
+        dialog.connect("response", on_response)
+        dialog.present(self.window)
 
     @staticmethod
     def _is_user_dismissed(error: GLib.Error) -> bool:
