@@ -12,6 +12,7 @@ from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, 
 from pathlib import Path
 from typing import Any
 
+from reportlab import rl_config
 from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.ocr.config import ProcessingStats
@@ -311,6 +312,9 @@ class ChunkedOCRMixin(OCRJobHost):
             f"{CHUNK_SIZE}, parallel preprocessing ({max_workers} workers, nice=19), "
             "1 persistent OCR subprocess (nice=19)"
         )
+        # Streams go into the binary PDF as they are: ASCII85, reportlab's
+        # default, makes each a quarter larger and a drawn JPEG slow to encode.
+        rl_config.useA85 = 0
         c = canvas.Canvas(str(text_layer_pdf))
         page_standalone_flags: list[bool] = []
         page_result_encodings: dict[int, str] = {}
