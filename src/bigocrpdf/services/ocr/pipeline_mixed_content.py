@@ -650,8 +650,9 @@ class MixedContentMixin(OCRJobHost):
     def _extract_images(input_pdf: Path, images_dir: Path) -> list[Path]:
         """Extract every image of the PDF, numbered as ``pdfimages -list`` numbers them.
 
-        JPEG, JPEG 2000 and CMYK images are written as stored; everything
-        else, JBIG2 and CCITT included, as PNG, which OpenCV and PIL read.
+        JPEG and JPEG 2000 images are written as stored, other CMYK images as
+        TIFF, and the rest, JBIG2 and CCITT included, as PNG, which OpenCV and
+        PIL read.
         """
         images_dir = Path(os.path.abspath(images_dir))
         source = os.path.abspath(input_pdf)
