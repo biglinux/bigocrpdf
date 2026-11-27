@@ -832,15 +832,15 @@ msgstr "Errore del thread di elaborazione: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Out of memory processing {0}"
+msgstr "Esaurimento della memoria durante l'elaborazione {0}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "L'elaborazione è stata annullata dall'utente durante l'elaborazione del "
 "file: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Esaurimento della memoria durante l'elaborazione {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

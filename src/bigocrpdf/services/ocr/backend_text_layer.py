@@ -51,9 +51,9 @@ class BackendTextLayerMixin(OCRJobHost):
 
         c.setPageSize((pdf_width, pdf_height))
 
-        # reportlab embeds a JPEG file as it is (DCTDecode), which is much
-        # faster and smaller than the ASCII85+FlateDecode it writes for
-        # other formats, so those are converted to JPEG first.
+        # reportlab embeds a JPEG file as it is (DCTDecode); any other format
+        # becomes Flate-compressed raw pixels, much larger and slower to
+        # write, so those are converted to JPEG first.
         if use_processed_for_page and draw_image_path and draw_image_path.endswith(".jpg"):
             c.drawImage(draw_image_path, 0, 0, width=pdf_width, height=pdf_height)
         elif use_processed_for_page and draw_image_path:

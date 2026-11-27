@@ -207,6 +207,7 @@ def test_ocr_input_goes_once_read(tmp_path: Path) -> None:
         "temp_out_path": str(drawn),
         "temp_ocr_path": str(ocr_input),
         "geometry_applied": True,
+        "standalone": True,
     }
 
     with patch("bigocrpdf.services.ocr.pipeline_chunked_ocr.read_refined", return_value=[]):

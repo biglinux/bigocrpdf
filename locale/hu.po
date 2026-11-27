@@ -835,14 +835,14 @@ msgstr "Feldolgozási szál hibája: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr ""
-"A felhasználó megszakította a feldolgozást a fájl feldolgozása közben: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Memóriahiány a {0} feldolgozása során"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Memóriahiány a {0} feldolgozása során"
+msgid "Processing cancelled by user during file: {0}"
+msgstr ""
+"A felhasználó megszakította a feldolgozást a fájl feldolgozása közben: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

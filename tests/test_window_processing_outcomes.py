@@ -1,9 +1,12 @@
 """Headless contracts for OCR batch completion states."""
 
+import zipfile
+from pathlib import Path
 from types import MethodType, SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
 import pytest
+from reportlab.pdfgen import canvas
 
 from bigocrpdf.processing_controller import (
     ProcessingController,
@@ -11,6 +14,7 @@ from bigocrpdf.processing_controller import (
     _BatchCompletionState,
     _build_batch_completion,
 )
+from tests.positional_oracle import requires_pdftotext
 
 
 @pytest.mark.parametrize(
@@ -148,7 +152,7 @@ def test_failed_file_callback_keeps_input_in_queue_and_results_clean():
         ProcessingController._on_file_processed(
             window,
             "failed.pdf",
-            "",
+            [],
             "error: OCR dependency unavailable",
             [],
         )
@@ -205,7 +209,7 @@ def test_success_releases_generated_input_after_all_consumers_finish():
         ProcessingController._on_file_processed(
             window,
             "generated-input.pdf",
-            "published-output.pdf",
+            ["published-output.pdf"],
             "text",
             [],
         )
@@ -477,7 +481,7 @@ def test_result_postprocessing_finishes_before_gtk_publication():
         ProcessingController._on_file_processed(
             controller,
             "generated-input.pdf",
-            "published-output.pdf",
+            ["published-output.pdf"],
             "text",
             ["box"],
         )
@@ -511,7 +515,7 @@ def test_closed_controller_skips_result_postprocessing():
         ProcessingController._on_file_processed(
             controller,
             "input.pdf",
-            "output.pdf",
+            ["output.pdf"],
             "text",
             [],
         )
@@ -573,3 +577,87 @@ def test_failed_copy_becomes_result_note(failing_writer, error, note):
     writers["save_text_file"].assert_called_once()
     writers["save_odf_file"].assert_called_once()
     assert notes == [note]
+
+
+def _text_pdf(path: Path, word: str) -> Path:
+    page = canvas.Canvas(str(path))
+    page.drawString(72, 720, word)
+    page.save()
+    return path
+
+
+def _copy_settings(**overrides) -> SimpleNamespace:
+    return SimpleNamespace(
+        save_txt=True,
+        txt_folder="",
+        separate_txt_folder=False,
+        save_odf=True,
+        odf_include_images=False,
+        **overrides,
+    )
+
+
+def _odt_text(path: Path) -> str:
+    with zipfile.ZipFile(path) as odt:
+        return odt.read("content.xml").decode()
+
+
+@requires_pdftotext
+def test_copies_written_without_ocr_text(tmp_path: Path):
+    """A PDF that needed no OCR still gets the copies, from its own text."""
+    pdf = _text_pdf(tmp_path / "born-digital.pdf", "Charlie")
+    controller = SimpleNamespace(settings=_copy_settings())
+
+    notes = ProcessingController._save_copies(controller, str(pdf), "", [])
+
+    assert notes == []
+    assert "Charlie" in (tmp_path / "born-digital.txt").read_text(encoding="utf-8")
+    assert "Charlie" in _odt_text(tmp_path / "born-digital.odt")
+
+
+@requires_pdftotext
+def test_split_output_copies_each_part(tmp_path: Path):
+    parts = [
+        _text_pdf(tmp_path / "out-part-1.pdf", "Alpha"),
+        _text_pdf(tmp_path / "out-part-2.pdf", "Bravo"),
+    ]
+    settings = _copy_settings(
+        extracted_text={},
+        ocr_boxes={},
+        comparison_results=[],
+        display_name=lambda path: Path(path).name,
+    )
+    controller = SimpleNamespace(
+        _closed=False,
+        _copy_notes={},
+        ocr_processor=SimpleNamespace(
+            remove_processed_file=MagicMock(),
+            get_completed_input_count=MagicMock(return_value=1),
+            get_total_count=MagicMock(return_value=1),
+        ),
+        settings=settings,
+        ui=SimpleNamespace(
+            terminal_page_manager=SimpleNamespace(update_processing_status=MagicMock())
+        ),
+    )
+    controller._save_copies = MethodType(ProcessingController._save_copies, controller)
+    comparison = SimpleNamespace(input_size_mb=1.0, output_size_mb=1.0, size_change_percent=0.0)
+
+    with (
+        patch("bigocrpdf.processing_controller.compare_pdfs", return_value=comparison),
+        patch(
+            "bigocrpdf.processing_controller.GLib.idle_add",
+            side_effect=lambda callback: callback(),
+        ),
+    ):
+        ProcessingController._on_file_processed(
+            controller, "source.pdf", [str(part) for part in parts], "Alpha\n\nBravo", []
+        )
+
+    for own, other in (("1", "Bravo"), ("2", "Alpha")):
+        text = (tmp_path / f"out-part-{own}.txt").read_text(encoding="utf-8")
+        assert other not in text
+        assert other not in _odt_text(tmp_path / f"out-part-{own}.odt")
+    assert "Alpha" in (tmp_path / "out-part-1.txt").read_text(encoding="utf-8")
+    assert "Bravo" in (tmp_path / "out-part-2.txt").read_text(encoding="utf-8")
+    assert settings.extracted_text == {str(parts[0]): ""}

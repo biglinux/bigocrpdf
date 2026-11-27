@@ -18,6 +18,7 @@ from bigocrpdf.services.ocr.pipeline_mixed_content import (
 )
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
+from bigocrpdf.services.ocr.rotation import extract_page_rotations
 
 
 def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
@@ -292,3 +293,86 @@ def test_fax_image_keeps_photos_as_extracted(tmp_path: Path) -> None:
     assert [path.name for path in extracted] == ["img-000.jpg", "img-001.png"]
     with Image.open(extracted[1]) as page:
         assert page.size == (800, 1000)
+
+
+def _run_mixed_pipeline(
+    source: Path,
+    output: Path,
+    image_positions: dict,
+    page_modifications: list[dict],
+) -> ProcessingStats:
+    """The mixed-content pipeline with its OCR pass left out."""
+    worker = SimpleNamespace(
+        threads=1, wait_ready=MagicMock(return_value=0), close=MagicMock(), gpu_fallback={}
+    )
+    engine = SimpleNamespace(
+        config=OCRConfig(page_modifications=page_modifications),
+        _start_ocr_worker=MagicMock(return_value=worker),
+        _run_mixed_ocr_pass=MagicMock(),
+        _raise_if_cancelled=MagicMock(),
+        _extract_native_text=MagicMock(return_value=""),
+        _post_process_mixed=MagicMock(),
+        _calculate_final_stats=MagicMock(),
+    )
+    with (
+        patch(
+            "bigocrpdf.services.ocr.pipeline_mixed_content.extract_image_positions",
+            return_value=image_positions,
+        ),
+        patch(
+            "bigocrpdf.services.ocr.pipeline_mixed_content.parse_pdfimages_list",
+            return_value=({}, set()),
+        ),
+        patch(
+            "bigocrpdf.services.ocr.pipeline_mixed_content._mixed_render_candidates",
+            return_value=set(),
+        ),
+    ):
+        return MixedContentMixin._process_mixed_content_pdf(engine, source, output)
+
+
+def _blank_pdf(path: Path, pages: int, inherited_rotation: int = 0) -> Path:
+    with pikepdf.Pdf.new() as pdf:
+        for _ in range(pages):
+            pdf.add_blank_page()
+        if inherited_rotation:
+            pdf.Root.Pages.Rotate = inherited_rotation
+        pdf.save(path)
+    return path
+
+
+def _image_on(page_num: int) -> dict:
+    return {page_num: [ImagePosition("/Im0", page_num, 0, 0, 612, 792)]}
+
+
+@pytest.mark.parametrize("image_positions", [_image_on(1), {}], ids=["image", "text-only"])
+def test_editor_rotation_adds_to_inherited(tmp_path: Path, image_positions: dict) -> None:
+    source = _blank_pdf(tmp_path / "source.pdf", 2, inherited_rotation=90)
+    output = tmp_path / "output.pdf"
+
+    _run_mixed_pipeline(source, output, image_positions, [{"page_number": 1, "rotation": 90}])
+
+    rotations = [page.original_pdf_rotation for page in extract_page_rotations(output)]
+    assert rotations == [180, 90]
+
+
+@pytest.mark.parametrize("image_positions", [_image_on(1), {}], ids=["image", "text-only"])
+def test_removed_page_leaves_output_count(tmp_path: Path, image_positions: dict) -> None:
+    source = _blank_pdf(tmp_path / "source.pdf", 3)
+    output = tmp_path / "output.pdf"
+
+    stats = _run_mixed_pipeline(
+        source, output, image_positions, [{"page_number": 1, "deleted": True}]
+    )
+
+    with pikepdf.open(output) as result:
+        assert len(result.pages) == 2
+    assert (stats.pages_total, stats.pages_processed) == (3, 2)
+
+
+def test_text_pages_count_as_processed(tmp_path: Path) -> None:
+    source = _blank_pdf(tmp_path / "source.pdf", 3)
+
+    stats = _run_mixed_pipeline(source, tmp_path / "output.pdf", _image_on(1), [])
+
+    assert stats.pages_processed == 3

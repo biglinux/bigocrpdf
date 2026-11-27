@@ -840,15 +840,15 @@ msgstr "Verarbeitungs-Thread-Fehler: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Out of memory processing {0}"
+msgstr "Nicht genügend Arbeitsspeicher bei der Verarbeitung von {0}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "Die Verarbeitung wurde vom Benutzer während der Verarbeitung der Datei "
 "abgebrochen: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Nicht genügend Arbeitsspeicher bei der Verarbeitung von {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

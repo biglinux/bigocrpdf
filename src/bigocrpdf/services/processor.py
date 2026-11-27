@@ -14,7 +14,7 @@ from bigocrpdf.services.ocr.pipeline_mixed_content_pages import omitted_pages
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.utils.checkpoint_manager import CheckpointManager, get_checkpoint_manager
 from bigocrpdf.utils.history_manager import HistoryManager, get_history_manager
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import staging_directory
 
@@ -69,7 +69,7 @@ class OcrProcessor:
         self.settings = settings
         self._checkpoint_manager = checkpoint_manager
         self._history_manager = history_manager
-        self.on_file_complete: Callable[[str, str, str, list], None] | None = None
+        self.on_file_complete: Callable[[str, list[str], str, list], None] | None = None
         self.on_all_complete: Callable[[], None] | None = None
         self.on_progress: Callable[[int, int, str], None] | None = None
 
@@ -213,16 +213,22 @@ class OcrProcessor:
         try:
             files_to_process = list(self.settings.selected_files)
             checkpoint = self.checkpoint_manager
+            try:
+                for i, file_path in enumerate(files_to_process):
+                    if self._stop_requested:
+                        logger.info(_("Processing stopped by user"))
+                        break
 
-            for i, file_path in enumerate(files_to_process):
-                if self._stop_requested:
-                    logger.info(_("Processing stopped by user"))
-                    break
-
-                if not self._process_file_with_checkpoint(file_path, i, checkpoint):
-                    break
-
-            self._finish_processing_run(checkpoint)
+                    if not self._process_file_with_checkpoint(file_path, i, checkpoint):
+                        break
+            except Exception as error:
+                logger.exception(_("Processing thread error: {0}").format(error))  # noqa: TRY401  # the translated message names the error
+                self._fail_unfinished_inputs(files_to_process, error)
+                self._is_processing = False
+                if self.on_all_complete:
+                    self.on_all_complete()
+            else:
+                self._finish_processing_run(checkpoint)
 
         except Exception as e:
             logger.exception(_("Processing thread error: {0}").format(e))  # noqa: TRY401  # the translated message names the error
@@ -237,11 +243,28 @@ class OcrProcessor:
             for callback in idle_callbacks:
                 callback()
 
+    def _fail_unfinished_inputs(self, files: list[str], error: Exception) -> None:
+        """Record as failed each input the run ends without, after ``error``
+        stopped it. Their checkpoint entries stay pending, so the next start
+        offers to resume them."""
+        with self._state_lock:
+            # Inputs reach a terminal state in queue order, each counted once.
+            unfinished = files[self._completed_input_count :]
+            current = self._current_filename
+        if isinstance(error, MemoryError):
+            cause = _("Out of memory processing {0}").format(current)
+        else:
+            cause = describe_error(error) or type(error).__name__
+        reason = _("Processing thread error: {0}").format(cause)
+        for file_path in unfinished:
+            self._record_terminal_input(success=False)
+            self._record_failure(file_path, reason)
+
     def _process_file_with_checkpoint(self, file_path: str, index: int, checkpoint) -> bool:
         self._prepare_current_file(file_path)
 
         try:
-            success, extracted_text, ocr_boxes, output_file = self._process_single_file(
+            success, extracted_text, ocr_boxes, output_files = self._process_single_file(
                 file_path,
                 index,
             )
@@ -263,7 +286,7 @@ class OcrProcessor:
             self._record_failure(file_path, _("No page could be processed."))
         self._record_file_processing_result(
             file_path,
-            output_file,
+            output_files,
             success,
             extracted_text,
             ocr_boxes,
@@ -294,16 +317,16 @@ class OcrProcessor:
     def _record_file_processing_result(
         self,
         file_path: str,
-        output_file: str,
+        output_files: list[str],
         success: bool,
         extracted_text: str,
         ocr_boxes: list,
         checkpoint,
     ) -> None:
         if success:
-            checkpoint.mark_file_completed(file_path, output_file)
+            checkpoint.mark_file_completed(file_path, output_files[0])
             if self.on_file_complete:
-                self.on_file_complete(file_path, output_file, extracted_text, ocr_boxes)
+                self.on_file_complete(file_path, output_files, extracted_text, ocr_boxes)
         else:
             checkpoint.mark_file_failed(file_path, "Processing failed")
 
@@ -311,7 +334,7 @@ class OcrProcessor:
         logger.error(_("Error processing {0}: {1}").format(file_path, error), exc_info=error)
         checkpoint.mark_file_failed(file_path, str(error))
         if self.on_file_complete:
-            self.on_file_complete(file_path, "", f"error: {error}", [])
+            self.on_file_complete(file_path, [], f"error: {error}", [])
 
     def _finish_processing_run(self, checkpoint) -> None:
         self._is_processing = False
@@ -326,19 +349,19 @@ class OcrProcessor:
         self,
         file_path: str,
         index: int,
-    ) -> tuple[bool, str, list, str]:
+    ) -> tuple[bool, str, list, list[str]]:
         """Process a single file with OCR.
 
         Returns:
-            Tuple of (success, extracted_text, ocr_boxes, primary_output)
+            Tuple of (success, extracted_text, ocr_boxes, published outputs in page order)
         """
         if not file_path or not os.path.exists(file_path):
             logger.error(_("Error: File not found or invalid: {0}").format(file_path))
-            return False, "", [], ""
+            return False, "", [], []
 
         requested_output = self._get_output_file_path(file_path, index)
         if not requested_output:
-            return False, "", [], ""
+            return False, "", [], []
 
         # Create OCR config from settings, including file-specific page range
         config = self._create_ocr_config(file_path)
@@ -387,10 +410,11 @@ class OcrProcessor:
         extracted_text = stats.full_text or ""
         ocr_boxes = stats.ocr_boxes
 
-        output_file = self._track_successful_outputs(success, output_files)
-        self._record_processing_history(file_path, output_file, stats, success)
+        self._track_successful_outputs(output_files)
+        primary_output = output_files[0] if output_files else ""
+        self._record_processing_history(file_path, primary_output, stats, success)
 
-        return success, extracted_text, ocr_boxes, output_file
+        return success, extracted_text, ocr_boxes, output_files
 
     def _publish_successful_outputs(
         self,
@@ -453,18 +477,10 @@ class OcrProcessor:
 
         return progress_callback
 
-    def _track_successful_outputs(
-        self,
-        success: bool,
-        output_files: list[str],
-    ) -> str:
-        if not success:
-            return ""
-
+    def _track_successful_outputs(self, output_files: list[str]) -> None:
         for output_file in output_files:
             if output_file not in self.settings.processed_files:
                 self.settings.processed_files.append(output_file)
-        return output_files[0]
 
     def _record_processing_history(
         self,
@@ -642,7 +658,7 @@ class OcrProcessor:
 
     def register_callbacks(
         self,
-        on_file_complete: Callable[[str, str, str, list], None] | None = None,
+        on_file_complete: Callable[[str, list[str], str, list], None] | None = None,
         on_all_complete: Callable[[], None] | None = None,
         on_progress: Callable[[int, int, str], None] | None = None,
     ) -> None:

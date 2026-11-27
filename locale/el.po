@@ -838,14 +838,14 @@ msgstr "Σφάλμα νήματος επεξεργασίας: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr ""
-"Η επεξεργασία ακυρώθηκε από τον χρήστη κατά την επεξεργασία του αρχείου: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Έλλειψη μνήμης κατά την επεξεργασία {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Έλλειψη μνήμης κατά την επεξεργασία {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr ""
+"Η επεξεργασία ακυρώθηκε από τον χρήστη κατά την επεξεργασία του αρχείου: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

@@ -265,7 +265,8 @@ class ChunkedOCRMixin(OCRJobHost):
 
     @staticmethod
     def _map_crop_only_ocr_to_original_image(result: dict) -> None:
-        if not result.get("crop_applied") or result.get("geometry_applied"):
+        # A standalone page draws the cropped image, so its text stays in that frame.
+        if result["standalone"] or not result.get("crop_applied") or result.get("geometry_applied"):
             return
         raw_offset = result.get("crop_offset_px")
         offset = (

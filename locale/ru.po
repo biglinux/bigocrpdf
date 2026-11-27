@@ -845,13 +845,13 @@ msgstr "Ошибка потока обработки: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "Обработка отменена пользователем во время обработки файла: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Недостаточно памяти для обработки {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Недостаточно памяти для обработки {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "Обработка отменена пользователем во время обработки файла: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."
