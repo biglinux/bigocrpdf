@@ -4,12 +4,25 @@ import argparse
 import logging
 import sys
 
+from bigocrpdf.cli_terminal import terminal_safe
 from bigocrpdf.utils.i18n import _
 
 
 def _cmd_edit(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Handle the 'edit' command: open the file in the editor, saving in place."""
     from bigocrpdf import _check_gtk_dependencies, _check_ocr_dependencies
+
+    path = str(args.input.resolve())
+    # Apply saves a PDF over the input, so an image would be replaced by one.
+    with open(path, "rb") as source:
+        if b"%PDF-" not in source.read(1024):
+            print(
+                _("Error: {path} is not a PDF; open images with 'bigocrpdf --edit'").format(
+                    path=terminal_safe(args.input)
+                ),
+                file=sys.stderr,
+            )
+            return 1
 
     if not _check_gtk_dependencies():
         return 1
@@ -26,7 +39,6 @@ def _cmd_edit(args: argparse.Namespace, logger: logging.Logger) -> int:
 
     # The editor tells of a file it cannot open only in its window, after
     # which the command would end successfully.
-    path = str(args.input.resolve())
     if get_thumbnail_renderer().get_page_count(path) == 0:
         message = _("Could not open PDF file or file has no pages.")
         print(_("Error: {message}").format(message=message), file=sys.stderr)

@@ -485,3 +485,18 @@ def test_output_replacing_a_document_refused(tmp_path: Path, capsys, command: li
     assert "would replace" in capsys.readouterr().err
     assert source.read_bytes() == original
     assert not output.exists()
+
+
+def test_edit_refuses_an_image(tmp_path: Path, capsys) -> None:
+    from PIL import Image
+
+    photo = tmp_path / "photo.jpg"
+    Image.new("RGB", (40, 30), "white").save(photo)
+    original = photo.read_bytes()
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["edit", str(photo)])
+
+    assert status == 1
+    assert "not a PDF" in capsys.readouterr().err
+    assert photo.read_bytes() == original
