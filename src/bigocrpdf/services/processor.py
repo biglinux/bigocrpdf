@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from bigocrpdf.services.export_service import text_copy_path
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import omitted_pages
@@ -88,8 +89,8 @@ class OcrProcessor:
         # Published outputs and what the person should know about each: pages
         # left without their text, a PDF/A request that produced a regular PDF.
         self._output_notes: dict[str, str] = {}
-        # Resolved output path of each input this run has named, so two inputs
-        # with one name never write the same file.
+        # Resolved path of each output and TXT copy this run has named, so two
+        # inputs with one name never write the same file.
         self._run_output_paths: set[str] = set()
 
         # Progress tracking (simplified)
@@ -213,6 +214,13 @@ class OcrProcessor:
             self.settings.file_modifications,
             self.settings.original_file_paths,
         )
+        # A resumed batch names its remaining outputs as one uninterrupted run
+        # would have: the names its finished files took stay taken.
+        originals = checkpoint.get_original_file_paths()
+        for path in checkpoint.get_processed_files():
+            self._claim_output_path_for(originals.get(path, path))
+        for output in checkpoint.get_output_files().values():
+            self.claim_text_copy_path(output)
 
     def _process_all_files(self) -> None:
         """Process all selected files in sequence."""
@@ -543,30 +551,42 @@ class OcrProcessor:
         """Determine the output file path for a processed file.
 
         If the file was edited (merged by editor), uses the original file's
-        name and directory for the output path. A name an earlier input of this
-        run already took gets the first free ``-N``.
+        name and directory for the output path.
         """
-        try:
-            # Resolve original path for edited files (editor creates temp files in /tmp)
-            original_path = self.settings.original_file_paths.get(file_path, file_path)
-            input_filename = os.path.basename(original_path)
-            base_name = os.path.splitext(input_filename)[0]
+        # Resolve original path for edited files (editor creates temp files in /tmp)
+        return self._claim_output_path_for(
+            self.settings.original_file_paths.get(file_path, file_path)
+        )
 
+    def _claim_output_path_for(self, original_path: str) -> str | None:
+        """Take the output path of the person's file *original_path* for this run."""
+        try:
+            base_name = os.path.splitext(os.path.basename(original_path))[0]
             output_dir = self._get_output_directory(original_path)
             if not output_dir:
-                logger.error(_("Could not determine output directory for {0}").format(file_path))
+                logger.error(
+                    _("Could not determine output directory for {0}").format(original_path)
+                )
                 return None
-
             requested = Path(self._create_output_file_path(output_dir, base_name))
-            counter = 0
-            while os.path.realpath(numbered_path(requested, counter)) in self._run_output_paths:
-                counter += 1
-            output_file = numbered_path(requested, counter)
-            self._run_output_paths.add(os.path.realpath(output_file))
-            return str(output_file)
+            return str(self._claim_output_path(requested))
         except OSError as e:
-            logger.exception(_("Error creating output path for {0}: {1}").format(file_path, e))  # noqa: TRY401  # the translated message names the error
+            logger.exception(_("Error creating output path for {0}: {1}").format(original_path, e))  # noqa: TRY401  # the translated message names the error
             return None
+
+    def claim_text_copy_path(self, output_file: str) -> Path:
+        """Take the path of the TXT copy of *output_file* for this run."""
+        folder = self.settings.txt_folder if self.settings.separate_txt_folder else None
+        return self._claim_output_path(text_copy_path(output_file, folder))
+
+    def _claim_output_path(self, requested: Path) -> Path:
+        """Take *requested*, or its first ``-N`` when an earlier file of this run took it."""
+        counter = 0
+        while os.path.realpath(numbered_path(requested, counter)) in self._run_output_paths:
+            counter += 1
+        claimed = numbered_path(requested, counter)
+        self._run_output_paths.add(os.path.realpath(claimed))
+        return claimed
 
     def _get_output_directory(self, file_path: str) -> str | None:
         """Determine the output directory for a processed file."""

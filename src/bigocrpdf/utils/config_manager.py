@@ -183,8 +183,10 @@ class ConfigManager:
             if self._upgrade_config():
                 self.save()
             return True
-        # Check for legacy files and migrate
-        self._base_config = {}
+        # Check for legacy files and migrate. Defaults are the base: when the
+        # save fails (a linked folder not mounted yet), a later save merges
+        # only migrated values and real edits into the file that appears.
+        self._base_config = self._get_default_config()
         self._config = self._get_default_config()
         self._migrate_from_legacy()
         self.save()
@@ -232,7 +234,7 @@ class ConfigManager:
     def _recover_invalid_config(self, raw_config: bytes, reason: str) -> None:
         """Preserve an invalid document, then atomically publish fresh defaults."""
         logger.error(f"Invalid configuration: {reason}")
-        self._base_config = {}
+        self._base_config = self._get_default_config()
         self._config = self._get_default_config()
         backup_path = self._next_corrupt_backup_path()
         try:

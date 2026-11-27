@@ -443,6 +443,7 @@ def test_a_staged_file_on_another_filesystem_is_copied_beside_the_target(
 ) -> None:
     source = tmp_path / ".staged"
     source.write_text("new", encoding="utf-8")
+    source.chmod(0o640)
     target = tmp_path / "out.pdf"
     real_replace = os.replace
 
@@ -456,4 +457,5 @@ def test_a_staged_file_on_another_filesystem_is_copied_beside_the_target(
 
     assert published == target
     assert target.read_text(encoding="utf-8") == "new"
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
     assert sorted(path.name for path in tmp_path.iterdir()) == ["out.pdf"]

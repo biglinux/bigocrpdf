@@ -133,7 +133,8 @@ algorithm.
 
 Published documents are user data; configuration, history, checkpoints and
 dialog flags are program state. The queue lives only in memory: a checkpoint,
-not the queue, carries an interrupted run to the next start.
+not the queue, carries an interrupted run to the next start, and startup
+removes the `selected-file` list earlier versions kept the queue in.
 
 - Every write goes to a temporary file in the destination directory and is
   renamed over the target, so a reader sees the old or the complete new file.
@@ -141,12 +142,22 @@ not the queue, carries an interrupted run to the next start.
   power cut also leaves one of the two. Program state is never fsynced: losing
   its last seconds costs nothing, and its loaders fall back to defaults.
 - A new document gets the mode the umask and the folder's default ACL give any
-  new file; new program state is readable by its owner only; a replaced file
-  keeps its mode.
-- Program state named by a symbolic link (a dotfile manager's link) is read
-  and replaced at the link's target, so the link stays: only the user writes
-  the program's configuration and state folders, so a link there is no attack.
-  A document's path is not followed: saving over a link replaces the link.
+  new file, and a new OCR output beside the document it read takes that
+  document's mode; new program state is readable by its owner only. A replaced
+  file keeps its mode, and its temporary file is never readable by more people
+  while it is written.
+- Program state named by a symbolic link (a dotfile manager's link) is read,
+  replaced and removed at the link's target, so the link stays: only the user
+  writes the program's configuration and state folders, so a link there is no
+  attack. A document's path is not followed: saving over a link replaces the
+  link.
+- Settings a link names in a folder not there yet (an unmounted disk or vault)
+  load as defaults; once the file appears, the next reload or save keeps its
+  values and adds only the person's edits. History that exists but cannot be
+  read is not saved for the rest of the session.
+- Within one run, and across the runs that resume it, no two inputs write the
+  same output or TXT copy: a name an earlier input took gets the first free
+  `name-N`, and a resumed run's checkpoint keeps the files already finished.
 - Without overwrite an existing name is never replaced: a file gets the first
   free `name-N`, and a split output's parts all share one suffix. Where the
   filesystem lacks rename flags (FUSE, NFS) or hard links (vfat) the no-replace

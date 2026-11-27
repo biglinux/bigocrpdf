@@ -16,6 +16,7 @@ from bigocrpdf.processing_controller import (
     _BatchCompletionState,
     _build_batch_completion,
 )
+from bigocrpdf.services.processor import OcrProcessor
 from tests.positional_oracle import requires_pdftotext
 
 
@@ -475,6 +476,7 @@ def test_result_postprocessing_finishes_before_gtk_publication():
         display_name=lambda _path: "source.pdf",
     )
     processor = SimpleNamespace(
+        claim_text_copy_path=MagicMock(),
         remove_processed_file=MagicMock(),
         get_completed_input_count=MagicMock(return_value=1),
         get_total_count=MagicMock(return_value=1),
@@ -589,7 +591,7 @@ def test_failed_copy_becomes_result_note(failing_writer, error, note):
         save_odf=True,
         odf_include_images=False,
     )
-    controller = SimpleNamespace(settings=settings)
+    controller = SimpleNamespace(settings=settings, ocr_processor=MagicMock())
     writers = {"save_text_file": MagicMock(), "save_odf_file": MagicMock()}
     writers[failing_writer].side_effect = error
 
@@ -624,6 +626,21 @@ def _copy_settings(**overrides) -> SimpleNamespace:
     )
 
 
+def test_text_copies_of_same_named_outputs_share_a_folder(tmp_path: Path):
+    settings = _copy_settings()
+    settings.txt_folder = str(tmp_path / "txt")
+    settings.separate_txt_folder = True
+    settings.save_odf = False
+    controller = SimpleNamespace(settings=settings, ocr_processor=OcrProcessor(settings))
+
+    for folder, text in (("a", "first"), ("b", "second")):
+        output = str(tmp_path / folder / "scan-ocr.pdf")
+        assert ProcessingController._save_copies(controller, output, text, []) == []
+
+    assert (tmp_path / "txt" / "scan-ocr.txt").read_text(encoding="utf-8") == "first"
+    assert (tmp_path / "txt" / "scan-ocr-1.txt").read_text(encoding="utf-8") == "second"
+
+
 def _odt_text(path: Path) -> str:
     with zipfile.ZipFile(path) as odt:
         return odt.read("content.xml").decode()
@@ -633,7 +650,8 @@ def _odt_text(path: Path) -> str:
 def test_copies_written_without_ocr_text(tmp_path: Path):
     """A PDF that needed no OCR still gets the copies, from its own text."""
     pdf = _text_pdf(tmp_path / "born-digital.pdf", "Charlie")
-    controller = SimpleNamespace(settings=_copy_settings())
+    settings = _copy_settings()
+    controller = SimpleNamespace(settings=settings, ocr_processor=OcrProcessor(settings))
 
     notes = ProcessingController._save_copies(controller, str(pdf), "", [])
 
@@ -657,6 +675,7 @@ def test_split_output_copies_each_part(tmp_path: Path):
         _closed=False,
         _copy_notes={},
         ocr_processor=SimpleNamespace(
+            claim_text_copy_path=OcrProcessor(settings).claim_text_copy_path,
             remove_processed_file=MagicMock(),
             get_completed_input_count=MagicMock(return_value=1),
             get_total_count=MagicMock(return_value=1),

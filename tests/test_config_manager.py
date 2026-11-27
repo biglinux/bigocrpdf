@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from bigocrpdf import config
 from bigocrpdf.utils import config_manager as config_manager_module
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, ConfigManager
 
@@ -176,6 +177,29 @@ class TestConfigManager:
             "settings.json.lock",
         ]
 
+    def test_settings_link_whose_folder_appears_later_keeps_its_values(
+        self, tmp_path: Path, monkeypatch
+    ):
+        monkeypatch.setattr(config_manager_module, "LEGACY_PATHS", {})
+        vault = tmp_path / "vault"
+        config_path = tmp_path / "settings.json"
+        config_path.symlink_to(vault / "settings.json")
+
+        manager = ConfigManager(str(config_path))
+        assert manager.save_error is not None
+        vault.mkdir()
+        mine = {"version": 1, "output": {"suffix": "MINE"}}
+        (vault / "settings.json").write_text(json.dumps(mine), encoding="utf-8")
+
+        assert manager.reload() is True
+        assert manager.get("output.suffix") == "MINE"
+        manager.set("ocr.quality", "best")
+
+        saved = json.loads((vault / "settings.json").read_text(encoding="utf-8"))
+        assert saved["output"]["suffix"] == "MINE"
+        assert saved["ocr"]["quality"] == "best"
+        assert config_path.is_symlink()
+
     @pytest.mark.parametrize(
         "raw_config",
         [
@@ -339,3 +363,14 @@ class TestConfigManager:
             os.close(lock_fd)
         saver.join()
         assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] == "best"
+
+
+def test_startup_removes_the_queue_earlier_versions_saved(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(config, "CONFIG_DIR", str(tmp_path))
+    saved_queue = tmp_path / "selected-file"
+    saved_queue.write_text("/home/person/private.pdf\n", encoding="utf-8")
+
+    config.init_config()
+    assert not saved_queue.exists()
+    config.init_config()
+    assert sorted(path.name for path in tmp_path.iterdir()) == []
