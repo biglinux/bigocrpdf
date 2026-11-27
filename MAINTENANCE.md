@@ -140,6 +140,10 @@ checkpoints and dialog flags are program state.
 - A new document gets the mode the umask and the folder's default ACL give any
   new file; new program state is readable by its owner only; a replaced file
   keeps its mode.
+- Program state named by a symbolic link (a dotfile manager's link) is read
+  and replaced at the link's target, so the link stays: only the user writes
+  the program's configuration and state folders, so a link there is no attack.
+  A document's path is not followed: saving over a link replaces the link.
 - Without overwrite an existing name is never replaced: a file gets the first
   free `name-N`, and a split output's parts all share one suffix. Where the
   filesystem lacks rename flags (FUSE, NFS) or hard links (vfat) the no-replace

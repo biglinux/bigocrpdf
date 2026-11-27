@@ -237,6 +237,24 @@ def test_new_document_follows_umask_and_new_program_state_stays_private(
     assert stat.S_IMODE(state.stat().st_mode) == 0o600
 
 
+def test_program_state_is_published_through_a_symbolic_link(tmp_path: Path) -> None:
+    dotfiles = tmp_path / "dotfiles"
+    dotfiles.mkdir()
+    target = dotfiles / "settings.json"
+    target.write_text("old", encoding="utf-8")
+    link = tmp_path / "settings.json"
+    link.symlink_to(target)
+
+    published = write_text_atomically(link, "new", durable=False)
+
+    assert published == target
+    assert link.is_symlink()
+    assert durable_writes.read_program_state_bytes(link) == b"new"
+    assert sorted(path.name for path in dotfiles.iterdir()) == ["settings.json"]
+    with pytest.raises(OSError):
+        durable_writes.read_regular_file_bytes(link)
+
+
 def test_valid_posix_filename_with_backslash_completes_transaction(
     tmp_path: Path,
 ) -> None:

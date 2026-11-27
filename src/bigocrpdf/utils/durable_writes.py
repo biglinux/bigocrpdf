@@ -45,6 +45,11 @@ def read_regular_file_bytes(path: str | Path) -> bytes:
             os.close(descriptor)
 
 
+def read_program_state_bytes(path: str | Path) -> bytes:
+    """Read program state as ``read_regular_file_bytes`` does, through a symbolic link."""
+    return read_regular_file_bytes(os.path.realpath(path))
+
+
 def write_file_atomically(
     path: str | Path,
     writer: PathWriter,
@@ -56,9 +61,10 @@ def write_file_atomically(
 
     A file it replaces keeps its access mode; a new document gets the mode the
     umask allows. ``durable=False`` is for program state: atomic but never
-    synced, and private when new.
+    synced, private when new, and published at the target of a symbolic link
+    *path* names, so a linked dotfile stays linked.
     """
-    target = Path(path)
+    target = Path(path) if durable else Path(os.path.realpath(path))
     temp_path = _temp_beside(target, 0o666 if durable else 0o600)
     try:
         writer(temp_path)
