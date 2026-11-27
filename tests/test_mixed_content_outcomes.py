@@ -13,7 +13,11 @@ from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, OutputNote, ProcessingStats
-from bigocrpdf.services.ocr.pdf_assembly import append_text_to_page, create_text_layer_commands
+from bigocrpdf.services.ocr.pdf_assembly import (
+    DisplayFrame,
+    append_text_to_page,
+    create_text_layer_commands,
+)
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     ImagePosition,
     PdfImageInfo,
@@ -802,3 +806,18 @@ def test_native_page_image_text_replaces_its_layer(tmp_path: Path) -> None:
         pdf.save(output)
 
     assert _page_text(output).count("ALPHABRAVO") == 1
+
+
+def test_image_box_measured_from_page_top() -> None:
+    """A word at the top of an image drawn 500-600 pt up a 792 pt page starts 192 pt down."""
+    frame = DisplayFrame(0, pikepdf.Matrix(), 612, 792)
+    word = OCRResult("ZEBRAQUOTA", [[0, 0], [100, 0], [100, 20], [0, 20]], 0.9)
+    stats = ProcessingStats()
+
+    BackendEmbeddedImagePipelineMixin._record_positioned_ocr_boxes(
+        [word], pikepdf.Rectangle(100, 500, 300, 600), 1.0, 1.0, frame, 1, stats
+    )
+
+    [box] = stats.ocr_boxes
+    assert box.y_percent == pytest.approx(100 * 192 / 792)
+    assert box.x_percent == pytest.approx(100 * 100 / 612)

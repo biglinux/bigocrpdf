@@ -324,13 +324,14 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             xs = [p[0] for p in result.box]
             ys = [p[1] for p in result.box]
             box_x = min(xs) * scale_x + rect.llx
-            box_y = min(ys) * scale_y + rect.lly
+            # Pixel rows count down from the image's top; the frame's y counts up.
+            box_top = frame.height - rect.ury + min(ys) * scale_y
             box_w = (max(xs) - min(xs)) * scale_x
             stats.ocr_boxes.append(
                 OCRBoxData(
                     text=result.text,
                     x_percent=(box_x / frame.width) * 100 if frame.width > 0 else 0,
-                    y_percent=(box_y / frame.height) * 100 if frame.height > 0 else 0,
+                    y_percent=(box_top / frame.height) * 100 if frame.height > 0 else 0,
                     width_percent=(box_w / frame.width) * 100 if frame.width > 0 else 0,
                     page_num=page_num,
                 )
