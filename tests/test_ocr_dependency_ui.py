@@ -340,7 +340,7 @@ def _open_in_editor(image_paths: list[str], *, closed_meanwhile: bool = False) -
     return editor
 
 
-def test_image_editor_shows_while_the_image_converts(tmp_path) -> None:
+def test_editor_shows_while_converting(tmp_path) -> None:
     photo, second = tmp_path / "photo.png", tmp_path / "second.png"
     for path in (photo, second):
         Image.new("RGB", (8, 8)).save(path)
@@ -365,7 +365,7 @@ def test_unreadable_first_image_opens_an_editor_that_says_why(tmp_path) -> None:
     editor.show_document.assert_not_called()
 
 
-def test_editor_closed_while_converting_leaves_no_pdf(tmp_path) -> None:
+def test_closed_editor_leaves_no_pdf(tmp_path) -> None:
     made = tmp_path / "made.pdf"
     made.write_bytes(b"%PDF-1.4")
 

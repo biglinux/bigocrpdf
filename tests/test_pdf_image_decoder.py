@@ -472,7 +472,7 @@ def test_other_format_under_jpeg_filter_refused(decoder, build) -> None:
         assert decoder.open(build(pdf), _MAX_PIXELS) is None
 
 
-def test_jpeg_read_as_stored_whatever_its_exif(decoder) -> None:
+def test_jpeg_read_as_stored(decoder) -> None:
     exif = Image.Exif()
     exif[274] = 6
     buffer = io.BytesIO()
@@ -635,10 +635,6 @@ def _libjpeg(*argv: str, data: bytes) -> bytes:
     return subprocess.run(argv, input=data, capture_output=True, check=True).stdout
 
 
-_JPEG_TOOLS = shutil.which("cjpeg") is not None and shutil.which("jpegtran") is not None
-
-
-@pytest.mark.skipif(not _JPEG_TOOLS, reason="no libjpeg tools")
 @pytest.mark.parametrize(
     "encode",
     [

@@ -106,7 +106,7 @@ def test_queue_not_shown_gets_no_pdf(tmp_path: Path, finish_image_conversions) -
     manager._show_toast.assert_called_once_with("Go back to the queue to add scan.png")
 
 
-def test_files_given_off_the_queue_are_refused(tmp_path: Path) -> None:
+def test_files_off_queue_refused(tmp_path: Path) -> None:
     """Files opened while the window shows another page, as during OCR,
     are refused at once with a toast, never converted and then dropped."""
     image, document = tmp_path / "scan.png", tmp_path / "late.pdf"

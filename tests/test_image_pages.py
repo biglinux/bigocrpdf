@@ -459,7 +459,7 @@ def test_progressive_photo_thumbnail_fits(tmp_path: Path) -> None:
         assert page.size == (200, 150)
 
 
-def test_tiff_of_exactly_the_page_limit_converts(tmp_path, monkeypatch) -> None:
+def test_tiff_at_page_limit_converts(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(image_pages, "DEFAULT_MAX_PDF_PAGES", 2)
     batch = tmp_path / "batch.tiff"
     Image.new("1", (8, 8)).save(batch, save_all=True, append_images=[Image.new("1", (8, 8))])
@@ -471,7 +471,7 @@ def test_tiff_of_exactly_the_page_limit_converts(tmp_path, monkeypatch) -> None:
         assert len(pdf.pages) == 2
 
 
-def test_tiff_past_the_page_limit_yields_no_page(tmp_path, monkeypatch) -> None:
+def test_tiff_past_limit_yields_nothing(tmp_path, monkeypatch) -> None:
     """A TIFF over the limit is refused before any of its pages is decoded."""
     monkeypatch.setattr(image_pages, "DEFAULT_MAX_PDF_PAGES", 2)
     batch = tmp_path / "batch.tiff"

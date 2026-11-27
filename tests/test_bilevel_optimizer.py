@@ -339,7 +339,7 @@ def test_image_under_minimum_size_kept(
         assert optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS) == optimized
 
 
-def test_16_bit_gray_scan_keeps_its_ink(tmp_path: Path) -> None:
+def test_16_bit_scan_keeps_ink(tmp_path: Path) -> None:
     """A 16-bit scan is scaled to 8 bits before it is made black and white,
     not clipped, which would turn its paper and its ink white."""
     import zlib
