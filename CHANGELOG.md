@@ -15,6 +15,16 @@ All notable user-visible and release-engineering changes are documented here.
 - OCR PDFs that hold an image over 128 MP instead of refusing the whole document. A JPEG photo of that size, as 200 MP phone cameras take, gets the same corrections as any other page; an image of that size in another format gets no geometric correction. Image OCR reads such photos instead of refusing them.
 - Render a page too large for the 45 MP render budget at whatever resolution fits it, instead of stopping the whole document: a photo saved at 72 dpi or none makes a page metres wide. A page that still yields no image is reported as unread and the following pages are read as usual.
 - Publish the output when some pages cannot be read, with those pages kept without their text, instead of failing the whole document. The command line warns which pages and why; the window marks the file and lists the pages and causes when processing ends. A document none of whose pages could be read still fails.
+- OCR fax (CCITT) scans whatever filesystem holds the temporary folder: on btrfs or ext4 every such page failed as unreadable.
+- Keep photos and logos in color on a page that also holds a black-and-white scan, and keep a color page in color after deleting an earlier page in the editor; both used to become 1-bit images.
+- Apply the editor's rotations and deletions to PDFs that already hold text, and keep the original of every page the text layer leaves blank when the output re-encodes images, instead of publishing it blank. Split parts keep the PDF/A claim and the page layout.
+- Store page images as plain JPEG: they were wrapped in ASCII85 and took 25% more space.
+- Preprocess pages faster with identical output: the scanner effect, the orientation energy test and border cleanup use OpenCV's vector kernels and lookup tables, and pages kept as the original image skip the appearance effects. A 20-page scan takes 14.9 s instead of 16.2 s; `--denoise` preprocessing takes 23.8 s instead of 100.6 s on 50 documents and reads them slightly better. The window opens in 0.43 s instead of 0.7 s, using 107 MB instead of 161 MB, because OpenCV loads only when needed.
+- Open the window when the settings cannot be saved, and recover a settings file that is not valid UTF-8 instead of failing at start.
+- Keep blank pages and each page's own size in TXT, Markdown and ODT exports. Markdown page breaks are now `***` instead of `---`, which tools read as front matter at the top of a file; scripts that split on `---` must change.
+- `bigocrpdf-cli` page commands and `split --ranges` refuse pages or ranges outside the document, or given twice, and exit 1 instead of writing part of the result; usage errors exit 2. `ocr` prints the notes a run leaves. `edit` opens the full editor.
+- In the PDF editor: Ctrl+Q asks before discarding unsaved changes, saving a document with every page excluded is refused, the Page Layout choice reaches OCR, photos show upright, multi-page TIFFs keep every page, and a PDF whose page tree loops no longer hangs the editor or OCR.
+- The text viewer's Copy copies, export asks once before replacing a file, closed viewers free their memory, and the processing page fits narrow windows and long file names.
 
 ## 4.0.0 - 2026-10-13
 
