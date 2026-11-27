@@ -3,7 +3,7 @@
 import os
 import threading
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import gi
 
@@ -14,10 +14,34 @@ from bigocrpdf.ui.pdf_options_controller import PDFOptionsController
 from bigocrpdf.ui.text_viewer_controller import TextViewerController
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import UnreadableImagesError, images_to_pdf
+from bigocrpdf.utils.pdf_utils import UnreadableImagesError, images_to_pdf, is_image_file
 
 if TYPE_CHECKING:
     from bigocrpdf.services.settings import OcrSettings
+
+# How the files reached the window, which the merge question names.
+QueueOrigin = Literal["selected", "pasted", "dropped"]
+
+
+def _merge_question(origin: QueueOrigin, count: int) -> tuple[str, str]:
+    """The heading and body asking how ``count`` images should be queued."""
+    if origin == "pasted":
+        return _("Multiple Images Pasted"), ngettext(
+            "You pasted {count} image. How would you like to add it?",
+            "You pasted {count} images. How would you like to add them?",
+            count,
+        ).format(count=count)
+    if origin == "dropped":
+        return _("Multiple Images Dropped"), ngettext(
+            "You dropped {count} image. How would you like to add it?",
+            "You dropped {count} images. How would you like to add them?",
+            count,
+        ).format(count=count)
+    return _("Multiple Images Selected"), ngettext(
+        "You selected {count} image. How would you like to add it?",
+        "You selected {count} images. How would you like to add them?",
+        count,
+    ).format(count=count)
 
 
 class DialogsManager:
@@ -48,28 +72,82 @@ class DialogsManager:
         """Present extracted text for a processed file."""
         self._text_viewer.show_extracted_text(file_path)
 
-    def show_image_merge_dialog(
+    def queue_files(
         self,
-        image_files: list[str],
-        *,
-        heading: str,
-        body: str,
-        on_complete: Callable[[], None] | None = None,
-    ) -> None:
-        """Show dialog asking whether to merge images into one PDF or keep separate.
+        file_paths: list[str],
+        origin: QueueOrigin,
+        on_done: Callable[[int], None],
+        on_nothing_new: Callable[[], None] | None = None,
+    ) -> bool:
+        """Queue the PDFs and images among ``file_paths`` that the queue does
+        not hold yet; several images are merged or kept apart as the person
+        chooses. ``on_done`` gets how many files were queued, once all are.
 
-        Args:
-            image_files: Paths to the image files.
-            heading: Dialog heading text.
-            body: Dialog body text.
-            on_complete: Optional callback invoked once the chosen PDFs are queued.
+        False when nothing is left to queue: a toast names the files already
+        queued, and ``on_nothing_new`` reports any other case.
         """
-        if not image_files:
-            logger.warning("Image merge dialog opened without images")
-            if on_complete is not None:
-                on_complete()
-            return
+        new_files, already_queued = self._split_queued_files(file_paths)
+        if not new_files:
+            if already_queued:
+                self._show_toast(
+                    ngettext(
+                        "{files} is already in the queue",
+                        "{files} are already in the queue",
+                        len(already_queued),
+                    ).format(files=", ".join(os.path.basename(path) for path in already_queued))
+                )
+            elif on_nothing_new is not None:
+                on_nothing_new()
+            return False
 
+        image_files = [path for path in new_files if is_image_file(path)]
+        pdf_files = [path for path in new_files if not is_image_file(path)]
+        added = self._settings.add_files(pdf_files) if pdf_files else 0
+        if added < len(pdf_files):
+            self._show_toast(_("Error adding files"))
+
+        def images_queued(queued: int) -> None:
+            on_done(added + queued)
+
+        if len(image_files) > 1:
+            self._ask_to_merge(image_files, origin, images_queued)
+        elif image_files:
+            self.queue_images_as_pdfs([image_files], images_queued)
+        else:
+            on_done(added)
+        return True
+
+    def _split_queued_files(self, file_paths: list[str]) -> tuple[list[str], list[str]]:
+        """The supported regular files the queue does not hold yet, and those it
+        holds already, as a queued PDF or as the image one was made from."""
+        queued_identities = {
+            os.path.realpath(path)
+            for path in (
+                *self._settings.selected_files,
+                *self._settings.original_file_paths.values(),
+            )
+        }
+        new_files: list[str] = []
+        already_queued: list[str] = []
+        for file_path in file_paths:
+            if not (file_path.lower().endswith(".pdf") or is_image_file(file_path)):
+                logger.warning("Ignoring unsupported file: %s", file_path)
+            elif not os.path.isfile(file_path):
+                logger.warning("Ignoring missing or non-regular file: %s", file_path)
+            elif (identity := os.path.realpath(file_path)) in queued_identities:
+                logger.info("Ignoring file already in the queue: %s", file_path)
+                already_queued.append(file_path)
+            else:
+                new_files.append(file_path)
+                queued_identities.add(identity)
+        return new_files, already_queued
+
+    def _ask_to_merge(
+        self, image_files: list[str], origin: QueueOrigin, on_done: Callable[[int], None]
+    ) -> None:
+        """Ask whether the images become one PDF or one each, then queue them
+        and pass how many PDFs were queued to ``on_done``."""
+        heading, body = _merge_question(origin, len(image_files))
         dialog = Adw.AlertDialog()
         dialog.set_heading(heading)
         dialog.set_body(body)
@@ -77,10 +155,6 @@ class DialogsManager:
         dialog.add_response("merge", _("Merge into One PDF"))
         dialog.set_response_appearance("merge", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("merge")
-
-        def finish(_queued: int = 0) -> None:
-            if on_complete is not None:
-                on_complete()
 
         def on_merged(queued: int) -> None:
             if queued:
@@ -91,15 +165,15 @@ class DialogsManager:
                         len(image_files),
                     ).format(count=len(image_files))
                 )
-            finish()
+            on_done(queued)
 
         def on_response(_dialog: Adw.AlertDialog, response: str) -> None:
             if response == "merge":
                 self.queue_images_as_pdfs([image_files], on_merged)
             elif response == "separate":
-                self.queue_images_as_pdfs([[image_path] for image_path in image_files], finish)
+                self.queue_images_as_pdfs([[image_path] for image_path in image_files], on_done)
             else:
-                finish()
+                on_done(0)
 
         dialog.connect("response", on_response)
         dialog.present(self._parent)

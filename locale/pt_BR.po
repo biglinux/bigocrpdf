@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 12:22-0300\n"
+"POT-Creation-Date: 2026-11-27 12:35-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -1583,6 +1583,51 @@ msgstr ""
 "fotografados. Cada uma corrige um problema específico."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Várias imagens coladas"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Você colou {count} imagem. Como deseja adicioná-la?"
+msgstr[1] "Você colou {count} imagens. Como deseja adicioná-las?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Várias imagens arrastadas e soltas"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Você soltou {count} imagem. Como deseja adicioná-la?"
+msgstr[1] "Você soltou {count} imagens. Como deseja adicioná-las?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Várias imagens selecionadas"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Você selecionou {count} imagem. Como deseja adicioná-la?"
+msgstr[1] "Você selecionou {count} imagens. Como deseja adicioná-las?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{files} is already in the queue"
+msgid_plural "{files} are already in the queue"
+msgstr[0] "{files} já está na fila"
+msgstr[1] "{files} já estão na fila"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Erro ao adicionar arquivos"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Criar PDFs separados"
 
@@ -1603,11 +1648,6 @@ msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
 msgstr[0] "Não foi possível ler a imagem {files}"
 msgstr[1] "Não foi possível ler as imagens {files}"
-
-#: src/bigocrpdf/ui/dialogs_manager.py
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Erro ao adicionar arquivos"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1645,17 +1685,6 @@ msgstr "PDFs e imagens"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Nenhum arquivo válido foi selecionado"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Várias imagens selecionadas"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Você selecionou {count} imagem. Como deseja adicioná-la?"
-msgstr[1] "Você selecionou {count} imagens. Como deseja adicioná-las?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -2967,17 +2996,6 @@ msgstr "Falha ao abrir o editor de PDF"
 msgid "Changes saved"
 msgstr "Alterações salvas"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Várias imagens arrastadas e soltas"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Você soltou {count} imagem. Como deseja adicioná-la?"
-msgstr[1] "Você soltou {count} imagens. Como deseja adicioná-las?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
@@ -3444,17 +3462,6 @@ msgid "{count} file added from clipboard"
 msgid_plural "{count} files added from clipboard"
 msgstr[0] "{count} arquivo adicionado da área de transferência"
 msgstr[1] "{count} arquivos adicionados da área de transferência"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Várias imagens coladas"
-
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Você colou {count} imagem. Como deseja adicioná-la?"
-msgstr[1] "Você colou {count} imagens. Como deseja adicioná-las?"
 
 #: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"
