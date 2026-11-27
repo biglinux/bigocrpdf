@@ -225,6 +225,10 @@ class ProcessingController:
             self.ui.show_toast(_("Failed to start OCR processing"))
             return False
 
+        if self.ui.dialogs_manager.is_converting:
+            self.ui.show_toast(_("OCR can start once the images are PDFs"))
+            return False
+
         self._get_settings_from_ui()
 
         if not self._validate_ocr_settings():

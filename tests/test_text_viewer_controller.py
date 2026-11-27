@@ -196,13 +196,21 @@ def test_dialogs_manager_passes_parent_to_text_viewer() -> None:
         patch("bigocrpdf.ui.dialogs_manager.TextViewerController") as text_viewer,
         patch("bigocrpdf.ui.dialogs_manager.PDFOptionsController"),
     ):
-        DialogsManager(parent, settings, MagicMock())
+        DialogsManager(
+            parent, settings, MagicMock(), is_queue_page=lambda: True, show_converting=MagicMock()
+        )
 
     text_viewer.assert_called_once_with(parent, settings)
 
 
 def test_dialogs_manager_delegates_text_viewer_contract() -> None:
-    manager = DialogsManager(MagicMock(), MagicMock(), MagicMock())
+    manager = DialogsManager(
+        MagicMock(),
+        MagicMock(),
+        MagicMock(),
+        is_queue_page=lambda: True,
+        show_converting=MagicMock(),
+    )
     manager._text_viewer = MagicMock()
 
     manager.show_extracted_text("processed.pdf")
@@ -211,7 +219,13 @@ def test_dialogs_manager_delegates_text_viewer_contract() -> None:
 
 
 def test_merge_failure_completes_without_success_toast() -> None:
-    manager = DialogsManager(MagicMock(), MagicMock(), MagicMock())
+    manager = DialogsManager(
+        MagicMock(),
+        MagicMock(),
+        MagicMock(),
+        is_queue_page=lambda: True,
+        show_converting=MagicMock(),
+    )
     manager.queue_images_as_pdfs = MagicMock(side_effect=lambda _groups, on_done: on_done(0))
     manager._show_toast = MagicMock()
     complete = MagicMock()
@@ -241,7 +255,9 @@ def test_unreadable_image_is_reported(tmp_path, response, queued, finish_image_c
     settings = MagicMock()
     settings._add_generated_file.return_value = True
     show_toast = MagicMock()
-    manager = DialogsManager(MagicMock(), settings, show_toast)
+    manager = DialogsManager(
+        MagicMock(), settings, show_toast, is_queue_page=lambda: True, show_converting=MagicMock()
+    )
     dialog = MagicMock()
 
     with patch("bigocrpdf.ui.dialogs_manager.Adw.AlertDialog", return_value=dialog):
@@ -272,10 +288,12 @@ def test_images_convert_off_the_main_thread_and_queue_on_it(finish_image_convers
 
     settings = MagicMock()
     settings._add_generated_file.side_effect = add_generated_file
-    manager = DialogsManager(MagicMock(), settings, MagicMock())
+    manager = DialogsManager(
+        MagicMock(), settings, MagicMock(), is_queue_page=lambda: True, show_converting=MagicMock()
+    )
     done = MagicMock()
 
-    with patch("bigocrpdf.ui.dialogs_manager.images_to_pdf", side_effect=images_to_pdf):
+    with patch("bigocrpdf.utils.image_pages.images_to_pdf", side_effect=images_to_pdf):
         manager.queue_images_as_pdfs([["one.png", "two.png"]], done)
         finish_image_conversions()
 

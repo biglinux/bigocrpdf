@@ -84,7 +84,11 @@ def test_drop_uses_gdk_file_list_and_ignores_remote_files(tmp_path: Path) -> Non
     )
     manager = _manager(settings)
     manager.window.ui.dialogs_manager = DialogsManager(
-        MagicMock(), settings, manager.window.ui.show_toast
+        MagicMock(),
+        settings,
+        manager.window.ui.show_toast,
+        is_queue_page=lambda: True,
+        show_converting=MagicMock(),
     )
 
     assert manager._on_drop(MagicMock(), files, 0, 0) is True
@@ -101,7 +105,9 @@ def test_unreadable_dropped_image_is_reported(tmp_path: Path, finish_image_conve
     )
     manager = _manager(settings)
     show_toast = manager.window.ui.show_toast
-    manager.window.ui.dialogs_manager = DialogsManager(MagicMock(), settings, show_toast)
+    manager.window.ui.dialogs_manager = DialogsManager(
+        MagicMock(), settings, show_toast, is_queue_page=lambda: True, show_converting=MagicMock()
+    )
 
     files = Gdk.FileList.new_from_array([Gio.File.new_for_path(str(garbage))])
     assert manager._on_drop(MagicMock(), files, 0, 0) is True
@@ -130,7 +136,9 @@ def test_queued_image_not_queued_again(tmp_path: Path, origin: str) -> None:
         add_files=MagicMock(),
     )
     show_toast = MagicMock()
-    manager = DialogsManager(MagicMock(), settings, show_toast)
+    manager = DialogsManager(
+        MagicMock(), settings, show_toast, is_queue_page=lambda: True, show_converting=MagicMock()
+    )
     manager.queue_images_as_pdfs = MagicMock()
     on_done, on_nothing_new = MagicMock(), MagicMock()
 
@@ -159,7 +167,9 @@ def test_queue_split_refuses_duplicates_aliases_and_non_regular_files(tmp_path: 
         selected_files=[str(queued)],
         original_file_paths={"/tmp/generated.pdf": str(original_image)},
     )
-    manager = DialogsManager(MagicMock(), settings, MagicMock())
+    manager = DialogsManager(
+        MagicMock(), settings, MagicMock(), is_queue_page=lambda: True, show_converting=MagicMock()
+    )
 
     assert manager._split_queued_files(
         [

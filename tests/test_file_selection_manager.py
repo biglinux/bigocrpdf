@@ -108,7 +108,13 @@ def test_remote_destination_is_rejected() -> None:
 
 def _manager_queueing_into(settings: MagicMock) -> FileSelectionManager:
     ui = MagicMock()
-    ui.dialogs_manager = DialogsManager(MagicMock(), settings, ui.show_toast)
+    ui.dialogs_manager = DialogsManager(
+        MagicMock(),
+        settings,
+        ui.show_toast,
+        is_queue_page=lambda: True,
+        show_converting=MagicMock(),
+    )
     return FileSelectionManager(MagicMock(), settings, ui)
 
 
@@ -124,7 +130,7 @@ def test_single_converted_image_publishes_its_original_path(
     image.write_bytes(b"png")
 
     with patch(
-        "bigocrpdf.ui.dialogs_manager.images_to_pdf",
+        "bigocrpdf.utils.image_pages.images_to_pdf",
         return_value="/tmp/generated.pdf",
     ):
         manager.add_files([str(image)])
@@ -146,7 +152,7 @@ def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path, finish_image_c
     pdf.write_bytes(b"%PDF-1.4\n")
 
     with patch(
-        "bigocrpdf.ui.dialogs_manager.images_to_pdf",
+        "bigocrpdf.utils.image_pages.images_to_pdf",
         side_effect=RuntimeError("conversion failed"),
     ):
         manager.add_files([str(pdf), str(image)])

@@ -27,9 +27,12 @@ class EditorWindowHost(_WindowBase):
         _display_path: str | None
         _pdf_path: str | None
         _saving: bool
+        _close_after_save: bool
         _standalone: bool
 
         def _show_error(self, message: str) -> None: ...
+
+        def _set_saving(self, saving: bool, message: str | None = None) -> None: ...
 
         def _push_undo(self) -> None: ...
 

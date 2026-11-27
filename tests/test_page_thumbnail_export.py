@@ -90,3 +90,46 @@ def test_tiff_frame_saved_as_image_is_that_frame(tmp_path) -> None:
     assert path is not None
     with Image.open(path) as frame:
         assert frame.size == (12, 8)
+
+
+def test_page_image_saved_as_shown_when_its_drawing_turns_it(tmp_path) -> None:
+    import io
+
+    import pikepdf
+    from PIL import Image
+
+    photo = io.BytesIO()
+    Image.new("RGB", (40, 20), "red").save(photo, "JPEG")
+    source = tmp_path / "scans.pdf"
+    with pikepdf.new() as pdf:
+        for placement, rotate in (
+            ("40 0 0 20 0 0", 0),
+            ("-40 0 0 -20 40 20", 0),
+            ("40 0 0 20 0 0", 90),
+        ):
+            image = pdf.make_stream(
+                photo.getvalue(),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=40,
+                Height=20,
+                ColorSpace=pikepdf.Name.DeviceRGB,
+                BitsPerComponent=8,
+                Filter=pikepdf.Name.DCTDecode,
+            )
+            page = pdf.add_blank_page(page_size=(40, 20))
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+            page.Contents = pdf.make_stream(f"q {placement} cm /Im0 Do Q".encode())
+            if rotate:
+                page.Rotate = rotate
+        pdf.save(source)
+    exporter = PageThumbnailExporter.__new__(PageThumbnailExporter)
+    saved = []
+    for page in (1, 2, 3):
+        folder = tmp_path / str(page)
+        folder.mkdir()
+        saved.append(exporter._extract_or_render_page_image(str(source), page, str(folder)))
+
+    # The stored JPEG as it is, then pages rendered as they show.
+    assert [extension for _path, extension in saved] == [".jpg", ".png", ".png"]
+    assert all(path is not None for path, _extension in saved)

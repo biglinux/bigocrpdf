@@ -179,27 +179,28 @@ def _parse_page_images(commands, xobjects, page_num) -> list[ImagePosition]:
     return positions
 
 
+def page_image_positions(page: pikepdf.Page, page_num: int) -> list[ImagePosition]:
+    """Where page ``page_num`` (1-based) draws each of its image XObjects;
+    none when its content cannot be parsed."""
+    xobjects = _get_page_xobjects(page)
+    if not xobjects:
+        return []
+    try:
+        commands = pikepdf.parse_content_stream(page)
+    except pikepdf.PdfError as e:
+        logger.debug(f"Failed to parse content stream for page {page_num}: {e}")
+        return []
+    return _parse_page_images(commands, xobjects, page_num)
+
+
 def extract_image_positions(pdf_path: Path) -> dict[int, list[ImagePosition]]:
     """Extract positions and metadata of all images in a PDF."""
-    positions: dict[int, list[ImagePosition]] = {}
-
     with pikepdf.open(pdf_path) as pdf:
-        for page_num, page in enumerate(pdf.pages, 1):
-            xobjects = _get_page_xobjects(page)
-            if not xobjects:
-                continue
-
-            try:
-                commands = pikepdf.parse_content_stream(page)
-            except pikepdf.PdfError as e:
-                logger.debug(f"Failed to parse content stream for page {page_num}: {e}")
-                continue
-
-            page_positions = _parse_page_images(commands, xobjects, page_num)
-            if page_positions:
-                positions[page_num] = page_positions
-
-    return positions
+        return {
+            page_num: page_positions
+            for page_num, page in enumerate(pdf.pages, 1)
+            if (page_positions := page_image_positions(page, page_num))
+        }
 
 
 @dataclass
