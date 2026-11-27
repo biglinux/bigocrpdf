@@ -5,7 +5,9 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
+from bigocrpdf.services import perspective_correction
 from bigocrpdf.services.perspective_correction import PerspectiveCorrector
+from bigocrpdf.services.perspective_document import four_point_transform
 
 
 class TestPerspectiveCorrector:
@@ -46,9 +48,10 @@ class TestPerspectiveCorrector:
         assert PerspectiveCorrector._validate_correction(original, corrected, "test") is True
 
     def test_contour_correction_rejects_internal_document_frame(self):
-        image = np.zeros((1000, 800, 3), dtype=np.uint8)
+        # Skewed, on a blank page: the inset alone tells this frame from the page edge.
+        image = np.full((1000, 800, 3), 255, dtype=np.uint8)
         contour = np.array(
-            [[40, 200], [760, 200], [760, 940], [40, 940]],
+            [[40, 200], [760, 230], [740, 940], [60, 910]],
             dtype=np.float32,
         )
 
@@ -57,7 +60,10 @@ class TestPerspectiveCorrector:
                 "bigocrpdf.services.perspective_correction.detect_document_contour",
                 return_value=contour,
             ),
-            patch("bigocrpdf.services.perspective_correction.four_point_transform") as transform,
+            patch(
+                "bigocrpdf.services.perspective_correction.four_point_transform",
+                wraps=four_point_transform,
+            ) as transform,
         ):
             result = PerspectiveCorrector()._try_contour_correction(image)
 
@@ -87,6 +93,44 @@ class TestPerspectiveCorrector:
         detect.assert_called_once_with(image)
         needs_correction.assert_called_once()
         np.testing.assert_array_equal(needs_correction.call_args.args[0], contour)
+
+    def test_contour_correction_rejects_a_shrinking_crop(self):
+        """Within the inset limit on every side, yet the crop keeps under half the page."""
+        image = np.full((1000, 800, 3), 255, dtype=np.uint8)
+        contour = np.array([[120, 150], [680, 160], [680, 850], [120, 840]], dtype=np.float32)
+
+        with patch(
+            "bigocrpdf.services.perspective_correction.detect_document_contour",
+            return_value=contour,
+        ):
+            result = PerspectiveCorrector()._try_contour_correction(image)
+
+        assert result is None
+
+    def test_cascade_drops_a_correction_that_blurs_the_lines(self, monkeypatch):
+        page = np.full((400, 300, 3), 255, np.uint8)
+        page[100:130, 40:260] = 0
+        page[200:230, 40:260] = 0
+        flattened = np.full_like(page, 200)
+        monkeypatch.setattr(
+            perspective_correction,
+            "detect_photo_document_borders",
+            lambda image: np.zeros((4, 2), np.float32),
+        )
+        monkeypatch.setattr(
+            perspective_correction, "correct_photo_perspective", lambda image, corners: flattened
+        )
+        monkeypatch.setattr(perspective_correction, "detect_perspective_distortion", lambda _: None)
+        monkeypatch.setattr(perspective_correction, "detect_document_contour", lambda _: None)
+        monkeypatch.setattr(
+            perspective_correction, "gentle_margin_perspective_correction", lambda _: None
+        )
+        corrector = PerspectiveCorrector(skip_skew=True)
+
+        result = corrector(page)
+
+        assert result is page
+        assert "photo_borders:rejected_validation" in corrector.last_rejected
 
 
 def test_validate_correction_rejects_validation_errors():

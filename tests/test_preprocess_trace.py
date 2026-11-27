@@ -207,6 +207,19 @@ class TestDewarpFallback:
 
         assert preprocessor.detector.maps == [(384, 288, 3), (320, 256, 3)]
 
+    def test_a_warped_then_trimmed_page_is_measured_again(self, page, monkeypatch):
+        """The dewarp step's baselines describe the page before the warp, so
+        trimming the warped page must not carry them over."""
+        warped = np.full((320, 256, 3), 255, np.uint8)
+        warped[:20] = 0
+        preprocessor = _measuring_preprocessor(enable_perspective_correction=True)
+        monkeypatch.setattr(preprocessor, "_correct_perspective", lambda img, step: warped)
+
+        preprocessor.process(page)
+
+        assert preprocessor.trace.step_named("trim_dark_borders").applied is True
+        assert len(preprocessor.detector.maps) == 2
+
     def test_crop_keeps_baselines_on_text(self):
         image = np.zeros((400, 300, 3), np.uint8)
         line = (60.0, lambda x: 0.1 * x + 50.0, 10.0, 200.0)
@@ -429,6 +442,23 @@ class TestBorderTrimming:
         processed = preprocessor.process(image)
 
         assert processed.shape[:2] == (200, 200)
+        assert preprocessor.trace.step_named("trim_dark_borders").applied is False
+
+    def test_trim_leaving_a_sliver_keeps_the_page(self):
+        """A strip 9 pixels tall cannot be trimmed in height, so trimming its
+        sides would leave an image under 10 pixels tall."""
+        image = np.full((9, 120, 3), 255, np.uint8)
+        image[:, :6] = 0
+        image[:, -6:] = 0
+        preprocessor = _preprocessor(
+            enable_baseline_dewarp=False,
+            enable_perspective_correction=False,
+            enable_deskew=False,
+        )
+
+        processed = preprocessor.process(image)
+
+        assert processed.shape[:2] == (9, 120)
         assert preprocessor.trace.step_named("trim_dark_borders").applied is False
 
     def test_a_dark_border_on_a_bright_page_is_still_trimmed(self):
