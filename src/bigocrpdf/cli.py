@@ -22,6 +22,7 @@ from bigocrpdf.cli_pdf_commands import (
     _cmd_rotate,
     _cmd_split,
 )
+from bigocrpdf.cli_terminal import TerminalSafeFormatter, terminal_safe
 from bigocrpdf.config import LOGGER_NAME
 from bigocrpdf.utils.i18n import _
 
@@ -41,7 +42,7 @@ def _setup_environment() -> None:
 
 
 def _input_files(args: argparse.Namespace) -> list[Path]:
-    """The files the command reads, each of which must exist."""
+    """The files the command reads, each of which must be a regular file."""
     named = [getattr(args, option, None) for option in ("input", "insert_from", "from_json")]
     return [*(path for path in named if path is not None), *getattr(args, "inputs", [])]
 
@@ -67,20 +68,30 @@ def main(argv: list[str] | None = None) -> int:
 
     # Other libraries log at WARNING unless --verbose; this program's own
     # progress shows at INFO.
+    log_handler = logging.StreamHandler()
+    log_handler.setFormatter(
+        TerminalSafeFormatter(
+            "%(asctime)s - %(name)s - %(levelname)s - %(message)s", datefmt="%H:%M:%S"
+        )
+    )
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.WARNING,
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-        datefmt="%H:%M:%S",
+        handlers=[log_handler],
         force=True,
     )
     for name in ("bigocrpdf", LOGGER_NAME):
         logging.getLogger(name).setLevel(logging.DEBUG if args.verbose else logging.INFO)
     logger = logging.getLogger("bigocrpdf.cli")
 
-    missing = next((path for path in _input_files(args) if not path.exists()), None)
-    if missing is not None:
-        print(_("Error: {path} not found").format(path=missing), file=sys.stderr)
-        return 1
+    for path in _input_files(args):
+        if not path.exists():
+            print(_("Error: {path} not found").format(path=terminal_safe(path)), file=sys.stderr)
+            return 1
+        if not path.is_file():
+            print(
+                _("Error: {path} is not a file").format(path=terminal_safe(path)), file=sys.stderr
+            )
+            return 1
 
     handlers = {
         "ocr": _cmd_ocr,
@@ -105,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
             return handler(args, logger)
         except Exception as e:
             logger.debug("Command failed", exc_info=True)
-            print(_("Error: {message}").format(message=e), file=sys.stderr)
+            print(_("Error: {message}").format(message=terminal_safe(e)), file=sys.stderr)
             return 1
 
     parser.print_help()
