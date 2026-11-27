@@ -20,7 +20,7 @@ from bigocrpdf.services.ocr.bilevel_analysis import (
 )
 from bigocrpdf.services.ocr.jbig2_encoder import (
     encode_ccitt_g4,
-    encode_jbig2_with_globals,
+    encode_jbig2,
     jbig2enc_available,
 )
 from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
@@ -213,13 +213,10 @@ def _embed_best_bilevel_encoding(
     h, w = binary.shape
 
     if has_jbig2:
-        result = encode_jbig2_with_globals(binary)
-        if result is not None:
-            page_data, globals_data = result
-            _embed_jbig2(pdf, xobjects, key, page_data, globals_data, w, h)
-            logger.debug(
-                f"Page {page_num} image {key}: JBIG2 {len(page_data) + len(globals_data)} bytes"
-            )
+        jbig2_data = encode_jbig2(binary)
+        if jbig2_data is not None:
+            _embed_jbig2(pdf, xobjects, key, jbig2_data, w, h)
+            logger.debug(f"Page {page_num} image {key}: JBIG2 {len(jbig2_data)} bytes")
             return True
 
     ccitt_result = encode_ccitt_g4(binary)
@@ -235,13 +232,12 @@ def _embed_jbig2(
     pdf: pikepdf.Pdf,
     xobjects: pikepdf.Dictionary,
     key: str,
-    page_data: bytes,
-    globals_data: bytes,
+    jbig2_data: bytes,
     width: int,
     height: int,
 ) -> None:
     """Replace an image XObject with JBIG2-encoded data."""
-    new_img = Stream(pdf, page_data)
+    new_img = Stream(pdf, jbig2_data)
     new_img["/Type"] = Name.XObject
     new_img["/Subtype"] = Name.Image
     new_img["/Width"] = width
@@ -249,11 +245,6 @@ def _embed_jbig2(
     new_img["/BitsPerComponent"] = 1
     new_img["/ColorSpace"] = Name.DeviceGray
     new_img["/Filter"] = Name.JBIG2Decode
-
-    if globals_data:
-        globals_stream = Stream(pdf, globals_data)
-        new_img["/DecodeParms"] = Dictionary({"/JBIG2Globals": pdf.make_indirect(globals_stream)})
-
     xobjects[key] = new_img
 
 

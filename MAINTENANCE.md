@@ -42,7 +42,9 @@ Shell is limited to validation, staging, and packaging.
 The base runtime includes GTK4, libadwaita, ppocr-native, the text-layer font
 Noto Sans from `noto-fonts`, Poppler tools, bubblewrap, pikepdf, Pillow, OpenCV,
 NumPy, SciPy, ReportLab, and odfpy. `jbig2enc` is optional; when it is absent,
-bilevel output must continue through CCITT Group 4.
+bilevel output must continue through CCITT Group 4. JBIG2 stays in lossless
+generic mode (`jbig2 -p`, never `-s`): symbol coding substitutes look-alike
+glyphs.
 
 `services/ocr/ppocr_native.py` owns the OCR engine: it finds the `ppocr-native`
 executable and the plans in `PPOCR_NATIVE_PLANS` (default
