@@ -156,6 +156,30 @@ def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Pa
         assert "/ExtGState" not in page.Resources
 
 
+def test_raw_layer_draws_render_mode_3() -> None:
+    # PDF/A-2 lets a font stay unembedded only when its text is drawn in render mode 3.
+    lines = [
+        OCRResult("first", [[10, 10], [150, 10], [150, 30], [10, 30]], 1.0),
+        OCRResult("second", [[10, 60], [150, 60], [150, 80], [10, 80]], 1.0),
+    ]
+    commands = create_text_layer_commands(
+        lines, img_x=0, img_y=0, img_height=100, scale_x=1, scale_y=1
+    )
+    pdf = pikepdf.Pdf.new()
+    page = pdf.add_blank_page()
+    page.Contents = pdf.make_stream("\n".join(commands).encode("latin-1"))
+
+    render_mode = 0
+    shown = 0
+    for operands, operator in pikepdf.parse_content_stream(page):
+        if str(operator) == "Tr":
+            render_mode = int(operands[0])
+        elif str(operator) in {"Tj", "TJ"}:
+            assert render_mode == 3
+            shown += 1
+    assert shown == 2
+
+
 def test_appended_text_layer_extracts_unicode_with_pdftotext(tmp_path: Path) -> None:
     sample = "ação João nº 中文 العربية Ελληνικά हिन्दी ภาษาไทย"
     pdf_path = tmp_path / "unicode_text_layer.pdf"

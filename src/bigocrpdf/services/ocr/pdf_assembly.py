@@ -90,9 +90,11 @@ def _pdf_font_placeholder_operand(text: str) -> str:
 def _emit_line_commands(line_boxes: list[TextBox]) -> list[str]:
     """Build BT/ET PDF commands for one text line, left to right."""
     run = line_run(line_boxes, "Helvetica")
+    # PDF/A-2 accepts the unembedded Helvetica only for text drawn in render mode 3.
     return [
         f"{OCR_INVISIBLE_GRAPHICS_STATE} gs",
         "BT",
+        "3 Tr",
         f"1 0 0 1 {run.x:.2f} {run.y:.2f} Tm",
         f"/FOcr {run.font_size:.1f} Tf",
         f"{run.horizontal_scale:.1f} Tz",
