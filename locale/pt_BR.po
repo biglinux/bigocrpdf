@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 12:18-0300\n"
+"POT-Creation-Date: 2026-11-27 12:22-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -315,6 +315,10 @@ msgstr "--save-preprocessed só funciona com --dewarp-only"
 #: src/bigocrpdf/cli_parser.py
 msgid "--size must be a finite number greater than 0"
 msgstr "--size deve ser um número finito maior que 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix é o início de um nome de arquivo e não pode conter '/'"
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""

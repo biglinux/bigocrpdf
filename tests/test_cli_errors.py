@@ -49,6 +49,7 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["ocr", "-o", "out.pdf", "--image-quality", "96"], "--image-quality must be between"),
         (["ocr", "-o", "out.pdf", "--pages", "1,x"], "Invalid page specification 'x'"),
         (["ocr", "-o", "out.pdf", "--save-preprocessed", "dir"], "only with --dewarp-only"),
+        (["split", "-o", "parts", "--pages", "1", "--prefix", "../out"], "--prefix"),
         (
             ["export-odf", "--preserve-text-layout", "--from-json", "{source}"],
             "cannot be combined with --from-json",
@@ -198,6 +199,21 @@ def test_split_counts_read_in_the_singular(tmp_path: Path, capsys) -> None:
     assert status == 0
     assert capsys.readouterr().out.splitlines()[0] == "Split into 1 part (1 page in total)"
 
+
+def test_split_prefix_names_the_parts(tmp_path: Path) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    parts = tmp_path / "parts"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(
+            ["split", str(source), "-o", str(parts), "--pages", "2", "--prefix", "..report"]
+        )
+
+    assert status == 0
+    assert sorted(path.name for path in parts.iterdir()) == [
+        "..report_part001.pdf",
+        "..report_part002.pdf",
+    ]
 
 
 def _three_page_pdf(path: Path) -> Path:
