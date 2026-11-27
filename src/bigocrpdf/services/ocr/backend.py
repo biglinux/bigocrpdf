@@ -4,6 +4,8 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
+import pikepdf
+
 from bigocrpdf.services.ocr.backend_pipeline import BackendPipelineMixin
 from bigocrpdf.services.ocr.backend_text_layer import BackendTextLayerMixin
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
@@ -78,6 +80,8 @@ class ProfessionalPDFOCR(
         self.config = config or OCRConfig()
         self.cancel_event = threading.Event()
         self.image_decoder = PdfImageDecoder(self.cancel_event)
+        # Each image XObject the mixed pipeline wrote back, as it was before.
+        self._original_images: dict[tuple[int, int], pikepdf.Object] = {}
         self._text_formatting = TextFormattingController(self.config)
         self.extractor = PDFImageExtractor(
             self.config.dpi, self.config.max_render_megapixels, self.config.max_image_megapixels

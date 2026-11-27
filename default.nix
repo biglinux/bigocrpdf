@@ -3,8 +3,6 @@
   python3Packages,
   gtk4,
   libadwaita,
-  libglycin,
-  glycin-loaders,
   pkg-config,
   wrapGAppsHook4,
   gobject-introspection,
@@ -24,7 +22,6 @@
 assert lib.versionAtLeast python3Packages.python.version "3.12";
 assert lib.versionAtLeast gtk4.version "4.22";
 assert lib.versionAtLeast libadwaita.version "1.9";
-assert lib.versionAtLeast libglycin.version "2.1";
 python3Packages.buildPythonApplication {
   pname = "bigocrpdf";
   version = "4.0.0";
@@ -54,13 +51,9 @@ python3Packages.buildPythonApplication {
     gobject-introspection
   ];
 
-  # libglycin's setup hook adds the loaders in glycin-loaders to the wrapper's
-  # XDG_DATA_DIRS.
   buildInputs = [
     gtk4
     libadwaita
-    libglycin
-    glycin-loaders
   ];
 
   # The application runs the Poppler tools, jbig2dec, jbig2 and bwrap from PATH. nixpkgs

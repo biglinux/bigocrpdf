@@ -295,6 +295,7 @@ def test_turned_image_written_back_as_stored(turn):
     pipeline = BackendEmbeddedImagePipelineMixin()
     pipeline.config = OCRConfig()
     pipeline.image_decoder = PdfImageDecoder()
+    pipeline._original_images = {}
     read = []
     pipeline.preprocessor = SimpleNamespace(
         process=lambda img, cancel_check: read.append(img) or img,
@@ -316,6 +317,44 @@ def test_turned_image_written_back_as_stored(turn):
     assert np.array_equal(pipeline._replace_pdf_image.call_args.args[2], stored)
 
 
+def test_shared_image_written_back_once():
+    """An image several pages draw is enhanced and written back once, and
+    every draw reads it as the document stored it."""
+    stored = np.full((30, 40, 3), 100, np.uint8)
+    pdf = pikepdf.Pdf.new()
+    image = pikepdf.Stream(pdf, stored.tobytes())
+    image.Type, image.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    image.Width, image.Height, image.BitsPerComponent = 40, 30, 8
+    image.ColorSpace = pikepdf.Name.DeviceRGB
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    pipeline.config = OCRConfig()
+    pipeline.image_decoder = PdfImageDecoder()
+    pipeline._original_images = {}
+    read = []
+
+    def brighten(img, cancel_check):
+        read.append(img.copy())
+        return np.clip(img.astype(int) + 60, 0, 255).astype(np.uint8)
+
+    pipeline.preprocessor = SimpleNamespace(
+        process=brighten, geometry_applied=False, crop_applied=False
+    )
+    pipeline._raise_if_cancelled = lambda: None
+    pipeline._replace_pdf_image = MagicMock(
+        side_effect=BackendEmbeddedImagePipelineMixin._replace_pdf_image
+    )
+    pipeline._ocr_via_persistent = MagicMock(return_value=[])
+    position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
+    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
+
+    with pipeline.image_decoder:
+        for page_num in (1, 2, 3):
+            pipeline._ocr_image_in_page(position, pdf, page, page_num, _UPRIGHT_FRAME, None, None)
+
+    assert [np.array_equal(pixels, stored) for pixels in read] == [True] * 3
+    assert pipeline._replace_pdf_image.call_count == 1
+
+
 def _turned_exif_jpeg() -> bytes:
     """A 40x30 JPEG whose Exif says to show it turned a quarter."""
     exif = Image.Exif()
@@ -335,6 +374,7 @@ def test_embedded_jpeg_read_as_stored_whatever_its_exif():
     pipeline = BackendEmbeddedImagePipelineMixin()
     pipeline.config = OCRConfig()
     pipeline.image_decoder = PdfImageDecoder()
+    pipeline._original_images = {}
     pipeline.preprocessor = SimpleNamespace(
         process=lambda img, cancel_check: img, geometry_applied=False, crop_applied=False
     )

@@ -98,6 +98,11 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr ""
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Could not open {name}: {error}"
@@ -1579,6 +1584,11 @@ msgid_plural "Could not read the images {files}"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr ""
+
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
 msgstr ""
@@ -1957,10 +1967,6 @@ msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Show when opening the editor"
-msgstr ""
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-msgid "Adding pages…"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py

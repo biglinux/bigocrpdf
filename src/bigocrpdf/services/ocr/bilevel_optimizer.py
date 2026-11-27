@@ -25,6 +25,7 @@ from bigocrpdf.services.ocr.jbig2_encoder import (
     jbig2enc_available,
 )
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
+from bigocrpdf.utils.decoding_child import as_page_mode
 
 logger = logging.getLogger(__name__)
 
@@ -207,7 +208,7 @@ def _extract_binary_image(
     pil_img = decoder.open(obj, max_pixels)
     if pil_img is None:
         return None
-    with pil_img, pil_img.convert("L") as gray:
+    with pil_img, as_page_mode(pil_img) as page, page.convert("L") as gray:
         return binarize(np.array(gray))
 
 

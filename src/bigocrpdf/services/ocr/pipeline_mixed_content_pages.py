@@ -68,11 +68,11 @@ def _mixed_render_candidates(
     pdf_scan,
     image_positions: dict,
     pdfimages_map: dict[int, list[PdfImageInfo]],
-    masked_pages: set[int],
+    render_only_pages: set[int],
     max_image_megapixels: float,
 ) -> set[int]:
     render_candidates = (set(pdfimages_map.keys()) - set(image_positions.keys())) | (
-        masked_pages & set(image_positions.keys())
+        render_only_pages & set(image_positions.keys())
     )
     # Decoding an image this large takes gigabytes; poppler renders it in budget.
     if max_image_megapixels > 0:

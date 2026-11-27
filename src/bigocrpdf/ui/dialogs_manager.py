@@ -87,6 +87,8 @@ class DialogsManager:
         self._pending_images: set[str] = set()
         self._undelivered = 0
         self._closed = False
+        # Set once the window closes: the conversion in progress stops.
+        self._cancel_conversions = threading.Event()
         # One worker converts in the order asked; it ends when none is left.
         self._conversions: deque[_Conversion] = deque()
         self._conversions_lock = threading.Lock()
@@ -98,9 +100,10 @@ class DialogsManager:
         return self._undelivered > 0
 
     def close(self) -> None:
-        """Stop queueing: conversions not started are skipped, and the PDFs of
-        those finishing are removed instead of queued."""
+        """Stop queueing: the conversion in progress stops, those not started
+        are skipped, and the PDFs of those finishing are removed instead of queued."""
         self._closed = True
+        self._cancel_conversions.set()
 
     def show_pdf_options_dialog(self, callback: Callable[[bool], None]) -> None:
         """Present PDF output settings."""
@@ -123,8 +126,12 @@ class DialogsManager:
         at once, the images once converted.
 
         False when nothing is left to queue: a toast names the files already
-        queued, and ``on_nothing_new`` reports any other case.
+        queued, or those given while the window does not show the queue, and
+        ``on_nothing_new`` reports any other case.
         """
+        if not self._is_queue_page():
+            self._show_not_queued(file_paths)
+            return False
         new_files, already_queued = self._split_queued_files(file_paths)
         if not new_files:
             if already_queued:
@@ -261,7 +268,10 @@ class DialogsManager:
                 if self._closed:
                     break
                 try:
-                    converted.append((images_to_pdf(image_files), image_files[0]))
+                    pdf_path = images_to_pdf(image_files, cancel_event=self._cancel_conversions)
+                    converted.append((pdf_path, image_files[0]))
+                except InterruptedError:
+                    break
                 except UnreadableImagesError as error:
                     unreadable.extend(error.paths)
                 except Exception:  # every failure must reach the main loop, or nothing reports it
@@ -293,7 +303,7 @@ class DialogsManager:
         if not self._is_queue_page():
             for pdf_path, _original_path in converted:
                 remove_file(pdf_path)
-            logger.warning("Dropped %d image PDF(s): the queue is not shown", len(converted))
+            self._show_not_queued([path for group in conversion.groups for path in group])
             return GLib.SOURCE_REMOVE
 
         queued = 0
@@ -316,3 +326,8 @@ class DialogsManager:
         if conversion.on_done is not None:
             conversion.on_done(queued)
         return GLib.SOURCE_REMOVE
+
+    def _show_not_queued(self, file_paths: list[str]) -> None:
+        names = ", ".join(os.path.basename(path) for path in file_paths)
+        logger.warning("Not queued while the queue is not shown: %s", names)
+        self._show_toast(_("Go back to the queue to add {files}").format(files=names))

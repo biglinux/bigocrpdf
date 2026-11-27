@@ -34,6 +34,7 @@ class OCRJobHost:
         cancel_event: threading.Event
         extractor: PDFImageExtractor
         image_decoder: PdfImageDecoder
+        _original_images: dict[tuple[int, int], pikepdf.Object]
         preprocessor: ImagePreprocessor
         renderer: TextLayerRenderer
         _text_formatting: TextFormattingController

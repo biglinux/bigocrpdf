@@ -4,7 +4,7 @@ import json
 
 from bigocrpdf.services.ocr import ppocr_native
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
-from bigocrpdf.services.ocr.pdf_image_decoder import jpeg_decoder_state
+from bigocrpdf.utils.decoding_process import decoder_state
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import sandbox_state
 
@@ -39,7 +39,7 @@ def record_ocr_runtime_diagnostics(
         "use_gpu": config.use_gpu,
         "gpu_fallback": ocr_worker.gpu_fallback,
         "sandbox": sandbox_state()[1],
-        "jpeg_decoder": jpeg_decoder_state(),
+        "image_decoder": decoder_state(),
         "box_thresh": config.box_thresh,
         "unclip_ratio": config.unclip_ratio,
         "text_score_threshold": config.text_score_threshold,

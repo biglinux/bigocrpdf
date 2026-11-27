@@ -34,8 +34,8 @@ from bigocrpdf.services.ocr.ppocr_native import (
     temp_file,
 )
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
+from bigocrpdf.utils.decoding_child import as_page_mode
 from bigocrpdf.utils.i18n import _
-from bigocrpdf.utils.image_page_child import as_page_mode
 from bigocrpdf.utils.logger import logger
 
 
@@ -248,7 +248,10 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         except (AttributeError, KeyError):
             logger.warning(f"Page {page_num}: its resources hold no image {img_pos.name}")
             return []
-        img = self._decode_xobject(xobj, img_pos.name)
+        # An XObject several draws share is written back once, at its first
+        # draw; the later ones read it as it was.
+        original = self._original_images.get(xobj.objgen)
+        img = self._decode_xobject(xobj if original is None else original, img_pos.name)
         if img is None:
             record_image_failure(
                 stats, page_num, image_of, _("Unsupported or corrupted image file.")
@@ -260,6 +263,8 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             processed_img = img
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
+        if not skip_preprocessing and original is None:
+            self._original_images[xobj.objgen] = xobj.copy()
             self._replace_pdf_image(
                 page,
                 img_pos.name,
@@ -401,8 +406,8 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
 
     A stencil mask is painted in the fill color, a color key names colors the
     enhancement changes, and a soft mask with /Matte holds colors premultiplied
-    in the image's color space. Glycin decodes JPEG and JPEG 2000 streams as
-    stored, without their /Decode. A mask image covers the image's square, so
+    in the image's color space. The decoder returns JPEG and JPEG 2000 streams
+    as stored, without their /Decode. A mask image covers the image's square, so
     it stays aligned only over the same pixels.
     """
     soft_mask = xobj.get(pikepdf.Name.SMask)

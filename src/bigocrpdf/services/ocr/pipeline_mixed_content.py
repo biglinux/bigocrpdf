@@ -207,7 +207,7 @@ class MixedContentMixin(OCRJobHost):
             progress_callback(0, 100, _("Analyzing PDF structure..."))
 
         image_positions = extract_image_positions(input_pdf)
-        pdfimages_map, masked_pages = parse_pdfimages_list(input_pdf)
+        pdfimages_map, render_only_pages = parse_pdfimages_list(input_pdf)
 
         page_modifications = self.config.page_modifications
         if not image_positions and not pdfimages_map:
@@ -233,7 +233,7 @@ class MixedContentMixin(OCRJobHost):
                 pdf_scan,
                 image_positions,
                 pdfimages_map,
-                masked_pages,
+                render_only_pages,
                 self.config.max_image_megapixels,
             )
         stats.pages_total = total_pages
@@ -243,7 +243,7 @@ class MixedContentMixin(OCRJobHost):
             f"Found {total_images} positioned image(s) across "
             f"{len(image_positions)} page(s), "
             f"{len(missed_pages)} unpositioned, "
-            f"{len(masked_pages)} masked, "
+            f"{len(render_only_pages)} only a render shows, "
             f"{len(render_candidates)} page(s) to render"
         )
 
@@ -282,6 +282,7 @@ class MixedContentMixin(OCRJobHost):
                     pdf.save(assembled_pdf)
             finally:
                 ocr_worker.close()
+                self._original_images.clear()
 
         # Each page's own text and the OCR layers added to it, in page order.
         stats.full_text = self._extract_native_text(assembled_pdf).strip()
