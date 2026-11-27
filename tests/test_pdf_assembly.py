@@ -505,6 +505,20 @@ def test_unmerged_page_is_reported(tmp_path: Path, standalone: list[bool] | None
         assert len(merged.pages) == 2
 
 
+def test_named_render_mode_counts_as_visible() -> None:
+    operations = [
+        ([], "q"),
+        ([], "BT"),
+        ([pikepdf.Name("/Foo")], "Tr"),
+        (["shown"], "Tj"),
+        ([], "ET"),
+        ([], "Q"),
+    ]
+
+    assert _filter_invisible_text_ops(operations) == (operations, 0)
+    assert _scan_page_text_ops(operations) == (True, False)
+
+
 class TestConvertToPdfa:
     """PDF/A is a promise to the person; a regular PDF says why it is one."""
 

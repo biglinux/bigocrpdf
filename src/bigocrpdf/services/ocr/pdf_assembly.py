@@ -11,6 +11,7 @@ from bigocrpdf.services.ocr.config import OCRResult
 from bigocrpdf.services.ocr.pdf_extractor import (
     OCR_INVISIBLE_GRAPHICS_STATE,
     extract_content_streams,
+    is_invisible_render_mode,
     is_ocr_invisible_graphics_state,
     may_hold_invisible_text,
     merge_page_fonts,
@@ -234,7 +235,7 @@ def _is_invisible_text_group(group: list[Any]) -> bool:
         elif op == "gs":
             graphics_state_is_invisible = is_ocr_invisible_graphics_state(operands)
         elif op == "Tr" and operands:
-            render_mode_is_invisible = int(operands[0]) == 3
+            render_mode_is_invisible = is_invisible_render_mode(operands)
         elif op in _TEXT_SHOW_OPERATORS:
             if not (render_mode_is_invisible or graphics_state_is_invisible):
                 return False
