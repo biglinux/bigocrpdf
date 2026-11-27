@@ -151,7 +151,11 @@ class ConfigManager:
         self._load_config()
 
     def _load_config(self) -> bool:
-        """Load configuration, reporting an unreadable existing file."""
+        """Load configuration; False only when the existing file cannot be read.
+
+        Defaults or upgraded settings that cannot be published stay in memory,
+        with the cause in ``save_error``.
+        """
         try:
             raw_config = self._read_raw_config()
         except OSError as e:
@@ -180,13 +184,14 @@ class ConfigManager:
             self._config = loaded_config
             logger.info("Configuration loaded from JSON")
             if self._upgrade_config():
-                return self.save()
+                self.save()
             return True
         # Check for legacy files and migrate
         self._base_config = {}
         self._config = self._get_default_config()
         self._migrate_from_legacy()
-        return self.save()
+        self.save()
+        return True
 
     def _config_validation_error(self, config: object) -> str | None:
         """Return a reason when a loaded configuration cannot be safely migrated."""
@@ -388,9 +393,11 @@ class ConfigManager:
         return True
 
     def reload(self) -> bool:
-        """Merge pending local edits, then refresh this instance from disk."""
+        """Merge pending local edits, then refresh this instance from disk; False
+        only when the file cannot be read. Edits that cannot be saved stay in
+        memory, with the cause in ``save_error``, and are not read over."""
         if self._config_changes(self._base_config, self._config) and not self.save():
-            return False
+            return True
         return self._load_config()
 
     def reset_to_defaults(self) -> bool:

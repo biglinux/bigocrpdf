@@ -1,5 +1,6 @@
 """Behavioral contracts for the flat OcrSettings API."""
 
+import errno
 import json
 from dataclasses import fields
 from pathlib import Path
@@ -83,6 +84,46 @@ def test_first_run_uses_versioned_same_folder_default(
     settings = OcrSettings()
 
     assert settings.save_in_same_folder is True
+
+
+def _refuse_settings_writes(monkeypatch: pytest.MonkeyPatch, config_path: Path) -> None:
+    error = OSError(errno.EROFS, "Read-only file system", str(config_path))
+
+    def refuse(_manager: ConfigManager, _config: object) -> None:
+        raise error
+
+    monkeypatch.setattr(ConfigManager, "_write_config_file", refuse)
+
+
+def test_unsaved_first_run_still_loads(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path, managers = settings_environment
+    config_path.unlink()
+    _refuse_settings_writes(monkeypatch, config_path)
+    managers["current"] = ConfigManager(str(config_path))
+
+    settings = OcrSettings()
+
+    assert settings.save_in_same_folder is True
+    assert settings.save_error == f"Read-only file system: {config_path}"
+    assert not config_path.exists()
+
+
+def test_unsaved_edits_survive_load_settings(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_path, _managers = settings_environment
+    settings = OcrSettings()
+    settings._config.set("rapidocr.box_thresh", 0.7, save_immediately=False)
+    _refuse_settings_writes(monkeypatch, config_path)
+
+    settings.load_settings()
+
+    assert settings.box_thresh == 0.7
+    assert settings.save_error == f"Read-only file system: {config_path}"
 
 
 def test_load_settings_refreshes_preferences_written_by_other_process(
