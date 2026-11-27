@@ -23,6 +23,7 @@ from bigocrpdf.services.ocr.jbig2_encoder import (
     encode_jbig2_with_globals,
     jbig2enc_available,
 )
+from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 def optimize_bilevel_images(
     pdf_path: Path,
     page_encodings: dict[int, str],
+    max_pixels: float,
     force_bilevel: bool = False,
 ) -> int:
     """Re-encode suitable page images as JBIG2 or CCITT G4.
@@ -41,6 +43,7 @@ def optimize_bilevel_images(
     Args:
         pdf_path: Path to PDF to optimize (modified in-place).
         page_encodings: {page_num: original_encoding} from input PDF.
+        max_pixels: Largest image decoded; larger ones are kept as they are.
         force_bilevel: Convert all images to bilevel.
 
     Returns:
@@ -73,6 +76,7 @@ def optimize_bilevel_images(
                         key,
                         page_num,
                         page_encodings,
+                        max_pixels,
                         force_bilevel,
                         has_jbig2,
                     )
@@ -116,6 +120,7 @@ def _try_optimize_image(
     key: str,
     page_num: int,
     page_encodings: dict[int, str],
+    max_pixels: float,
     force_bilevel: bool,
     has_jbig2: bool,
 ) -> bool:
@@ -130,7 +135,7 @@ def _try_optimize_image(
         if not _should_optimize_image(obj, page_num, page_encodings, force_bilevel):
             return False
 
-        binary = _extract_binary_image(obj)
+        binary = _extract_binary_image(obj, max_pixels)
         return _embed_best_bilevel_encoding(pdf, xobjects, key, page_num, binary, has_jbig2)
 
     # TypeError is a size that is no number, NotImplementedError a color space
@@ -181,13 +186,14 @@ def _should_optimize_image(
     return force_bilevel or orig_enc in ("jbig2", "ccitt")
 
 
-def _extract_binary_image(obj: pikepdf.Stream) -> np.ndarray | None:
+def _extract_binary_image(obj: pikepdf.Stream, max_pixels: float) -> np.ndarray | None:
     """Extract and binarize a PDF image stream."""
-    pil_img = _extract_pil_image(obj)
+    pil_img = open_pdf_image(obj, max_pixels)
     if pil_img is None:
+        logger.debug(f"Skipping an image that decodes past its size or {max_pixels:.0f} pixels")
         return None
-    gray = np.array(pil_img.convert("L"))
-    return binarize(gray)
+    with pil_img, pil_img.convert("L") as gray:
+        return binarize(np.array(gray))
 
 
 def _embed_best_bilevel_encoding(
@@ -220,16 +226,6 @@ def _embed_best_bilevel_encoding(
     _embed_ccitt(pdf, xobjects, key, ccitt_data, cw, ch)
     logger.debug(f"Page {page_num} image {key}: CCITT G4 {len(ccitt_data)} bytes")
     return True
-
-
-def _extract_pil_image(obj: pikepdf.Stream):
-    """Extract a PIL Image from a pikepdf image stream."""
-    try:
-        pdf_image = pikepdf.PdfImage(obj)
-        return pdf_image.as_pil_image()
-    except (pikepdf.PikepdfError, OSError, ValueError):
-        logger.debug("Could not decode an image stream", exc_info=True)
-        return None
 
 
 def _embed_jbig2(

@@ -18,6 +18,7 @@ from bigocrpdf.utils.pdf_utils import run_confined
 _SIZED_FILTERS = frozenset({"/DCTDecode", "/JPXDecode", "/CCITTFaxDecode", "/JBIG2Decode"})
 # Filters whose output is at most 64 times their input, RunLength's ratio.
 _BOUNDED_FILTERS = frozenset({"/ASCIIHexDecode", "/ASCII85Decode", "/RunLengthDecode"})
+_ASCII_FILTERS = frozenset({"/ASCIIHexDecode", "/ASCII85Decode"})
 _COLOR_COMPONENTS = {
     "/DeviceGray": 1,
     "/CalGray": 1,
@@ -105,7 +106,8 @@ def _filters_decode_within(stream: pikepdf.Stream, limit: int) -> bool:
         names = [str(name) for name in filters]
     else:
         names = [str(filters)]
-    if not names or (len(names) == 1 and names[0] in _SIZED_FILTERS):
+    # ReportLab writes its JPEGs as ASCII85 text, which decodes to fewer bytes.
+    if not names or (names[-1] in _SIZED_FILTERS and set(names[:-1]) <= _ASCII_FILTERS):
         return True
     if names == ["/FlateDecode"]:
         return _inflates_within(stream.read_raw_bytes(), limit)

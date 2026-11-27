@@ -312,6 +312,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         n_opt = optimize_bilevel_images(
             merged_pdf,
             page_result_encodings,
+            self.config.max_image_megapixels * 1_000_000,
             force_bilevel=self.config.force_bilevel_compression,
         )
         if n_opt:
