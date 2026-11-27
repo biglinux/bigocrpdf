@@ -23,6 +23,8 @@ depends=(
 	'python-pillow'
 	'python-reportlab'
 	'poppler'
+	# Decodes the JBIG2 images of PDFs, in the image decoder's sandbox
+	'jbig2dec'
 	# The sandbox the Poppler tools read untrusted PDFs in
 	'bubblewrap'
 	# Image processing
