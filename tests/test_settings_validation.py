@@ -126,6 +126,34 @@ def test_unsaved_edits_survive_load_settings(
     assert settings.save_error == f"Read-only file system: {config_path}"
 
 
+@pytest.mark.parametrize(
+    ("key", "stored", "attribute", "expected"),
+    [
+        ("rapidocr.use_gpu", "no", "use_gpu", settings_module.DEFAULT_USE_GPU),
+        ("rapidocr.use_gpu", 1, "use_gpu", settings_module.DEFAULT_USE_GPU),
+        ("rapidocr.dpi", "high", "dpi", settings_module.DEFAULT_DPI),
+        ("rapidocr.dpi", True, "dpi", settings_module.DEFAULT_DPI),
+        ("rapidocr.box_thresh", "0.7", "box_thresh", settings_module.DEFAULT_BOX_THRESH),
+        ("rapidocr.box_thresh", 1, "box_thresh", 1),
+        ("rapidocr.dpi", 450, "dpi", 450),
+    ],
+)
+def test_persisted_setting_type_checked(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    key: str,
+    stored: object,
+    attribute: str,
+    expected: object,
+) -> None:
+    config_path, _managers = settings_environment
+    ConfigManager(str(config_path)).set(key, stored)
+
+    settings = OcrSettings()
+
+    assert getattr(settings, attribute) == expected
+    assert type(getattr(settings, attribute)) is type(expected)
+
+
 def test_load_settings_refreshes_preferences_written_by_other_process(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
 ) -> None:
