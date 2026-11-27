@@ -129,8 +129,21 @@ class BigOcrPdfApp(Adw.Application):
                 window._prepare_close()
 
     def _on_quit_action(self, *_args: object) -> None:
-        """Release window resources before explicit application quit."""
-        self._prepare_windows_for_shutdown()
+        """Close every window as its close button does, then quit.
+
+        A window that refuses, such as an editor asking about unsaved changes,
+        stays open and the application keeps running. The main window closes
+        last, so an editor's Apply still has its queue.
+        """
+        windows = sorted(self.get_windows(), key=lambda window: isinstance(window, BigOcrPdfWindow))
+        for window in windows:
+            # A window destroyed with its parent is gone; a hidden one cannot
+            # take a close request, and shutdown releases it.
+            if window not in self.get_windows() or not window.get_visible():
+                continue
+            window.close()
+            if window in self.get_windows():
+                return
         self.quit()
 
     def _on_shutdown(self, *_args: object) -> None:

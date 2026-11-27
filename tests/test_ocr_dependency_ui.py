@@ -843,16 +843,60 @@ def test_image_application_quit_prepares_windows_before_quitting() -> None:
     app.quit.assert_called_once_with()
 
 
-def test_pdf_application_quit_prepares_windows_before_quitting() -> None:
-    app = SimpleNamespace(
-        _prepare_windows_for_shutdown=MagicMock(),
-        quit=MagicMock(),
-    )
+class _ClosableWindow:
+    """A window that leaves the application's list when it accepts a close request."""
 
-    BigOcrPdfApp._on_quit_action(app)
+    def __init__(self, open_windows: list[Any], closed: list[str], name: str) -> None:
+        self._open_windows = open_windows
+        self._closed = closed
+        self.name = name
+        self.refuses_close = False
+        open_windows.append(self)
 
-    app._prepare_windows_for_shutdown.assert_called_once_with()
+    def get_visible(self) -> bool:
+        return True
+
+    def close(self) -> None:
+        if not self.refuses_close:
+            self._open_windows.remove(self)
+            self._closed.append(self.name)
+
+
+class _MainWindow(_ClosableWindow):
+    pass
+
+
+def _quitting_application(open_windows: list[Any]) -> SimpleNamespace:
+    return SimpleNamespace(get_windows=lambda: list(open_windows), quit=MagicMock())
+
+
+def test_pdf_application_quit_closes_every_window_main_window_last() -> None:
+    open_windows: list[Any] = []
+    closed: list[str] = []
+    _MainWindow(open_windows, closed, "main")
+    _ClosableWindow(open_windows, closed, "editor")
+    app = _quitting_application(open_windows)
+
+    with patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow):
+        BigOcrPdfApp._on_quit_action(cast(Any, app))
+
+    assert closed == ["editor", "main"]
     app.quit.assert_called_once_with()
+
+
+def test_pdf_application_quit_stops_at_an_editor_with_unsaved_changes() -> None:
+    open_windows: list[Any] = []
+    closed: list[str] = []
+    _MainWindow(open_windows, closed, "main")
+    editor = _ClosableWindow(open_windows, closed, "editor")
+    editor.refuses_close = True
+    app = _quitting_application(open_windows)
+
+    with patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow):
+        BigOcrPdfApp._on_quit_action(cast(Any, app))
+
+    assert closed == []
+    app.quit.assert_not_called()
 
 
 def test_pdf_application_shutdown_prepares_windows_before_releasing_renderer() -> None:
