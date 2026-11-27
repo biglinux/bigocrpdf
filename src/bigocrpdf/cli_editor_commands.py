@@ -12,6 +12,9 @@ def _cmd_edit(args: argparse.Namespace, logger: logging.Logger) -> int:
     """Handle the 'edit' command: open the file in the editor, saving in place."""
     from bigocrpdf import _check_gtk_dependencies, _check_ocr_dependencies
 
+    if not _check_gtk_dependencies():
+        return 1
+
     path = str(args.input.resolve())
     # Apply saves a PDF over the input, so an image would be replaced by one.
     with open(path, "rb") as source:
@@ -23,9 +26,6 @@ def _cmd_edit(args: argparse.Namespace, logger: logging.Logger) -> int:
                 file=sys.stderr,
             )
             return 1
-
-    if not _check_gtk_dependencies():
-        return 1
 
     from gi.repository import Gdk, Gtk
 

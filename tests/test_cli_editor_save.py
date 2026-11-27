@@ -63,7 +63,7 @@ def test_edit_command_runs_the_application_editing_the_file_in_place(tmp_path: P
 
 @pytest.mark.parametrize(
     ("content", "display", "named"),
-    [(b"not a PDF", True, "Could not open"), (None, False, "graphical display")],
+    [(b"%PDF-1.7\nno objects", True, "Could not open"), (None, False, "graphical display")],
     ids=["unreadable", "no-display"],
 )
 def test_edit_command_fails_without_opening_the_editor(
