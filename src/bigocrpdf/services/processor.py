@@ -16,7 +16,7 @@ from bigocrpdf.utils.checkpoint_manager import CheckpointManager, get_checkpoint
 from bigocrpdf.utils.history_manager import HistoryManager, get_history_manager
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.temp_manager import staging_directory
+from bigocrpdf.utils.temp_manager import staging_directory, track_file
 
 if TYPE_CHECKING:
     from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
@@ -206,6 +206,7 @@ class OcrProcessor:
             self.settings.selected_files,
             settings_snapshot,
             self.settings.file_modifications,
+            self.settings.original_file_paths,
         )
 
     def _process_all_files(self) -> None:
@@ -281,9 +282,8 @@ class OcrProcessor:
             return True
 
         self._reset_file_progress()
-        self._record_terminal_input(success=success)
-        if not success:
-            self._record_failure(file_path, _("No page could be processed."))
+        # The input reaches its terminal state only once on_file_complete
+        # returns: a raising callback leaves it to _fail_unfinished_inputs.
         self._record_file_processing_result(
             file_path,
             output_files,
@@ -292,6 +292,9 @@ class OcrProcessor:
             ocr_boxes,
             checkpoint,
         )
+        self._record_terminal_input(success=success)
+        if not success:
+            self._record_failure(file_path, _("No page could be processed."))
         return True
 
     def _prepare_current_file(self, file_path: str) -> None:
@@ -766,6 +769,14 @@ class OcrProcessor:
             for path, modifications in restored_modifications.items()
             if path in pending_files
         }
+        # A generated input names its output after the person's file, and
+        # this process now owns the temporary file it was converted into.
+        restored_originals = self.checkpoint_manager.get_original_file_paths()
+        self.settings.original_file_paths.clear()
+        for path, original in restored_originals.items():
+            if path in pending_files:
+                self.settings.original_file_paths[path] = original
+                track_file(path)
 
         # Restore settings from snapshot if available
         if settings_snapshot:

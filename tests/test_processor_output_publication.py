@@ -88,6 +88,30 @@ def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) ->
     assert (target.stat().st_mode & 0o777 == 0o604) is same_folder
 
 
+@pytest.mark.parametrize("overwrite", (True, False))
+def test_split_output_of_a_read_only_source_is_published(tmp_path: Path, overwrite: bool) -> None:
+    from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
+
+    source = tmp_path / "doc.pdf"
+    _write_pdf(source)
+    source.chmod(0o444)
+    stage = tmp_path / ".stage"
+    stage.mkdir()
+    staged = [stage / "doc-ocr-01.pdf", stage / "doc-ocr-02.pdf"]
+    for part in staged:
+        _write_pdf(part)
+
+    published = publish_ocr_pdfs(
+        [(part, tmp_path / part.name) for part in staged],
+        overwrite=overwrite,
+        family_root=tmp_path / "doc-ocr.pdf",
+        source=source,
+    )
+
+    assert published == [tmp_path / part.name for part in staged]
+    assert [part.stat().st_mode & 0o777 for part in published] == [0o444, 0o444]
+
+
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
@@ -568,9 +592,10 @@ def test_overwriting_a_relative_output_keeps_the_published_file(
     ("engine_error", "callback_error", "succeeded", "cause"),
     (
         (MemoryError(), None, 0, "Out of memory processing a.pdf"),
-        (None, RuntimeError("viewer broke"), 1, "viewer broke"),
+        (None, RuntimeError("viewer broke"), 0, "viewer broke"),
+        (None, [None, None, RuntimeError("viewer broke")], 2, "viewer broke"),
     ),
-    ids=["engine", "callback"],
+    ids=["engine", "callback", "last-file-callback"],
 )
 def test_stopped_run_reports_unfinished_inputs(
     tmp_path: Path, engine_error, callback_error, succeeded: int, cause: str
@@ -601,3 +626,50 @@ def test_stopped_run_reports_unfinished_inputs(
         (name, f"Processing thread error: {cause}") for name in unfinished
     ]
     processor._checkpoint_manager.complete_session.assert_not_called()
+
+
+def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
+    from bigocrpdf.utils.checkpoint_manager import CheckpointManager
+
+    photo = tmp_path / "photos" / "receipt.jpg"
+    photo.parent.mkdir()
+    photo.touch()
+    generated = tmp_path / "tmp" / "bigocr_receipt_2cijwx63.pdf"
+    generated.parent.mkdir()
+    _write_pdf(generated)
+
+    def queue_settings(**queue) -> SimpleNamespace:
+        return SimpleNamespace(
+            dpi=300,
+            destination_folder="",
+            save_in_same_folder=True,
+            use_original_filename=False,
+            get_pdf_suffix=lambda: "ocr",
+            **queue,
+        )
+
+    interrupted = queue_settings(
+        selected_files=[str(generated)],
+        file_modifications={},
+        original_file_paths={str(generated): str(photo)},
+    )
+    CheckpointManager(tmp_path / "state").start_session(
+        interrupted.selected_files,
+        {"dpi": 300, "destination_folder": "", "save_in_same_folder": True},
+        interrupted.file_modifications,
+        interrupted.original_file_paths,
+    )
+    restarted = queue_settings(selected_files=[], file_modifications={}, original_file_paths={})
+    processor = OcrProcessor(
+        restarted,  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+
+    with patch("bigocrpdf.services.processor.track_file") as track_file:
+        assert processor.resume_previous_session() is True
+
+    assert restarted.original_file_paths == {str(generated): str(photo)}
+    track_file.assert_called_once_with(str(generated))
+    assert processor._get_output_file_path(str(generated), 0) == str(
+        photo.parent / "receipt-ocr.pdf"
+    )

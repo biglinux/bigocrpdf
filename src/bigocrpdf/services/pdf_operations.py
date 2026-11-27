@@ -6,6 +6,7 @@ import io
 import logging
 import os
 import tempfile
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -86,6 +87,17 @@ class OperationResult:
     message: str = ""
     output_path: str = ""
     pages_affected: int = 0
+
+
+def _refuse_pages_outside(pages: list[int], total: int) -> OperationResult | None:
+    """Refuse page numbers the document does not have, naming them."""
+    outside = sorted({page for page in pages if not 1 <= page <= total})
+    if not outside:
+        return None
+    return OperationResult(
+        success=False,
+        message=f"Pages outside the document ({total} pages): {', '.join(map(str, outside))}",
+    )
 
 
 def _save_pdf_atomically(pdf: pikepdf.Pdf, output_path: Path, **save_options) -> None:
@@ -297,46 +309,61 @@ def split_by_ranges(
 
     Returns:
         SplitResult with created files.
+
+    Raises:
+        ValueError: when no range is given, or a range is outside the document
+            or given twice; nothing is written then.
     """
     pdf_path = Path(pdf_path)
     output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
     if not prefix:
         prefix = pdf_path.stem
 
     result = SplitResult()
+    with pikepdf.open(pdf_path) as src:
+        total = len(src.pages)
+        result.total_pages = total
+        _refuse_bad_ranges(ranges, total)
 
-    with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
-        staging_dir = Path(staging)
-        publications: list[tuple[Path, Path]] = []
-        with pikepdf.open(pdf_path) as src:
-            total = len(src.pages)
-            result.total_pages = total
-
-            for _idx, (start, end) in enumerate(ranges, 1):
-                start_0 = max(0, start - 1)
-                end_0 = min(end, total)
-
-                if start_0 >= total or start_0 >= end_0:
-                    logger.warning("Skipping invalid range (%d, %d)", start, end)
-                    continue
-
+        output_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
+            staging_dir = Path(staging)
+            publications: list[tuple[Path, Path]] = []
+            for start, end in ranges:
                 dst = pikepdf.Pdf.new()
-                for pn in range(start_0, end_0):
+                for pn in range(start - 1, end):
                     dst.pages.append(src.pages[pn])
 
                 out_name = f"{prefix}_pages{start}-{end}.pdf"
                 staged_path = staging_dir / out_name
-                out_path = output_dir / out_name
                 _save_split_part(dst, staged_path)
-                publications.append((staged_path, out_path))
+                publications.append((staged_path, output_dir / out_name))
                 logger.info("Prepared pages %d-%d → %s", start, end, out_name)
-        published = publish_ocr_pdfs(publications, overwrite=False)
-        result.output_files = [str(path) for path in published]
-        result.parts = len(published)
-
+            published = publish_ocr_pdfs(publications, overwrite=False)
+    result.output_files = [str(path) for path in published]
+    result.parts = len(published)
     return result
+
+
+def _refuse_bad_ranges(ranges: list[tuple[int, int]], total: int) -> None:
+    """Raise ValueError naming every range outside the document or given twice.
+
+    Two equal ranges would stage the same part name, so the second would fail
+    after the first was published.
+    """
+    if not ranges:
+        raise ValueError("No page ranges to split")
+    labels = [str(start) if start == end else f"{start}-{end}" for start, end in ranges]
+    outside = [
+        label
+        for label, (start, end) in zip(labels, ranges, strict=True)
+        if not 1 <= start <= end <= total
+    ]
+    if outside:
+        raise ValueError(f"Ranges outside the document ({total} pages): {', '.join(outside)}")
+    repeated = sorted({label for label in labels if labels.count(label) > 1})
+    if repeated:
+        raise ValueError(f"Ranges given more than once: {', '.join(repeated)}")
 
 
 def merge_pdfs(
@@ -425,25 +452,23 @@ def extract_pages(
     try:
         with pikepdf.open(pdf_path) as src:
             total = len(src.pages)
-            valid = [p for p in pages if 1 <= p <= total]
-            if not valid:
-                return OperationResult(
-                    success=False,
-                    message=f"No valid pages in {pages} (document has {total} pages)",
-                )
+            if refusal := _refuse_pages_outside(pages, total):
+                return refusal
+            if not pages:
+                return OperationResult(success=False, message="No pages to extract")
 
             dst = pikepdf.Pdf.new()
-            for p in valid:
+            for p in pages:
                 dst.pages.append(src.pages[p - 1])
 
             _save_and_close_pdf_atomically(dst, output_path)
 
-            logger.info("Extracted pages %s → %s", valid, output_path)
+            logger.info("Extracted pages %s → %s", pages, output_path)
             return OperationResult(
                 success=True,
-                message=f"Extracted {len(valid)} pages",
+                message=f"Extracted {len(pages)} pages",
                 output_path=str(output_path),
-                pages_affected=len(valid),
+                pages_affected=len(pages),
             )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Extract failed: %s", e)
@@ -472,13 +497,12 @@ def delete_pages(
     try:
         with pikepdf.open(pdf_path) as src:
             total = len(src.pages)
-            pages_to_delete = {p for p in pages if 1 <= p <= total}
+            if refusal := _refuse_pages_outside(pages, total):
+                return refusal
+            pages_to_delete = set(pages)
 
             if not pages_to_delete:
-                return OperationResult(
-                    success=False,
-                    message=f"No valid pages to delete (document has {total} pages)",
-                )
+                return OperationResult(success=False, message="No pages to delete")
 
             if len(pages_to_delete) >= total:
                 return OperationResult(
@@ -545,7 +569,9 @@ def insert_pages(
 
             # Determine which pages to insert
             if source_pages is not None:
-                insert_indices = [p - 1 for p in source_pages if 1 <= p <= source_total]
+                if refusal := _refuse_pages_outside(source_pages, source_total):
+                    return refusal
+                insert_indices = [p - 1 for p in source_pages]
             else:
                 insert_indices = list(range(source_total))
 
@@ -555,11 +581,16 @@ def insert_pages(
                     message="No valid pages to insert",
                 )
 
-            # Determine insert position (0-indexed)
-            if at_page <= 0 or at_page > target_total:
-                insert_pos = target_total  # Append
-            else:
-                insert_pos = at_page - 1
+            if not 0 <= at_page <= target_total + 1:
+                return OperationResult(
+                    success=False,
+                    message=(
+                        f"Position {at_page} is outside the document "
+                        f"(1 to {target_total + 1}, or 0 to append)"
+                    ),
+                )
+            # 0-indexed; 0 and the position after the last page append.
+            insert_pos = at_page - 1 if at_page else target_total
 
             dst = pikepdf.Pdf.new()
 
@@ -624,13 +655,12 @@ def rotate_pages(
     try:
         with pikepdf.open(pdf_path) as pdf:
             total = len(pdf.pages)
-            pages_to_rotate = {p for p in pages if 1 <= p <= total}
+            if refusal := _refuse_pages_outside(pages, total):
+                return refusal
+            pages_to_rotate = set(pages)
 
             if not pages_to_rotate:
-                return OperationResult(
-                    success=False,
-                    message=f"No valid pages to rotate (document has {total} pages)",
-                )
+                return OperationResult(success=False, message="No pages to rotate")
 
             for p in pages_to_rotate:
                 page = pdf.pages[p - 1]
@@ -877,8 +907,7 @@ def reorder_pages(
     Args:
         pdf_path: Source PDF path.
         output_path: Output PDF path.
-        new_order: List of 1-indexed page numbers in the desired order.
-                   Can include duplicates and omit pages.
+        new_order: Every 1-indexed page number once, in the desired order.
 
     Returns:
         OperationResult.
@@ -890,26 +919,35 @@ def reorder_pages(
     try:
         with pikepdf.open(pdf_path) as src:
             total = len(src.pages)
-            valid = [p for p in new_order if 1 <= p <= total]
-
-            if not valid:
+            if refusal := _refuse_pages_outside(new_order, total):
+                return refusal
+            if sorted(new_order) != list(range(1, total + 1)):
+                missing = sorted(set(range(1, total + 1)) - set(new_order))
+                repeated = sorted(p for p, count in Counter(new_order).items() if count > 1)
+                problems = []
+                if missing:
+                    problems.append(f"missing {', '.join(map(str, missing))}")
+                if repeated:
+                    problems.append(f"repeated {', '.join(map(str, repeated))}")
                 return OperationResult(
                     success=False,
-                    message=f"No valid pages in order list (document has {total} pages)",
+                    message=(
+                        f"The order must list each of the {total} pages once: {'; '.join(problems)}"
+                    ),
                 )
 
             dst = pikepdf.Pdf.new()
-            for p in valid:
+            for p in new_order:
                 dst.pages.append(src.pages[p - 1])
 
             _save_and_close_pdf_atomically(dst, output_path)
 
-            logger.info("Reordered %d pages → %s", len(valid), output_path)
+            logger.info("Reordered %d pages → %s", total, output_path)
             return OperationResult(
                 success=True,
-                message=f"Reordered {len(valid)} pages",
+                message=f"Reordered {total} pages",
                 output_path=str(output_path),
-                pages_affected=len(valid),
+                pages_affected=total,
             )
     except (OSError, pikepdf.PdfError, ValueError) as e:
         logger.error("Reorder failed: %s", e)

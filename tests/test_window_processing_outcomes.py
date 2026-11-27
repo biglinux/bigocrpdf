@@ -178,7 +178,6 @@ def test_success_releases_generated_input_after_all_consumers_finish():
         extracted_text={},
         save_txt=False,
         save_odf=False,
-        ocr_boxes={},
         comparison_results=[],
         display_name=lambda _path: events.append("display-name") or "source.pdf",
     )
@@ -441,7 +440,6 @@ def test_result_postprocessing_finishes_before_gtk_publication():
         separate_txt_folder=True,
         save_odf=True,
         odf_include_images=True,
-        ocr_boxes={},
         comparison_results=[],
         display_name=lambda _path: "source.pdf",
     )
@@ -489,7 +487,6 @@ def test_result_postprocessing_finishes_before_gtk_publication():
     assert events == ["txt", "odf", "compare"]
     assert settings.processed_files == ["published-output.pdf"]
     assert settings.extracted_text == {}
-    assert settings.ocr_boxes == {}
     assert settings.comparison_results == []
     terminal.update_processing_status.assert_not_called()
     processor.remove_processed_file.assert_not_called()
@@ -497,7 +494,6 @@ def test_result_postprocessing_finishes_before_gtk_publication():
     assert idle_callbacks[0]() is False
 
     assert settings.extracted_text == {"published-output.pdf": "text"}
-    assert settings.ocr_boxes == {"published-output.pdf": ["box"]}
     assert settings.comparison_results == [comparison]
     terminal.update_processing_status.assert_called_once_with("generated-input.pdf")
     processor.remove_processed_file.assert_called_once_with("generated-input.pdf")
@@ -623,7 +619,6 @@ def test_split_output_copies_each_part(tmp_path: Path):
     ]
     settings = _copy_settings(
         extracted_text={},
-        ocr_boxes={},
         comparison_results=[],
         display_name=lambda path: Path(path).name,
     )

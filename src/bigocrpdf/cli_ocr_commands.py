@@ -333,6 +333,8 @@ def _run_full_ocr(
         logger.info(f"Done: {pages} pages, {confidence:.1%} avg confidence, {elapsed:.1f}s total")
         if stats.failed_pages:
             logger.warning(failed_pages_message(stats.failed_pages))
+        for note in stats.output_notes:
+            logger.warning(note)
         if args.sidecar_json is not None:
             _write_requested_sidecar_json(
                 args.sidecar_json,

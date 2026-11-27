@@ -8,6 +8,7 @@ import numpy as np
 import pikepdf
 import pytest
 
+from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
@@ -28,6 +29,14 @@ from bigocrpdf.services.ocr.rotation import extract_page_rotations
 from tests.positional_oracle import by_token, extract_words, requires_pdftotext
 
 
+def _mixed_engine(config: OCRConfig, **steps) -> ProfessionalPDFOCR:
+    """An OCR job whose named steps are replaced."""
+    engine = ProfessionalPDFOCR(config)
+    for name, step in steps.items():
+        setattr(engine, name, step)
+    return engine
+
+
 def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
     tmp_path: Path,
 ) -> None:
@@ -37,10 +46,7 @@ def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
         pdf.add_blank_page()
         pdf.add_blank_page()
         pdf.save(source)
-    engine = SimpleNamespace(
-        config=OCRConfig(),
-        _calculate_final_stats=lambda _stats, _start: None,
-    )
+    engine = _mixed_engine(OCRConfig())
 
     with (
         patch(
@@ -52,11 +58,7 @@ def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
             return_value=({}, set()),
         ),
     ):
-        stats = MixedContentMixin._process_mixed_content_pdf(
-            engine,
-            source,
-            output,
-        )
+        stats = engine._process_mixed_content_pdf(source, output)
 
     assert stats.pages_total == 2
     assert stats.pages_processed == 2
@@ -78,13 +80,10 @@ def test_mixed_content_records_reported_tier(
         close=MagicMock(),
         gpu_fallback={},
     )
-    engine = SimpleNamespace(
-        config=OCRConfig(),
+    engine = _mixed_engine(
+        OCRConfig(),
         _start_ocr_worker=MagicMock(return_value=worker),
         _run_mixed_ocr_pass=MagicMock(),
-        _raise_if_cancelled=MagicMock(),
-        _post_process_mixed=MagicMock(),
-        _calculate_final_stats=MagicMock(),
     )
 
     with (
@@ -101,7 +100,7 @@ def test_mixed_content_records_reported_tier(
             return_value=set(),
         ),
     ):
-        stats = MixedContentMixin._process_mixed_content_pdf(engine, source, output)
+        stats = engine._process_mixed_content_pdf(source, output)
 
     runtime = stats.ocr_document.diagnostics["ocr_runtime"]
     assert (runtime["kernel_tier"], runtime["ocr_threads"]) == (2, 7)
@@ -383,19 +382,17 @@ def _run_mixed_pipeline(
     output: Path,
     image_positions: dict,
     page_modifications: list[dict],
+    **settings,
 ) -> ProcessingStats:
     """The mixed-content pipeline with its OCR pass left out."""
     worker = SimpleNamespace(
         threads=1, wait_ready=MagicMock(return_value=0), close=MagicMock(), gpu_fallback={}
     )
-    engine = SimpleNamespace(
-        config=OCRConfig(page_modifications=page_modifications),
+    engine = _mixed_engine(
+        OCRConfig(page_modifications=page_modifications, **settings),
         _start_ocr_worker=MagicMock(return_value=worker),
         _run_mixed_ocr_pass=MagicMock(),
-        _raise_if_cancelled=MagicMock(),
         _extract_native_text=MagicMock(return_value=""),
-        _post_process_mixed=MagicMock(),
-        _calculate_final_stats=MagicMock(),
     )
     with (
         patch(
@@ -411,7 +408,7 @@ def _run_mixed_pipeline(
             return_value=set(),
         ),
     ):
-        return MixedContentMixin._process_mixed_content_pdf(engine, source, output)
+        return engine._process_mixed_content_pdf(source, output)
 
 
 def _blank_pdf(path: Path, pages: int, inherited_rotation: int = 0) -> Path:
@@ -459,3 +456,43 @@ def test_text_pages_count_as_processed(tmp_path: Path) -> None:
     stats = _run_mixed_pipeline(source, tmp_path / "output.pdf", _image_on(1), [])
 
     assert stats.pages_processed == 3
+
+
+@pytest.mark.parametrize("image_positions", [_image_on(1), {}], ids=["image", "text-only"])
+def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> None:
+    """PDF/A, page layout and the size limit apply to a mixed-content output too."""
+    source = tmp_path / "source.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        for _page in range(3):
+            page = pdf.add_blank_page()
+            # 600 KB of noise each, so a 1 MB limit puts every page in its own part.
+            noise = pdf.make_stream(
+                np.random.default_rng(0).bytes(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        pdf.save(source)
+    output = tmp_path / "output.pdf"
+
+    stats = _run_mixed_pipeline(
+        source,
+        output,
+        image_positions,
+        [],
+        convert_to_pdfa=True,
+        page_layout="two_page",
+        max_file_size_mb=1,
+    )
+
+    assert stats.split_output_files
+    assert not output.exists()
+    for part in stats.split_output_files:
+        with pikepdf.open(part) as result:
+            assert result.open_metadata()["pdfaid:part"] == "2"
+            assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
+    assert list(tmp_path.glob(".bigocr_processing_*")) == []

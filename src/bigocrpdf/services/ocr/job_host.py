@@ -73,8 +73,10 @@ class OCRJobHost:
 
         def _calculate_final_stats(self, stats: ProcessingStats, start_time: float) -> None: ...
 
-        def _split_if_over_limit(
+        def _finalize_output(
             self,
+            merged_pdf: Path,
             output_pdf: Path,
+            stats: ProcessingStats,
             progress_callback: Callable[[int, int, str], None] | None,
         ) -> list[Path]: ...

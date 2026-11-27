@@ -619,10 +619,14 @@ def _render_odf_page(
 ) -> None:
     from odf.text import P
 
+    img_items = _page_image_items(page_idx + 1, page_images)
     if page_idx > 0:
         doc.text.addElement(P(stylename=styles["page_breaks"][page_idx]))
+    elif not elements and not img_items:
+        # A page break on the document's first paragraph is ignored, so an
+        # empty first page needs a paragraph before the second page's break.
+        doc.text.addElement(P())
 
-    img_items = _page_image_items(page_idx + 1, page_images)
     if not img_items:
         column_break = _column_break_index(elements)
         if column_break is not None:
