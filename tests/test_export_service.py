@@ -1,5 +1,6 @@
 """Tests for export_service module."""
 
+import csv
 import os
 import tempfile
 from pathlib import Path
@@ -106,6 +107,17 @@ class TestSaveTextFile:
                 assert result is not None
                 with open(result, encoding="utf-8") as f:
                     assert f.read() == "split text"
+
+    def test_unparsable_structured_text_falls_back_to_raw_text(self, tmp_path: Path):
+        output = tmp_path / "doc.pdf"
+        output.touch()
+        with patch(
+            "bigocrpdf.utils.tsv_odf_converter.convert_pdf_to_text",
+            side_effect=csv.Error("field larger than field limit (131072)"),
+        ):
+            result = save_text_file(str(output), "raw text")
+
+        assert Path(result).read_text(encoding="utf-8") == "raw text"
 
     def test_structured_text_skips_spread_detection_even_when_object_is_unchanged(self):
         boxes = [SimpleNamespace(text="left", x=10, y=10, width=40, height=20, page_num=1)]

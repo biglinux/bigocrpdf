@@ -141,8 +141,8 @@ class TestSkippedPageWarning:
 
         _record_skipped_page(stats, 3)
 
-        assert len(stats.warnings) == 1
-        assert "3" in stats.warnings[0]
+        assert len(stats.output_notes) == 1
+        assert "3" in stats.output_notes[0]
 
     def test_the_warning_names_the_setting_that_fixes_it(self):
         from bigocrpdf.services.ocr.pipeline_mixed_content import (
@@ -153,4 +153,4 @@ class TestSkippedPageWarning:
 
         _record_skipped_page(stats, 1)
 
-        assert "replace existing OCR" in stats.warnings[0]
+        assert "replace existing OCR" in stats.output_notes[0]

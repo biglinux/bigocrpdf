@@ -276,7 +276,6 @@ class ProcessingStats:
     total_text_regions: int = 0
     average_confidence: float = 0.0
     processing_time_seconds: float = 0.0
-    warnings: list[str] = field(default_factory=list)
     # Pages left without text because OCR failed on them, with the cause.
     failed_pages: dict[int, str] = field(default_factory=dict)
     # What the person should know about the published file beyond its pages,
@@ -285,6 +284,5 @@ class ProcessingStats:
     full_text: str = ""
     ocr_boxes: list[OCRBoxData] = field(default_factory=list)
     ocr_document: OcrDocument = field(default_factory=OcrDocument)
-    error: str | None = None
     # Split output files (when max_file_size_mb is set and exceeded)
     split_output_files: list[str] = field(default_factory=list)

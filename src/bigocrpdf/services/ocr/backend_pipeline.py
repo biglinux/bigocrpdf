@@ -37,7 +37,7 @@ from bigocrpdf.services.ocr.rotation import (
 from bigocrpdf.services.pdf_operations import page_groups_within_size
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.temp_manager import staging_directory
+from bigocrpdf.utils.temp_manager import reserve_output_pdf, staging_directory
 
 # Catalog entries that address the source's pages, by reference or by index,
 # and the tagged-PDF claim, which needs the page-bound structure tree.
@@ -70,17 +70,6 @@ def _copy_document_properties(source: pikepdf.Pdf, part: pikepdf.Pdf) -> None:
     for key, value in part.copy_foreign(source.make_indirect(shared)).items():
         part.Root[key] = value
     part.trailer.Info = part.copy_foreign(source.make_indirect(source.docinfo))
-
-
-def _reserve_output_pdf(output_dir: Path, role: str) -> Path:
-    """Reserve a private, unpredictable PDF path on the output filesystem."""
-    descriptor, path = tempfile.mkstemp(
-        prefix=f".bigocr_{role}_",
-        suffix=".pdf",
-        dir=output_dir,
-    )
-    os.close(descriptor)
-    return Path(path)
 
 
 class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, MixedContentMixin):
@@ -131,8 +120,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             worker_scratch_dir = Path(images_temp_dir.name) / "page_workers"
             worker_scratch_dir.mkdir()
 
-            merged_pdf = _reserve_output_pdf(output_dir, "processing")
-            text_layer_pdf = _reserve_output_pdf(output_dir, "textlayer")
+            merged_pdf = reserve_output_pdf(output_dir, "processing")
+            text_layer_pdf = reserve_output_pdf(output_dir, "textlayer")
 
             # Phase 1: Analyze PDF metadata
             ctx = self._analyze_pdf_metadata(input_pdf, stats, progress_callback)
@@ -162,7 +151,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             raise
         except Exception as e:
             logger.error(f"Error in image-only PDF processing: {e}")
-            stats.error = str(e)
             raise
         finally:
             try:
@@ -358,7 +346,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             force_bilevel=force_bilevel,
         )
         if n_opt:
-            stats.warnings.append(
+            stats.output_notes.append(
                 ngettext(
                     "{count} page re-encoded with JBIG2",
                     "{count} pages re-encoded with JBIG2",
