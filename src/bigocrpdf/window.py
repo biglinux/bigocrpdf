@@ -89,6 +89,8 @@ class BigOcrPdfWindow(Adw.ApplicationWindow):
         )
 
         self.ui.setup()
+        if self.settings.save_error is not None:
+            self.ui.report_settings_saved(False)
 
         self.connect("close-request", self._on_close_request)
 
