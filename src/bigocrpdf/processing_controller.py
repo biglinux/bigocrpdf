@@ -346,7 +346,6 @@ class ProcessingController:
             self.settings.extracted_text[output_file] = text
             for part, notes in copy_notes.items():
                 self._copy_notes[part] = "\n".join(notes)
-            self.settings.ocr_boxes[output_file] = boxes
             self.settings.comparison_results.append(comparison)
             logger.debug(
                 "Comparison: %sMB -> %sMB (%+.1f%%)",
