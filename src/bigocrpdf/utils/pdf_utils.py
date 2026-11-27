@@ -7,7 +7,6 @@ import stat
 import subprocess
 import threading
 from collections.abc import Iterable, Mapping
-from contextlib import ExitStack
 from functools import cache, lru_cache
 from typing import TYPE_CHECKING, Any
 
@@ -396,6 +395,24 @@ def open_image(source: Any) -> "Image.Image":
     return Image.open(source, formats=safe_image_formats())
 
 
+def image_page_count(image: "Image.Image") -> int:
+    """The pages an opened image makes: one per frame of a TIFF, as fax and
+    scanner batches store their pages; one for any other format, whose extra
+    frames are animation or a preview."""
+    from PIL import TiffImagePlugin
+
+    return image.n_frames if isinstance(image, TiffImagePlugin.TiffImageFile) else 1
+
+
+def upright_image_page(image: "Image.Image", index: int) -> "Image.Image":
+    """Page ``index`` (from 0, see ``image_page_count``) of an opened image,
+    turned as its EXIF orientation says: a new image for the caller to close."""
+    from PIL import ImageOps
+
+    image.seek(index)
+    return ImageOps.exif_transpose(image)
+
+
 def is_jpeg(source: Any) -> bool:
     """Whether a path's file, or a binary stream from where it stands,
     starts with a JPEG start-of-image marker."""
@@ -467,6 +484,18 @@ def open_jpeg_within(
     )
 
 
+def open_page_image(path: str) -> "Image.Image":
+    """An image file opened to become PDF pages, as ``open_image`` does, except
+    that a JPEG over the OCR image limit, such as a 200 MP phone photo, decodes
+    at the largest 1/2, 1/4 or 1/8 scale within it."""
+    if not is_jpeg(path):
+        return open_image(path)
+    from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
+
+    max_pixels = DEFAULT_MAX_IMAGE_MEGAPIXELS * 1_000_000
+    return open_jpeg_within(path, max_pixels, max_pixels)[0]
+
+
 # Image extensions recognized as valid inputs.
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp", ".avif")
 
@@ -483,13 +512,24 @@ def is_image_file(file_path: str) -> bool:
     return file_path.lower().endswith(IMAGE_EXTENSIONS)
 
 
+class UnreadableImagesError(ValueError):
+    """Images that could not be read, so no PDF was made of them."""
+
+    def __init__(self, paths: list[str]) -> None:
+        super().__init__(
+            "Could not read image(s): " + ", ".join(os.path.basename(path) for path in paths)
+        )
+        self.paths = paths
+
+
 def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str:
     """Convert one or more images to a single PDF file.
 
-    Uses Pillow to convert images, applying EXIF rotation and converting
-    RGBA/LA modes to RGB for PDF compatibility. Each image becomes its page
-    and is released before the next is decoded, so memory follows the largest
-    image rather than the sum.
+    Every page of every image (see ``image_page_count``) becomes a page,
+    upright by its EXIF orientation and in RGB. Each page is written to its
+    own PDF in a temporary folder before the next is decoded, and qpdf joins
+    them reading one at a time, so memory follows the largest image rather
+    than the sum: pikepdf would hold every page it merges in memory.
 
     Args:
         image_paths: List of image file paths to convert
@@ -499,42 +539,43 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
         Path to the created PDF file
 
     Raises:
-        ValueError: No image paths, or images that could not be read, named in
-            the message; no PDF is written then.
+        UnreadableImagesError: Images that could not be read; no PDF is written then.
+        ValueError: No image paths.
         RuntimeError: If conversion fails
     """
-    import io
-
     import pikepdf
-    from PIL import Image, ImageOps
+    from PIL import Image
+
+    from bigocrpdf.utils.temp_manager import mkdtemp, remove_dir
 
     if not image_paths:
         raise ValueError("No image paths provided")
 
-    with ExitStack() as resources:
-        merged = resources.enter_context(pikepdf.new())
+    page_folder = mkdtemp(
+        prefix="bigocr_pages_",
+        needed_bytes=sum(os.path.getsize(path) for path in image_paths if os.path.isfile(path)),
+    )
+    try:
+        page_files: list[str] = []
         unreadable: list[str] = []
         for path in image_paths:
-            page_pdf = io.BytesIO()
             try:
-                with open_image(path) as source, ImageOps.exif_transpose(source) as image:
-                    if image.mode == "RGB":
-                        image.save(page_pdf, format="PDF")
-                    else:
-                        with image.convert("RGB") as rgb_image:
-                            rgb_image.save(page_pdf, format="PDF")
-            except (OSError, ValueError, Image.DecompressionBombError):
+                with open_page_image(path) as source:
+                    for index in range(image_page_count(source)):
+                        page_file = os.path.join(page_folder, f"{len(page_files)}.pdf")
+                        with upright_image_page(source, index) as image:
+                            if image.mode == "RGB":
+                                image.save(page_file, format="PDF")
+                            else:
+                                with image.convert("RGB") as rgb_image:
+                                    rgb_image.save(page_file, format="PDF")
+                        page_files.append(page_file)
+            except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
                 logger.exception(f"Failed to open image {path}")
                 unreadable.append(path)
-                continue
-            # pikepdf copies a page's streams only when the merged PDF is saved,
-            # so each one-page PDF stays open until then.
-            merged.pages.extend(resources.enter_context(pikepdf.open(page_pdf)).pages)
 
         if unreadable:
-            raise ValueError(
-                "Could not read image(s): " + ", ".join(os.path.basename(p) for p in unreadable)
-            )
+            raise UnreadableImagesError(unreadable)
 
         owns_output = output_path is None
         if owns_output:
@@ -547,16 +588,18 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
             os.close(fd)
 
         try:
-            merged.save(output_path)
+            pikepdf.Job(["qpdf", "--empty", "--pages", *page_files, "--", output_path]).run()
         except (OSError, pikepdf.PdfError) as e:
             if owns_output:
                 from bigocrpdf.utils.temp_manager import remove_file
 
                 remove_file(output_path)
             raise RuntimeError(f"Failed to create PDF from images: {e}") from e
+    finally:
+        remove_dir(page_folder)
 
-        logger.info(f"Created PDF from {len(image_paths)} image(s): {output_path}")
-        return output_path
+    logger.info(f"Created PDF from {len(image_paths)} image(s): {output_path}")
+    return output_path
 
 
 # Map the user-facing page-layout setting to a PDF catalog ``/PageLayout``

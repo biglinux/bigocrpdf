@@ -18,20 +18,22 @@ from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
 from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import IMAGE_EXTENSIONS
 from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 
 if TYPE_CHECKING:
     from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
 
 
-def _valid_external_drop_paths(
-    files: Gdk.FileList, supported_extensions: tuple[str, ...]
-) -> list[str]:
+_SUPPORTED_EXTENSIONS = (".pdf", *IMAGE_EXTENSIONS)
+
+
+def _valid_external_drop_paths(files: Gdk.FileList) -> list[str]:
     paths = (file.get_path() for file in files.get_files())
     return [
         path
         for path in paths
-        if path and os.path.exists(path) and path.lower().endswith(supported_extensions)
+        if path and os.path.exists(path) and path.lower().endswith(_SUPPORTED_EXTENSIONS)
     ]
 
 
@@ -42,19 +44,7 @@ class EditorPageActionsMixin(EditorWindowHost):
         self, _target: Gtk.DropTarget, value: Gdk.FileList, _x: float, _y: float
     ) -> bool:
         """Handle external file drop onto the editor."""
-        supported_extensions = (
-            ".pdf",
-            ".png",
-            ".jpg",
-            ".jpeg",
-            ".tiff",
-            ".tif",
-            ".bmp",
-            ".webp",
-            ".avif",
-        )
-
-        valid_paths = _valid_external_drop_paths(value, supported_extensions)
+        valid_paths = _valid_external_drop_paths(value)
         if not valid_paths:
             return False
 
@@ -165,18 +155,6 @@ class EditorPageActionsMixin(EditorWindowHost):
         else:
             vadj.set_value(min(vadj.get_upper() - vadj.get_page_size(), vadj.get_value() + step))
 
-    _SUPPORTED_EXTENSIONS = (
-        ".pdf",
-        ".png",
-        ".jpg",
-        ".jpeg",
-        ".tiff",
-        ".tif",
-        ".bmp",
-        ".webp",
-        ".avif",
-    )
-
     def _paste_from_clipboard(self) -> None:
         """Read clipboard and add images or PDFs as new pages."""
         clipboard = get_default_clipboard()
@@ -197,7 +175,7 @@ class EditorPageActionsMixin(EditorWindowHost):
         if too_large:
             self._show_error(_("Clipboard file list is too large"))
             return
-        valid = [p for p in file_paths or () if p.lower().endswith(self._SUPPORTED_EXTENSIONS)]
+        valid = [p for p in file_paths or () if p.lower().endswith(_SUPPORTED_EXTENSIONS)]
         if valid:
             self._add_files_to_document(valid, "pasted")
 
@@ -239,7 +217,14 @@ class EditorPageActionsMixin(EditorWindowHost):
         filter_any = Gtk.FileFilter()
         filter_any.set_name(_("PDFs and Images"))
         filter_any.add_mime_type("application/pdf")
-        for mime in ["image/jpeg", "image/png", "image/webp", "image/tiff", "image/bmp"]:
+        for mime in [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/tiff",
+            "image/bmp",
+            "image/avif",
+        ]:
             filter_any.add_mime_type(mime)
 
         store = Gio.ListStore.new(Gtk.FileFilter)

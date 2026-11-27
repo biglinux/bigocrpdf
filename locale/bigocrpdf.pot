@@ -69,13 +69,6 @@ msgstr[1] ""
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] ""
@@ -1321,12 +1314,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr ""
+#, python-brace-format
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #: src/bigocrpdf/ui/file_selection_manager.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/window_controller.py
 msgid "Error adding files"
 msgstr ""
 
@@ -1919,6 +1914,10 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Saved: {}"
+msgstr ""
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py

@@ -11,6 +11,7 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Gio", "2.0")
 from gi.repository import Gdk, Gio
 
+from bigocrpdf.ui.dialogs_manager import DialogsManager
 from bigocrpdf.ui.settings_queue_mixin import SettingsQueueMixin
 
 
@@ -94,11 +95,14 @@ def test_unreadable_dropped_image_is_reported(tmp_path: Path) -> None:
         selected_files=[], original_file_paths={}, _add_generated_file=MagicMock()
     )
     manager = _manager(settings)
+    show_toast = manager.window.ui.show_toast
+    manager.window.ui.dialogs_manager = DialogsManager(MagicMock(), settings, show_toast)
 
     files = Gdk.FileList.new_from_array([Gio.File.new_for_path(str(garbage))])
     assert manager._on_drop(MagicMock(), files, 0, 0) is True
 
-    manager.window.ui.show_toast.assert_called_once_with("Error adding files")
+    assert show_toast.call_count == 1
+    assert "garbage.png" in show_toast.call_args.args[0]
     settings._add_generated_file.assert_not_called()
 
 

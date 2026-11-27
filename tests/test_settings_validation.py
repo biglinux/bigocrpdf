@@ -649,3 +649,28 @@ def test_snapshot_passes_shared_preferences(
         name: ("marked", name) for name in shared
     }
     assert config.workers == 7
+
+
+def test_page_layout_set_by_the_editor_survives_main_window_save(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+) -> None:
+    config_path, managers = settings_environment
+    settings = OcrSettings()
+
+    # The PDF editor writes the shared configuration of the same process.
+    managers["current"].set("output.page_layout", "two_page", save_immediately=True)
+
+    assert settings._snapshot_ocr_config().page_layout == "two_page"
+    assert settings._save_all_settings()
+    assert ConfigManager(str(config_path)).get("output.page_layout") == "two_page"
+
+
+def test_queue_refuses_an_image_file(
+    settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
+) -> None:
+    image = tmp_path / "photo.png"
+    image.write_bytes(b"png")
+    settings = OcrSettings()
+
+    assert settings.add_files([str(image)]) == 0
+    assert settings.selected_files == []

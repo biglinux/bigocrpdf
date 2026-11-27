@@ -139,7 +139,6 @@ _PERSISTED_SETTINGS: dict[str, tuple[str, Any]] = {
     "auto_detect_quality": ("image_export.auto_detect_quality", DEFAULT_AUTO_DETECT_QUALITY),
     "convert_to_pdfa": ("output.convert_to_pdfa", True),
     "max_file_size_mb": ("output.max_file_size_mb", DEFAULT_MAX_FILE_SIZE_MB),
-    "page_layout": ("output.page_layout", DEFAULT_PAGE_LAYOUT),
     "enable_bilevel_compression": (
         "output.enable_bilevel_compression",
         DEFAULT_ENABLE_BILEVEL_COMPRESSION,
@@ -151,6 +150,7 @@ _PERSISTED_SETTINGS: dict[str, tuple[str, Any]] = {
     "quick_start_mode": ("ui.quick_start_mode", True),
 }
 
+_PAGE_LAYOUT_KEY = "output.page_layout"
 _ODF_SETTING_NAMES = ("save_odf", "odf_include_images", "odf_open_after_export")
 _MD_SETTING_NAMES = ("md_include_front_matter", "md_open_after_export")
 
@@ -183,7 +183,6 @@ class OcrSettings:
     auto_detect_quality: bool
     convert_to_pdfa: bool
     max_file_size_mb: int
-    page_layout: str
     enable_bilevel_compression: bool
     force_bilevel_compression: bool
     dpi: int
@@ -257,8 +256,19 @@ class OcrSettings:
         shared = {item.name for item in fields(OCRConfig)} & _PERSISTED_SETTINGS.keys()
         return OCRConfig(
             **{name: getattr(self, name) for name in sorted(shared)},
+            page_layout=self.page_layout,
             workers=self.parallel_workers,
         )
+
+    @property
+    def page_layout(self) -> str:
+        """The viewer page layout. The PDF editor sets it too, in its own
+        window, so it is read from the configuration rather than kept here."""
+        return self._config.get(_PAGE_LAYOUT_KEY, DEFAULT_PAGE_LAYOUT, str)
+
+    @page_layout.setter
+    def page_layout(self, layout: str) -> None:
+        self._config.set(_PAGE_LAYOUT_KEY, layout, save_immediately=False)
 
     def _load_persisted_settings(self) -> None:
         for attribute, (key, default) in _PERSISTED_SETTINGS.items():
@@ -292,7 +302,7 @@ class OcrSettings:
             ).format(count=len(file_paths))
         )
 
-        # Filter and collect valid files (PDFs and Images)
+        # Filter and collect the PDFs not queued yet
         valid_files = self._filter_valid_files(file_paths)
 
         if valid_files:
@@ -456,7 +466,7 @@ class OcrSettings:
         self.original_file_paths.update(original_file_paths)
 
     def _filter_valid_files(self, file_paths: list[str]) -> list[str]:
-        """Filter a list of paths to only include valid files (PDF and Images)
+        """Filter a list of paths to the existing PDFs not queued yet.
 
         Args:
             file_paths: List of file paths to filter
@@ -478,19 +488,9 @@ class OcrSettings:
                 logger.warning(_("File does not exist: {0}").format(file_path))
                 continue
 
-            # Skip non-supported files
-            ext = os.path.splitext(file_path)[1].lower()
-            if ext not in [
-                ".pdf",
-                ".jpg",
-                ".jpeg",
-                ".png",
-                ".bmp",
-                ".tif",
-                ".tiff",
-                ".webp",
-                ".avif",
-            ]:
+            # OCR opens every queued file as a PDF: an image is queued as the
+            # PDF made from it.
+            if not file_path.lower().endswith(".pdf"):
                 logger.warning(_("Unsupported file type: {0}").format(file_path))
                 continue
 

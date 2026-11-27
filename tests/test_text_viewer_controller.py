@@ -189,9 +189,9 @@ def test_empty_image_merge_request_completes_without_opening_dialog() -> None:
     complete.assert_called_once_with()
 
 
-def test_merge_failure_reports_error_and_completes() -> None:
+def test_merge_failure_completes_without_success_toast() -> None:
     manager = DialogsManager(MagicMock(), MagicMock(), MagicMock())
-    manager._convert_and_queue_images = MagicMock(return_value=False)
+    manager.queue_images_as_pdfs = MagicMock(return_value=0)
     manager._show_toast = MagicMock()
     complete = MagicMock()
     dialog = MagicMock()
@@ -207,15 +207,16 @@ def test_merge_failure_reports_error_and_completes() -> None:
     response_callback = dialog.connect.call_args.args[1]
     response_callback(dialog, "merge")
 
-    manager._show_toast.assert_called_once_with("Error merging images")
+    manager.queue_images_as_pdfs.assert_called_once_with([["one.png", "two.png"]])
+    manager._show_toast.assert_not_called()
     complete.assert_called_once_with()
 
 
 @pytest.mark.parametrize(
-    ("response", "toast", "queued"),
-    [("merge", "Error merging images", []), ("separate", "Error adding files", ["valid.png"])],
+    ("response", "queued"),
+    [("merge", []), ("separate", ["valid.png"])],
 )
-def test_unreadable_image_is_reported(tmp_path, response, toast, queued) -> None:
+def test_unreadable_image_is_reported(tmp_path, response, queued) -> None:
     from PIL import Image
 
     valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
@@ -231,6 +232,8 @@ def test_unreadable_image_is_reported(tmp_path, response, toast, queued) -> None
         manager.show_image_merge_dialog([str(valid), str(garbage)], heading="Heading", body="Body")
     dialog.connect.call_args.args[1](dialog, response)
 
-    show_toast.assert_called_once_with(toast)
+    assert show_toast.call_count == 1
+    assert "garbage.png" in show_toast.call_args.args[0]
+    assert "valid.png" not in show_toast.call_args.args[0]
     queued_originals = [call.args[1] for call in settings._add_generated_file.call_args_list]
     assert queued_originals == [str(tmp_path / name) for name in queued]

@@ -79,7 +79,7 @@ def test_images_to_pdf_removes_owned_output_when_save_fails(tmp_path) -> None:
 
     with (
         patch("bigocrpdf.utils.temp_manager.mkstemp", side_effect=create_temp),
-        patch.object(pikepdf.Pdf, "save", side_effect=OSError("disk write failed")),
+        patch.object(pikepdf.Job, "run", side_effect=OSError("disk write failed")),
         pytest.raises(RuntimeError, match="Failed to create PDF"),
     ):
         images_to_pdf([str(image_path)])
@@ -111,6 +111,36 @@ def test_unreadable_image_fails_merge(tmp_path) -> None:
         images_to_pdf([str(valid), str(garbage)], str(output))
 
     assert not output.exists()
+
+
+def test_images_to_pdf_writes_every_tiff_page(tmp_path) -> None:
+    batch, photo = tmp_path / "batch.tiff", tmp_path / "photo.png"
+    Image.new("L", (40, 60), 255).save(
+        batch, save_all=True, append_images=[Image.new("1", (50, 30))]
+    )
+    Image.new("RGB", (20, 10), "white").save(photo)
+    output = tmp_path / "merged.pdf"
+
+    images_to_pdf([str(batch), str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(40, 60), (50, 30), (20, 10)]
+
+
+def test_images_to_pdf_reduces_jpeg_over_limit(tmp_path, monkeypatch) -> None:
+    # A model of a 200 MP phone photo against the 128 MP OCR limit, which is
+    # also past Pillow's decompression-bomb refusal (twice MAX_IMAGE_PIXELS).
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1_000)
+    monkeypatch.setattr("bigocrpdf.services.ocr.config.DEFAULT_MAX_IMAGE_MEGAPIXELS", 0.001)
+    photo = tmp_path / "phone.jpg"
+    Image.new("RGB", (100, 80), "white").save(photo)
+    output = tmp_path / "merged.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
+        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(25, 20)]
 
 
 class TestIsImageFile:

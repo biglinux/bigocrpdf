@@ -45,6 +45,30 @@ class PageRotation:
         return (self.original_pdf_rotation + self.editor_rotation) % 360
 
 
+def inherited_rotation(page: pikepdf.Page) -> int:
+    """The page's /Rotate, its own or its nearest ancestor's; 0 when none is
+    set or the value is no number, as PDF readers show it.
+
+    The walk up /Parent stops at a node it has seen, since a page tree whose
+    /Parent chain loops would otherwise never end.
+    """
+    node = page.obj
+    seen: set[tuple[int, int]] = set()
+    while isinstance(node, pikepdf.Dictionary):
+        if "/Rotate" in node:
+            try:
+                return int(node["/Rotate"])
+            except (TypeError, ValueError):
+                return 0
+        # A direct object cannot close a loop: only indirect ones are recorded.
+        if node.is_indirect:
+            if node.objgen in seen:
+                return 0
+            seen.add(node.objgen)
+        node = node.get("/Parent")
+    return 0
+
+
 def extract_page_rotations(pdf_path: Path) -> list[PageRotation]:
     """Extract rotation info from all pages in a PDF.
 
@@ -61,21 +85,7 @@ def extract_page_rotations(pdf_path: Path) -> list[PageRotation]:
 
     with pikepdf.open(pdf_path) as pdf:
         for page_num, page in enumerate(pdf.pages, 1):
-            # Get rotation - check direct first, then walk parent tree
-            rotation = 0
-            if "/Rotate" in page:
-                rotation = int(page["/Rotate"])
-            else:
-                # Walk up the page tree to find inherited /Rotate
-                node = page.get("/Parent")
-                while node is not None:
-                    if "/Rotate" in node:
-                        rotation = int(node["/Rotate"])
-                        break
-                    node = node.get("/Parent")
-
-            # Normalize to valid values
-            rotation = rotation % 360
+            rotation = inherited_rotation(page) % 360
             if rotation not in (0, 90, 180, 270):
                 rotation = round(rotation / 90) * 90 % 360
 
