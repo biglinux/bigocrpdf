@@ -15,6 +15,7 @@ import pytest
 
 from bigocrpdf.services.ocr.backend_text_layer import BackendTextLayerMixin
 from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.page_worker import page_is_standalone
 from bigocrpdf.services.ocr.pdf_extractor import Extraction
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import ChunkedOCRMixin
 
@@ -22,12 +23,12 @@ from bigocrpdf.services.ocr.pipeline_chunked_ocr import ChunkedOCRMixin
 class _ModeBackend(BackendTextLayerMixin):
     """Minimal host for the mixin; the pattern is used by other tests too."""
 
-    def __init__(self, export_format: str = "original") -> None:
-        self.config = SimpleNamespace(image_export_format=export_format)
+    def __init__(self) -> None:
+        self.config = SimpleNamespace(image_export_format="original")
 
 
-def determine_mode(result: dict, proc_w: int, proc_h: int, export_format: str = "original"):
-    return _ModeBackend(export_format)._determine_page_mode(result, proc_w, proc_h)
+def determine_mode(result: dict, proc_w: int, proc_h: int, export_format: str = "original") -> bool:
+    return page_is_standalone(result | {"proc_w": proc_w, "proc_h": proc_h}, export_format, False)
 
 
 def _page(**overrides) -> dict:
@@ -47,20 +48,16 @@ def _page(**overrides) -> dict:
 class TestDimensionThreshold:
     def test_deskew_adding_small_borders_is_not_significant(self):
         """Real numbers from contrato.pdf: 2814x3864 -> 2939x3954, ~3%."""
-        use_processed, geometry_changed = determine_mode(_page(), 2939, 3954)
-
-        assert (use_processed, geometry_changed) == (False, False)
+        assert determine_mode(_page(), 2939, 3954) is False
 
     def test_perspective_correction_is_significant(self):
         """Real numbers from the prescription photo: 1920x2560 -> 1495x2114, ~19%."""
         result = _page(orig_w=1920, orig_h=2560)
 
-        use_processed, geometry_changed = determine_mode(result, 1495, 2114)
-
-        assert (use_processed, geometry_changed) == (True, True)
+        assert determine_mode(result, 1495, 2114) is True
 
     def test_identical_dimensions_are_not_significant(self):
-        assert determine_mode(_page(), 2814, 3864) == (False, False)
+        assert determine_mode(_page(), 2814, 3864) is False
 
     def test_threshold_is_strictly_greater_than_five_percent(self):
         """Exactly 5% must not trip it; just above must."""
@@ -68,11 +65,11 @@ class TestDimensionThreshold:
         at_threshold = int(orig_w + 0.05 * (orig_w + orig_h))
         result = _page(orig_w=orig_w, orig_h=orig_h)
 
-        assert determine_mode(result, at_threshold, orig_h)[1] is False
-        assert determine_mode(result, at_threshold + 1, orig_h)[1] is True
+        assert determine_mode(result, at_threshold, orig_h) is False
+        assert determine_mode(result, at_threshold + 1, orig_h) is True
 
     def test_zero_sized_page_does_not_divide_by_zero(self):
-        assert determine_mode(_page(orig_w=0, orig_h=0), 0, 0) == (False, False)
+        assert determine_mode(_page(orig_w=0, orig_h=0), 0, 0) is False
 
 
 class TestCoordinateSpaceChanges:
@@ -82,46 +79,41 @@ class TestCoordinateSpaceChanges:
         """
         result = _page(geometry_applied=True)
 
-        assert determine_mode(result, 2814, 3864) == (True, True)
+        assert determine_mode(result, 2814, 3864) is True
 
     def test_orientation_angle_forces_standalone(self):
-        assert determine_mode(_page(orientation_angle=90), 2814, 3864) == (True, True)
+        assert determine_mode(_page(orientation_angle=90), 2814, 3864) is True
 
     def test_prerotated_image_on_a_rotated_page_forces_standalone(self):
         result = _page(image_prerotated=True, original_pdf_rotation=90)
 
-        assert determine_mode(result, 2814, 3864) == (True, True)
+        assert determine_mode(result, 2814, 3864) is True
 
     def test_prerotated_image_on_an_unrotated_page_does_not(self):
         result = _page(image_prerotated=True, original_pdf_rotation=0)
 
-        assert determine_mode(result, 2814, 3864) == (False, False)
+        assert determine_mode(result, 2814, 3864) is False
 
 
 class TestExportFormat:
-    def test_a_requested_format_replaces_the_image_without_geometry_change(self):
-        """Replacing the image is not a geometry change."""
-        use_processed, geometry_changed = determine_mode(_page(), 2814, 3864, export_format="jpeg")
-
-        assert use_processed is True
-        assert geometry_changed is False
+    def test_a_requested_format_replaces_the_image(self):
+        assert determine_mode(_page(), 2814, 3864, export_format="jpeg") is True
 
     @pytest.mark.parametrize("export_format", ["original", ""])
     def test_the_default_formats_do_not_replace_the_image(self, export_format):
-        assert determine_mode(_page(), 2814, 3864, export_format=export_format) == (False, False)
+        assert determine_mode(_page(), 2814, 3864, export_format=export_format) is False
 
 
 class TestDiagnosticLogging:
     def test_the_geometry_change_line_is_logged_only_when_it_changed(self, caplog):
         """That INFO line is the field-diagnosis tool for displaced text.
 
-        The level is set on ``BigOcrPdf`` by name: another test in the suite
-        raises that logger's own level, which a root-only ``at_level`` would
-        not override.
+        The level is set on the worker's logger by name, which a root-only
+        ``at_level`` would not override.
         """
         import logging
 
-        caplog.set_level(logging.INFO, logger="BigOcrPdf")
+        caplog.set_level(logging.INFO, logger="bigocrpdf.services.ocr.page_worker")
 
         determine_mode(_page(geometry_applied=True), 2814, 3864)
         assert "geometry/coordinate change" in caplog.text
@@ -169,7 +161,13 @@ def test_page_render_text_spans_the_page(tmp_path, page_rendered: bool, expected
     backend._render_ocr_to_page = Mock(return_value=0.0)
     out = tmp_path / "page.png"
     out.write_bytes(b"")
-    result = {"success": True, "temp_out_path": str(out), "proc_w": 1240, "proc_h": 1754}
+    result = {
+        "success": True,
+        "temp_out_path": None,
+        "standalone": False,
+        "proc_w": 1240,
+        "proc_h": 1754,
+    }
     result.update(_page(orig_w=1240, orig_h=1754), ocr_raw={"boxes": [], "txts": [], "scores": []})
     page_info = {"rotation": 0, "mediabox": [0, 0, 595, 842], "image_rect": (100, 50, 400, 600)}
     work_item = {"img_path": str(out), "page_rendered": page_rendered}

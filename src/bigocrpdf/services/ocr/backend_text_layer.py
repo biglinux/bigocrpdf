@@ -24,60 +24,6 @@ from bigocrpdf.utils.pdf_utils import open_image
 class BackendTextLayerMixin(OCRJobHost):
     """Mixin providing text layer creation and rendering methods."""
 
-    def _determine_page_mode(
-        self,
-        result: dict,
-        proc_w: int,
-        proc_h: int,
-    ) -> tuple[bool, bool]:
-        """Determine standalone vs overlay mode for a page.
-
-        Returns:
-            Tuple of (use_processed_for_page, geometry_changed)
-        """
-        orig_h = result.get("orig_h", proc_h)
-        orig_w = result.get("orig_w", proc_w)
-        total_size = orig_h + orig_w
-        dim_change = abs(orig_h - proc_h) + abs(orig_w - proc_w)
-        change_ratio = dim_change / total_size if total_size > 0 else 0
-        geometry_changed = change_ratio > 0.05 or (result.get("orientation_angle", 0) != 0)
-
-        if result.get("image_prerotated", False) and result.get("original_pdf_rotation", 0) != 0:
-            geometry_changed = True
-
-        # Coordinate-space changes from perspective/dewarp/deskew that
-        # don't alter dimensions still require standalone mode so OCR
-        # coordinates match the displayed image.
-        if result.get("geometry_applied", False):
-            geometry_changed = True
-
-        format_changed = self.config.image_export_format not in ("original", "")
-
-        # Standalone mode replaces the original image with the processed one.
-        # Only use it when geometry or format actually changed:
-        #   - geometry_changed: dimensions/orientation changed OR coordinate
-        #     space changed by perspective/dewarp/deskew
-        #   - format_changed: user explicitly requested a different format
-        # Appearance effects (scanner, vintage) do not trigger replacement:
-        # re-encoding low-quality JPEGs causes generation loss and destroys
-        # the FG/BG layer separation of mixed-mode PDFs.
-        use_processed_for_page = geometry_changed or format_changed
-
-        page_label = result.get("page_num", "?")
-        if geometry_changed:
-            logger.info(
-                f"Page {page_label}: geometry/coordinate change "
-                f"({orig_w}x{orig_h} → {proc_w}x{proc_h}, "
-                f"{change_ratio:.1%}), using processed image in PDF"
-            )
-        elif format_changed:
-            logger.debug(
-                f"Page {page_label}: using processed image "
-                f"(export format: {self.config.image_export_format})"
-            )
-
-        return use_processed_for_page, geometry_changed
-
     def _render_ocr_to_page(
         self,
         c: canvas.Canvas,
@@ -305,7 +251,6 @@ class BackendTextLayerMixin(OCRJobHost):
         page_rotations: list[dict],
         page_num: int,
         stats: ProcessingStats,
-        force_overlay: bool = False,
     ) -> tuple[float, bool]:
         """Process a single page result from the parallel worker.
 
@@ -339,21 +284,7 @@ class BackendTextLayerMixin(OCRJobHost):
                 else {"rotation": 0, "mediabox": None}
             )
 
-            use_processed_for_page = self._determine_page_mode(result, proc_w, proc_h)[0]
-            if force_overlay and not result.get("geometry_applied", False):
-                # force_overlay preserves the original composite of a masked
-                # (JBIG2 foreground/background) page. It must not apply once a
-                # geometric correction has moved the pixels: the OCR
-                # coordinates were measured on the corrected image, and there
-                # is no inverse transform to bring them back, so drawing them
-                # over the original would displace every word on the page.
-                use_processed_for_page = False
-            elif force_overlay:
-                logger.debug(
-                    f"Page {page_num}: keeping standalone mode despite force_overlay, "
-                    "because geometric correction changed the coordinate space"
-                )
-
+            use_processed_for_page = result["standalone"]
             if use_processed_for_page:
                 draw_image_path = temp_path
                 pdf_rotation = 0
@@ -399,7 +330,8 @@ class BackendTextLayerMixin(OCRJobHost):
             return confidence, use_processed_for_page
 
         finally:
-            Path(temp_path).unlink(missing_ok=True)
+            if temp_path:
+                Path(temp_path).unlink(missing_ok=True)
 
     @staticmethod
     def _page_ocr_results(result: dict, page_num: int, stats: ProcessingStats) -> list[OCRResult]:

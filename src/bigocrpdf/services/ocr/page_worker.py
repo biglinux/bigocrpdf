@@ -335,16 +335,15 @@ def _apply_pdf_rotation(
     return original_img, orig_h, orig_w, True
 
 
-def _determine_output_format(img_path: str, config: OCRConfig) -> tuple[str, int, int]:
-    """Determine output image format, quality, and detected quality.
+def _determine_output_format(img_path: str, config: OCRConfig) -> tuple[str, int]:
+    """Determine output image format and quality.
 
     Returns:
-        Tuple of (img_format, img_quality, detected_quality).
+        Tuple of (img_format, img_quality).
     """
     img_format = _normalize_requested_format(config.image_export_format)
     img_quality = config.image_export_quality
 
-    detected_quality = 0
     if config.auto_detect_quality and img_format == "original":
         detected_quality = detect_image_quality(img_path)
         if detected_quality > 0:
@@ -357,9 +356,7 @@ def _determine_output_format(img_path: str, config: OCRConfig) -> tuple[str, int
     if img_format == "original":
         img_format, img_quality = _format_from_original_image(img_path, img_quality)
 
-    img_format = _normalize_output_format(img_format)
-
-    return img_format, img_quality, detected_quality
+    return _normalize_output_format(img_format), img_quality
 
 
 def _normalize_requested_format(img_format: str) -> str:
@@ -556,26 +553,17 @@ def _save_ocr_image(processed_img: np.ndarray, scratch_dir: Path | str | None = 
 def _page_success_result(
     page_num: int,
     args: dict[str, Any],
-    temp_out: str,
-    temp_ocr: str | None,
     orientation_angle: int,
     image_prerotated: bool,
     pdf_rotation: int,
     orig_h: int,
     orig_w: int,
     processed_img: np.ndarray,
-    detected_quality: int,
-    img_format: str,
-    geometry_applied: bool,
-    crop_applied: bool,
-    crop_offset_px: tuple[int, int],
-    crop_original_size_px: tuple[int, int] | None,
-    preprocess_trace: dict[str, Any],
+    preprocessor: ImagePreprocessor,
 ) -> dict[str, Any]:
-    return {
+    """The page's geometry and its mode; the caller adds the image paths."""
+    result = {
         "page_num": page_num,
-        "temp_out_path": temp_out,
-        "temp_ocr_path": temp_ocr,
         "orientation_angle": orientation_angle,
         "image_prerotated": image_prerotated,
         "original_pdf_rotation": pdf_rotation,
@@ -583,16 +571,60 @@ def _page_success_result(
         "orig_w": orig_w,
         "proc_h": processed_img.shape[0],
         "proc_w": processed_img.shape[1],
-        "detected_quality": detected_quality,
-        "image_format": img_format,
         "original_encoding": args.get("original_encoding", ""),
-        "geometry_applied": geometry_applied,
-        "crop_applied": crop_applied,
-        "crop_offset_px": crop_offset_px,
-        "crop_original_size_px": crop_original_size_px,
-        "preprocess_trace": preprocess_trace,
+        "geometry_applied": preprocessor.geometry_applied,
+        "crop_applied": preprocessor.crop_applied,
+        "crop_offset_px": preprocessor.crop_offset_px,
+        "crop_original_size_px": preprocessor.crop_original_size_px,
+        "preprocess_trace": preprocessor.trace.as_dict(),
         "success": True,
     }
+    result["standalone"] = page_is_standalone(
+        result, args["config"].image_export_format, args.get("force_overlay", False)
+    )
+    return result
+
+
+def page_is_standalone(result: dict[str, Any], export_format: str, force_overlay: bool) -> bool:
+    """Whether the PDF page is drawn from the processed image (standalone),
+    or keeps its original image with the OCR text laid over it (overlay).
+
+    ``result`` holds the page's sizes in pixels before and after
+    preprocessing and what moved its pixels. Appearance effects (scanner,
+    vintage) never make a page standalone: re-encoding a low-quality JPEG
+    loses detail and breaks the layers of a mixed-raster page.
+    """
+    # force_overlay keeps the original composite of a masked or oversized
+    # page, unless a geometric correction moved the pixels: no inverse
+    # transform brings the OCR coordinates back to the original image.
+    if force_overlay and not result["geometry_applied"]:
+        return False
+
+    orig_h, orig_w = result["orig_h"], result["orig_w"]
+    proc_h, proc_w = result["proc_h"], result["proc_w"]
+    total_size = orig_h + orig_w
+    dim_change = abs(orig_h - proc_h) + abs(orig_w - proc_w)
+    change_ratio = dim_change / total_size if total_size > 0 else 0
+    # Perspective, dewarp and deskew can move every pixel and keep the size:
+    # geometry_applied alone puts the OCR text in the processed image's frame.
+    geometry_changed = (
+        change_ratio > 0.05
+        or result["orientation_angle"] != 0
+        or (result["image_prerotated"] and result["original_pdf_rotation"] != 0)
+        or result["geometry_applied"]
+    )
+    page_num = result["page_num"]
+    if geometry_changed:
+        logger.info(
+            f"Page {page_num}: geometry/coordinate change "
+            f"({orig_w}x{orig_h} → {proc_w}x{proc_h}, "
+            f"{change_ratio:.1%}), using processed image in PDF"
+        )
+        return True
+    if export_format not in ("original", ""):
+        logger.debug(f"Page {page_num}: using processed image (export format: {export_format})")
+        return True
+    return False
 
 
 def _cleanup_rendered_source(rendered_source_path: str | None) -> None:
@@ -664,37 +696,31 @@ def process_page(args: dict[str, Any]) -> dict[str, Any]:
             preprocessor,
         )
         processed_img = _preprocess_page_image(original_img, args, preprocessor)
-
-        img_format, img_quality, detected_quality = _determine_output_format(img_path, config)
-        scratch_dir = args.get("scratch_dir")
-        page_img = apply_independent_effects(processed_img, config)
-        temp_out = _save_processed_image(
-            page_img,
-            img_format,
-            img_quality,
-            scratch_dir,
-        )
-        temp_ocr = _save_ocr_image(processed_img, scratch_dir)
-        del page_img
         result = _page_success_result(
             page_num,
             args,
-            temp_out,
-            temp_ocr,
             orientation_angle,
             image_prerotated,
             pdf_rotation,
             orig_h,
             orig_w,
             processed_img,
-            detected_quality,
-            img_format,
-            preprocessor.geometry_applied,
-            preprocessor.crop_applied,
-            preprocessor.crop_offset_px,
-            preprocessor.crop_original_size_px,
-            preprocessor.trace.as_dict(),
+            preprocessor,
         )
+
+        scratch_dir = args.get("scratch_dir")
+        # An overlay page keeps its original image: only a standalone page is drawn.
+        if result["standalone"]:
+            img_format, img_quality = _determine_output_format(img_path, config)
+            temp_out = _save_processed_image(
+                apply_independent_effects(processed_img, config),
+                img_format,
+                img_quality,
+                scratch_dir,
+            )
+        temp_ocr = _save_ocr_image(processed_img, scratch_dir)
+        result["temp_out_path"] = temp_out
+        result["temp_ocr_path"] = temp_ocr
 
         del original_img, processed_img
 

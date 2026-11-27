@@ -46,7 +46,7 @@ def _run_with_engine(
 ) -> tuple[bool, str, list, str]:
     engine = MagicMock()
     engine.process.side_effect = engine_process
-    with patch("bigocrpdf.services.processor.ProfessionalPDFOCR", return_value=engine):
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
         return processor._process_single_file(__file__, 0)
 
 
@@ -81,7 +81,7 @@ def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) ->
         return ProcessingStats(pages_total=1, pages_processed=1, full_text="text")
 
     engine.process.side_effect = succeed
-    with patch("bigocrpdf.services.processor.ProfessionalPDFOCR", return_value=engine):
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
         success, _text, _boxes, _output = processor._process_single_file(str(source), 0)
 
     assert success is True
@@ -487,7 +487,7 @@ def test_split_uses_first_part_as_primary_and_counts_one_input(
 
     engine = MagicMock()
     engine.process.side_effect = succeed
-    with patch("bigocrpdf.services.processor.ProfessionalPDFOCR", return_value=engine):
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
         should_continue = processor._process_file_with_checkpoint(
             __file__,
             0,

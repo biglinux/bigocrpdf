@@ -20,8 +20,7 @@ happen, or that it does:
   Locked in by ``TestOverlayRotation``.
 
 * **force_overlay over a geometrically corrected page**: reachable; the
-  override is conditional on ``geometry_applied``. See
-  ``TestForceOverlayWithGeometry``.
+  override yields to ``geometry_applied``. See ``TestForceOverlayWithGeometry``.
 """
 
 from dataclasses import replace
@@ -34,6 +33,7 @@ from bigocrpdf.services.ocr.backend_text_layer import BackendTextLayerMixin
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _processed_page_dimensions,
 )
+from bigocrpdf.services.ocr.page_worker import page_is_standalone
 from bigocrpdf.services.ocr.pdf_assembly import overlay_text_on_original
 from tests.positional_oracle import (
     by_token,
@@ -50,8 +50,8 @@ IMAGE = (2550, 3300)
 
 
 class _ModeBackend(BackendTextLayerMixin):
-    def __init__(self, export_format: str = "original") -> None:
-        self.config = SimpleNamespace(image_export_format=export_format)
+    def __init__(self) -> None:
+        self.config = SimpleNamespace(image_export_format="original")
 
 
 def _merged_displacement(tmp_path: Path, **page_attrs) -> tuple[float, float]:
@@ -191,90 +191,45 @@ class TestStandaloneIsForcedByGeometry:
     def test_geometry_applied_always_selects_standalone(
         self, orientation_angle, prerotated, pdf_rotation
     ):
-        result = {
-            "page_num": 1,
-            "orig_w": 2000,
-            "orig_h": 3000,
+        result = _corrected_page() | {
             "orientation_angle": orientation_angle,
             "image_prerotated": prerotated,
             "original_pdf_rotation": pdf_rotation,
-            "geometry_applied": True,
         }
 
-        use_processed, geometry_changed = _ModeBackend()._determine_page_mode(result, 2000, 3000)
-
-        assert use_processed is True
-        assert geometry_changed is True
+        assert page_is_standalone(result, "original", force_overlay=False) is True
 
 
 class TestForceOverlayWithGeometry:
-    """force_overlay overrides the mode chosen for a corrected page.
+    """force_overlay keeps the original image of a masked or oversized page.
 
     Reachable in production: ``_build_chunk_work_items`` sets
     ``use_rendered_source`` for a masked (JBIG2 foreground/background) page
     whenever geometric correction is enabled, which is the default. The worker
     then renders the page, applies the corrections, and OCRs the corrected
-    image, while ``_process_page_result`` passes
-    ``force_overlay=use_rendered_source``, which resets
-    ``use_processed_for_page`` to False. The text is then drawn over the
-    *original* image using coordinates measured on the *corrected* one.
+    image; drawing that text over the original image would displace it.
     """
 
-    @staticmethod
-    def _corrected_page() -> dict:
-        return {
-            "page_num": 1,
-            "orig_w": 2000,
-            "orig_h": 3000,
-            "orientation_angle": 0,
-            "image_prerotated": False,
-            "original_pdf_rotation": 0,
-            "geometry_applied": True,
-        }
+    def test_force_overlay_keeps_a_corrected_page_standalone(self):
+        assert page_is_standalone(_corrected_page(), "original", force_overlay=True) is True
 
-    def test_mode_selection_asks_for_standalone(self):
-        """Characterisation: the decision itself is right..."""
-        use_processed, _ = _ModeBackend()._determine_page_mode(self._corrected_page(), 2000, 3000)
-
-        assert use_processed is True
-
-    def test_force_overlay_discards_that_decision(self):
-        """...and is then overridden, which is where the coordinates diverge.
-
-        Mirrors ``backend_text_layer.py``: ``if force_overlay:
-        use_processed_for_page = False``.
-        """
-        use_processed, _ = _ModeBackend()._determine_page_mode(self._corrected_page(), 2000, 3000)
-        force_overlay = True
-
-        if force_overlay:
-            use_processed = False
-
-        assert use_processed is False
-
-    def test_force_overlay_does_not_override_a_corrected_page(self):
-        """The override is conditional on geometry_applied.
-
-        Mirrors backend_text_layer._process_page_result. A masked page whose
-        pixels were moved keeps standalone mode, so the coordinates and the
-        image it drew them from stay in the same space.
-        """
-        result = self._corrected_page()
-        use_processed, _ = _ModeBackend()._determine_page_mode(result, 2000, 3000)
-        force_overlay = True
-
-        if force_overlay and not result.get("geometry_applied", False):
-            use_processed = False
-
-        assert use_processed is True
-
-    def test_force_overlay_still_applies_to_an_uncorrected_page(self):
+    @pytest.mark.parametrize("export_format", ["original", "jpeg"])
+    def test_force_overlay_applies_to_an_uncorrected_page(self, export_format):
         """The original purpose survives: preserve the untouched composite."""
-        result = self._corrected_page() | {"geometry_applied": False}
-        use_processed, _ = _ModeBackend()._determine_page_mode(result, 2000, 3000)
-        force_overlay = True
+        result = _corrected_page() | {"geometry_applied": False, "orientation_angle": 90}
 
-        if force_overlay and not result.get("geometry_applied", False):
-            use_processed = False
+        assert page_is_standalone(result, export_format, force_overlay=True) is False
 
-        assert use_processed is False
+
+def _corrected_page() -> dict:
+    return {
+        "page_num": 1,
+        "orig_w": 2000,
+        "orig_h": 3000,
+        "proc_w": 2000,
+        "proc_h": 3000,
+        "orientation_angle": 0,
+        "image_prerotated": False,
+        "original_pdf_rotation": 0,
+        "geometry_applied": True,
+    }

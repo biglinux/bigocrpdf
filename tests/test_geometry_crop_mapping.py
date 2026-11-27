@@ -151,7 +151,7 @@ def test_fresh_render_keeps_its_coordinates(tmp_path: Path, monkeypatch):
     )
     box = [[100, 100], [300, 100], [300, 150], [100, 150]]
     reply = {"boxes": [box], "txts": ["abc"], "scores": [0.9]}
-    result = _result(page_num=1, success=True, temp_out_path=str(processed))
+    result = _result(page_num=1, success=True, temp_ocr_path=str(processed))
 
     ProfessionalPDFOCR(OCRConfig())._ocr_chunk_result(
         result,
