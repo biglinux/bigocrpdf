@@ -141,11 +141,9 @@ class ConfigManager:
         self._config: dict[str, Any] = {}
         self._base_config: dict[str, Any] = {}
         self._force_replace_digest: str | None = None
-        # Why the last save failed, while the file on disk lags behind memory.
+        # Why the file on disk lags behind memory, or is unknown to it: the last
+        # read, save or reset failed.
         self.save_error: str | None = None
-
-        # Ensure config directory exists
-        Path(self.config_path).parent.mkdir(parents=True, exist_ok=True)
 
         self._load_config()
 
@@ -153,12 +151,14 @@ class ConfigManager:
         """Load configuration; False only when the existing file cannot be read.
 
         Defaults or upgraded settings that cannot be published stay in memory,
-        with the cause in ``save_error``.
+        with the cause in ``save_error``; so does the memory state when the
+        file cannot be read, and a save merges into that file only once it can.
         """
         try:
             raw_config = self._read_raw_config()
         except OSError as e:
             logger.error(f"Error reading config: {e}")
+            self.save_error = describe_error(e)
             if not self._config:
                 defaults = self._get_default_config()
                 self._config = defaults
@@ -177,8 +177,7 @@ class ConfigManager:
                 self._recover_invalid_config(raw_config, validation_error)
                 return True
 
-            self._base_config = copy.deepcopy(loaded_config)
-            self._config = loaded_config
+            self._adopt_published(loaded_config)
             logger.info("Configuration loaded from JSON")
             if self._upgrade_config():
                 self.save()
@@ -370,9 +369,10 @@ class ConfigManager:
                         hashlib.sha256(current_raw).hexdigest() if current_raw is not None else None
                     )
                     if current_digest != self._force_replace_digest:
-                        raise ValueError(
-                            "configuration changed while invalid data was being recovered"
-                        )
+                        # Another process replaced the invalid document first: merge into
+                        # what it published, which the merge refuses if it is invalid too.
+                        self._force_replace_digest = None
+                if self._force_replace_digest is not None:
                     published_config = copy.deepcopy(self._config)
                 else:
                     published_config = self._load_latest_for_merge()
@@ -386,7 +386,6 @@ class ConfigManager:
             self.save_error = describe_error(e)
             return False
 
-        self.save_error = None
         self._adopt_published(published_config)
         logger.debug("Configuration saved to JSON")
         return True
@@ -407,6 +406,7 @@ class ConfigManager:
                 self._write_config_file(defaults)
         except (OSError, TypeError, ValueError) as error:
             logger.error(f"Error resetting config: {error}")
+            self.save_error = describe_error(error)
             return False
         self._adopt_published(defaults)
         return True
@@ -420,13 +420,15 @@ class ConfigManager:
         )
 
     def _adopt_published(self, config: dict[str, Any]) -> None:
-        """Make the settings just written the memory state and the base of the next merge."""
+        """Make the settings on disk the memory state and the base of the next merge."""
         self._config = config
         self._base_config = copy.deepcopy(config)
         self._force_replace_digest = None
+        self.save_error = None
 
     @contextmanager
     def _exclusive_config_lock(self) -> Generator[None]:
+        Path(self.config_path).parent.mkdir(parents=True, exist_ok=True)
         lock_path = f"{self.config_path}.lock"
         flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
         flags |= getattr(os, "O_NOFOLLOW", 0)
@@ -470,11 +472,10 @@ class ConfigManager:
             if key not in current:
                 changes[path] = _MISSING
                 continue
-            if key not in base:
-                changes[path] = copy.deepcopy(current[key])
-                continue
-            base_value = base[key]
             current_value = current[key]
+            # A section this instance created merges key by key, so it keeps the
+            # keys another process saved there since.
+            base_value = base.get(key, {} if isinstance(current_value, dict) else _MISSING)
             if isinstance(base_value, dict) and isinstance(current_value, dict):
                 changes.update(cls._config_changes(base_value, current_value, path))
             elif base_value != current_value:

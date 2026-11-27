@@ -41,6 +41,7 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             _saving=False,
             _set_saving=MagicMock(),
             _close_after_save=False,
+            _display_path=document.path,
         ),
     )
 
@@ -636,3 +637,45 @@ def test_split_of_an_unreadable_image_page_reports_it_and_leaves_no_file(tmp_pat
     owner._actions["split-pages"].set_enabled.assert_called_with(True)
     assert created
     assert not any(os.path.exists(path) for path in created)
+
+
+def _editor_made_from_image(tmp_path) -> Any:
+    """An editor whose document is the temporary PDF the image photo1.png became."""
+    owner = _owner(PDFDocument(path=str(tmp_path / "bigocr_img_x1y2.pdf"), total_pages=1))
+    owner._display_path = str(tmp_path / "photo1.png")
+    owner._default_save_dir = lambda: str(tmp_path)
+    return owner
+
+
+def test_compress_offers_a_pdf_named_after_the_image(tmp_path) -> None:
+    controller = EditorToolsController.__new__(EditorToolsController)
+    controller._owner = _editor_made_from_image(tmp_path)
+
+    with patch("bigocrpdf.ui.pdf_editor.editor_tools_controller.Gtk.FileDialog") as file_dialog:
+        controller._choose_compressed_destination(str(tmp_path / "compressed.pdf"), "")
+
+    file_dialog.return_value.set_initial_name.assert_called_once_with("compressed_photo1.pdf")
+
+
+def test_split_parts_are_named_after_the_image(tmp_path) -> None:
+    owner = _editor_made_from_image(tmp_path)
+    owner._actions = {"split-pages": MagicMock(), "split-size": MagicMock()}
+    owner._show_busy = MagicMock()
+    owner._end_busy = MagicMock()
+    owner._show_info = MagicMock()
+    controller = EditorToolsController.__new__(EditorToolsController)
+    controller._owner = owner
+    dialog = MagicMock()
+    dialog.select_folder_finish.return_value.get_path.return_value = str(tmp_path)
+
+    with (
+        patch(
+            "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+            side_effect=lambda work, deliver: deliver(work()),
+        ),
+        patch("bigocrpdf.ui.pdf_editor.page_operations.apply_changes_to_pdf", return_value=True),
+        patch("bigocrpdf.services.pdf_operations.split_by_pages") as split_by_pages,
+    ):
+        controller._finish_split(dialog, MagicMock(), "pages", 1)
+
+    assert split_by_pages.call_args.kwargs["prefix"] == "photo1"

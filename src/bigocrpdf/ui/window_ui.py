@@ -308,7 +308,10 @@ class BigOcrPdfUI:
     def report_settings_saved(self, saved: bool) -> None:
         """Show the settings banner while the saved settings lag behind the window."""
         if saved:
-            self.settings_banner.set_revealed(False)
+            if self.settings_banner.get_revealed():
+                self.settings_banner.set_revealed(False)
+                # The settings may have been read from the file only by this save.
+                self.settings_page_manager.sync_ui_to_settings()
             return
         self.settings_banner.set_title(
             _("Your settings were not saved and will be lost when the app closes: {error}").format(

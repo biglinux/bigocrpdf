@@ -1058,7 +1058,6 @@ def test_reset_during_a_run_keeps_its_settings(
     manager = ConfigManager(str(tmp_path / "settings.json"))
     monkeypatch.setattr(config_manager_module, "LEGACY_PATHS", {})
     monkeypatch.setattr(settings_module, "get_config_manager", lambda: manager)
-    monkeypatch.setattr(settings_module, "CONFIG_DIR", str(tmp_path))
     settings = OcrSettings()
     chosen = tmp_path / "chosen"
     settings.destination_folder = str(chosen)

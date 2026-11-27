@@ -489,33 +489,6 @@ class TestEditorWindowLogic(unittest.TestCase):
                 window._save_as.assert_not_called()
             window._close_window.assert_not_called()
 
-    def _answered_close_question(self, response):
-        """Answer the unsaved-changes question raised by a close the application
-        asked for, and return what the application asked to run afterwards."""
-        window = PDFEditorWindow.__new__(PDFEditorWindow)
-        window._document = PDFDocument(path="test.pdf", total_pages=1)
-        window._document.modified = True
-        window._close_prepared = True
-        window._on_close_callback = None
-        window.close = MagicMock()
-        resume_quit = MagicMock()
-        window.run_after_close(resume_quit)
-
-        with patch(
-            "bigocrpdf.ui.pdf_editor.editor_window.GLib.idle_add",
-            side_effect=lambda callback: callback(),
-        ):
-            PDFEditorWindow._on_save_dialog_response(window, MagicMock(), response)
-            # The person closes the editor again later, without any question.
-            window._close_window()
-        return resume_quit
-
-    def test_discarding_changes_resumes_the_quit_that_asked(self):
-        self._answered_close_question("discard").assert_called_once_with()
-
-    def test_keeping_the_editor_open_forgets_the_quit(self):
-        self._answered_close_question("close").assert_not_called()
-
     def test_document_without_included_page_is_not_saved(self):
         for save_in_place, standalone in ((True, False), (False, False), (False, True)):
             window = PDFEditorWindow.__new__(PDFEditorWindow)
