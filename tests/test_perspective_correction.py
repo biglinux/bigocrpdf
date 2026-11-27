@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import cv2
 import numpy as np
 
 from bigocrpdf.services.perspective_correction import PerspectiveCorrector
@@ -93,3 +94,45 @@ def test_validate_correction_rejects_validation_errors():
     invalid = np.empty((0, 0, 3), dtype=np.uint8)
 
     assert PerspectiveCorrector._validate_correction(original, invalid, "test") is False
+
+
+def _skewed_form(*, text_outside_frame: bool, background: int = 255, frame: bool = True):
+    """A slightly rotated page: text in a printed frame, optionally a header outside it."""
+    height, width = 1754, 1240
+    page = np.full((height, width, 3), 255, dtype=np.uint8)
+    x0, y0 = width // 12, height // 12
+    if frame:
+        cv2.rectangle(page, (x0, y0), (width - x0, height - y0), (0, 0, 0), 4)
+    for row, y in enumerate(range(y0 + 80, height - y0 - 50, 45)):
+        cv2.putText(page, f"Line {row} of the form", (x0 + 40, y), 0, 1, (0, 0, 0), 2)
+    if text_outside_frame:
+        cv2.putText(page, "HEADER OUTSIDE THE FRAME", (x0, y0 - 30), 0, 1.2, (0, 0, 0), 3)
+        cv2.putText(page, "footer page 1", (x0, height - y0 + 60), 0, 1, (0, 0, 0), 2)
+    if background != 255:
+        canvas = np.full_like(page, background)
+        small = cv2.resize(page, (width * 9 // 10, height * 9 // 10))
+        top, left = (height - small.shape[0]) // 2, (width - small.shape[1]) // 2
+        canvas[top : top + small.shape[0], left : left + small.shape[1]] = small
+        page = canvas
+    turn = cv2.getRotationMatrix2D((width / 2, height / 2), 1.5, 1.0)
+    return cv2.warpAffine(page, turn, (width, height), borderValue=(background,) * 3)
+
+
+def test_contour_correction_keeps_text_outside_a_printed_frame():
+    image = _skewed_form(text_outside_frame=True)
+    corrector = PerspectiveCorrector(skip_skew=True)
+
+    result = corrector(image)
+
+    assert corrector.last_method != "contour_four_point"
+    assert result.shape == image.shape
+
+
+def test_contour_correction_still_crops_to_a_page_edge_on_a_plain_background():
+    image = _skewed_form(text_outside_frame=False, background=190, frame=False)
+    corrector = PerspectiveCorrector(skip_skew=True)
+
+    result = corrector(image)
+
+    assert corrector.last_method == "contour_four_point"
+    assert result.shape[0] < image.shape[0] * 0.95
