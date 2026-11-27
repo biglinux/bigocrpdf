@@ -526,10 +526,9 @@ class UnreadableImagesError(ValueError):
 def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str:
     """Convert one or more images to a single PDF file.
 
-    Uses Pillow to convert images, applying EXIF rotation and converting
-    RGBA/LA modes to RGB for PDF compatibility. Each image becomes its page
-    and is released before the next is decoded, so memory follows the largest
-    image rather than the sum.
+    Every page of every image (see ``image_page_count``) becomes a page,
+    upright by its EXIF orientation and in RGB. Each page is released before
+    the next is decoded.
 
     Args:
         image_paths: List of image file paths to convert
@@ -546,7 +545,7 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
     import io
 
     import pikepdf
-    from PIL import Image, ImageOps
+    from PIL import Image
 
     if not image_paths:
         raise ValueError("No image paths provided")
@@ -555,21 +554,22 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
         merged = resources.enter_context(pikepdf.new())
         unreadable: list[str] = []
         for path in image_paths:
-            page_pdf = io.BytesIO()
             try:
-                with open_page_image(path) as source, ImageOps.exif_transpose(source) as image:
-                    if image.mode == "RGB":
-                        image.save(page_pdf, format="PDF")
-                    else:
-                        with image.convert("RGB") as rgb_image:
-                            rgb_image.save(page_pdf, format="PDF")
+                with open_page_image(path) as source:
+                    for index in range(image_page_count(source)):
+                        page_pdf = io.BytesIO()
+                        with upright_image_page(source, index) as image:
+                            if image.mode == "RGB":
+                                image.save(page_pdf, format="PDF")
+                            else:
+                                with image.convert("RGB") as rgb_image:
+                                    rgb_image.save(page_pdf, format="PDF")
+                        # pikepdf copies a page's streams only when the merged PDF
+                        # is saved, so each one-page PDF stays open until then.
+                        merged.pages.extend(resources.enter_context(pikepdf.open(page_pdf)).pages)
             except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
                 logger.exception(f"Failed to open image {path}")
                 unreadable.append(path)
-                continue
-            # pikepdf copies a page's streams only when the merged PDF is saved,
-            # so each one-page PDF stays open until then.
-            merged.pages.extend(resources.enter_context(pikepdf.open(page_pdf)).pages)
 
         if unreadable:
             raise UnreadableImagesError(unreadable)
