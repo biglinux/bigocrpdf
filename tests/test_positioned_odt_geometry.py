@@ -276,3 +276,19 @@ class TestVerticalPlacement:
         assert big[0].font_size / big[0].height == pytest.approx(
             a4[0].font_size / a4[0].height, rel=0.02
         )
+
+
+def test_zero_size_page_refused(tmp_path: Path) -> None:
+    """A page box with no width gives no positioned ODT, not a division by zero."""
+    import pikepdf
+
+    from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_odf
+
+    source = tmp_path / "flat.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page(page_size=(200, 100))
+        pdf.pages[0].MediaBox = [0, 0, 0, 100]
+        pdf.save(source)
+
+    with pytest.raises(ValueError, match="page geometry"):
+        convert_pdf_to_odf(str(source), str(tmp_path / "out.odt"), include_images=True)

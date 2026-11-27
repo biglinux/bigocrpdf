@@ -4,12 +4,15 @@ from pathlib import Path
 
 import pikepdf
 
-from bigocrpdf.services.ocr.pdf_image_analysis import _multiply_ctm
+from bigocrpdf.services.ocr.pdf_image_analysis import (
+    ImageTurn,
+    _image_bounds_from_ctm,
+    _image_turn_from_ctm,
+    _multiply_ctm,
+)
 from bigocrpdf.utils.logger import logger
 
 ImageRect = tuple[float, float, float, float]
-# (mirrored, degrees): mirror left-right, then turn clockwise.
-ImageTurn = tuple[bool, int]
 ImagePlacement = tuple[ImageRect, ImageTurn]
 # (pixel count, image object id, matrix the image is drawn with)
 _ImageDraw = tuple[int, tuple[int, int], list[float]]
@@ -117,33 +120,15 @@ def _collect_image_draws(
                 )
 
 
-def _image_turn_from_ctm(ctm: list[float]) -> ImageTurn:
-    """The unit square puts the first stored row at its top, so a negative
-    scale or a quarter-turn in the matrix shows the pixels turned or mirrored
-    while pdfimages extracts them as stored."""
-    a, b, c, d = ctm[:4]
-    mirrored = a * d - b * c < 0
-    # Where the image's top-to-bottom axis points on the page, y growing down.
-    down_x, down_y = -c, d
-    if abs(down_y) >= abs(down_x):
-        return mirrored, 0 if down_y >= 0 else 180
-    return mirrored, 90 if down_x < 0 else 270
-
-
 def _image_rect_from_ctm(
     page: pikepdf.Page,
     ctm: list[float],
     page_num: int,
 ) -> ImageRect | None:
-    a, b, c, d, e, f = ctm
-    xs = [e, a + e, c + e, a + c + e]
-    ys = [f, b + f, d + f, b + d + f]
-    x_min, x_max = min(xs), max(xs)
-    y_min, y_max = min(ys), max(ys)
-    width, height = x_max - x_min, y_max - y_min
-    if _image_rect_is_decorative(page, width, height, page_num):
+    rect = _image_bounds_from_ctm(ctm)
+    if _image_rect_is_decorative(page, rect[2], rect[3], page_num):
         return None
-    return x_min, y_min, width, height
+    return rect
 
 
 def _image_rect_is_decorative(

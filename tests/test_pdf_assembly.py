@@ -317,6 +317,29 @@ def test_foreign_invisible_layer_is_stripped() -> None:
     assert page_has_ocr_text(page) is False
 
 
+def test_stripped_quote_keeps_its_spacing() -> None:
+    """aw ac string " sets Tw and Tc for the text after it, as Tw and Tc would."""
+    pdf = pikepdf.Pdf.new()
+    page = pdf.add_blank_page(page_size=(200, 100))
+    page.Resources = pikepdf.Dictionary(
+        Font=pikepdf.Dictionary(
+            F1=pikepdf.Dictionary(
+                Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+            )
+        )
+    )
+    page.Contents = pdf.make_stream(
+        b'BT /F1 12 Tf 3 Tr 5 2 (old) " ET BT 0 Tr 10 50 Td (kept) Tj ET'
+    )
+
+    assert strip_invisible_text(page, pdf) == 1
+
+    operators = [(list(operands), str(op)) for operands, op in pikepdf.parse_content_stream(page)]
+    before_kept = operators[: operators.index(([], "BT"))]
+    assert ([5], "Tw") in before_kept
+    assert ([2], "Tc") in before_kept
+
+
 def test_appended_actual_text_layer_is_detected_and_stripped(tmp_path: Path) -> None:
     pdf_path = tmp_path / "ocr_only.pdf"
     stripped_path = tmp_path / "stripped.pdf"

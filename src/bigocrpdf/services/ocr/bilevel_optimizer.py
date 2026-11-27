@@ -23,7 +23,7 @@ from bigocrpdf.services.ocr.jbig2_encoder import (
     encode_jbig2,
     jbig2enc_available,
 )
-from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
+from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
 
 logger = logging.getLogger(__name__)
 
@@ -138,14 +138,12 @@ def _try_optimize_image(
         binary = _extract_binary_image(obj, max_pixels)
         return _embed_best_bilevel_encoding(pdf, xobjects, key, page_num, binary, has_jbig2)
 
-    # TypeError is a size that is no number, NotImplementedError a color space
-    # pikepdf cannot decode.
+    # TypeError is a size that is no number.
     except (
         pikepdf.PikepdfError,
         OSError,
         TypeError,
         ValueError,
-        NotImplementedError,
         subprocess.SubprocessError,
     ):
         logger.debug(f"Could not optimize image {key} on page {page_num}", exc_info=True)
@@ -193,7 +191,6 @@ def _extract_binary_image(obj: pikepdf.Stream, max_pixels: float) -> np.ndarray 
     """Extract and binarize a PDF image stream."""
     pil_img = open_pdf_image(obj, max_pixels)
     if pil_img is None:
-        logger.debug(f"Skipping an image that decodes past its size or {max_pixels:.0f} pixels")
         return None
     with pil_img, pil_img.convert("L") as gray:
         return binarize(np.array(gray))

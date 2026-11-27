@@ -272,6 +272,32 @@ def test_oversized_embedded_jpeg_is_skipped() -> None:
         assert pixels.shape == (1000, 1200, 3)
 
 
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"Width": pikepdf.Name.Foo, "ColorSpace": pikepdf.Name.DeviceGray},
+        # No color space: pikepdf cannot tell what the samples mean.
+        {"Width": 320},
+    ],
+)
+def test_undecodable_embedded_image_is_skipped(fields) -> None:
+    import zlib
+
+    with pikepdf.Pdf.new() as pdf:
+        image = pdf.make_stream(
+            zlib.compress(b"\x80" * (320 * 320)),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Height=320,
+            BitsPerComponent=8,
+            Filter=pikepdf.Name.FlateDecode,
+            **fields,
+        )
+        engine = SimpleNamespace(config=OCRConfig())
+
+        assert BackendEmbeddedImagePipelineMixin._extract_xobj_image(engine, image, "/Im0") is None
+
+
 def test_page_with_oversized_image_is_rendered() -> None:
     position = ImagePosition(name="/Im0", page_num=1, x=0, y=0, width=595, height=842)
     scan = PdfImageInfo(idx=0, img_type="image", width=10_000, height=15_000, comp_size=0)
@@ -376,6 +402,75 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
     assert read_path.stat().st_size < 5000
     assert (read_position.width, read_position.height) == pytest.approx((420, 60))
     assert ocr_texts == ["ZEBRAQUOTA 4821"]
+
+
+@requires_pdftotext
+def test_upside_down_page_keeps_its_text(tmp_path: Path) -> None:
+    """A page whose scan is drawn turned 180 degrees, as the pipeline writes an
+    upside-down page, is read upright and its text placed on the page."""
+    import zlib
+
+    from reportlab.pdfgen import canvas
+
+    upright = np.full((200, 400), 255, np.uint8)
+    upright[20:60, 20:200] = 0
+    source = tmp_path / "turned.pdf"
+    document = canvas.Canvas(str(source), pagesize=(400, 200))
+    document.drawString(250, 20, "Typed")
+    document.save()
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[0]
+        page.Resources.XObject = pikepdf.Dictionary(
+            Im0=pdf.make_stream(
+                zlib.compress(np.rot90(upright, 2).tobytes()),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=400,
+                Height=200,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+                Filter=pikepdf.Name.FlateDecode,
+            )
+        )
+        page.contents_add(pdf.make_stream(b"q -400 0 0 -200 400 200 cm /Im0 Do Q"))
+        pdf.save(source)
+
+    read: list[np.ndarray] = []
+
+    def recognize(image, *_args):
+        read.append(image)
+        box = [[20, 20], [200, 20], [200, 60], [20, 60]]
+        return [OCRResult(text="ZEBRAQUOTA", box=box, confidence=0.9)]
+
+    engine = _mixed_engine(OCRConfig(enhance_embedded_images=False), _ocr_via_persistent=recognize)
+    image_positions = extract_image_positions(source)
+    pdfimages_map, _ = parse_pdfimages_list(source)
+    images_dir = tmp_path / "images"
+    images_dir.mkdir()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            images_dir,
+            str(tmp_path),
+            image_positions,
+            pdfimages_map,
+            set(),
+            set(),
+            ProcessingStats(),
+            [],
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    [image] = read
+    assert image[:100].mean() < image[100:].mean()
+    word = by_token(extract_words(output))["ZEBRAQUOTA"]
+    # The box the recognizer reported, 20-200 by 20-60 in the upright image.
+    assert (word.x0, word.x1) == pytest.approx((20, 200), abs=10)
+    assert word.center[1] == pytest.approx(40, abs=6)
 
 
 def _run_mixed_pipeline(

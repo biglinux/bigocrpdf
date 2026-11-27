@@ -81,6 +81,19 @@ process and the OCR diagnostics record `sandbox: "none (<reason>)"`. A tool
 that fails inside the sandbox has failed: it is never retried unconfined. Files
 a tool writes are read only when they are regular files, never links.
 
+The application process decodes no image it reads from a user's PDF: a few
+kilobytes of Flate or JPEG can decode to gigabytes, and the decoders are C code.
+`services/ocr/pdf_image_decoder.open_pdf_image` is the one decoder for an image
+XObject. A JPEG or JPEG 2000 stream, behind ASCII filters at most, goes to
+glycin's sandboxed loaders, its size checked from the header before any pixel
+is decoded. Every other image (Flate or LZW samples with their color space and
+/Decode, CCITT, JBIG2, a JPEG in an Indexed, Separation, DeviceN or Lab color
+space) goes to `services/ocr/pdf_image_child`, a process whose address space is
+limited to what the image's declared pixels need, which runs jbig2dec through
+`confined`. Both are limited to `PDF_IMAGE_DECODE_TIMEOUT_SECS`. An image's
+masks are never decoded. A decoder failure, a limit or the timeout is a refusal,
+never an exception that fails the job.
+
 ## OCR and PDF invariants
 
 - The supported recognition model is PP-OCRv6 small with its unified language
@@ -197,9 +210,9 @@ The supported floor is what Ubuntu 26.04 LTS ships: GTK 4.22, libadwaita 1.9 and
 glycin 2.1 (GObject introspection `Gly` 2). It is not the version we develop
 against. A future AppImage builds on Ubuntu 26.04, so it carries the same floor.
 `tests/test_api_floor.py` reads the installed introspection data and fails when
-the code uses a GTK or libadwaita class, function, constructor, method, property
-or enumeration member introduced after `_MIN_GTK_VERSION` or `_MIN_ADW_VERSION`
-in `bigocrpdf/__init__.py`.
+the code uses a GTK, libadwaita or glycin class, function, constructor, method,
+property or enumeration member introduced after `_MIN_GTK_VERSION` or
+`_MIN_ADW_VERSION` in `bigocrpdf/__init__.py`, or after glycin 2.1.
 
 Every symbolic icon the interface references is bundled as a `hicolor` theme
 under `src/bigocrpdf/resources/icontheme/`, which `utils/icons.py` appends to the

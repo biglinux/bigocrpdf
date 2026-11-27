@@ -441,6 +441,25 @@ def test_split_refuses_a_limit_below_one_part(tmp_path: Path, split, limit) -> N
     assert not output_dir.exists()
 
 
+def test_split_refuses_no_ranges(tmp_path: Path) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+    output_dir = tmp_path / "parts"
+
+    with pytest.raises(ValueError, match="No page ranges"):
+        pdf_operations.split_by_ranges(source, output_dir, [])
+
+    assert not output_dir.exists()
+
+
+def test_extract_refuses_no_pages(tmp_path: Path) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+
+    result = pdf_operations.extract_pages(source, tmp_path / "out.pdf", [])
+
+    assert not result.success
+    assert not (tmp_path / "out.pdf").exists()
+
+
 def test_merge_without_readable_input_is_refused(tmp_path: Path) -> None:
     result = pdf_operations.merge_pdfs(
         [tmp_path / "missing.pdf", tmp_path / "gone.pdf"], tmp_path / "merged.pdf"
@@ -450,12 +469,13 @@ def test_merge_without_readable_input_is_refused(tmp_path: Path) -> None:
     assert not (tmp_path / "merged.pdf").exists()
 
 
-def test_compress_skips_flate_bombs(tmp_path: Path) -> None:
+def test_compress_keeps_flate_bombs(tmp_path: Path) -> None:
     import zlib
 
+    bomb = zlib.compress(b"\0" * (64 << 20))
     source = _pdf_with_image(
         tmp_path / "in.pdf",
-        data=zlib.compress(b"\0" * (64 << 20)),
+        data=bomb,
         Type=pikepdf.Name.XObject,
         Subtype=pikepdf.Name.Image,
         Width=100,
@@ -465,11 +485,54 @@ def test_compress_skips_flate_bombs(tmp_path: Path) -> None:
         Filter=pikepdf.Name.FlateDecode,
     )
 
-    with patch.object(pikepdf.PdfImage, "as_pil_image") as decode:
+    result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf")
+
+    assert result.success
+    assert result.pages_affected == 0
+    with pikepdf.open(tmp_path / "out.pdf") as pdf:
+        assert pdf.pages[0].Resources.XObject.Im0.read_raw_bytes() == bomb
+
+
+@pytest.mark.parametrize("encoding", [pikepdf.Name.JBIG2Decode, pikepdf.Name.CCITTFaxDecode])
+def test_compress_never_decodes_bilevel_images(tmp_path: Path, encoding) -> None:
+    """A JBIG2 or CCITT image decodes to 1-bit pixels no JPEG holds."""
+    source = _pdf_with_image(
+        tmp_path / "in.pdf",
+        data=b"\0" * 64,
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Image,
+        Width=640,
+        Height=640,
+        ColorSpace=pikepdf.Name.DeviceGray,
+        BitsPerComponent=1,
+        Filter=encoding,
+    )
+
+    with patch.object(pdf_operations, "open_pdf_image") as decode:
         result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf")
 
     assert result.success
     decode.assert_not_called()
+
+
+def test_compress_keeps_an_image_without_color_space(tmp_path: Path) -> None:
+    import zlib
+
+    source = _pdf_with_image(
+        tmp_path / "in.pdf",
+        data=zlib.compress(b"\x80" * (320 * 320)),
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Image,
+        Width=320,
+        Height=320,
+        BitsPerComponent=8,
+        Filter=pikepdf.Name.FlateDecode,
+    )
+
+    result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf")
+
+    assert result.success
+    assert result.pages_affected == 0
 
 
 @pytest.mark.parametrize(
