@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from bigocrpdf.cli_parser import _parse_page_list
+from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.temp_manager import staging_directory
 
 if TYPE_CHECKING:
@@ -109,8 +110,8 @@ def _effective_dewarp_page_range(
     return (min(page_set), max(page_set)) if page_set else page_range
 
 
-def _load_dewarp_image(img_path: Path, page_num: int, page_rotations: list[int], logger) -> Any:
-    """Load an extracted page image and apply original PDF rotation."""
+def _load_dewarp_image(img_path: Path, page_num: int, rotation: int, logger) -> Any:
+    """Load an extracted page image and turn it by the page's /Rotate ``rotation``."""
     import cv2
     import numpy as np
     from PIL import Image as PILImage
@@ -137,9 +138,6 @@ def _load_dewarp_image(img_path: Path, page_num: int, page_rotations: list[int],
 
     img = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
-    if page_num > len(page_rotations):
-        return img
-    rotation = page_rotations[page_num - 1]
     rotations = {
         90: cv2.ROTATE_90_CLOCKWISE,
         180: cv2.ROTATE_180,
@@ -226,7 +224,9 @@ def _run_dewarp_only(
             if page_set and page_num not in page_set:
                 continue
 
-            img = _load_dewarp_image(img_path, page_num, page_rotations, logger)
+            # A page pdftoppm rendered has its /Rotate applied already.
+            rotation = 0 if page_num in extraction.rendered_pages else page_rotations[page_num - 1]
+            img = _load_dewarp_image(img_path, page_num, rotation, logger)
             _save_dewarp_images(img, page_num, save_dir, preprocessor, logger)
             saved += 1
 
@@ -278,6 +278,7 @@ def _run_full_ocr(
     t0 = time.perf_counter()
     try:
         requested_output = Path(args.output)
+        requested_output.parent.mkdir(parents=True, exist_ok=True)
         structured_document = None
         with staging_directory(requested_output.parent, ".bigocr_ocr_") as staging_name:
             staging_dir = Path(staging_name)
@@ -342,16 +343,13 @@ def _run_full_ocr(
                 structured_document,
                 logger,
             )
-
-        if args.save_preprocessed:
-            logger.info("Note: --save-preprocessed requires --dewarp-only mode")
-
         return 0
 
-    except Exception:
+    except Exception as error:
         elapsed = time.perf_counter() - t0
         print()
-        logger.exception(f"Fatal error after {elapsed:.1f}s")
+        logger.error(_("Failed after {seconds:.1f}s: {error}").format(seconds=elapsed, error=error))
+        logger.debug("OCR failure", exc_info=True)
         return 1
 
 
@@ -373,15 +371,21 @@ def _write_requested_sidecar_json(
 
     if len(published_outputs) != 1:
         logger.warning(
-            "--sidecar-json needs one output PDF; the size limit produced %d parts "
-            "and structured OCR does not map onto them",
-            len(published_outputs),
+            ngettext(
+                "--sidecar-json needs one output PDF; the size limit produced {count} part "
+                "and structured OCR does not map onto it",
+                "--sidecar-json needs one output PDF; the size limit produced {count} parts "
+                "and structured OCR does not map onto them",
+                len(published_outputs),
+            ).format(count=len(published_outputs))
         )
         return
     if document is None:
         logger.warning(
-            "--sidecar-json produced nothing: structured OCR does not cover every "
-            "page of the output"
+            _(
+                "--sidecar-json produced nothing: structured OCR does not cover every "
+                "page of the output"
+            )
         )
         return
     published_pdf = published_outputs[0]
@@ -391,10 +395,10 @@ def _write_requested_sidecar_json(
     except (OSError, ValueError) as error:
         # The PDF is already published and is the deliverable; a refused extra
         # file must not turn a finished OCR into a failed command.
-        logger.warning("--sidecar-json not written: %s", error)
+        logger.warning(_("--sidecar-json not written: {error}").format(error=error))
         return
     logger.info("Saved structured OCR JSON: %s", json_path)
-    print(f"Saved: {json_path}")
+    print(_("Saved: {path}").format(path=json_path))
 
 
 def _prepare_selected_pages(input_pdf: Path, output_pdf: Path, pages: list[int]) -> Path:

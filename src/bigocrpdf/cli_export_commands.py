@@ -4,6 +4,7 @@ import argparse
 import logging
 
 from bigocrpdf.utils.durable_writes import write_text_atomically
+from bigocrpdf.utils.i18n import _
 
 
 def _structured_document(args: argparse.Namespace, logger: logging.Logger):
@@ -19,9 +20,9 @@ def _structured_document(args: argparse.Namespace, logger: logging.Logger):
     document = load_ocr_document_json(args.from_json, args.input)
     if document is None:
         logger.warning(
-            "%s does not describe %s; exporting from the PDF text layer instead",
-            args.from_json,
-            args.input,
+            _("{json} does not describe {pdf}; exporting from the PDF text layer instead").format(
+                json=args.from_json, pdf=args.input
+            )
         )
         return None
     logger.info("Using structured OCR JSON: %s", args.from_json)
@@ -49,7 +50,7 @@ def _cmd_export_odf(args: argparse.Namespace, logger: logging.Logger) -> int:
         result = convert_ocr_document_to_odf(document, odf_path)
     else:
         result = convert_pdf_to_odf(str(args.input), odf_path)
-    print(f"Saved: {result}")
+    print(_("Saved: {path}").format(path=result))
     return 0
 
 
@@ -72,7 +73,7 @@ def _cmd_export_txt(args: argparse.Namespace, logger: logging.Logger) -> int:
     else:
         text = convert_pdf_to_text(str(args.input))
     write_text_atomically(txt_path, text)
-    print(f"Saved: {txt_path}")
+    print(_("Saved: {path}").format(path=txt_path))
     return 0
 
 
@@ -99,5 +100,5 @@ def _cmd_export_md(args: argparse.Namespace, logger: logging.Logger) -> int:
     else:
         text = convert_pdf_to_markdown(str(args.input), include_front_matter=args.front_matter)
     write_text_atomically(md_path, text)
-    print(f"Saved: {md_path}")
+    print(_("Saved: {path}").format(path=md_path))
     return 0
