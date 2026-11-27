@@ -34,16 +34,12 @@ def _build_ocr_config(args: argparse.Namespace) -> "OCRConfig":
     elif args.scanner:
         scanner_enabled = True
 
-    # The color phase runs only under this master switch, so any enhancement
-    # flag must turn it on.
+    # Enable preprocessing master switch if any enhancement is requested
     enable_preprocessing = any(
         [
             args.auto_contrast,
             args.auto_brightness,
             args.denoise,
-            args.border_clean,
-            args.vintage,
-            args.vintage_bw,
         ]
     )
 
