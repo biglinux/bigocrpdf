@@ -4,12 +4,12 @@ import atexit
 import os
 import threading
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 from bigocrpdf.services.export_service import text_copy_path
-from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
+from bigocrpdf.services.ocr.config import OCRConfig, OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import omitted_pages
 from bigocrpdf.services.settings import OcrSettings
@@ -24,38 +24,68 @@ if TYPE_CHECKING:
     from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 
 
-def _failed_pages_by_part(
-    outputs: list[str], failed_pages: dict[int, str], removed: set[int]
-) -> list[tuple[str, dict[int, str]]]:
-    """Each output file with the failed pages it holds, numbered as in that
-    file. The output leaves out the ``removed`` source pages, and a split
+def _pages_by_part[T](
+    outputs: list[str], pages: dict[int, T], removed: set[int]
+) -> dict[str, dict[int, T]]:
+    """Each output file with the source ``pages`` it holds, numbered as in
+    that file. The output leaves out the ``removed`` source pages, and a split
     document's parts hold consecutive runs of what remains."""
-    failed_pages = {
-        page - sum(1 for gone in removed if gone < page): cause
-        for page, cause in failed_pages.items()
+    pages = {
+        page - sum(1 for gone in removed if gone < page): value for page, value in pages.items()
     }
     if len(outputs) == 1:
-        return [(outputs[0], failed_pages)]
+        return {outputs[0]: pages}
     import pikepdf
 
-    parts = []
+    parts = {}
     first = 1
     for output in outputs:
         with pikepdf.open(output) as pdf:
             count = len(pdf.pages)
         held = {
-            page - first + 1: cause
-            for page, cause in failed_pages.items()
+            page - first + 1: value
+            for page, value in pages.items()
             if first <= page < first + count
         }
         if held:
-            parts.append((output, held))
+            parts[output] = held
         first += count
     return parts
 
 
+@dataclass(frozen=True)
+class _RunOutput:
+    """Where a run writes its files and how it names them."""
+
+    # None writes each output beside its input.
+    folder: str | None
+    use_original_filename: bool
+    suffix: str
+    overwrite: bool
+    # None writes each text copy beside its PDF.
+    text_folder: str | None
+
+    @classmethod
+    def of(cls, settings: OcrSettings) -> Self:
+        """The output location ``settings`` names now."""
+        return cls(
+            folder=None
+            if settings.save_in_same_folder or not settings.destination_folder
+            else settings.destination_folder,
+            use_original_filename=settings.use_original_filename,
+            suffix=settings.get_pdf_suffix() or "ocr",
+            overwrite=settings.overwrite_existing,
+            text_folder=settings.txt_folder if settings.separate_txt_folder else None,
+        )
+
+
 class OcrProcessor:
     """Runs OCR over the queued files, one at a time, on a background thread."""
+
+    # Read once when a run starts: Reset Settings during a batch leaves the
+    # rest of it as it began.
+    _run_config: OCRConfig
+    _run_output: _RunOutput
 
     def __init__(
         self,
@@ -88,7 +118,7 @@ class OcrProcessor:
         self._failures: list[tuple[str, str]] = []
         # Published outputs and what the person should know about each: pages
         # left without their text, a PDF/A request that produced a regular PDF.
-        self._output_notes: dict[str, str] = {}
+        self._output_notes: dict[str, list[OutputNote]] = {}
         # Resolved path of each output and TXT copy this run has named, so two
         # inputs with one name never write the same file.
         self._run_output_paths: set[str] = set()
@@ -197,6 +227,8 @@ class OcrProcessor:
             self._failures = []
             self._output_notes = {}
         self._run_output_paths = set()
+        self._run_config = self.settings._snapshot_ocr_config()
+        self._run_output = _RunOutput.of(self.settings)
         # Store original file count before processing removes files from queue
         self._total_files_at_start = len(self.settings.selected_files)
         self.settings.processed_files = []
@@ -436,7 +468,7 @@ class OcrProcessor:
         if not success:
             return []
 
-        overwrite = self.settings.overwrite_existing
+        overwrite = self._run_output.overwrite
         if stats.split_output_files:
             published_parts = publish_ocr_pdfs(
                 [
@@ -461,20 +493,31 @@ class OcrProcessor:
     def _record_output_notes(
         self, output_files: list[str], stats: ProcessingStats, config: OCRConfig
     ) -> None:
-        """Note on each published file the pages it holds without text and what
-        else the person should know about it."""
-        from bigocrpdf.services.ocr.backend import failed_pages_message
+        """Note on each published file the pages it holds without text or left
+        unchanged, and what else the person should know about it."""
+        from bigocrpdf.services.ocr.backend import failed_pages_message, skipped_pages_message
 
-        unread = {}
-        if stats.failed_pages:
-            removed = omitted_pages(config.page_modifications)
-            unread = dict(_failed_pages_by_part(output_files, stats.failed_pages, removed))
+        removed = omitted_pages(config.page_modifications)
+        unread = (
+            _pages_by_part(output_files, stats.failed_pages, removed) if stats.failed_pages else {}
+        )
+        skipped = (
+            _pages_by_part(output_files, dict.fromkeys(stats.skipped_pages), removed)
+            if stats.skipped_pages
+            else {}
+        )
         with self._state_lock:
             for output in output_files:
-                notes = [failed_pages_message(unread[output])] if output in unread else []
+                notes = []
+                if output in unread:
+                    notes.append(OutputNote(failed_pages_message(unread[output]), missing=True))
+                if output in skipped:
+                    notes.append(
+                        OutputNote(skipped_pages_message(set(skipped[output])), missing=False)
+                    )
                 notes += stats.output_notes
                 if notes:
-                    self._output_notes[output] = "\n".join(notes)
+                    self._output_notes[output] = notes
 
     def _make_progress_callback(self) -> Callable[[int, int, str], None]:
         def progress_callback(current: int, total: int, message: str) -> None:
@@ -539,9 +582,8 @@ class OcrProcessor:
             if state_dict and "pages" in state_dict:
                 page_modifications = state_dict["pages"]
 
-        config = self.settings._snapshot_ocr_config()
         return replace(
-            config,
+            self._run_config,
             page_range=page_range,
             page_modifications=page_modifications,
             force_full_ocr=bool(file_path and file_path in self.settings.original_file_paths),
@@ -576,8 +618,7 @@ class OcrProcessor:
 
     def claim_text_copy_path(self, output_file: str) -> Path:
         """Take the path of the TXT copy of *output_file* for this run."""
-        folder = self.settings.txt_folder if self.settings.separate_txt_folder else None
-        return self._claim_output_path(text_copy_path(output_file, folder))
+        return self._claim_output_path(text_copy_path(output_file, self._run_output.text_folder))
 
     def _claim_output_path(self, requested: Path) -> Path:
         """Take *requested*, or its first ``-N`` when an earlier file of this run took it."""
@@ -590,20 +631,17 @@ class OcrProcessor:
 
     def _get_output_directory(self, file_path: str) -> str | None:
         """Determine the output directory for a processed file."""
-        if self.settings.save_in_same_folder:
+        folder = self._run_output.folder
+        if folder is None:
             return os.path.dirname(file_path)
-        elif self.settings.destination_folder:
-            os.makedirs(self.settings.destination_folder, exist_ok=True)
-            return self.settings.destination_folder
-        else:
-            return os.path.dirname(file_path)
+        os.makedirs(folder, exist_ok=True)
+        return folder
 
     def _create_output_file_path(self, output_dir: str, base_name: str) -> str:
         """Create the output file path based on settings."""
-        if self.settings.use_original_filename:
+        if self._run_output.use_original_filename:
             return os.path.join(output_dir, f"{base_name}.pdf")
-        suffix = self.settings.get_pdf_suffix() or "ocr"
-        return os.path.join(output_dir, f"{base_name}-{suffix}.pdf")
+        return os.path.join(output_dir, f"{base_name}-{self._run_output.suffix}.pdf")
 
     def get_progress(self) -> float:
         """Get the current OCR processing progress.
@@ -638,10 +676,10 @@ class OcrProcessor:
         with self._state_lock:
             return list(self._failures)
 
-    def get_output_notes(self) -> dict[str, str]:
+    def get_output_notes(self) -> dict[str, list[OutputNote]]:
         """What the person should know about each published file, by its path."""
         with self._state_lock:
-            return dict(self._output_notes)
+            return {output: list(notes) for output, notes in self._output_notes.items()}
 
     def get_successful_input_count(self) -> int:
         """Get the number of inputs that produced at least one output PDF."""

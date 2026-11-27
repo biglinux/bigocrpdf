@@ -53,6 +53,21 @@ def failed_pages_message(failed_pages: dict[int, str]) -> str:
     )
 
 
+def skipped_pages_message(skipped_pages: set[int]) -> str:
+    """Name the pages left unchanged because they already carry an OCR layer.
+
+    Reading them again would double every word, but a silent skip reports
+    success with nothing done and hides that the setting would redo them.
+    """
+    return ngettext(
+        "Page {pages} already has an OCR text layer and was left unchanged. "
+        "Enable 'Replace Existing OCR' to read it again.",
+        "Pages {pages} already have an OCR text layer and were left unchanged. "
+        "Enable 'Replace Existing OCR' to read them again.",
+        len(skipped_pages),
+    ).format(pages=", ".join(map(str, sorted(skipped_pages))))
+
+
 class ProfessionalPDFOCR(
     BackendPipelineMixin,
     BackendTextLayerMixin,

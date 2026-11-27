@@ -267,6 +267,16 @@ class OcrDocument:
         return "\n\n".join(parts)
 
 
+@dataclass(frozen=True)
+class OutputNote:
+    """What the person should know about a published file."""
+
+    text: str
+    # Pages without their text or a copy not written: the file is incomplete.
+    # Any other note only informs.
+    missing: bool
+
+
 @dataclass
 class ProcessingStats:
     """Statistics from OCR processing."""
@@ -278,9 +288,11 @@ class ProcessingStats:
     processing_time_seconds: float = 0.0
     # Pages left without text because OCR failed on them, with the cause.
     failed_pages: dict[int, str] = field(default_factory=dict)
-    # What the person should know about the published file beyond its pages,
+    # Pages left unchanged because they already carry an OCR text layer.
+    skipped_pages: set[int] = field(default_factory=set)
+    # What the person should know about the whole document beyond its pages,
     # such as a PDF/A request that produced a regular PDF.
-    output_notes: list[str] = field(default_factory=list)
+    output_notes: list[OutputNote] = field(default_factory=list)
     full_text: str = ""
     ocr_boxes: list[OCRBoxData] = field(default_factory=list)
     ocr_document: OcrDocument = field(default_factory=OcrDocument)

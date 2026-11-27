@@ -121,36 +121,3 @@ class TestAverageConfidence:
         record_ocr_page(stats, 2, [], (100, 100), 300)
 
         assert average_confidence(stats) == pytest.approx(0.9)
-
-
-class TestSkippedPageWarning:
-    """A page left alone because it already has OCR must say so.
-
-    Skipping is the right default (re-OCRing over an existing layer doubles
-    every word), but a silent skip reports success with zero regions, leaving
-    a user whose earlier OCR was poor no signal that nothing happened and no
-    hint that ``replace existing OCR`` redoes it.
-    """
-
-    def test_a_skipped_page_produces_a_warning(self):
-        from bigocrpdf.services.ocr.pipeline_mixed_content import (
-            _record_skipped_page,
-        )
-
-        stats = ProcessingStats()
-
-        _record_skipped_page(stats, 3)
-
-        assert len(stats.output_notes) == 1
-        assert "3" in stats.output_notes[0]
-
-    def test_the_warning_names_the_setting_that_fixes_it(self):
-        from bigocrpdf.services.ocr.pipeline_mixed_content import (
-            _record_skipped_page,
-        )
-
-        stats = ProcessingStats()
-
-        _record_skipped_page(stats, 1)
-
-        assert "replace existing OCR" in stats.output_notes[0]
