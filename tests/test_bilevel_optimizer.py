@@ -203,3 +203,20 @@ class TestEmbedFunctions(unittest.TestCase):
         self.assertEqual(int(decode_parms.get("/K", 0)), -1)
         self.assertEqual(int(decode_parms.get("/Columns", 0)), 200)
         self.assertTrue(bool(decode_parms.get("/BlackIs1", False)))
+
+
+def test_malformed_image_skipped_alone(tmp_path: Path) -> None:
+    """An image the optimizer cannot size or decode leaves the others to it."""
+    pdf_path = _create_test_pdf(tmp_path, num_pages=1, bilevel=True)
+    with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+        xobjects = pdf.pages[0].Resources.XObject
+        fields = {"Subtype": Name.Image, "BitsPerComponent": 8, "ColorSpace": Name.DeviceGray}
+        xobjects.BadSize = pdf.make_stream(b"\0" * 4096, Width=Name("/Foo"), Height=64, **fields)
+        fields["ColorSpace"] = Name("/CS0")
+        xobjects.BadSpace = pdf.make_stream(b"\0" * 4096, Width=64, Height=64, **fields)
+        pdf.save(pdf_path)
+
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+        count = optimize_bilevel_images(pdf_path, {1: "jbig2"})
+
+    assert count == 1

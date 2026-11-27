@@ -133,7 +133,16 @@ def _try_optimize_image(
         binary = _extract_binary_image(obj)
         return _embed_best_bilevel_encoding(pdf, xobjects, key, page_num, binary, has_jbig2)
 
-    except (pikepdf.PikepdfError, OSError, ValueError, subprocess.SubprocessError):
+    # TypeError is a size that is no number, NotImplementedError a color space
+    # pikepdf cannot decode.
+    except (
+        pikepdf.PikepdfError,
+        OSError,
+        TypeError,
+        ValueError,
+        NotImplementedError,
+        subprocess.SubprocessError,
+    ):
         logger.debug(f"Could not optimize image {key} on page {page_num}", exc_info=True)
 
     return False

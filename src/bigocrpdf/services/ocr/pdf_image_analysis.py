@@ -223,15 +223,21 @@ def _get_page_xobjects(page) -> dict[str, dict]:
     ``pdfimages -list`` entry (whose "object" column carries the same number).
     """
     xobjects = {}
-    if "/Resources" in page and "/XObject" in page.Resources:
-        for name, xobj in page.Resources.XObject.items():
-            if xobj.get("/Subtype") == "/Image":
-                obj_num = int(xobj.objgen[0])
-                xobjects[str(name)] = {
-                    "width": int(xobj.get("/Width", 0)),
-                    "height": int(xobj.get("/Height", 0)),
-                    "obj": obj_num,
-                }
+    if "/Resources" not in page or "/XObject" not in page.Resources:
+        return xobjects
+    entries = page.Resources.XObject
+    if not isinstance(entries, pikepdf.Dictionary):
+        return xobjects
+    for name, xobj in entries.items():
+        if not isinstance(xobj, pikepdf.Stream) or xobj.get("/Subtype") != "/Image":
+            continue
+        try:
+            width = int(xobj.get("/Width", 0))
+            height = int(xobj.get("/Height", 0))
+        except TypeError:
+            # A size that is no number: no image any reader can place.
+            continue
+        xobjects[str(name)] = {"width": width, "height": height, "obj": int(xobj.objgen[0])}
     return xobjects
 
 
