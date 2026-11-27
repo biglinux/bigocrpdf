@@ -52,7 +52,7 @@ def _run_with_engine(
     engine = MagicMock()
     engine.process.side_effect = engine_process
     with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
-        return processor._process_single_file(__file__, 0)
+        return processor._process_single_file(__file__)
 
 
 def test_engine_failure_leaves_no_partial_output(tmp_path: Path) -> None:
@@ -75,7 +75,7 @@ def test_missing_input_never_reaches_the_engine(tmp_path: Path) -> None:
     processor = _processor(target)
 
     with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR") as engine:
-        outcome = processor._process_single_file(str(tmp_path / "gone.pdf"), 0)
+        outcome = processor._process_single_file(str(tmp_path / "gone.pdf"))
 
     assert outcome == (False, "", [], [])
     engine.assert_not_called()
@@ -99,7 +99,7 @@ def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) ->
 
     engine.process.side_effect = succeed
     with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
-        success, _text, _boxes, _output = processor._process_single_file(str(source), 0)
+        success, _text, _boxes, _output = processor._process_single_file(str(source))
 
     assert success is True
     assert (target.stat().st_mode & 0o777 == 0o604) is same_folder
@@ -528,7 +528,6 @@ def test_split_uses_first_part_as_primary_and_counts_one_input(
     with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
         should_continue = processor._process_file_with_checkpoint(
             __file__,
-            0,
             checkpoint,
         )
 
@@ -557,7 +556,6 @@ def test_terminal_failure_counts_completed_but_not_successful_input(
     ):
         should_continue = processor._process_file_with_checkpoint(
             __file__,
-            0,
             checkpoint,
         )
 
@@ -681,9 +679,41 @@ def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
 
     assert restarted.original_file_paths == {str(generated): str(photo)}
     track_file.assert_called_once_with(str(generated))
-    assert processor._get_output_file_path(str(generated), 0) == str(
-        photo.parent / "receipt-ocr.pdf"
+    assert processor._get_output_file_path(str(generated)) == str(photo.parent / "receipt-ocr.pdf")
+
+
+def test_outputs_are_numbered_only_when_two_inputs_of_a_run_share_a_name(
+    tmp_path: Path,
+) -> None:
+    destination = tmp_path / "out"
+    settings = SimpleNamespace(
+        destination_folder=str(destination),
+        save_in_same_folder=False,
+        use_original_filename=False,
+        get_pdf_suffix=lambda: "ocr",
+        original_file_paths={},
+        selected_files=[],
+        dpi=300,
+        file_modifications={},
     )
+    processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
+    first, second = tmp_path / "first" / "x.pdf", tmp_path / "second" / "x.pdf"
+
+    assert processor._get_output_file_path(str(tmp_path / "a.pdf")) == str(
+        destination / "a-ocr.pdf"
+    )
+    assert processor._get_output_file_path(str(tmp_path / "b.pdf")) == str(
+        destination / "b-ocr.pdf"
+    )
+    assert processor._get_output_file_path(str(first)) == str(destination / "x-ocr.pdf")
+    assert processor._get_output_file_path(str(second)) == str(destination / "x-ocr-1.pdf")
+    settings.use_original_filename = True
+    assert processor._get_output_file_path(str(first)) == str(destination / "x.pdf")
+    assert processor._get_output_file_path(str(second)) == str(destination / "x-1.pdf")
+
+    processor._setup_processing()
+
+    assert processor._get_output_file_path(str(second)) == str(destination / "x.pdf")
 
 
 # The split family's XMP namespace: a format stored inside every split part.

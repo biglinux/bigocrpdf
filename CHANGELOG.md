@@ -4,6 +4,7 @@ All notable user-visible and release-engineering changes are documented here.
 
 ## Unreleased
 
+- Name each output after its file alone: every file after the first in the queue was named `<name>-ocr-<position>.pdf` (`b-ocr-2.pdf`), and a resumed session renumbered them. A number is added only when two files of one run would get the same name, as two `scan.pdf` from different folders saved to one folder; with Use Original Filename and overwrite on, the second used to replace the first.
 - Add, remove and reorder queued files when the settings folder cannot be written or the disk is full: the queue, which never outlived the window, is no longer written to `~/.config/bigocrpdf/selected-file`, and such a change was refused.
 - Read and save settings, history and the resumable session through a symbolic link, as dotfile managers such as GNU Stow, chezmoi or home-manager make: a linked `settings.json` was replaced by a file of default settings.
 - Save TXT, Markdown and ODT exports, merged and split PDFs and editor saves with the permissions new files get from the umask, as the OCR PDF already was: they were readable by their owner only, also in a shared folder.
