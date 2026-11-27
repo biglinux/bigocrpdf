@@ -24,6 +24,9 @@ _FLAT_DEPTH = 5e-3
 # phone lens (about 13 mm full-frame equivalent) to a 5x telephoto.
 _MIN_FOCAL = 0.3
 _MAX_FOCAL = 5.0
+# The focal length a page tilted about one axis is taken at, where the
+# vanishing points cannot give it: a phone's main camera.
+_PHONE_FOCAL = 0.8
 
 
 def _refine_corners_with_edges(
@@ -380,9 +383,9 @@ def _photographed_aspect(corners: np.ndarray, image_shape: tuple[int, ...]) -> f
     principal point at the image center and square pixels, the quad's two
     vanishing points give the focal length, and with it the rectangle's true
     proportions. A parallelogram has no vanishing point and keeps its sides'
-    proportions. None when the focal length cannot be recovered: one pair of
-    sides is parallel (the camera tilted about one axis only), or the estimate
-    is outside any camera's range.
+    proportions. With one pair of sides parallel (the camera tilted about one
+    axis only) there is one vanishing point and no focal length to recover, so
+    the phone's is assumed. None when the estimate is outside any camera's range.
     """
     image_height, image_width = image_shape[:2]
     center = np.array([image_width / 2.0, image_height / 2.0])
@@ -400,13 +403,14 @@ def _photographed_aspect(corners: np.ndarray, image_shape: tuple[int, ...]) -> f
     down_flat = abs(down[2]) < _FLAT_DEPTH
     if across_flat and down_flat:
         return float(np.hypot(*down[:2]) / np.hypot(*across[:2]))
-    if across_flat or down_flat:
-        return None
 
-    focal_squared = -np.dot(across[:2], down[:2]) / (across[2] * down[2])
     long_side = max(image_height, image_width)
-    if not (_MIN_FOCAL * long_side) ** 2 <= focal_squared <= (_MAX_FOCAL * long_side) ** 2:
-        return None
+    if across_flat or down_flat:
+        focal_squared = (_PHONE_FOCAL * long_side) ** 2
+    else:
+        focal_squared = -np.dot(across[:2], down[:2]) / (across[2] * down[2])
+        if not (_MIN_FOCAL * long_side) ** 2 <= focal_squared <= (_MAX_FOCAL * long_side) ** 2:
+            return None
     width = np.dot(across[:2], across[:2]) / focal_squared + across[2] ** 2
     height = np.dot(down[:2], down[:2]) / focal_squared + down[2] ** 2
     return float(np.sqrt(height / width))

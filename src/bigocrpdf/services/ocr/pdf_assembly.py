@@ -1,15 +1,21 @@
 """PDF assembly and merging utilities."""
 
+import copy
 import logging
+import math
 import re
+from collections import Counter
+from dataclasses import dataclass
+from enum import Enum, auto
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import pikepdf
 
 from bigocrpdf.services.ocr.config import OCRResult
 from bigocrpdf.services.ocr.pdf_extractor import (
     OCR_INVISIBLE_GRAPHICS_STATE,
+    TEXT_SHOW_OPERATORS,
     extract_content_streams,
     is_invisible_render_mode,
     is_ocr_invisible_graphics_state,
@@ -23,6 +29,7 @@ from bigocrpdf.services.ocr.renderer import (
     snap_baselines,
     text_lines,
 )
+from bigocrpdf.services.ocr.rotation import inherited_rotation
 from bigocrpdf.utils import pdf_utils
 from bigocrpdf.utils.i18n import _, describe_error
 
@@ -165,21 +172,73 @@ def append_text_to_page(pdf: pikepdf.Pdf, page: pikepdf.Page, text_commands: lis
         )
 
     text_content = "\n".join(text_commands)
-
-    # Wrap existing content in q/Q so any CTM changes (e.g. cm scaling)
-    # from the original page don't affect our text overlay coordinates.
-    contents = page.get("/Contents")
-    q_stream = pikepdf.Stream(pdf, b"q\n")
-    Q_stream = pikepdf.Stream(pdf, b"\nQ\n")
     new_stream = pikepdf.Stream(pdf, text_content.encode("latin-1", errors="replace"))
+    contents = page.get("/Contents")
     if contents is None or _content_stream_is_empty(contents):
         page["/Contents"] = new_stream
-    elif isinstance(contents, pikepdf.Array):
-        # Wrap: q + existing_streams... + Q + text_overlay
-        wrapped = pikepdf.Array([q_stream] + list(contents) + [Q_stream, new_stream])
-        page["/Contents"] = wrapped
-    else:
-        page["/Contents"] = pikepdf.Array([q_stream, contents, Q_stream, new_stream])
+        return
+
+    # The existing content runs inside q/Q, so the transform and state it
+    # leaves never reach the text. A Q it has no q for would pop ours, and a
+    # q it never closes would outlast ours: each gets a q before or a Q after.
+    unmatched_restores, depth = _graphics_state_balance(page)
+    saves = 1 + unmatched_restores
+    page["/Contents"] = pikepdf.Array(
+        [
+            pikepdf.Stream(pdf, b"q\n" * saves),
+            *(contents if isinstance(contents, pikepdf.Array) else [contents]),
+            pikepdf.Stream(pdf, b"\nQ" * (saves + depth) + b"\n"),
+            new_stream,
+        ]
+    )
+
+
+def _graphics_state_balance(page: pikepdf.Page) -> tuple[int, int]:
+    """The count of Q in the page's content with no q before it, and the
+    content's q count less its Q count."""
+    depth = lowest = 0
+    try:
+        operations = pikepdf.parse_content_stream(page, "q Q")
+    except pikepdf.PdfError:
+        # Content qpdf cannot tokenize gets the plain q/Q wrap.
+        return 0, 0
+    for _operands, operator in operations:
+        depth += 1 if str(operator) == "q" else -1
+        lowest = min(lowest, depth)
+    return -lowest, depth
+
+
+class DisplayFrame(NamedTuple):
+    """A page as a viewer shows it, with its origin at the lower left."""
+
+    rotation: int
+    """The clockwise turn /Rotate gives the MediaBox, in degrees."""
+    to_user: pikepdf.Matrix
+    """Takes the frame's coordinates to the page's user space."""
+    width: float
+    height: float
+
+
+def page_display_frame(page: pikepdf.Page) -> DisplayFrame:
+    """The frame a page is shown in; a /Rotate that is not a quarter turn
+    counts as the nearest one, as extract_page_rotations reads it."""
+    x0, y0, x1, y1 = (float(value) for value in page.mediabox)
+    width, height = x1 - x0, y1 - y0
+    rotation = round(inherited_rotation(page) / 90) * 90 % 360
+    if rotation == 90:
+        return DisplayFrame(rotation, pikepdf.Matrix(0, 1, -1, 0, x1, y0), height, width)
+    if rotation == 180:
+        return DisplayFrame(rotation, pikepdf.Matrix(-1, 0, 0, -1, x1, y1), width, height)
+    if rotation == 270:
+        return DisplayFrame(rotation, pikepdf.Matrix(0, -1, 1, 0, x0, y1), height, width)
+    return DisplayFrame(rotation, pikepdf.Matrix(1, 0, 0, 1, x0, y0), width, height)
+
+
+def in_display_frame(frame: DisplayFrame, text_commands: list[str]) -> list[str]:
+    """Text commands laid out in ``frame``, wrapped to draw in user space."""
+    if not text_commands:
+        return []
+    return ["q", f"{frame.to_user.encode().decode()} cm", *text_commands, "Q"]
 
 
 def _content_stream_is_empty(contents) -> bool:
@@ -211,16 +270,16 @@ def _collect_q_group(ops: list[Any], start: int) -> tuple[list[Any], int]:
 _PAINTING_OPERATORS = frozenset(
     {"S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "sh", "Do", "INLINE IMAGE"}
 )
-_TEXT_SHOW_OPERATORS = frozenset({"Tj", "TJ", "'", '"'})
 # Operators whose effect ends with the text object; whatever else a removed
 # block sets (text state, graphics state, color) still holds after it.
 _TEXT_OBJECT_OPERATORS = frozenset(
-    {"BT", "ET", "Td", "TD", "Tm", "T*", "BMC", "BDC", "EMC", "MP", "DP"} | _TEXT_SHOW_OPERATORS
+    {"BT", "ET", "Td", "TD", "Tm", "T*", "BMC", "BDC", "EMC", "MP", "DP"} | TEXT_SHOW_OPERATORS
 )
 
 
-def _is_invisible_text_group(group: list[Any]) -> bool:
-    """Whether a q/Q group or BT/ET block draws invisible text and nothing else."""
+def _is_invisible_text_group(group: list[Any], invisible_forms: frozenset[str]) -> bool:
+    """Whether a q/Q group or BT/ET block draws invisible text and nothing else;
+    drawing one of ``invisible_forms`` counts as invisible text."""
     has_invisible_text = False
     render_mode_is_invisible = False
     graphics_state_is_invisible = False
@@ -236,9 +295,11 @@ def _is_invisible_text_group(group: list[Any]) -> bool:
             graphics_state_is_invisible = is_ocr_invisible_graphics_state(operands)
         elif op == "Tr" and operands:
             render_mode_is_invisible = is_invisible_render_mode(operands)
-        elif op in _TEXT_SHOW_OPERATORS:
+        elif op in TEXT_SHOW_OPERATORS:
             if not (render_mode_is_invisible or graphics_state_is_invisible):
                 return False
+            has_invisible_text = True
+        elif op == "Do" and operands and str(operands[0]) in invisible_forms:
             has_invisible_text = True
         elif op in _PAINTING_OPERATORS:
             return False
@@ -292,7 +353,8 @@ def strip_invisible_text(page: pikepdf.Page, pdf: pikepdf.Pdf) -> int:
     Returns:
         Number of operator groups removed.
     """
-    if not _page_may_have_invisible_text(page):
+    invisible_forms = _invisible_text_forms(page)
+    if not (invisible_forms or _page_may_have_invisible_text(page)):
         return 0
 
     try:
@@ -300,7 +362,7 @@ def strip_invisible_text(page: pikepdf.Page, pdf: pikepdf.Pdf) -> int:
     except pikepdf.PdfError:
         return 0
 
-    filtered, removed = _filter_invisible_text_ops(ops)
+    filtered, removed = _filter_invisible_text_ops(ops, invisible_forms)
     if removed > 0:
         new_content = pikepdf.unparse_content_stream(filtered)
         page["/Contents"] = pikepdf.Stream(pdf, new_content)
@@ -320,7 +382,31 @@ def _page_may_have_invisible_text(page: pikepdf.Page) -> bool:
         return True
 
 
-def _filter_invisible_text_ops(ops: list[Any]) -> tuple[list[Any], int]:
+def _invisible_text_forms(page: pikepdf.Page) -> frozenset[str]:
+    """The names of the page's forms that draw invisible text and nothing
+    else, as another OCR tool grafts its text layer."""
+    resources = page.obj.get("/Resources")
+    xobjects = resources.get("/XObject") if isinstance(resources, pikepdf.Dictionary) else None
+    if not isinstance(xobjects, pikepdf.Dictionary):
+        return frozenset()
+    names: set[str] = set()
+    for name, xobject in xobjects.items():
+        if not isinstance(xobject, pikepdf.Stream) or xobject.get("/Subtype") != pikepdf.Name.Form:
+            continue
+        try:
+            if may_hold_invisible_text(xobject.read_bytes()) and _is_invisible_text_group(
+                list(pikepdf.parse_content_stream(xobject)), frozenset()
+            ):
+                names.add(name)
+        except pikepdf.PdfError:
+            # A form qpdf cannot read stays drawn.
+            continue
+    return frozenset(names)
+
+
+def _filter_invisible_text_ops(
+    ops: list[Any], invisible_forms: frozenset[str] = frozenset()
+) -> tuple[list[Any], int]:
     filtered: list[Any] = []
     removed = 0
     i = 0
@@ -330,7 +416,7 @@ def _filter_invisible_text_ops(ops: list[Any]) -> tuple[list[Any], int]:
 
         if op == "q":
             group, j = _collect_q_group(ops, i)
-            if _is_invisible_text_group(group):
+            if _is_invisible_text_group(group, invisible_forms):
                 removed += 1
                 i = j
                 continue
@@ -339,7 +425,7 @@ def _filter_invisible_text_ops(ops: list[Any]) -> tuple[list[Any], int]:
 
         elif op == "BT":
             group, j = _collect_bt_block(ops, i)
-            if _is_invisible_text_group(group):
+            if _is_invisible_text_group(group, invisible_forms):
                 removed += 1
                 filtered.extend(_state_left_by_text_block(group))
                 i = j
@@ -374,33 +460,52 @@ def _rename_stream_fonts(
     return stream if renamed == data else pikepdf.Stream(pdf, renamed)
 
 
+class PageAction(Enum):
+    """What the merge does with one page of the original."""
+
+    KEEP = auto()
+    """The page stays as it is, any earlier OCR layer included."""
+    OVERLAY = auto()
+    """The new text goes under the page's content, replacing an earlier OCR layer."""
+    REDRAW = auto()
+    """The page draws the text layer's page: the processed image and its text."""
+
+
+@dataclass(frozen=True)
+class PagePlan:
+    """The pipeline's decision for one page, which the merge carries out.
+
+    OVERLAY is planned only for a page whose new text exists, so an earlier
+    OCR layer is never removed for nothing.
+    """
+
+    action: PageAction
+    annotation_map: pikepdf.Matrix | None = None
+    """REDRAW: maps the original page's user space onto the redrawn page's,
+    and its annotations with it; None drops them, since no affine map follows
+    the correction that moved the pixels."""
+
+
+KEEP_PAGE = PagePlan(PageAction.KEEP)
+
+
 def merge_single_page(
     orig_page: pikepdf.Page,
     text_page: pikepdf.Page,
     original_pdf: pikepdf.Pdf,
     page_num: int,
-) -> bool:
-    """Merge text layer content into a single original page.
+) -> None:
+    """Put the text layer page's text under an original page's content,
+    removing the page's earlier invisible OCR text first.
 
-    Directly prepends the text content stream to the original page's
-    content streams, preserving all original XObjects (images) intact.
-    Any existing invisible text (from a previous OCR pass) is stripped
-    first to prevent duplicate overlapping text layers.
+    The original page keeps its own content streams and XObjects (images) intact.
 
     Args:
         orig_page: Original PDF page
         text_page: Text layer PDF page
         original_pdf: Original PDF for copying foreign objects
         page_num: Page number (0-indexed) for logging
-
-    Returns:
-        True if merge succeeded, False otherwise
     """
-    if not pikepdf.parse_content_stream(text_page, operators=" ".join(_TEXT_SHOW_OPERATORS)):
-        # A page the text layer leaves blank keeps the text layer it already has.
-        return True
-
-    # Strip existing invisible OCR text from original page
     stripped = strip_invisible_text(orig_page, original_pdf)
     if stripped:
         logger.debug(f"Page {page_num + 1}: stripped {stripped} old OCR text blocks")
@@ -435,58 +540,6 @@ def merge_single_page(
         f"Page {page_num + 1}: merged {len(text_streams)} text streams "
         f"with {len(orig_streams)} original streams"
     )
-    return True
-
-
-def overlay_text_on_original(
-    original_pdf_path: Path,
-    text_layer_pdf_path: Path,
-    output_pdf_path: Path,
-) -> dict[int, str]:
-    """Overlay text layer PDF on original PDF, preserving everything from original.
-
-    Uses pikepdf to merge the text layer as an underlay while keeping
-    all original PDF content (images, metadata, rotation, etc.) intact.
-
-    Args:
-        original_pdf_path: Path to the original PDF
-        text_layer_pdf_path: Path to the text layer PDF
-        output_pdf_path: Path for the merged output PDF
-
-    Returns:
-        The pages, numbered from 1, left without their text layer, and why.
-    """
-    logger.info("Merging text layer with original PDF...")
-    unmerged: dict[int, str] = {}
-
-    with (
-        pikepdf.open(original_pdf_path) as original,
-        pikepdf.open(text_layer_pdf_path) as text_layer,
-    ):
-        if len(original.pages) != len(text_layer.pages):
-            logger.warning(
-                f"Page count mismatch: original={len(original.pages)}, "
-                f"text_layer={len(text_layer.pages)}"
-            )
-
-        for page_num, (orig_page, text_page) in enumerate(
-            zip(original.pages, text_layer.pages, strict=False)
-        ):
-            try:
-                merge_single_page(orig_page, text_page, original, page_num)
-            except (pikepdf.PikepdfError, ValueError):
-                logger.warning(f"Failed to merge text layer for page {page_num + 1}", exc_info=True)
-                unmerged[page_num + 1] = _("the text layer could not be added")
-
-        original.save(
-            output_pdf_path,
-            object_stream_mode=pikepdf.ObjectStreamMode.preserve,
-            stream_decode_level=pikepdf.StreamDecodeLevel.none,
-            compress_streams=True,
-        )
-
-    logger.info(f"Merged PDF saved: {output_pdf_path}")
-    return unmerged
 
 
 def _redraw_page(
@@ -494,15 +547,18 @@ def _redraw_page(
     text_page: pikepdf.Page,
     original_pdf: pikepdf.Pdf,
     text_layer_pdf: pikepdf.Pdf,
+    annotation_map: pikepdf.Matrix | None,
 ) -> None:
     """Make the original page draw the standalone text-layer page instead.
 
     The page object stays: outlines, links and the structure tree point at it,
     and a page swapped for a copy would leave them on the old object, which
-    the writer then keeps whole, images included.
+    the writer then keeps whole, images included. The text page is sized in
+    the original's units, so the page keeps its /UserUnit.
     """
     page = orig_page.obj
-    annotations = page.get("/Annots") if _same_page_frame(orig_page, text_page) else None
+    annotations = page.get("/Annots") if annotation_map is not None else None
+    user_unit = page.get("/UserUnit")
     drawing = pikepdf.Dictionary(
         {key: value for key, value in text_page.obj.items() if key != "/Parent"}
     )
@@ -512,73 +568,141 @@ def _redraw_page(
             del page[key]
     for key, value in copied.items():
         page[key] = value
-    if annotations is not None:
-        page.Annots = annotations
+    if user_unit is not None:
+        page.UserUnit = user_unit
+    if isinstance(annotations, pikepdf.Array) and annotation_map is not None:
+        page.Annots = _mapped_annotations(annotations, annotation_map)
 
 
-def _same_page_frame(first: pikepdf.Page, second: pikepdf.Page) -> bool:
-    """Whether annotations placed on one page land in the same spot on the other."""
-    try:
-        same_box = all(
-            abs(float(a) - float(b)) < 0.5
-            for a, b in zip(first.mediabox, second.mediabox, strict=True)
-        )
-    except (TypeError, ValueError):
-        return False
-    return same_box and first.obj.get("/Rotate", 0) == second.obj.get("/Rotate", 0)
+# Annotation entries holding page coordinates as x y pairs (ISO 32000-2, 12.5.6).
+_ANNOTATION_POINT_KEYS = ("/QuadPoints", "/Vertices", "/L", "/CL")
+# Annotation flag: the appearance keeps its orientation when the page turns.
+_NO_ROTATE_FLAG = 16
+_QUARTER_TURNS = {
+    90: pikepdf.Matrix(0, 1, -1, 0, 0, 0),
+    180: pikepdf.Matrix(-1, 0, 0, -1, 0, 0),
+    270: pikepdf.Matrix(0, -1, 1, 0, 0, 0),
+}
 
 
-def smart_merge_pdfs(
+def _mapped_annotations(annotations: pikepdf.Array, matrix: pikepdf.Matrix) -> pikepdf.Array:
+    """The annotations with their page coordinates moved through ``matrix``,
+    a quarter turn of the page turning their appearance as well; one whose
+    coordinates are not numbers is left out."""
+    degrees = round(math.degrees(math.atan2(matrix.b, matrix.a))) % 360
+    turn = _QUARTER_TURNS.get(degrees)
+    mapped = pikepdf.Array()
+    for annotation in annotations:
+        if not isinstance(annotation, pikepdf.Dictionary):
+            continue
+        try:
+            _map_annotation(annotation, matrix, turn)
+        except (TypeError, ValueError):
+            logger.warning("Dropping an annotation whose coordinates are not numbers")
+            continue
+        mapped.append(annotation)
+    return mapped
+
+
+def _map_annotation(
+    annotation: pikepdf.Dictionary, matrix: pikepdf.Matrix, turn: pikepdf.Matrix | None
+) -> None:
+    rect = annotation.get("/Rect")
+    if isinstance(rect, pikepdf.Array) and len(rect) == 4:
+        annotation.Rect = matrix.transform(pikepdf.Rectangle(rect)).as_array()
+    for key in _ANNOTATION_POINT_KEYS:
+        if key in annotation:
+            annotation[key] = _mapped_points(annotation[key], matrix)
+    ink = annotation.get("/InkList")
+    if isinstance(ink, pikepdf.Array):
+        annotation.InkList = pikepdf.Array(_mapped_points(path, matrix) for path in ink)
+    flags = annotation.get("/F", 0)
+    if turn is not None and not (isinstance(flags, int) and flags & _NO_ROTATE_FLAG):
+        _turn_appearances(annotation, turn)
+
+
+def _mapped_points(points: object, matrix: pikepdf.Matrix) -> object:
+    """An array of x y pairs moved through ``matrix``; anything else as it is."""
+    if not isinstance(points, pikepdf.Array) or len(points) % 2:
+        return points
+    values = [float(value) for value in points]
+    return pikepdf.Array(
+        coordinate
+        for x, y in zip(values[::2], values[1::2], strict=True)
+        for coordinate in matrix.transform((x, y))
+    )
+
+
+def _turn_appearances(annotation: pikepdf.Dictionary, turn: pikepdf.Matrix) -> None:
+    """Turn the annotation's appearance streams with its page, in copies:
+    another annotation may draw the same ones."""
+    appearances = annotation.get("/AP")
+    if not isinstance(appearances, pikepdf.Dictionary):
+        return
+    turned = pikepdf.Dictionary()
+    for key, entry in appearances.items():
+        if isinstance(entry, pikepdf.Stream):
+            turned[key] = _turned_appearance(entry, turn)
+        elif isinstance(entry, pikepdf.Dictionary):
+            # One appearance per state, as a check box has.
+            turned[key] = pikepdf.Dictionary(
+                {
+                    state: _turned_appearance(stream, turn)
+                    if isinstance(stream, pikepdf.Stream)
+                    else stream
+                    for state, stream in entry.items()
+                }
+            )
+        else:
+            turned[key] = entry
+    annotation.AP = turned
+
+
+def _turned_appearance(stream: pikepdf.Stream, turn: pikepdf.Matrix) -> pikepdf.Stream:
+    turned = copy.copy(stream)
+    matrix = stream.get("/Matrix")
+    form_matrix = pikepdf.Matrix(matrix) if isinstance(matrix, pikepdf.Array) else pikepdf.Matrix()
+    turned.Matrix = (form_matrix @ turn).as_array()
+    return turned
+
+
+def merge_text_layer(
     original_pdf_path: Path,
     text_layer_pdf_path: Path,
     output_pdf_path: Path,
-    page_standalone_flags: list[bool],
+    plans: list[PagePlan],
 ) -> dict[int, str]:
-    """Merge text layer with original PDF using per-page strategy.
-
-    For pages that need standalone mode (geometry changes, appearance effects,
-    format changes), the text layer page is used as-is (it contains the
-    processed image + text).  For all other pages, the text layer is overlaid
-    onto the original page, preserving original image quality.
+    """Write the original PDF with each page merged as its plan says.
 
     Args:
         original_pdf_path: Path to original PDF
-        text_layer_pdf_path: Path to text layer PDF (may contain images on some pages)
+        text_layer_pdf_path: Path to the text layer PDF, one page per original
+            page; a page to redraw holds its processed image
         output_pdf_path: Path for merged output PDF
-        page_standalone_flags: Per-page booleans; True means use standalone
+        plans: One plan per page
 
     Returns:
         The pages, numbered from 1, left without their text layer, and why.
     """
-    logger.info("Smart merging text layer with per-page strategy...")
     unmerged: dict[int, str] = {}
 
     with (
         pikepdf.open(original_pdf_path) as original,
         pikepdf.open(text_layer_pdf_path) as text_layer,
     ):
-        page_count = min(len(original.pages), len(text_layer.pages))
-        standalone_count = 0
-        overlay_count = 0
-
-        for i in range(page_count):
-            needs_standalone = page_standalone_flags[i] if i < len(page_standalone_flags) else False
-
-            if needs_standalone:
-                _redraw_page(original.pages[i], text_layer.pages[i], original, text_layer)
-                standalone_count += 1
-            else:
+        pages = zip(original.pages, text_layer.pages, plans, strict=True)
+        for i, (orig_page, text_page, plan) in enumerate(pages):
+            if plan.action is PageAction.REDRAW:
+                _redraw_page(orig_page, text_page, original, text_layer, plan.annotation_map)
+            elif plan.action is PageAction.OVERLAY:
                 try:
-                    merge_single_page(original.pages[i], text_layer.pages[i], original, i)
+                    merge_single_page(orig_page, text_page, original, i)
                 except (pikepdf.PikepdfError, ValueError):
                     logger.warning(f"Failed to merge text layer for page {i + 1}", exc_info=True)
                     unmerged[i + 1] = _("the text layer could not be added")
-                overlay_count += 1
 
-        logger.info(
-            f"Smart merge: {overlay_count} overlay pages, {standalone_count} standalone pages"
-        )
-
+        counts = Counter(plan.action.name.lower() for plan in plans)
+        logger.info(f"Merged text layer, pages by action: {dict(counts)}")
         original.save(
             output_pdf_path,
             object_stream_mode=pikepdf.ObjectStreamMode.preserve,
@@ -586,7 +710,6 @@ def smart_merge_pdfs(
             compress_streams=True,
         )
 
-    logger.info(f"Smart merged PDF saved: {output_pdf_path}")
     return unmerged
 
 

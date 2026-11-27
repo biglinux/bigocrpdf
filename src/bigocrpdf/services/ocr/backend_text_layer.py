@@ -6,6 +6,7 @@ from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _processed_page_dimensions,
+    redrawn_page_map,
 )
 from bigocrpdf.services.ocr.config import OcrLine, OcrPage, OCRResult, ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
@@ -15,6 +16,7 @@ from bigocrpdf.services.ocr.native_text_verification import (
 )
 from bigocrpdf.services.ocr.ocr_document_structure import build_ocr_lines_from_results
 from bigocrpdf.services.ocr.ocr_postprocess import fix_vertical_overlaps
+from bigocrpdf.services.ocr.pdf_assembly import KEEP_PAGE, PageAction, PagePlan
 from bigocrpdf.services.ocr.ppocr_native import ocr_results as page_lines
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
@@ -40,11 +42,12 @@ class BackendTextLayerMixin(OCRJobHost):
         retry_level: int = 0,
         preprocess_trace: dict | None = None,
         image_upside_down: bool = False,
-    ) -> float:
+    ) -> tuple[float, int]:
         """Render a page's OCR results to a PDF page.
 
         Returns:
-            Total confidence contribution from this page
+            Total confidence contribution from this page, and the count of
+            text regions drawn
         """
         logger.info(f"OCR page {page_num}: {len(ocr_results)} text regions")
         ocr_results = fix_vertical_overlaps(ocr_results)
@@ -63,6 +66,7 @@ class BackendTextLayerMixin(OCRJobHost):
             c.restoreState()
 
         total_confidence = 0.0
+        regions_added = 0
         if ocr_results:
             # Use raw OCR results (pixel coordinates) throughout.
             # The renderer handles pixel→point conversion via DPI and
@@ -163,7 +167,7 @@ class BackendTextLayerMixin(OCRJobHost):
 
         c.showPage()
         stats.pages_processed += 1
-        return total_confidence
+        return total_confidence, regions_added
 
     def _auto_verify_ocr_lines(
         self,
@@ -201,12 +205,12 @@ class BackendTextLayerMixin(OCRJobHost):
         quality = "auto_verified" if verified_page.accepted_lines else None
         return verified_page.lines, quality
 
-    def _handle_skipped_page(self, c, page_num, stats) -> tuple[float, bool]:
+    def _handle_skipped_page(self, c, page_num, stats) -> tuple[float, PagePlan]:
         """Add a blank page, at the size the caller set, for a skipped (None input) page."""
         c.showPage()
         stats.pages_processed += 1
         logger.info(f"Page {page_num}: Skipped (no image), added blank text page.")
-        return 0.0, False
+        return 0.0, KEEP_PAGE
 
     def _setup_overlay_mode(
         self,
@@ -245,8 +249,8 @@ class BackendTextLayerMixin(OCRJobHost):
         page_rotations: list[dict],
         page_num: int,
         stats: ProcessingStats,
-    ) -> tuple[float, bool]:
-        """Process a single page result from the parallel worker.
+    ) -> tuple[float, PagePlan]:
+        """Process a single page result from the parallel worker, and plan its merge.
 
         The canvas page already has the PDF page's size; a page drawn from its
         image sets its own.
@@ -255,7 +259,7 @@ class BackendTextLayerMixin(OCRJobHost):
             # The page stays, without text; the job reports it.
             stats.failed_pages[page_num] = work_item["unreadable"]
             c.showPage()
-            return 0.0, False
+            return 0.0, KEEP_PAGE
         if work_item["img_path"] is None:
             return self._handle_skipped_page(c, page_num, stats)
 
@@ -267,7 +271,7 @@ class BackendTextLayerMixin(OCRJobHost):
                 else str(result.get("error"))
             )
             c.showPage()
-            return 0.0, False
+            return 0.0, KEEP_PAGE
 
         temp_path = result["temp_out_path"]
         try:
@@ -279,11 +283,21 @@ class BackendTextLayerMixin(OCRJobHost):
             )
 
             use_processed_for_page = result["standalone"]
+            # A page render holds the whole page, not only its image.
+            page_rendered = bool(
+                work_item.get("page_rendered") or work_item.get("use_rendered_source")
+            )
             if use_processed_for_page:
                 draw_image_path = temp_path
                 pdf_rotation = 0
                 pdf_width, pdf_height = _processed_page_dimensions(
                     result, page_info, proc_w, proc_h
+                )
+                # Planned before the page is drawn: a failure after it would
+                # leave the text layer one page longer than the document.
+                redraw = PagePlan(
+                    PageAction.REDRAW,
+                    redrawn_page_map(result, page_info, page_rendered, (pdf_width, pdf_height)),
                 )
                 ocr_img_size = (proc_w, proc_h)
                 page_image_rect = None
@@ -292,19 +306,16 @@ class BackendTextLayerMixin(OCRJobHost):
                     f"from {proc_w}×{proc_h} px"
                 )
             else:
+                redraw = None
                 draw_image_path = None
                 pdf_rotation, pdf_width, pdf_height, ocr_img_size = self._setup_overlay_mode(
                     result, page_info, (proc_w, proc_h), page_num
-                )
-                # A page render holds the whole page, not only its image.
-                page_rendered = work_item.get("page_rendered") or work_item.get(
-                    "use_rendered_source"
                 )
                 page_image_rect = None if page_rendered else page_info.get("image_rect")
                 if "ocr_img_w" in result and "ocr_img_h" in result:
                     ocr_img_size = (result["ocr_img_w"], result["ocr_img_h"])
 
-            confidence = self._render_ocr_to_page(
+            confidence, regions_added = self._render_ocr_to_page(
                 c,
                 self._page_ocr_results(result, page_num, stats),
                 page_num,
@@ -322,7 +333,10 @@ class BackendTextLayerMixin(OCRJobHost):
                 image_upside_down=result.get("image_upside_down", False),
             )
 
-            return confidence, use_processed_for_page
+            if redraw is not None:
+                return confidence, redraw
+            # The page's earlier OCR layer gives way only to new text.
+            return confidence, PagePlan(PageAction.OVERLAY) if regions_added else KEEP_PAGE
 
         finally:
             if temp_path:

@@ -165,7 +165,7 @@ def test_oversized_page_keeps_its_image(export_format: str, keeps_original: bool
 def test_page_render_text_spans_the_page(tmp_path, page_rendered: bool, expected_rect):
     """OCR of a page render is measured on the whole page, not on its image."""
     backend = _ModeBackend()
-    backend._render_ocr_to_page = Mock(return_value=0.0)
+    backend._render_ocr_to_page = Mock(return_value=(0.0, 0))
     out = tmp_path / "page.png"
     out.write_bytes(b"")
     result = {
