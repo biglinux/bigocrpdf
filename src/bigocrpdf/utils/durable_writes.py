@@ -2,7 +2,7 @@
 
 A reader sees the old file or the complete new one, never a partial file. User
 documents are synced before and after the rename, so a power cut keeps one of
-the two as well; program state (settings, queue, history, flags) is not,
+the two as well; program state (settings, history, flags) is not,
 because losing its last seconds costs nothing and its loaders fall back to
 defaults.
 """

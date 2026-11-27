@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import os
 import time
 from copy import deepcopy
 from dataclasses import fields
 from typing import Any
 
-from bigocrpdf.config import (
-    CONFIG_DIR,
-    SELECTED_FILE_PATH,
-)
+from bigocrpdf.config import CONFIG_DIR
 from bigocrpdf.services.ocr.config import (
     DEFAULT_AUTO_DETECT_QUALITY,
     DEFAULT_BOX_THRESH,
@@ -43,25 +39,11 @@ from bigocrpdf.services.ocr.config import (
     OCRConfig,
 )
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, get_config_manager
-from bigocrpdf.utils.durable_writes import read_regular_file_bytes
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 
 DEFAULT_SUFFIX = "ocr"
 DEFAULT_DATE_FORMAT = {"year": 1, "month": 2, "day": 3}
-
-
-def _deduplicate_file_paths(file_paths: list[str]) -> list[str]:
-    """Keep the first spelling of each filesystem identity."""
-    unique_paths: list[str] = []
-    seen: set[str] = set()
-    for file_path in file_paths:
-        identity = os.path.realpath(file_path)
-        if identity in seen:
-            continue
-        seen.add(identity)
-        unique_paths.append(file_path)
-    return unique_paths
 
 
 # Flat attributes remain the compatibility API, but each persisted preference is
@@ -238,9 +220,6 @@ class OcrSettings:
         self._load_persisted_settings()
         self.file_modifications = {}
 
-        # Load selected files from legacy file (file list not stored in JSON)
-        self._load_selected_files()
-
         # Only initialize destination folder if it isn't already set
         if not self.destination_folder:
             self._initialize_destination_folder()
@@ -306,11 +285,7 @@ class OcrSettings:
         valid_files = self._filter_valid_files(file_paths)
 
         if valid_files:
-            previous_count = len(self.selected_files)
             self.selected_files.extend(valid_files)
-            if not self._save_selected_files():
-                del self.selected_files[previous_count:]
-                return 0
 
             # Only initialize destination if it's not already set by the user
             if not self.destination_folder:
@@ -345,7 +320,6 @@ class OcrSettings:
 
     def _remove_file(self, file_path: str) -> bool:
         """Remove a queued file and all state owned by that queue entry."""
-        previous_state = self._snapshot_queue_state()
         was_generated = file_path in self.original_file_paths
         try:
             self.selected_files.remove(file_path)
@@ -354,9 +328,6 @@ class OcrSettings:
         self.page_ranges.pop(file_path, None)
         self.file_modifications.pop(file_path, None)
         self.original_file_paths.pop(file_path, None)
-        if not self._save_selected_files():
-            self._restore_queue_state(previous_state)
-            return False
         if was_generated:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
 
@@ -365,7 +336,6 @@ class OcrSettings:
 
     def _replace_file(self, file_path: str, replacement_path: str) -> bool:
         """Replace an edited queue entry with its materialized PDF."""
-        previous_state = self._snapshot_queue_state()
         try:
             index = self.selected_files.index(file_path)
         except ValueError:
@@ -376,9 +346,6 @@ class OcrSettings:
         self.original_file_paths[replacement_path] = original_path
         self.page_ranges.pop(file_path, None)
         self.file_modifications.pop(file_path, None)
-        if not self._save_selected_files():
-            self._restore_queue_state(previous_state)
-            return False
         if was_generated and replacement_path != file_path:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
 
@@ -386,7 +353,7 @@ class OcrSettings:
         return True
 
     def _move_file(self, source_index: int, target_index: int) -> bool:
-        """Move a queued file and persist the new order."""
+        """Move a queued file; False when either index is out of range or they are equal."""
         file_count = len(self.selected_files)
         if (
             source_index == target_index
@@ -395,14 +362,9 @@ class OcrSettings:
         ):
             return False
 
-        previous_order = self.selected_files.copy()
         file_path = self.selected_files.pop(source_index)
         self.selected_files.insert(target_index, file_path)
-        if self._save_selected_files():
-            return True
-
-        self.selected_files[:] = previous_order
-        return False
+        return True
 
     def _clear_files(self) -> bool:
         """Clear the queue and all state owned by its entries."""
@@ -414,56 +376,17 @@ class OcrSettings:
         )
         if not had_queue_state:
             return False
-        previous_state = self._snapshot_queue_state()
         generated_files = tuple(self.original_file_paths)
         self.selected_files.clear()
         self.page_ranges.clear()
         self.file_modifications.clear()
         self.original_file_paths.clear()
-        if not self._save_selected_files():
-            self._restore_queue_state(previous_state)
-            return False
         if generated_files:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
 
             for file_path in generated_files:
                 remove_tracked_file(file_path)
         return True
-
-    def _snapshot_queue_state(
-        self,
-    ) -> tuple[
-        list[str],
-        dict[str, tuple[int, int] | None],
-        dict[str, dict[str, Any]],
-        dict[str, str],
-    ]:
-        """Copy queue-owned state for rollback around durable publication."""
-        return (
-            list(self.selected_files),
-            dict(self.page_ranges),
-            dict(self.file_modifications),
-            dict(self.original_file_paths),
-        )
-
-    def _restore_queue_state(
-        self,
-        state: tuple[
-            list[str],
-            dict[str, tuple[int, int] | None],
-            dict[str, dict[str, Any]],
-            dict[str, str],
-        ],
-    ) -> None:
-        """Restore a queue snapshot without replacing externally observed containers."""
-        selected_files, page_ranges, file_modifications, original_file_paths = state
-        self.selected_files[:] = selected_files
-        self.page_ranges.clear()
-        self.page_ranges.update(page_ranges)
-        self.file_modifications.clear()
-        self.file_modifications.update(file_modifications)
-        self.original_file_paths.clear()
-        self.original_file_paths.update(original_file_paths)
 
     def _filter_valid_files(self, file_paths: list[str]) -> list[str]:
         """Filter a list of paths to the existing PDFs not queued yet.
@@ -599,67 +522,6 @@ class OcrSettings:
 
         # Otherwise just return the suffix
         return suffix
-
-    def _save_selected_files(self) -> bool:
-        """Publish the current selected-file list and report durable success."""
-        try:
-            from bigocrpdf.utils.durable_writes import write_text_atomically
-
-            payload = {
-                "version": 1,
-                "selected_files": self.selected_files,
-            }
-            write_text_atomically(
-                SELECTED_FILE_PATH,
-                json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-                durable=False,
-            )
-            selected_count = len(self.selected_files)
-            logger.info(
-                ngettext(
-                    "Saved {count} selected file",
-                    "Saved {count} selected files",
-                    selected_count,
-                ).format(count=selected_count)
-            )
-        except OSError as e:
-            logger.exception(_("Error saving selected files: {0}").format(e))  # noqa: TRY401  # the translated message names the error
-            return False
-        return True
-
-    def _load_selected_files(self) -> None:
-        """Load selected files from configuration"""
-        # Initialize selected files as empty list to ensure it's always iterable
-        self.selected_files = []
-
-        try:
-            raw = read_regular_file_bytes(SELECTED_FILE_PATH).decode("utf-8")
-            try:
-                payload = json.loads(raw)
-            except json.JSONDecodeError:
-                # The file's pre-JSON format: one path per line.
-                self.selected_files = [line.strip() for line in raw.splitlines() if line.strip()]
-            else:
-                if not isinstance(payload, dict) or payload.get("version") != 1:
-                    raise ValueError("unsupported selected-file list format")
-                stored_files = payload.get("selected_files")
-                if not isinstance(stored_files, list) or not all(
-                    isinstance(file_path, str) for file_path in stored_files
-                ):
-                    raise ValueError("invalid selected-file list")
-                self.selected_files = stored_files
-
-            # Filter to only existing files
-            self.selected_files = _deduplicate_file_paths(
-                [f for f in self.selected_files if os.path.exists(f)]
-            )
-
-        except FileNotFoundError:
-            return
-        except (OSError, ValueError) as e:
-            logger.error(_("Error loading selected files: {0}").format(e))
-            # Ensure selected_files is always a list
-            self.selected_files = []
 
     def _initialize_destination_folder(self) -> None:
         """Initialize the destination folder path based on selected files"""

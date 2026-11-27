@@ -129,8 +129,9 @@ algorithm.
 
 ## Durable state
 
-Published documents are user data; configuration, the queue, history,
-checkpoints and dialog flags are program state.
+Published documents are user data; configuration, history, checkpoints and
+dialog flags are program state. The queue lives only in memory: a checkpoint,
+not the queue, carries an interrupted run to the next start.
 
 - Every write goes to a temporary file in the destination directory and is
   renamed over the target, so a reader sees the old or the complete new file.

@@ -234,7 +234,6 @@ def test_main_checks_runtime_before_importing_pdf_application(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(config, "CONFIG_DIR", str(tmp_path))
-    monkeypatch.setattr(config, "SELECTED_FILE_PATH", str(tmp_path / "selected-files"))
     monkeypatch.setattr(
         config,
         "setup_environment",
@@ -274,9 +273,7 @@ def test_main_image_checks_runtime_before_importing_application() -> None:
 def test_main_propagates_failed_probe_to_pdf_application(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    selected_file = tmp_path / "selected-files"
     monkeypatch.setattr(config, "CONFIG_DIR", str(tmp_path))
-    monkeypatch.setattr(config, "SELECTED_FILE_PATH", str(selected_file))
     monkeypatch.setattr(
         config,
         "setup_environment",

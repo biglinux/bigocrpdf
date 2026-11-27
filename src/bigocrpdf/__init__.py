@@ -169,7 +169,6 @@ def main() -> int:
 
     from bigocrpdf.config import (
         CONFIG_DIR,
-        SELECTED_FILE_PATH,
         setup_environment,
     )
     from bigocrpdf.utils.logger import logger, setup_logger
@@ -194,14 +193,6 @@ def main() -> int:
     ocr_dependency = _check_ocr_dependencies()
 
     os.makedirs(CONFIG_DIR, exist_ok=True)
-
-    # Always start with a clean file queue
-    try:
-        if os.path.exists(SELECTED_FILE_PATH):
-            os.remove(SELECTED_FILE_PATH)
-            logger.info("Cleared file queue at startup")
-    except OSError as e:
-        logger.error(f"Error clearing file queue: {e}")
 
     # Run application
     app = BigOcrPdfApp(ocr_dependency=ocr_dependency)

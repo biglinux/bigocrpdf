@@ -4,6 +4,7 @@ All notable user-visible and release-engineering changes are documented here.
 
 ## Unreleased
 
+- Add, remove and reorder queued files when the settings folder cannot be written or the disk is full: the queue, which never outlived the window, is no longer written to `~/.config/bigocrpdf/selected-file`, and such a change was refused.
 - Read and save settings, history and the resumable session through a symbolic link, as dotfile managers such as GNU Stow, chezmoi or home-manager make: a linked `settings.json` was replaced by a file of default settings.
 - Save TXT, Markdown and ODT exports, merged and split PDFs and editor saves with the permissions new files get from the umask, as the OCR PDF already was: they were readable by their owner only, also in a shared folder.
 - Open images from PDFs, screenshots and other files only in the formats OCR reads, so a crafted image cannot reach a decoder that runs an external program such as Ghostscript. OpenCV refuses images over the same pixel limit as Pillow.
