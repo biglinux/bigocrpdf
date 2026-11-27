@@ -133,55 +133,49 @@ def apply_final_rotation_to_pdf(
     rotations: list[PageRotation],
     start_page: int = 1,
 ) -> None:
-    """Apply final rotation and deletions to PDF file.
-
-    This is the last step - modifies the PDF in place to apply:
-    1. Editor rotations (added to existing /Rotate)
-    2. Page deletions
+    """Apply final rotation and deletions to PDF file, in place.
 
     Args:
         pdf_path: Path to PDF to modify
         rotations: List of PageRotation with editor modifications
         start_page: Starting page number for index mapping (for page range processing)
     """
-    logger.info("Applying final rotations and deletions...")
-
     with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
-        # Collect pages to delete (process in reverse to preserve indices)
-        pages_to_delete = []
-
-        for i in range(len(pdf.pages)):
-            page_num = start_page + i
-
-            # Find rotation info for this page
-            rot_info = None
-            for r in rotations:
-                if r.page_number == page_num:
-                    rot_info = r
-                    break
-
-            if rot_info is None:
-                continue
-
-            if rot_info.editor_rotation != 0:
-                current_rot = int(pdf.pages[i].get("/Rotate", 0))
-                new_rot = (current_rot + rot_info.editor_rotation) % 360
-                pdf.pages[i]["/Rotate"] = new_rot
-                logger.info(
-                    f"Page {page_num}: {current_rot}° + {rot_info.editor_rotation}° = {new_rot}°"
-                )
-
-            # Mark for deletion (deleted or excluded from OCR)
-            if rot_info.deleted or not rot_info.included_for_ocr:
-                pages_to_delete.append(i)
-                reason = "deleted" if rot_info.deleted else "excluded from OCR"
-                logger.info(f"Page {page_num}: marked for removal ({reason})")
-
-        # Delete in reverse order
-        for idx in reversed(pages_to_delete):
-            del pdf.pages[idx]
-            logger.info(f"Deleted page at index {idx}")
-
+        apply_editor_changes(pdf, rotations, start_page)
         pdf.save(pdf_path)
 
     logger.info(f"Applied modifications to: {pdf_path}")
+
+
+def apply_editor_changes(
+    pdf: pikepdf.Pdf,
+    rotations: list[PageRotation],
+    start_page: int = 1,
+) -> None:
+    """Add each page's editor rotation to its /Rotate, its own or inherited,
+    and remove the pages deleted or excluded from OCR.
+
+    Args:
+        pdf: Open PDF whose page at index ``i`` is page ``start_page + i``
+        rotations: List of PageRotation with editor modifications
+        start_page: Starting page number for index mapping (for page range processing)
+    """
+    by_page = {r.page_number: r for r in rotations}
+    pages_to_delete = []
+    for i, page in enumerate(pdf.pages):
+        page_num = start_page + i
+        rot_info = by_page.get(page_num)
+        if rot_info is None:
+            continue
+
+        if rot_info.editor_rotation % 360:
+            page.rotate(rot_info.editor_rotation, relative=True)
+            logger.info(f"Page {page_num}: rotated by {rot_info.editor_rotation}°")
+
+        if rot_info.deleted or not rot_info.included_for_ocr:
+            pages_to_delete.append(i)
+            reason = "deleted" if rot_info.deleted else "excluded from OCR"
+            logger.info(f"Page {page_num}: marked for removal ({reason})")
+
+    for idx in reversed(pages_to_delete):
+        del pdf.pages[idx]
