@@ -37,6 +37,7 @@ from bigocrpdf.utils.durable_writes import (
     numbered_path,
     publish_file_atomically,
     publish_file_exclusively,
+    regular_file_mode,
     write_text_atomically,
 )
 
@@ -194,7 +195,8 @@ def publish_ocr_pdfs(
 ) -> list[Path]:
     """Publish staged OCR PDFs to their requested paths and return the paths used.
 
-    Outputs in the folder of *source*, the document OCR read, take its access mode.
+    A replaced output keeps its access mode; a new one in the folder of
+    *source*, the document OCR read, takes the source's mode.
 
     Each publication is ``(staged_pdf, requested_pdf)``, staged in the
     destination directory. More than one publication is a split output family:
@@ -221,7 +223,7 @@ def publish_ocr_pdfs(
             raise ValueError("OCR output family must use the publication directory")
 
     source_mode = _mode_of_regular_file_in(source, directory) if source is not None else None
-    for index, (staged_pdf, _requested) in enumerate(items):
+    for index, (staged_pdf, requested) in enumerate(items):
         _validated_pdf_page_count(staged_pdf)
         if canonical_family_root is not None and len(items) > 1:
             _write_split_family(
@@ -232,9 +234,11 @@ def publish_ocr_pdfs(
                     part_count=len(items),
                 ),
             )
-        # Last: the source's mode can forbid the rewrite above.
-        if source_mode is not None:
-            os.chmod(staged_pdf, source_mode)
+        # Last: the mode can forbid the rewrite above.
+        replaced_mode = regular_file_mode(requested) if overwrite else None
+        mode = replaced_mode if replaced_mode is not None else source_mode
+        if mode is not None:
+            os.chmod(staged_pdf, mode)
 
     if overwrite:
         published = [

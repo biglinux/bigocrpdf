@@ -127,6 +127,29 @@ def test_split_output_of_a_read_only_source_is_published(tmp_path: Path, overwri
     assert [part.stat().st_mode & 0o777 for part in published] == [0o444, 0o444]
 
 
+@pytest.mark.parametrize("beside_source", (True, False))
+def test_regenerated_output_keeps_the_replaced_mode(tmp_path: Path, beside_source: bool) -> None:
+    source = tmp_path / "scan.pdf"
+    _write_pdf(source)
+    source.chmod(0o644)
+    output_dir = tmp_path if beside_source else tmp_path / "elsewhere"
+    output_dir.mkdir(exist_ok=True)
+    target = output_dir / "scan-ocr.pdf"
+    _write_pdf(target)
+    target.chmod(0o600)
+    staged = output_dir / ".scan-ocr.staged"
+    _write_pdf(staged, pages=2)
+    staged.chmod(0o644)
+
+    published = publish_ocr_pdfs(
+        [(staged, target)], overwrite=True, family_root=target, source=source
+    )
+
+    assert published == [target]
+    assert _pdf_page_count(target) == 2
+    assert target.stat().st_mode & 0o777 == 0o600
+
+
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
