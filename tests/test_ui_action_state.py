@@ -583,19 +583,16 @@ def test_reset_syncs_settings_owner_before_toast():
         show_toast=MagicMock(side_effect=lambda _message: event_order.append("toast")),
     )
 
-    report_settings_saved = MagicMock()
     reset = SettingsResetController(
         MagicMock(),
         settings,
         settings_page_manager.sync_ui_to_settings,
         controller.ui.show_toast,
-        report_settings_saved,
     )
     reset._on_response(MagicMock(), "reset")
 
     settings.reset_to_defaults.assert_called_once_with()
     settings_page_manager.sync_ui_to_settings.assert_called_once_with()
-    report_settings_saved.assert_called_once_with(True)
     assert event_order == ["sync", "toast"]
 
 
@@ -603,14 +600,12 @@ def test_failed_reset_resyncs_and_reports_error():
     settings = SimpleNamespace(reset_to_defaults=MagicMock(side_effect=OSError("disk full")))
     sync = MagicMock()
     show_toast = MagicMock()
-    report_settings_saved = MagicMock()
-    reset = SettingsResetController(MagicMock(), settings, sync, show_toast, report_settings_saved)
+    reset = SettingsResetController(MagicMock(), settings, sync, show_toast)
 
     reset._on_response(MagicMock(), "reset")
 
     sync.assert_called_once_with()
     show_toast.assert_called_once_with("Error saving settings: disk full")
-    report_settings_saved.assert_not_called()
 
 
 def test_full_width_header_uses_system_decoration_layout():

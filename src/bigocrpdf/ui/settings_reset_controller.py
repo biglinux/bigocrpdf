@@ -25,13 +25,11 @@ class SettingsResetController:
         settings: "OcrSettings",
         sync_ui_to_settings: Callable[[], None],
         show_toast: Callable[[str], None],
-        report_settings_saved: Callable[[bool], None],
     ) -> None:
         self._parent = parent
         self._settings = settings
         self._sync_ui_to_settings = sync_ui_to_settings
         self._show_toast = show_toast
-        self._report_settings_saved = report_settings_saved
 
     def confirm(self) -> None:
         """Ask before restoring all settings to defaults."""
@@ -65,5 +63,4 @@ class SettingsResetController:
             self._sync_ui_to_settings()
 
         logger.info("Settings reset to defaults via menu")
-        self._report_settings_saved(True)
         self._show_toast(_("Settings restored to defaults"))

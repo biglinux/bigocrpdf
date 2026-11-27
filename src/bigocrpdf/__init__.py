@@ -168,6 +168,7 @@ def main() -> int:
     setup_i18n()
 
     from bigocrpdf.config import (
+        CONFIG_DIR,
         SELECTED_FILE_PATH,
         setup_environment,
     )
@@ -191,6 +192,8 @@ def main() -> int:
 
     # The GUI starts without the OCR engine and shows why it is missing.
     ocr_dependency = _check_ocr_dependencies()
+
+    os.makedirs(CONFIG_DIR, exist_ok=True)
 
     # Always start with a clean file queue
     try:

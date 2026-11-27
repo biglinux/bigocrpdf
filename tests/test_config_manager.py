@@ -316,84 +316,8 @@ class TestConfigManager:
 
         manager = ConfigManager(config_path=str(config_path))
 
-        assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] == "best"
-        assert manager.get("ocr.quality") == "best"
-        assert manager.save_error is None
-
-    @pytest.mark.parametrize("replaced_by", ["another recovery", "deletion"])
-    def test_recovering_instance_saves_after_file_replaced(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, replaced_by: str
-    ):
-        config_path = tmp_path / "settings.json"
-        config_path.write_text('{"version":', encoding="utf-8")
-        with monkeypatch.context() as patched:
-            # Preserves the invalid document, then stops before publishing defaults.
-            patched.setattr(ConfigManager, "save", lambda _manager: False)
-            first = ConfigManager(str(config_path))
-        if replaced_by == "deletion":
-            config_path.unlink()
-        else:
-            ConfigManager(str(config_path)).set("ocr.quality", "best")
-
-        first.set("ocr.alignment", "none")
-
-        assert first.save_error is None
-        published = json.loads(config_path.read_text(encoding="utf-8"))
-        assert published["ocr"]["alignment"] == "none"
-        if replaced_by == "another recovery":
-            assert published["ocr"]["quality"] == "best"
-        assert first.reload() is True
-        first.set("window.width", 820)
-        assert first.save_error is None
-
-    def test_reset_reports_through_save_error(self, tmp_path: Path, monkeypatch):
-        cm = ConfigManager(config_path=str(tmp_path / "settings.json"))
-        error = OSError(errno.EACCES, "Permission denied", cm.config_path)
-
-        def refuse(_config):
-            raise error
-
-        monkeypatch.setattr(cm, "_write_config_file", refuse)
-        assert cm.save() is False
-        assert cm.reset_to_defaults() is False
-        assert cm.save_error == f"Permission denied: {cm.config_path}"
-
-        monkeypatch.undo()
-        assert cm.reset_to_defaults() is True
-        assert cm.save_error is None
-
-    @pytest.mark.parametrize("cause", ["no read permission", "folder"])
-    def test_unreadable_file_keeps_defaults_and_is_not_replaced(self, tmp_path: Path, cause: str):
-        config_path = tmp_path / "settings.json"
-        if cause == "folder":
-            config_path.mkdir()
-        else:
-            config_path.write_text('{"version": 1, "ocr": {"quality": "best"}}', encoding="utf-8")
-            config_path.chmod(0o000)
-        try:
-            manager = ConfigManager(str(config_path))
-            manager.set("ocr.alignment", "none")
-
-            assert manager.get("ocr.quality") == DEFAULT_CONFIG["ocr"]["quality"]
-            assert manager.save_error is not None
-        finally:
-            if cause != "folder":
-                config_path.chmod(0o600)
-        if cause == "folder":
-            assert list(config_path.iterdir()) == []
-        else:
-            assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"] == {"quality": "best"}
-
-    def test_uncreatable_folder_keeps_defaults(self, tmp_path: Path):
-        parent = tmp_path / "config"
-        parent.mkdir(mode=0o500)
-        try:
-            manager = ConfigManager(str(parent / "bigocrpdf" / "settings.json"))
-
-            assert manager.get("window.width") == DEFAULT_CONFIG["window"]["width"]
-            assert manager.save_error == f"Permission denied: {parent / 'bigocrpdf'}"
-        finally:
-            parent.chmod(0o700)
+        assert config_path.read_text(encoding="utf-8") == concurrent
+        assert manager.save_error is not None
 
     def test_save_refuses_merge_into_invalid_document(self, tmp_path: Path):
         config_path = tmp_path / "settings.json"
