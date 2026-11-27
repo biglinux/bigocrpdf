@@ -38,6 +38,7 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["insert", "-o", "out.pdf", "--from", "{source}", "--pages", ""], "--pages names no page"),
         (["delete", "-o", "out.pdf", "--pages", " , "], "--pages names no page"),
         (["reorder", "-o", "out.pdf", "--order", "1,,2"], "Invalid page order '1,,2'"),
+        (["reorder", "-o", "out.pdf", "--order", "0,1"], "Invalid page order '0,1'"),
         (["extract", "-o", "out.pdf", "--pages", "2-x"], "Invalid page specification '2-x'"),
         (["rotate", "-o", "out.pdf", "--angle", "90", "--pages", "0"], "'0'"),
         (["insert", "-o", "out.pdf", "--from", "{source}", "--at", "-1"], "--at must be"),
@@ -49,6 +50,7 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["ocr", "-o", "out.pdf", "--image-quality", "96"], "--image-quality must be between"),
         (["ocr", "-o", "out.pdf", "--pages", "1,x"], "Invalid page specification 'x'"),
         (["ocr", "-o", "out.pdf", "--save-preprocessed", "dir"], "only with --dewarp-only"),
+        (["split", "-o", "parts", "--pages", "1", "--prefix", "../out"], "--prefix"),
         (
             ["export-odf", "--preserve-text-layout", "--from-json", "{source}"],
             "cannot be combined with --from-json",
@@ -199,6 +201,22 @@ def test_split_counts_read_in_the_singular(tmp_path: Path, capsys) -> None:
     assert capsys.readouterr().out.splitlines()[0] == "Split into 1 part (1 page in total)"
 
 
+def test_split_prefix_names_the_parts(tmp_path: Path) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    parts = tmp_path / "parts"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(
+            ["split", str(source), "-o", str(parts), "--pages", "2", "--prefix", "..report"]
+        )
+
+    assert status == 0
+    assert sorted(path.name for path in parts.iterdir()) == [
+        "..report_part001.pdf",
+        "..report_part002.pdf",
+    ]
+
+
 def _three_page_pdf(path: Path) -> Path:
     import pikepdf
 
@@ -291,13 +309,16 @@ def test_child_interpreters_ignore_modules_planted_in_cwd(
     assert not marker.exists()
 
 
-@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGHUP])
+@pytest.mark.parametrize("signum", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
 def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> None:
-    """A job ended by its session or a kill runs its cleanup, as on Ctrl+C."""
+    """A job ended by Ctrl+C, its session or a kill runs its cleanup and
+    prints no traceback."""
     source = _three_page_pdf(tmp_path / "input.pdf")
     script = (
-        "import sys, time\n"
+        "import signal, sys, time\n"
         "from bigocrpdf import cli\n"
+        # A shell starting the suite in the background hands down SIGINT ignored.
+        "signal.signal(signal.SIGINT, signal.default_int_handler)\n"
         "def running(_args, _logger):\n"
         "    try:\n"
         "        print('running', flush=True)\n"
@@ -310,6 +331,7 @@ def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> 
     child = subprocess.Popen(
         [sys.executable, "-c", script, str(source)],
         stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
     )
@@ -317,12 +339,13 @@ def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> 
         try:
             assert child.stdout.readline() == "running\n"
             child.send_signal(signum)
-            output, _ = child.communicate(timeout=30)
+            output, errors = child.communicate(timeout=30)
         finally:
             child.kill()
 
     assert child.returncode == 128 + signum
     assert output == "cleaned up\n"
+    assert errors == ""
 
 
 def test_missing_input_creates_no_output(tmp_path: Path, capsys) -> None:
@@ -443,6 +466,18 @@ def test_printed_names_cannot_drive_the_terminal(
     assert "\x07" not in printed
 
 
+def test_undecodable_name_printed_escaped(tmp_path: Path, capsys) -> None:
+    # A byte that is not UTF-8 reaches Python as a lone surrogate.
+    missing = tmp_path / os.fsdecode(b"scan\xff.pdf")
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        assert main(["info", str(missing)]) == 1
+
+    printed = capsys.readouterr().err
+    assert "scan\\udcff.pdf" in printed
+    assert "\udcff" not in printed
+
+
 def test_log_records_cannot_drive_the_terminal() -> None:
     import logging
 
@@ -460,6 +495,19 @@ def test_log_records_cannot_drive_the_terminal() -> None:
 
     assert text.startswith("Saved evil\\x1b]0;PWNED\\x07.pdf\nTraceback")
     assert "\x1b" not in text
+
+
+def test_log_message_cannot_forge_lines() -> None:
+    import logging
+
+    from bigocrpdf.cli_terminal import TerminalSafeFormatter
+
+    forged = "a\n12:00:00 - bigocrpdf.cli - INFO - forged.pdf"
+    record = logging.LogRecord("bigocrpdf", logging.INFO, __file__, 1, "Saved %s", (forged,), None)
+
+    text = TerminalSafeFormatter("%(levelname)s - %(message)s").format(record)
+
+    assert text == "INFO - Saved a\\n12:00:00 - bigocrpdf.cli - INFO - forged.pdf"
 
 
 @pytest.mark.parametrize(

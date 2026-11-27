@@ -255,7 +255,12 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
             if not reduced:
                 self._replace_pdf_image(
-                    page, img_pos.name, apply_independent_effects(processed_img, self.config)
+                    page,
+                    img_pos.name,
+                    apply_independent_effects(processed_img, self.config),
+                    geometry_kept=not (
+                        self.preprocessor.geometry_applied or self.preprocessor.crop_applied
+                    ),
                 )
 
         image_results = self._ocr_via_persistent(
@@ -337,8 +342,11 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             )
 
     @staticmethod
-    def _replace_pdf_image(page, img_name: str, img_array: np.ndarray) -> None:
-        """Replace a PDF image XObject with a preprocessed image."""
+    def _replace_pdf_image(
+        page, img_name: str, img_array: np.ndarray, *, geometry_kept: bool
+    ) -> None:
+        """Replace a PDF image XObject with a preprocessed image, unless the
+        JPEG would not be drawn as the original was (``_jpeg_can_replace``)."""
         import io
 
         from PIL import Image
@@ -350,6 +358,10 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             return
 
         h, w = img_array.shape[:2]
+        same_pixels = geometry_kept and (h, w) == (int(xobj.Height), int(xobj.Width))
+        if not _jpeg_can_replace(xobj, same_pixels):
+            logger.debug(f"Keeping {img_name}: its masks or decoding do not carry over")
+            return
         is_gray = len(img_array.shape) == 2
 
         if is_gray:
@@ -367,7 +379,34 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         xobj[pikepdf.Name.Height] = h
         xobj[pikepdf.Name.ColorSpace] = colorspace
         xobj[pikepdf.Name.BitsPerComponent] = 8
+        # pdfimages applied /Decode to the extracted image, and /SMaskInData
+        # describes the JPEG 2000 data just replaced.
+        for key in (pikepdf.Name.Decode, pikepdf.Name.SMaskInData):
+            if key in xobj:
+                del xobj[key]
 
-        # Remove transparency mask: JPEG does not support alpha
-        if pikepdf.Name.SMask in xobj:
-            del xobj[pikepdf.Name.SMask]
+
+def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
+    """Whether an 8-bit JPEG of the extracted image draws like ``xobj``.
+
+    A stencil mask is painted in the fill color, a color key names colors the
+    enhancement changes, and a soft mask with /Matte holds colors premultiplied
+    in the image's color space. pdfimages copies JPEG and JPEG 2000 streams as
+    stored, without their /Decode. A mask image covers the image's square, so
+    it stays aligned only over the same pixels.
+    """
+    soft_mask = xobj.get(pikepdf.Name.SMask)
+    if (
+        xobj.get(pikepdf.Name.ImageMask, False)
+        or isinstance(xobj.get(pikepdf.Name.Mask), pikepdf.Array)
+        or (isinstance(soft_mask, pikepdf.Stream) and pikepdf.Name.Matte in soft_mask)
+    ):
+        return False
+    filters = xobj.get(pikepdf.Name.Filter)
+    stored_as_is = {pikepdf.Name.DCTDecode, pikepdf.Name.JPXDecode} & set(
+        filters if isinstance(filters, pikepdf.Array) else [filters]
+    )
+    if stored_as_is and pikepdf.Name.Decode in xobj:
+        return False
+    masked = pikepdf.Name.SMask in xobj or pikepdf.Name.Mask in xobj
+    return same_pixels or not masked

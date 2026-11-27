@@ -128,6 +128,9 @@ def check_arguments(args: argparse.Namespace) -> None:
             raise ValueError(_("--size must be a finite number greater than 0"))
         if args.ranges is not None:
             _check_names_pages("--ranges", _parse_ranges(args.ranges))
+        # Parts are named <prefix>_part001.pdf inside -o, so only a separator can leave it.
+        if "/" in args.prefix:
+            raise ValueError(_("--prefix is the start of a file name and cannot contain '/'"))
     elif command == "compress":
         _check_between("--quality", args.quality, 1, 95)
         _check_at_least("--dpi", args.dpi, 1)

@@ -24,9 +24,19 @@ def terminal_safe(text: object) -> str:
     )
 
 
-class TerminalSafeFormatter(logging.Formatter):
-    """Log records with each line passed through ``terminal_safe``, so a
-    traceback keeps its lines."""
+def _terminal_safe_lines(text: str) -> str:
+    return "\n".join(terminal_safe(line) for line in text.split("\n"))
 
-    def format(self, record: logging.LogRecord) -> str:
-        return "\n".join(terminal_safe(line) for line in super().format(record).split("\n"))
+
+class TerminalSafeFormatter(logging.Formatter):
+    """Log records whose message stays on one line, while a traceback or stack
+    keeps its lines, each passed through ``terminal_safe``."""
+
+    def formatMessage(self, record: logging.LogRecord) -> str:
+        return terminal_safe(super().formatMessage(record))
+
+    def formatException(self, ei) -> str:
+        return _terminal_safe_lines(super().formatException(ei))
+
+    def formatStack(self, stack_info: str) -> str:
+        return _terminal_safe_lines(super().formatStack(stack_info))

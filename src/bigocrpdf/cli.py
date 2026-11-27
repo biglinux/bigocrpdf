@@ -141,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
     if handler:
         try:
             return handler(args, logger)
+        except KeyboardInterrupt:
+            # Ctrl+C already unwound the job and removed its files; a traceback says nothing.
+            return 128 + signal.SIGINT
         except Exception as e:
             logger.debug("Command failed", exc_info=True)
             print(_("Error: {message}").format(message=terminal_safe(e)), file=sys.stderr)

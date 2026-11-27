@@ -24,7 +24,6 @@ from bigocrpdf.ui.widgets import (
 )
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_image_file
 from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 
 if TYPE_CHECKING:
@@ -71,6 +70,7 @@ class WindowController:
             settings,
             ui.settings_page_manager.sync_ui_to_settings,
             ui.show_toast,
+            ui.report_settings_saved,
         )
 
     def setup_window_actions(self) -> None:
@@ -184,12 +184,12 @@ class WindowController:
             logger.debug("Clipboard URIs contain no valid file paths")
             return
 
-        supported = self._supported_clipboard_files(file_paths)
-        if not supported:
-            self.ui.show_toast(_("No supported files in clipboard"))
-            return
-
-        self._add_clipboard_supported_files(supported)
+        self.ui.dialogs_manager.queue_files(
+            file_paths,
+            "pasted",
+            self._report_clipboard_files_added,
+            lambda: self.ui.show_toast(_("No supported files in clipboard")),
+        )
 
     def _report_clipboard_files_added(self, added: int) -> None:
         if added:
@@ -201,35 +201,6 @@ class WindowController:
                     added,
                 ).format(count=added)
             )
-
-    def _supported_clipboard_files(self, file_paths: list[str]) -> list[str]:
-        return [p for p in file_paths if p.lower().endswith(".pdf") or is_image_file(p)]
-
-    def _add_clipboard_supported_files(self, supported: list[str]) -> None:
-        image_files = [path for path in supported if is_image_file(path)]
-        pdf_files = [path for path in supported if not is_image_file(path)]
-        added = self.settings.add_files(pdf_files) if pdf_files else 0
-
-        if len(image_files) == 1:
-            self.ui.dialogs_manager.queue_images_as_pdfs(
-                [image_files], lambda queued: self._report_clipboard_files_added(added + queued)
-            )
-            return
-        self._report_clipboard_files_added(added)
-        if image_files:
-            self._show_clipboard_image_merge_dialog(image_files)
-
-    def _show_clipboard_image_merge_dialog(self, image_files: list[str]) -> None:
-        self.ui.dialogs_manager.show_image_merge_dialog(
-            image_files,
-            heading=_("Multiple Images Pasted"),
-            body=ngettext(
-                "You pasted {count} image. How would you like to add it?",
-                "You pasted {count} images. How would you like to add them?",
-                len(image_files),
-            ).format(count=len(image_files)),
-            on_complete=self.ui.update_file_info,
-        )
 
     def _on_clipboard_texture_ready(
         self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult

@@ -1210,8 +1210,6 @@ class SettingsQueueMixin:
 
     def _on_drop(self, _drop_target: Gtk.DropTarget, value, _x: float, _y: float) -> bool:
         """Handle file drop events for both single and multiple files."""
-        from bigocrpdf.utils.pdf_utils import is_image_file
-
         if not isinstance(value, Gdk.FileList):
             logger.warning("Unsupported drop value type: %s", type(value).__name__)
             return False
@@ -1224,71 +1222,9 @@ class SettingsQueueMixin:
                 continue
             file_paths.append(file_path)
 
-        valid_file_paths = self._filter_supported_files(file_paths)
-        if not valid_file_paths:
-            logger.warning("No valid files in drop data")
-            return False
-
-        logger.info("%s files dropped", len(valid_file_paths))
-        image_files = [path for path in valid_file_paths if is_image_file(path)]
-        pdf_files = [path for path in valid_file_paths if not is_image_file(path)]
-
-        if pdf_files:
-            self.window.settings.add_files(pdf_files)
-
-        if len(image_files) > 1:
-            self._show_drop_image_merge_dialog(image_files)
-        elif image_files:
-            self.window.ui.dialogs_manager.queue_images_as_pdfs(
-                [image_files], lambda _queued: self.refresh_queue_status()
-            )
-
-        self.refresh_queue_status()
-        return True
-
-    def _show_drop_image_merge_dialog(self, image_files: list[str]) -> None:
-        """Show merge dialog for dropped images."""
-        self.window.ui.dialogs_manager.show_image_merge_dialog(
-            image_files,
-            heading=_("Multiple Images Dropped"),
-            body=ngettext(
-                "You dropped {count} image. How would you like to add it?",
-                "You dropped {count} images. How would you like to add them?",
-                len(image_files),
-            ).format(count=len(image_files)),
-            on_complete=self.refresh_queue_status,
+        return self.window.ui.dialogs_manager.queue_files(
+            file_paths, "dropped", lambda _queued: self.refresh_queue_status()
         )
-
-    def _filter_supported_files(self, file_paths: list[str]) -> list[str]:
-        """Filter file paths to only include valid PDF and image files."""
-        from bigocrpdf.utils.pdf_utils import is_image_file
-
-        queued_identities = {
-            os.path.realpath(path)
-            for path in (
-                *self.window.settings.selected_files,
-                *self.window.settings.original_file_paths.values(),
-            )
-        }
-        valid_paths: list[str] = []
-        for file_path in file_paths:
-            if not file_path.lower().endswith(".pdf") and not is_image_file(file_path):
-                logger.warning("Ignoring unsupported file: %s", file_path)
-                continue
-
-            if not os.path.isfile(file_path):
-                logger.warning("Ignoring missing or non-regular file: %s", file_path)
-                continue
-
-            identity = os.path.realpath(file_path)
-            if identity in queued_identities:
-                logger.info("Ignoring file already represented in queue: %s", file_path)
-                continue
-
-            valid_paths.append(file_path)
-            queued_identities.add(identity)
-
-        return valid_paths
 
     def _remove_single_file(self, idx: int) -> None:
         """Remove a single file from the list."""

@@ -112,29 +112,38 @@ def _manager_queueing_into(settings: MagicMock) -> FileSelectionManager:
     return FileSelectionManager(MagicMock(), settings, ui)
 
 
-def test_single_converted_image_publishes_its_original_path(finish_image_conversions) -> None:
+def test_single_converted_image_publishes_its_original_path(
+    tmp_path: Path, finish_image_conversions
+) -> None:
     settings = MagicMock()
-    settings.add_files.return_value = 0
+    settings.selected_files = []
+    settings.original_file_paths = {}
     settings._add_generated_file.return_value = True
     manager = _manager_queueing_into(settings)
+    image = tmp_path / "source.png"
+    image.write_bytes(b"png")
 
     with patch(
         "bigocrpdf.ui.dialogs_manager.images_to_pdf",
         return_value="/tmp/generated.pdf",
     ):
-        manager.add_files(["source.png"])
+        manager.add_files([str(image)])
         finish_image_conversions()
 
-    settings._add_generated_file.assert_called_once_with("/tmp/generated.pdf", "source.png")
+    settings._add_generated_file.assert_called_once_with("/tmp/generated.pdf", str(image))
     _ui(manager).update_file_info.assert_called_once_with()
 
 
 def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path, finish_image_conversions) -> None:
     settings = MagicMock()
+    settings.selected_files = []
+    settings.original_file_paths = {}
     settings.add_files.return_value = 1
     manager = _manager_queueing_into(settings)
     image = tmp_path / "source.png"
     pdf = tmp_path / "document.pdf"
+    image.write_bytes(b"png")
+    pdf.write_bytes(b"%PDF-1.4\n")
 
     with patch(
         "bigocrpdf.ui.dialogs_manager.images_to_pdf",

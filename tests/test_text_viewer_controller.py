@@ -210,17 +210,6 @@ def test_dialogs_manager_delegates_text_viewer_contract() -> None:
     manager._text_viewer.show_extracted_text.assert_called_once_with("processed.pdf")
 
 
-def test_empty_image_merge_request_completes_without_opening_dialog() -> None:
-    manager = DialogsManager(MagicMock(), MagicMock(), MagicMock())
-    complete = MagicMock()
-
-    with patch("bigocrpdf.ui.dialogs_manager.Adw.AlertDialog") as alert_dialog:
-        manager.show_image_merge_dialog([], heading="Heading", body="Body", on_complete=complete)
-
-    alert_dialog.assert_not_called()
-    complete.assert_called_once_with()
-
-
 def test_merge_failure_completes_without_success_toast() -> None:
     manager = DialogsManager(MagicMock(), MagicMock(), MagicMock())
     manager.queue_images_as_pdfs = MagicMock(side_effect=lambda _groups, on_done: on_done(0))
@@ -229,19 +218,14 @@ def test_merge_failure_completes_without_success_toast() -> None:
     dialog = MagicMock()
 
     with patch("bigocrpdf.ui.dialogs_manager.Adw.AlertDialog", return_value=dialog):
-        manager.show_image_merge_dialog(
-            ["one.png", "two.png"],
-            heading="Heading",
-            body="Body",
-            on_complete=complete,
-        )
+        manager._ask_to_merge(["one.png", "two.png"], "selected", complete)
 
     response_callback = dialog.connect.call_args.args[1]
     response_callback(dialog, "merge")
 
     assert manager.queue_images_as_pdfs.call_args.args[0] == [["one.png", "two.png"]]
     manager._show_toast.assert_not_called()
-    complete.assert_called_once_with()
+    complete.assert_called_once_with(0)
 
 
 @pytest.mark.parametrize(
@@ -261,7 +245,7 @@ def test_unreadable_image_is_reported(tmp_path, response, queued, finish_image_c
     dialog = MagicMock()
 
     with patch("bigocrpdf.ui.dialogs_manager.Adw.AlertDialog", return_value=dialog):
-        manager.show_image_merge_dialog([str(valid), str(garbage)], heading="Heading", body="Body")
+        manager._ask_to_merge([str(valid), str(garbage)], "selected", MagicMock())
     dialog.connect.call_args.args[1](dialog, response)
     finish_image_conversions()
 

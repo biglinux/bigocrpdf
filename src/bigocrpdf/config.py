@@ -46,8 +46,12 @@ SELECTED_FILE_PATH: Final[str] = os.path.join(CONFIG_DIR, "selected-file")
 
 
 def init_config() -> None:
-    """Ensure configuration directory exists (call once at startup)."""
-    os.makedirs(CONFIG_DIR, exist_ok=True)
+    """Create the configuration directory. When it cannot be created, the window
+    still opens and each file kept there reports its own failure to save."""
+    try:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+    except OSError as error:
+        logging.getLogger(LOGGER_NAME).error("Cannot create %s: %s", CONFIG_DIR, error)
 
 
 LOG_LEVEL: int = logging.WARNING
@@ -120,6 +124,6 @@ def setup_environment() -> argparse.Namespace:
     logging.getLogger().setLevel(LOG_LEVEL)
     logging.getLogger(LOGGER_NAME).setLevel(LOG_LEVEL)
 
-    os.makedirs(CONFIG_DIR, exist_ok=True)
+    init_config()
 
     return args
