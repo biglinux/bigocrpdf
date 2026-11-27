@@ -1,17 +1,22 @@
 """Regression tests for OCR output staging and atomic publication."""
 
+import os
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pikepdf
 import pytest
+from pikepdf.models.metadata import PdfMetadata
 
+from bigocrpdf.services.ocr import ocr_document_io
 from bigocrpdf.services.ocr.config import (
     OcrDocument,
     OcrPage,
     ProcessingStats,
 )
+from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.processor import OcrProcessor
 
 
@@ -90,8 +95,6 @@ def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) ->
 
 @pytest.mark.parametrize("overwrite", (True, False))
 def test_split_output_of_a_read_only_source_is_published(tmp_path: Path, overwrite: bool) -> None:
-    from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
-
     source = tmp_path / "doc.pdf"
     _write_pdf(source)
     source.chmod(0o444)
@@ -554,8 +557,6 @@ def test_terminal_failure_counts_completed_but_not_successful_input(
 
 
 def test_a_non_overwriting_batch_shares_one_free_suffix(tmp_path: Path) -> None:
-    from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
-
     staged = [tmp_path / ".first.staged", tmp_path / ".second.staged"]
     for path in staged:
         _write_pdf(path)
@@ -574,8 +575,6 @@ def test_a_non_overwriting_batch_shares_one_free_suffix(tmp_path: Path) -> None:
 def test_overwriting_a_relative_output_keeps_the_published_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
-
     monkeypatch.chdir(tmp_path)
     staged = tmp_path / ".out.staged"
     _write_pdf(staged)
@@ -673,3 +672,176 @@ def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
     assert processor._get_output_file_path(str(generated), 0) == str(
         photo.parent / "receipt-ocr.pdf"
     )
+
+
+# The split family's XMP namespace: a format stored inside every split part.
+_FAMILY_NS = "http://bigocrpdf.biglinux.com.br/ns/ocr/1.0/"
+
+
+def _write_family_part(path: Path, family_root: str, index: int, count: int) -> None:
+    PdfMetadata.register_xml_namespace(_FAMILY_NS, "bigocr")
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+            meta[f"{{{_FAMILY_NS}}}splitFamilyRoot"] = family_root
+            meta[f"{{{_FAMILY_NS}}}splitPartIndex"] = str(index)
+            meta[f"{{{_FAMILY_NS}}}splitPartCount"] = str(count)
+        pdf.save(path)
+
+
+def _overwrite_single_output(directory: Path) -> list[Path]:
+    staged = directory / ".out.staged"
+    _write_pdf(staged)
+    return publish_ocr_pdfs(
+        [(staged, directory / "out.pdf")], overwrite=True, family_root=directory / "out.pdf"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "index", "count", "retired"),
+    [
+        ("out-02.pdf", 2, 2, True),
+        ("out-01.pdf", 1, 1, False),
+        ("out-00.pdf", 0, 2, False),
+        ("out-03.pdf", 3, 2, False),
+        ("out-02.pdf", 1, 2, False),
+    ],
+    ids=["declared-part", "count-of-one", "index-zero", "index-over-count", "other-index"],
+)
+def test_overwrite_retires_only_valid_declared_parts(
+    tmp_path: Path, name: str, index: int, count: int, retired: bool
+) -> None:
+    part = tmp_path / name
+    _write_family_part(part, "out.pdf", index, count)
+
+    assert _overwrite_single_output(tmp_path) == [tmp_path / "out.pdf"]
+
+    assert part.exists() is not retired
+
+
+def test_overwrite_keeps_a_link_to_a_family_part(tmp_path: Path) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    _write_family_part(elsewhere / "kept.pdf", "out.pdf", 2, 2)
+    directory = tmp_path / "outputs"
+    directory.mkdir()
+    (directory / "out-02.pdf").symlink_to(elsewhere / "kept.pdf")
+
+    _overwrite_single_output(directory)
+
+    assert (directory / "out-02.pdf").is_symlink()
+    assert (elsewhere / "kept.pdf").exists()
+
+
+def test_split_outputs_in_two_directories_are_refused(tmp_path: Path) -> None:
+    first_directory = tmp_path / "first"
+    second_directory = tmp_path / "second"
+    first_directory.mkdir()
+    second_directory.mkdir()
+    staged = [first_directory / ".a.staged", second_directory / ".b.staged"]
+    for path in staged:
+        _write_pdf(path)
+
+    with pytest.raises(ValueError, match="one directory"):
+        publish_ocr_pdfs(
+            [(staged[0], first_directory / "a.pdf"), (staged[1], second_directory / "b.pdf")],
+            overwrite=True,
+        )
+
+    assert not (first_directory / "a.pdf").exists()
+    assert not (second_directory / "b.pdf").exists()
+
+
+def test_family_root_in_another_directory_is_refused(tmp_path: Path) -> None:
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "out.pdf").write_bytes(b"the user's own file")
+    staged = tmp_path / ".out.staged"
+    _write_pdf(staged)
+
+    with pytest.raises(ValueError, match="publication directory"):
+        publish_ocr_pdfs(
+            [(staged, tmp_path / "out.pdf")], overwrite=True, family_root=other / "out.pdf"
+        )
+
+    assert (other / "out.pdf").read_bytes() == b"the user's own file"
+    assert not (tmp_path / "out.pdf").exists()
+
+
+def test_racing_writer_moves_whole_batch_to_next_suffix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    staged = [tmp_path / ".first.staged", tmp_path / ".second.staged"]
+    for path in staged:
+        _write_pdf(path)
+    real_publish = ocr_document_io.publish_file_exclusively
+
+    def racing_writer_takes_second_name(source: Path, target: Path) -> None:
+        if target == tmp_path / "part_002.pdf":
+            target.write_bytes(b"another writer")
+        real_publish(source, target)
+
+    monkeypatch.setattr(
+        ocr_document_io, "publish_file_exclusively", racing_writer_takes_second_name
+    )
+
+    published = publish_ocr_pdfs(
+        [(staged[0], tmp_path / "part_001.pdf"), (staged[1], tmp_path / "part_002.pdf")],
+        overwrite=False,
+    )
+
+    assert published == [tmp_path / "part_001-1.pdf", tmp_path / "part_002-1.pdf"]
+    assert not (tmp_path / "part_001.pdf").exists()
+    assert (tmp_path / "part_002.pdf").read_bytes() == b"another writer"
+    assert all(_pdf_page_count(path) == 1 for path in published)
+
+
+def test_staged_fifo_is_refused_without_blocking(tmp_path: Path) -> None:
+    staged = tmp_path / ".out.staged"
+    os.mkfifo(staged)
+    outcome: list[BaseException | list[Path]] = []
+
+    def publish() -> None:
+        try:
+            outcome.append(publish_ocr_pdfs([(staged, tmp_path / "out.pdf")], overwrite=True))
+        except (OSError, ValueError) as error:
+            outcome.append(error)
+
+    worker = threading.Thread(target=publish, daemon=True)
+    worker.start()
+    worker.join(timeout=5)
+    blocked = worker.is_alive()
+    if blocked:
+        # Release the reader blocked opening the FIFO.
+        os.close(os.open(staged, os.O_WRONLY | os.O_NONBLOCK))
+        worker.join()
+
+    assert not blocked
+    assert len(outcome) == 1
+    assert isinstance(outcome[0], ValueError)
+    assert not (tmp_path / "out.pdf").exists()
+
+
+def test_staged_pdf_swapped_before_open_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    staged = tmp_path / ".out.staged"
+    _write_pdf(staged)
+    replacement = tmp_path / ".replacement"
+    _write_pdf(replacement, pages=2)
+    real_open = os.open
+    swapped = []
+
+    def swap_then_open(path, flags, *args):
+        if Path(path) == staged and not swapped:
+            swapped.append(path)
+            os.replace(replacement, staged)
+        return real_open(path, flags, *args)
+
+    monkeypatch.setattr(ocr_document_io.os, "open", swap_then_open)
+
+    with pytest.raises(OSError, match="changed before it was read"):
+        publish_ocr_pdfs([(staged, tmp_path / "out.pdf")], overwrite=True)
+
+    assert swapped
+    assert not (tmp_path / "out.pdf").exists()
