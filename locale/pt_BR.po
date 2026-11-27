@@ -2023,6 +2023,10 @@ msgid "Saved: {}"
 msgstr "Salvo: {}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "Inclua pelo menos uma página para salvar o PDF."
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
 msgstr "Erro ao salvar alterações."
 

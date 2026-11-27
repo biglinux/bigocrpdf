@@ -520,10 +520,12 @@ def write_changes_to_pdf(doc: PDFDocument, output_path: str) -> None:
         new_pdf = pikepdf.Pdf.new()
         resources.callback(new_pdf.close)
         opened_pdfs: dict[str, pikepdf.Pdf] = {}
-        active_pages = [page for page in doc.get_active_pages() if page.included_for_ocr]
+        output_pages = doc.get_output_pages()
+        if not output_pages:
+            raise ValueError("the document has no included page")
 
         _append_active_pages_to_pdf(
-            active_pages,
+            output_pages,
             doc.path,
             new_pdf,
             opened_pdfs,

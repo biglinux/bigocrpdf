@@ -1916,6 +1916,10 @@ msgid "document.pdf"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr ""
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Saved: {}"

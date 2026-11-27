@@ -436,6 +436,21 @@ def test_apply_changes_fails_instead_of_saving_partial_output(
     assert not output_pdf.exists()
 
 
+def test_document_without_an_included_page_is_never_written(tmp_path: Path) -> None:
+    source_pdf = tmp_path / "source.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.save(source_pdf)
+    original = source_pdf.read_bytes()
+    document = PDFDocument(path=str(source_pdf), total_pages=1)
+    document.pages[0].included_for_ocr = False
+
+    with pytest.raises(ValueError, match="no included page"):
+        publish_changes_to_pdf(document, source_pdf)
+
+    assert source_pdf.read_bytes() == original
+
+
 def test_page_tree_whose_parent_chain_loops_is_saved(tmp_path: Path) -> None:
     import signal
 
