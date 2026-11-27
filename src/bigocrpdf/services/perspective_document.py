@@ -11,6 +11,12 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+# Long side over short side of A4 and of Letter, and the relative distance
+# within which a photographed page takes one's exact proportions: below half
+# the 9% between them.
+_PAPER_ASPECTS = (297 / 210, 11 / 8.5)
+_PAPER_ASPECT_TOLERANCE = 0.04
+
 
 def _refine_corners_with_edges(
     gray: np.ndarray,
@@ -381,28 +387,17 @@ def correct_photo_perspective(
     new_w = int(max(top_w, bot_w))
     new_h = int(max(left_h, right_h))
 
-    # Adjust to standard paper aspect ratio.
-    # Photos taken at steep angles distort the aspect ratio severely, so we
-    # use a wide tolerance to catch documents that look nearly square due to
-    # extreme perspective foreshortening.
-    if preserve_aspect:
-        aspect = new_h / new_w if new_w > 0 else 1.0
-        A4_ASPECT = 297 / 210  # ~1.414
-        LETTER_ASPECT = 11 / 8.5  # ~1.294
-        tolerance = 0.5  # wide tolerance for photo distortion
-
-        if abs(aspect - A4_ASPECT) < tolerance:
-            new_h = int(new_w * A4_ASPECT)
-        elif abs(aspect - LETTER_ASPECT) < tolerance and abs(aspect - LETTER_ASPECT) < abs(
-            aspect - A4_ASPECT
-        ):
-            new_h = int(new_w * LETTER_ASPECT)
-        elif abs(aspect - 1 / A4_ASPECT) < tolerance:
-            # Landscape A4
-            new_w = int(new_h * A4_ASPECT)
-        elif abs(aspect - 1 / LETTER_ASPECT) < tolerance:
-            # Landscape Letter
-            new_w = int(new_h * LETTER_ASPECT)
+    # Any other shape keeps its measured proportions: snapping from further off
+    # stretches square cards and receipts, and cannot tell A4 from Letter.
+    if preserve_aspect and new_w > 0 and new_h > 0:
+        portrait = new_h >= new_w
+        aspect = new_h / new_w if portrait else new_w / new_h
+        paper = min(_PAPER_ASPECTS, key=lambda candidate: abs(aspect - candidate))
+        if abs(aspect - paper) <= _PAPER_ASPECT_TOLERANCE * paper:
+            if portrait:
+                new_h = int(new_w * paper)
+            else:
+                new_w = int(new_h * paper)
 
     # Destination rectangle
     dst = np.array(
