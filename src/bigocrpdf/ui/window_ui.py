@@ -16,7 +16,6 @@ from bigocrpdf.ui.settings_page import SettingsPageManager
 from bigocrpdf.ui.terminal_page import TerminalPageManager
 from bigocrpdf.ui.widgets import window_buttons_on_left
 from bigocrpdf.utils.a11y import set_a11y_label
-from bigocrpdf.utils.adw_compat import enable_view_stack_transitions
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 
@@ -67,7 +66,8 @@ class BigOcrPdfUI:
         self.main_stack = Adw.ViewStack()
         # Each page sets the window's minimum width only while it is shown.
         self.main_stack.set_hhomogeneous(False)
-        enable_view_stack_transitions(self.main_stack, _VIEWSTACK_TRANSITION_MS)
+        self.main_stack.set_enable_transitions(True)
+        self.main_stack.set_transition_duration(_VIEWSTACK_TRANSITION_MS)
 
         self.main_stack.add_titled(self.split_view, "main_view", _("Main"))
 
@@ -193,7 +193,8 @@ class BigOcrPdfUI:
 
         self.stack = Adw.ViewStack()
         self.stack.set_vexpand(True)
-        enable_view_stack_transitions(self.stack, _VIEWSTACK_TRANSITION_MS)
+        self.stack.set_enable_transitions(True)
+        self.stack.set_transition_duration(_VIEWSTACK_TRANSITION_MS)
 
         # Content scroll for the file queue
         content_scroll = Gtk.ScrolledWindow()

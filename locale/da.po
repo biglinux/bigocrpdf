@@ -1496,7 +1496,7 @@ msgid "Reset Settings"
 msgstr "Nulstil indstillinger"
 
 #: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py src/bigocrpdf/utils/adw_compat.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Keyboard Shortcuts"
 msgstr "Tastaturgenveje"
 

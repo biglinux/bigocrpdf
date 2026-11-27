@@ -5,8 +5,10 @@ pkgname=bigocrpdf
 pkgdesc="The simplest way to apply OCR to your PDF files, making it possible to search and copy texts from scanned files."
 
 depends=(
-	'gtk4>=4.14'
-	'libadwaita>=1.5'
+	'gtk4>=4.22'
+	'libadwaita>=1.9'
+	# Sandboxed image decoding, through its Gly 2 introspection data
+	'glycin>=2.1'
 	'hicolor-icon-theme'
 	'python>=3.12'
 	'python-gobject'

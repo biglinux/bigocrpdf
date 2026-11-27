@@ -85,8 +85,8 @@ def _bind_image_lifecycle(window: SimpleNamespace) -> None:
 @pytest.mark.parametrize(
     ("gtk_version", "adw_version", "expected_error"),
     [
-        ((4, 13, 9), (1, 5, 0), "GTK 4.14 or newer is required"),
-        ((4, 14, 0), (1, 4, 9), "libadwaita 1.5 or newer is required"),
+        ((4, 21, 9), (1, 9, 0), "GTK 4.22 or newer is required"),
+        ((4, 22, 0), (1, 8, 9), "libadwaita 1.9 or newer is required"),
     ],
 )
 def test_gtk_probe_rejects_unsupported_runtime(
@@ -104,10 +104,10 @@ def test_gtk_probe_rejects_unsupported_runtime(
 @pytest.mark.parametrize(
     ("gtk_version", "adw_version"),
     [
-        # The stack an AppImage built on Ubuntu 24.04 carries.
-        ((4, 14, 5), (1, 5, 0)),
-        # A current desktop.
-        ((4, 22, 0), (1, 9, 3)),
+        # What Ubuntu 26.04 LTS ships.
+        ((4, 22, 0), (1, 9, 0)),
+        # A newer desktop.
+        ((4, 24, 1), (1, 10, 0)),
     ],
 )
 def test_gtk_probe_accepts_supported_runtime(
@@ -187,47 +187,12 @@ def test_pdf_application_uses_libadwaita_shortcuts_dialog() -> None:
         ShortcutsItem=FakeItem,
     )
 
-    # The widgets live behind utils.adw_compat, which picks the native
-    # implementation whenever libadwaita exposes it.
-    with (
-        patch("bigocrpdf.utils.adw_compat.Adw", fake_adw),
-        patch("bigocrpdf.utils.adw_compat.HAS_ADW_SHORTCUTS_DIALOG", True),
-    ):
+    with patch("bigocrpdf.application.Adw", fake_adw):
         dialog = BigOcrPdfApp._build_shortcuts_dialog(SimpleNamespace())
 
     assert [len(section.items) for section in dialog.sections] == [3, 3, 2]
     assert dialog.sections[0].items[0][1] == config.SHORTCUTS.get("add-files", "<Control>o")
     assert dialog.sections[2].items[0][1] == "<Control>question"
-
-
-def test_pdf_application_shortcuts_dialog_degrades_on_old_libadwaita() -> None:
-    """The same shortcuts must survive on the stack an AppImage may carry."""
-    import gi
-
-    gi.require_version("Gtk", "4.0")
-    from gi.repository import Adw, Gtk
-
-    with patch("bigocrpdf.utils.adw_compat.HAS_ADW_SHORTCUTS_DIALOG", False):
-        dialog = BigOcrPdfApp._build_shortcuts_dialog(SimpleNamespace())
-
-    assert isinstance(dialog, Adw.PreferencesDialog)
-
-    accelerators = []
-
-    def walk(widget) -> None:
-        if isinstance(widget, Gtk.ShortcutLabel):
-            accelerators.append(widget.get_property("accelerator"))
-        child = widget.get_first_child()
-        while child is not None:
-            walk(child)
-            child = child.get_next_sibling()
-
-    walk(dialog.get_child() or dialog)
-
-    # Same eight shortcuts the native dialog shows, none dropped.
-    assert len(accelerators) == 8
-    assert config.SHORTCUTS.get("add-files", "<Control>o") in accelerators
-    assert "<Control>question" in accelerators
 
 
 def test_main_checks_runtime_before_importing_pdf_application(
