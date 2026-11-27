@@ -358,3 +358,56 @@ def test_deleted_page_leaves_later_photo_alone(tmp_path: Path) -> None:
     merged = _post_process(tmp_path, config, [False, True, False], {2: "jbig2"})
 
     assert _filters(merged) == [{"/Im0": "/CCITTFaxDecode"}, {"/Im0": "/DCTDecode"}]
+
+
+def _typed_pdf(path: Path, words: list[str]) -> None:
+    """Write a PDF with one page of visible Helvetica text per word."""
+    with pikepdf.Pdf.new() as pdf:
+        for word in words:
+            page = pdf.add_blank_page(page_size=(200, 200))
+            page.Resources = pikepdf.Dictionary(
+                Font=pikepdf.Dictionary(
+                    F1=pikepdf.Dictionary(
+                        Type=pikepdf.Name.Font,
+                        Subtype=pikepdf.Name.Type1,
+                        BaseFont=pikepdf.Name.Helvetica,
+                    )
+                )
+            )
+            page.Contents = pdf.make_stream(f"BT /F1 12 Tf 20 100 Td ({word}) Tj ET".encode())
+        pdf.save(path)
+
+
+def _page_text(path: Path, page: int) -> str:
+    import subprocess
+
+    result = subprocess.run(
+        ["pdftotext", "-f", str(page), "-l", str(page), str(path), "-"],
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+        timeout=10,
+    )
+    return result.stdout
+
+
+@pytest.mark.parametrize("image_format", ["original", "jpeg"])
+def test_page_left_blank_keeps_original(tmp_path: Path, image_format: str) -> None:
+    """A page the text layer leaves blank (typed, failed) comes from the original."""
+    original = tmp_path / "in.pdf"
+    layer = tmp_path / "text.pdf"
+    _typed_pdf(original, ["SCANWORD", "NATIVEWORD"])
+    _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}, {}])
+    config = OCRConfig()
+    config.image_export_format = image_format
+    merged = tmp_path / "merged.pdf"
+
+    unmerged = ProfessionalPDFOCR(config)._merge_text_layer_pdf(
+        original, layer, merged, [True, False]
+    )
+
+    assert unmerged == {}
+    assert "SCANWORD" not in _page_text(merged, 1)
+    assert "NATIVEWORD" in _page_text(merged, 2)
+    with pikepdf.open(merged) as result:
+        assert list(result.pages[0].Resources.XObject.keys()) == ["/Page"]

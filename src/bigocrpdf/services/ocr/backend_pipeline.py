@@ -267,10 +267,14 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         merged_pdf: Path,
         page_standalone_flags: list[bool],
     ) -> dict[int, str]:
-        """Write the merged PDF; return the pages left without their text layer."""
+        """Write the merged PDF; return the pages left without their text layer.
+
+        A page the text layer leaves blank (typed, skipped or unreadable) is
+        never standalone, so it comes from the original.
+        """
         any_standalone = any(page_standalone_flags) if page_standalone_flags else False
         all_standalone = all(page_standalone_flags) if page_standalone_flags else False
-        if self.config.image_export_format not in ("original", "") or all_standalone:
+        if all_standalone:
             import shutil
 
             shutil.copy2(text_layer_pdf, merged_pdf)
