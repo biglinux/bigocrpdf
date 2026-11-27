@@ -296,7 +296,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             progress_callback(87, 100, _("Processing text page images..."))
         self._ocr_native_text_page_images(merged_pdf, native_text_pages, stats, progress_callback)
 
-        native_text = self._extract_native_text(merged_pdf).strip()
+        # The other pages' text layers are already in the OCR text.
+        native_text = self._extract_native_text(merged_pdf, native_text_pages).strip()
         if not native_text:
             return
         stats.full_text = native_text + "\n\n" + stats.full_text if stats.full_text else native_text

@@ -411,3 +411,17 @@ def test_page_left_blank_keeps_original(tmp_path: Path, image_format: str) -> No
     assert "NATIVEWORD" in _page_text(merged, 2)
     with pikepdf.open(merged) as result:
         assert list(result.pages[0].Resources.XObject.keys()) == ["/Page"]
+
+
+def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
+    """The scanned page's text layer is already in the OCR text; only typed pages are added."""
+    merged = tmp_path / "merged.pdf"
+    _typed_pdf(merged, ["ZEBRAQUOTA", "NATIVEWORD"])
+    backend: Any = ProfessionalPDFOCR(OCRConfig())
+    backend._ocr_native_text_page_images = MagicMock()
+    stats = ProcessingStats(full_text="ZEBRAQUOTA\n\n")
+
+    backend._process_native_text_pages(merged, {2}, stats, None)
+
+    assert stats.full_text.count("ZEBRAQUOTA") == 1
+    assert stats.full_text.count("NATIVEWORD") == 1
