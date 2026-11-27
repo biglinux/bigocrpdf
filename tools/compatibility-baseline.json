@@ -1356,7 +1356,6 @@
         "enable_vintage_look": true,
         "scanner_effect_strength": 1.125,
         "text_score_threshold": 0.425,
-        "use_gpu": true,
         "vintage_bw": true
       },
       "text_extraction": {
