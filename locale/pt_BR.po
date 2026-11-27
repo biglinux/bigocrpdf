@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 12:35-0300\n"
+"POT-Creation-Date: 2026-11-27 17:01-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -805,6 +805,10 @@ msgstr "Selecione uma pasta de destino"
 msgid "Failed to start OCR processing"
 msgstr "Falha ao iniciar o processamento OCR"
 
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "O OCR pode começar quando as imagens forem PDFs"
+
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Iniciando…"
@@ -1131,21 +1135,13 @@ msgid "Image file is too large to process safely."
 msgstr "O arquivo de imagem é grande demais para ser processado com segurança."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Nenhum decodificador de imagem compatível está disponível."
+msgid "Animated or multi-page images are not supported."
+msgstr "Imagens animadas ou com várias páginas não são suportadas."
 
 #: src/bigocrpdf/services/screen_capture.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image dimensions exceed the configured safety limit."
 msgstr "As dimensões da imagem excedem o limite de segurança configurado."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Formato de imagem não suportado."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Animated or multi-page images are not supported."
-msgstr "Imagens animadas ou com várias páginas não são suportadas."
 
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
@@ -1743,6 +1739,10 @@ msgid "Grid view (click for list)"
 msgstr "Visualização em grade (clique para exibir em lista)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Convertendo imagens…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Iniciar processamento de OCR"
 
@@ -2037,6 +2037,10 @@ msgid "Show when opening the editor"
 msgstr "Mostrar ao abrir o editor"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Adicionando páginas…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Falha ao adicionar arquivo {}: {}"
@@ -2157,13 +2161,17 @@ msgstr "Falha ao preparar o documento para divisão."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Divisão falhou: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Arquivos resultantes: {parts} · Páginas: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Divisão falhou: {}"
+msgid "Splitting…"
+msgstr "Dividindo…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -3400,6 +3408,10 @@ msgstr "Estilos CSS personalizados carregados com sucesso"
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Principal"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Convertendo imagens em PDF"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"

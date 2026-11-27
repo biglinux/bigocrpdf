@@ -194,6 +194,18 @@ def test_jpeg_thumbnail_over_budget_decodes_at_eighth_scale(tmp_path: Path) -> N
     assert header["scale"] == 8
 
 
+@pytest.mark.parametrize("orientation", [1, 6])
+def test_photo_thumbnail_is_upright_and_fits(tmp_path: Path, orientation: int) -> None:
+    photo = tmp_path / "photo.jpg"
+    shown = _quadrant_photo(photo, (1600, 800), orientation)
+    box = (100, 400)
+
+    with ImageFile(str(photo)) as image, image.page(0, 1e9, fit=box) as page:
+        scale = min(box[0] / shown.width, box[1] / shown.height)
+        assert page.size == (round(shown.width * scale), round(shown.height * scale))
+        assert _close(_quadrant_colors(page), _quadrant_colors(shown))
+
+
 @pytest.mark.parametrize(
     ("samples", "expected"),
     [

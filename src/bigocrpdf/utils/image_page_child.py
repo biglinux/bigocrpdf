@@ -119,8 +119,10 @@ def _jpeg_page(
     if fit is not None:
         with JpegImagePlugin.JpegImageFile(source) as header:
             width, height = header.size
+            # ``fit`` boxes the page upright; these orientations store it on its side.
+            on_side = header.getexif().get(_ORIENTATION, 1) in (5, 6, 7, 8)
         source.seek(0)
-        divisor = _divisor_covering(width, height, fit)
+        divisor = divisor_covering(width, height, (fit[1], fit[0]) if on_side else fit)
         reduced = min(reduced, -(-width // divisor) * -(-height // divisor))
     try:
         image, scale = open_jpeg_within(source, reduced, reduced)
@@ -131,7 +133,7 @@ def _jpeg_page(
         yield _page(image, fit), scale
 
 
-def _divisor_covering(width: int, height: int, fit: tuple[int, int]) -> int:
+def divisor_covering(width: int, height: int, fit: tuple[int, int]) -> int:
     """The largest of libjpeg's 8, 4 and 2 whose scale still covers the size
     a ``width`` x ``height`` page takes inside ``fit``; 1 when none does."""
     shrink = min(fit[0] / width, fit[1] / height, 1.0)

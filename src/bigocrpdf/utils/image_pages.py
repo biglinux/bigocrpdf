@@ -32,7 +32,7 @@ from PIL import Image, JpegImagePlugin, TiffImagePlugin
 import bigocrpdf
 from bigocrpdf.constants import IMAGE_PAGE_DECODE_TIMEOUT_SECS
 from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS, DEFAULT_MAX_PDF_PAGES
-from bigocrpdf.utils.image_page_child import TOO_LARGE, as_page_mode
+from bigocrpdf.utils.image_page_child import TOO_LARGE, as_page_mode, divisor_covering
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import confined
 
@@ -213,7 +213,11 @@ class ImageFile:
         if first != 0 or count == 0:
             raise UnreadableImageError(f"{self.name} has one page")
         image = self._glycin_image()
-        if self.format == "JPEG" and image.get_width() * image.get_height() > max_pixels:
+        width, height = image.get_width(), image.get_height()
+        # glycin decodes whole: a JPEG decodes reduced in the child when the
+        # budget asks for it, or when a thumbnail needs a quarter of it at most.
+        reduced = fit is not None and divisor_covering(width, height, fit) >= 4
+        if self.format == "JPEG" and (width * height > max_pixels or reduced):
             [(header, pixels)] = self._child("pages", max_pixels, fit, 0, 1)
             yield Image.frombytes(header["mode"], tuple(header["size"]), pixels)
             return
