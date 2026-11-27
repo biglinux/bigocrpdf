@@ -626,3 +626,50 @@ def test_stopped_run_reports_unfinished_inputs(
         (name, f"Processing thread error: {cause}") for name in unfinished
     ]
     processor._checkpoint_manager.complete_session.assert_not_called()
+
+
+def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
+    from bigocrpdf.utils.checkpoint_manager import CheckpointManager
+
+    photo = tmp_path / "photos" / "receipt.jpg"
+    photo.parent.mkdir()
+    photo.touch()
+    generated = tmp_path / "tmp" / "bigocr_receipt_2cijwx63.pdf"
+    generated.parent.mkdir()
+    _write_pdf(generated)
+
+    def queue_settings(**queue) -> SimpleNamespace:
+        return SimpleNamespace(
+            dpi=300,
+            destination_folder="",
+            save_in_same_folder=True,
+            use_original_filename=False,
+            get_pdf_suffix=lambda: "ocr",
+            **queue,
+        )
+
+    interrupted = queue_settings(
+        selected_files=[str(generated)],
+        file_modifications={},
+        original_file_paths={str(generated): str(photo)},
+    )
+    CheckpointManager(tmp_path / "state").start_session(
+        interrupted.selected_files,
+        {"dpi": 300, "destination_folder": "", "save_in_same_folder": True},
+        interrupted.file_modifications,
+        interrupted.original_file_paths,
+    )
+    restarted = queue_settings(selected_files=[], file_modifications={}, original_file_paths={})
+    processor = OcrProcessor(
+        restarted,  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+
+    with patch("bigocrpdf.services.processor.track_file") as track_file:
+        assert processor.resume_previous_session() is True
+
+    assert restarted.original_file_paths == {str(generated): str(photo)}
+    track_file.assert_called_once_with(str(generated))
+    assert processor._get_output_file_path(str(generated), 0) == str(
+        photo.parent / "receipt-ocr.pdf"
+    )

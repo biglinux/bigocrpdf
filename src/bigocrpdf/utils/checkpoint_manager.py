@@ -33,6 +33,7 @@ class CheckpointData:
         output_files: Mapping of input files to their output files
         file_errors: Mapping of failed input files to their last error
         file_modifications: Serialized editor state keyed by input file
+        original_file_paths: Person's file behind each generated input
         settings_snapshot: Copy of relevant settings at session start
         start_time: Unix timestamp when processing started
         last_update: Unix timestamp of last checkpoint update
@@ -46,6 +47,7 @@ class CheckpointData:
     output_files: dict[str, str] = field(default_factory=dict)
     file_errors: dict[str, str] = field(default_factory=dict)
     file_modifications: dict[str, Any] = field(default_factory=dict)
+    original_file_paths: dict[str, str] = field(default_factory=dict)
     settings_snapshot: dict[str, Any] = field(default_factory=dict)
     start_time: float = 0.0
     last_update: float = 0.0
@@ -78,12 +80,15 @@ class CheckpointManager:
         files: list[str],
         settings: dict[str, Any] | None = None,
         file_modifications: dict[str, Any] | None = None,
+        original_file_paths: dict[str, str] | None = None,
     ) -> str:
         """Start a new processing session and create initial checkpoint.
 
         Args:
             files: List of file paths to process
             settings: Optional settings snapshot to preserve
+            original_file_paths: Person's file behind each generated input,
+                which names its output
 
         Returns:
             Session ID for tracking
@@ -100,6 +105,11 @@ class CheckpointManager:
             output_files={},
             file_errors={},
             file_modifications=copy.deepcopy(file_modifications) if file_modifications else {},
+            original_file_paths={
+                path: original
+                for path, original in (original_file_paths or {}).items()
+                if path in unique_files
+            },
             settings_snapshot=copy.deepcopy(settings) if settings else {},
             start_time=time.time(),
             last_update=time.time(),
@@ -280,6 +290,12 @@ class CheckpointManager:
             return {}
         return copy.deepcopy(self._current_checkpoint.file_modifications)
 
+    def get_original_file_paths(self) -> dict[str, str]:
+        """Return the person's file behind each generated input of the active checkpoint."""
+        if not self._current_checkpoint:
+            return {}
+        return dict(self._current_checkpoint.original_file_paths)
+
     def discard_session(self) -> bool:
         """Discard the incomplete session checkpoint.
 
@@ -377,6 +393,9 @@ def _checkpoint_from_document(document: object) -> CheckpointData:
     file_modifications = _object_mapping(
         document.get("file_modifications", {}), "file_modifications"
     )
+    original_file_paths = _string_mapping(
+        document.get("original_file_paths", {}), "original_file_paths"
+    )
     settings_snapshot = _object(document.get("settings_snapshot", {}), "settings_snapshot")
 
     # Legacy writers could leave a file in both lists; an output mapping is
@@ -397,6 +416,9 @@ def _checkpoint_from_document(document: object) -> CheckpointData:
         for path, modifications in file_modifications.items()
         if path in queued_files
     }
+    original_file_paths = {
+        path: original for path, original in original_file_paths.items() if path in queued_files
+    }
 
     start_time = _number(document.get("start_time", 0.0), "start_time")
     last_update = _number(document.get("last_update", 0.0), "last_update")
@@ -415,6 +437,7 @@ def _checkpoint_from_document(document: object) -> CheckpointData:
         output_files=output_files,
         file_errors=file_errors,
         file_modifications=file_modifications,
+        original_file_paths=original_file_paths,
         settings_snapshot=settings_snapshot,
         start_time=start_time,
         last_update=last_update,
