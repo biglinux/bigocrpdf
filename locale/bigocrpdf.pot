@@ -1039,7 +1039,15 @@ msgid "Remote locations are not supported"
 msgstr ""
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "File Already Exists"
+msgstr ""
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr ""
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_options_controller.py
@@ -1047,6 +1055,10 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Cancel"
+msgstr ""
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
 msgstr ""
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
@@ -1339,23 +1351,6 @@ msgid "Save Failed"
 msgstr ""
 
 #: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
 msgid "Text saved to {filename}"
 msgstr ""
@@ -1564,7 +1559,8 @@ msgstr ""
 msgid "Could not copy text to the clipboard"
 msgstr ""
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr ""
 

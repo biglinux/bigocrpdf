@@ -1,20 +1,27 @@
 """Contracts for the composed extracted-text viewer and dialog manager."""
 
+import gc
 import subprocess
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
 
 from bigocrpdf.ui.dialogs_manager import DialogsManager
+from bigocrpdf.ui.text_viewer_controller import (
+    Adw,
+    Gdk,
+    GLib,
+    TextViewerController,
+    TextViewerState,
+)
 from bigocrpdf.ui.text_viewer_controller import Gtk as ViewerGtk
-from bigocrpdf.ui.text_viewer_controller import TextViewerController, TextViewerState
 
 
 def _controller(settings=None) -> TextViewerController:
     if settings is None:
         settings = SimpleNamespace(extracted_text={})
-    return TextViewerController(MagicMock(), settings, MagicMock(), MagicMock())
+    return TextViewerController(MagicMock(), settings)
 
 
 def test_cached_extracted_text_is_used_before_file_fallbacks(tmp_path) -> None:
@@ -141,32 +148,57 @@ def test_font_zoom_reuses_one_css_provider() -> None:
     assert state.font_size == 16
 
 
-def test_copy_text_uses_text_clipboard_api() -> None:
-    controller = _controller()
-    clipboard = MagicMock()
+def test_copy_puts_the_text_on_the_clipboard_and_confirms_in_the_viewer() -> None:
+    button = create_autospec(ViewerGtk.Button, instance=True)
+    clipboard = create_autospec(Gdk.Clipboard, instance=True)
+    button.get_clipboard.return_value = clipboard
+    overlay = create_autospec(Adw.ToastOverlay, instance=True)
+    button.get_ancestor.return_value = overlay
 
-    with patch(
-        "bigocrpdf.ui.text_viewer_controller.get_default_clipboard",
-        return_value=clipboard,
-    ):
-        controller._copy_text_to_clipboard("OCR text")
+    TextViewerController._copy_text_to_clipboard(button, "OCR text")
 
-    clipboard.set_text.assert_called_once_with("OCR text")
+    clipboard.set.assert_called_once_with("OCR text")
+    button.get_ancestor.assert_called_once_with(Adw.ToastOverlay)
+    assert overlay.add_toast.call_args.args[0].get_title() == "Copied to clipboard"
+
+
+def test_closed_text_viewers_are_freed() -> None:
+    if Gdk.Display.get_default() is None:
+        pytest.skip("no display")
+    Adw.init()
+    controller = TextViewerController(ViewerGtk.Window(), SimpleNamespace(extracted_text={}))
+    freed: list[int] = []
+
+    def settle() -> None:
+        context = GLib.MainContext.default()
+        while context.pending():
+            context.iteration(False)
+
+    for index in range(3):
+        viewer = controller._create_text_viewer_window("scan.pdf", "OCR text")
+        viewer.weak_ref(freed.append, index)
+        # Destroying the window, which the Close button and Escape lead to,
+        # frees it unless a handler of one of its widgets holds it.
+        viewer.destroy()
+        del viewer
+        settle()
+    gc.collect()
+    settle()
+
+    assert sorted(freed) == [0, 1, 2]
 
 
 def test_dialogs_manager_passes_parent_to_text_viewer() -> None:
     parent = MagicMock()
     settings = MagicMock()
-    toast = MagicMock()
 
     with (
-        patch("bigocrpdf.ui.dialogs_manager.FileSaveController") as file_save,
         patch("bigocrpdf.ui.dialogs_manager.TextViewerController") as text_viewer,
         patch("bigocrpdf.ui.dialogs_manager.PDFOptionsController"),
     ):
-        DialogsManager(parent, settings, toast)
+        DialogsManager(parent, settings, MagicMock())
 
-    text_viewer.assert_called_once_with(parent, settings, toast, file_save.return_value)
+    text_viewer.assert_called_once_with(parent, settings)
 
 
 def test_dialogs_manager_delegates_text_viewer_contract() -> None:

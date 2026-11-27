@@ -9,7 +9,6 @@ import gi
 gi.require_version("Adw", "1")
 from gi.repository import Adw
 
-from bigocrpdf.ui.file_save_controller import FileSaveController
 from bigocrpdf.ui.pdf_options_controller import PDFOptionsController
 from bigocrpdf.ui.text_viewer_controller import TextViewerController
 from bigocrpdf.utils.i18n import _, ngettext
@@ -37,13 +36,7 @@ class DialogsManager:
         self._parent = parent
         self._settings = settings
         self._show_toast = show_toast
-        self._file_save = FileSaveController(parent, show_toast)
-        self._text_viewer = TextViewerController(
-            parent,
-            settings,
-            show_toast,
-            self._file_save,
-        )
+        self._text_viewer = TextViewerController(parent, settings)
         self._pdf_options = PDFOptionsController(parent, settings)
 
     def show_pdf_options_dialog(self, callback: Callable[[bool], None]) -> None:
