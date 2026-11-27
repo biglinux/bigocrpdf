@@ -425,3 +425,40 @@ def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
 
     assert stats.full_text.count("ZEBRAQUOTA") == 1
     assert stats.full_text.count("NATIVEWORD") == 1
+
+
+def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
+    """Each part of a PDF/A output split by size keeps the claim, intents, layout and info."""
+    import os
+
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        for _ in range(3):
+            page = pdf.add_blank_page(page_size=(200, 200))
+            noise = pdf.make_stream(
+                os.urandom(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        pdf.docinfo["/Title"] = "Survey"
+        pdf.save(merged)
+    config = OCRConfig()
+    config.convert_to_pdfa = True
+    config.page_layout = "two_page"
+    config.max_file_size_mb = 1
+    output = tmp_path / "out.pdf"
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(merged, output, ProcessingStats(), None)
+
+    assert len(parts) == 3
+    for part in parts:
+        with pikepdf.open(part) as result:
+            assert result.open_metadata()["pdfaid:part"] == "2"
+            assert "/OutputIntents" in result.Root
+            assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
+            assert str(result.docinfo["/Title"]) == "Survey"

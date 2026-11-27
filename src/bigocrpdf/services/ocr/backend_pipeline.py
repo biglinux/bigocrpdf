@@ -40,6 +40,19 @@ from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import staging_directory
 
 
+def _copy_document_properties(source: pikepdf.Pdf, part: pikepdf.Pdf) -> None:
+    """Give a split part the PDF/A claim (XMP), output intent, page layout and info.
+
+    Outlines and named destinations point at pages and stay behind.
+    """
+    for key in ("/Metadata", "/OutputIntents"):
+        if key in source.Root:
+            part.Root[key] = part.copy_foreign(source.make_indirect(source.Root[key]))
+    if "/PageLayout" in source.Root:
+        part.Root.PageLayout = pikepdf.Name(str(source.Root.PageLayout))
+    part.trailer.Info = part.copy_foreign(source.make_indirect(source.docinfo))
+
+
 def _reserve_output_pdf(output_dir: Path, role: str) -> Path:
     """Reserve a private, unpredictable PDF path on the output filesystem."""
     descriptor, path = tempfile.mkstemp(
@@ -421,7 +434,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                 part_pdf = pikepdf.new()
                 for idx in pages:
                     part_pdf.pages.append(source_pdf.pages[idx])
-                part_pdf.save(str(part_path))
+                _copy_document_properties(source_pdf, part_pdf)
+                part_pdf.save(str(part_path), min_version=source_pdf.pdf_version)
                 part_pdf.close()
                 parts.append(part_path)
                 logger.info(
