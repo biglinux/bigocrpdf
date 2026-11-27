@@ -14,7 +14,7 @@ from unittest.mock import Mock
 import pytest
 
 from bigocrpdf.services.ocr.backend_text_layer import BackendTextLayerMixin
-from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.page_worker import page_is_standalone
 from bigocrpdf.services.ocr.pdf_extractor import Extraction
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import ChunkedOCRMixin
@@ -27,8 +27,11 @@ class _ModeBackend(BackendTextLayerMixin):
         self.config = SimpleNamespace(image_export_format="original")
 
 
-def determine_mode(result: dict, proc_w: int, proc_h: int, export_format: str = "original") -> bool:
-    return page_is_standalone(result | {"proc_w": proc_w, "proc_h": proc_h}, export_format, False)
+def determine_mode(
+    result: dict, proc_w: int, proc_h: int, export_format: str = "original", vintage=False
+) -> bool:
+    config = OCRConfig(image_export_format=export_format, enable_vintage_look=vintage)
+    return page_is_standalone(result | {"proc_w": proc_w, "proc_h": proc_h}, config, False)
 
 
 def _page(**overrides) -> dict:
@@ -102,6 +105,10 @@ class TestExportFormat:
     @pytest.mark.parametrize("export_format", ["original", ""])
     def test_the_default_formats_do_not_replace_the_image(self, export_format):
         assert determine_mode(_page(), 2814, 3864, export_format=export_format) is False
+
+    def test_the_vintage_look_replaces_the_image(self):
+        """The look is drawn on the processed image; the original would hide it."""
+        assert determine_mode(_page(), 2814, 3864, vintage=True) is True
 
 
 class TestDiagnosticLogging:

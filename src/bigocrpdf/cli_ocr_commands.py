@@ -37,12 +37,14 @@ def _build_ocr_config(args: argparse.Namespace) -> "OCRConfig":
     elif args.scanner:
         scanner_enabled = True
 
-    # Enable preprocessing master switch if any enhancement is requested
+    # The OCR-input enhancements run under one switch; the vintage look is an
+    # appearance effect and needs none.
     enable_preprocessing = any(
         [
             args.auto_contrast,
             args.auto_brightness,
             args.denoise,
+            args.border_clean,
         ]
     )
 

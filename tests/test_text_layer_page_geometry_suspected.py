@@ -33,6 +33,7 @@ from bigocrpdf.services.ocr.backend_text_layer import BackendTextLayerMixin
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _processed_page_dimensions,
 )
+from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.page_worker import page_is_standalone
 from bigocrpdf.services.ocr.pdf_assembly import overlay_text_on_original
 from tests.positional_oracle import (
@@ -197,7 +198,7 @@ class TestStandaloneIsForcedByGeometry:
             "original_pdf_rotation": pdf_rotation,
         }
 
-        assert page_is_standalone(result, "original", force_overlay=False) is True
+        assert page_is_standalone(result, OCRConfig(), force_overlay=False) is True
 
 
 class TestForceOverlayWithGeometry:
@@ -211,14 +212,19 @@ class TestForceOverlayWithGeometry:
     """
 
     def test_force_overlay_keeps_a_corrected_page_standalone(self):
-        assert page_is_standalone(_corrected_page(), "original", force_overlay=True) is True
+        assert page_is_standalone(_corrected_page(), OCRConfig(), force_overlay=True) is True
 
     @pytest.mark.parametrize("export_format", ["original", "jpeg"])
     def test_force_overlay_applies_to_an_uncorrected_page(self, export_format):
         """The original purpose survives: preserve the untouched composite."""
         result = _corrected_page() | {"geometry_applied": False, "orientation_angle": 90}
 
-        assert page_is_standalone(result, export_format, force_overlay=True) is False
+        assert (
+            page_is_standalone(
+                result, OCRConfig(image_export_format=export_format), force_overlay=True
+            )
+            is False
+        )
 
 
 def _corrected_page() -> dict:

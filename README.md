@@ -182,7 +182,8 @@ corrections and the scanner effect; contrast, brightness, denoising and border c
 opt-in options of `bigocrpdf-cli ocr`.
 The scanner effect only changes page images the program rewrites into the PDF; OCR always
 reads the page without it, because whitening textured paper costs the recognizer more text
-than it gains.
+than it gains. The vintage look (`--vintage`, `--vintage-bw`) rewrites every page image with
+it, and OCR reads the page without it too.
 
 ### Output and export
 

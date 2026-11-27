@@ -495,19 +495,20 @@ def _page_success_result(
         "success": True,
     }
     result["standalone"] = page_is_standalone(
-        result, args["config"].image_export_format, args.get("force_overlay", False)
+        result, args["config"], args.get("force_overlay", False)
     )
     return result
 
 
-def page_is_standalone(result: dict[str, Any], export_format: str, force_overlay: bool) -> bool:
+def page_is_standalone(result: dict[str, Any], config: OCRConfig, force_overlay: bool) -> bool:
     """Whether the PDF page is drawn from the processed image (standalone),
     or keeps its original image with the OCR text laid over it (overlay).
 
     ``result`` holds the page's sizes in pixels before and after
-    preprocessing and what moved its pixels. Appearance effects (scanner,
-    vintage) never make a page standalone: re-encoding a low-quality JPEG
-    loses detail and breaks the layers of a mixed-raster page.
+    preprocessing and what moved its pixels. The scanner effect never makes a
+    page standalone: re-encoding a low-quality JPEG loses detail and breaks the
+    layers of a mixed-raster page. The vintage look does, since it exists only
+    to be shown.
     """
     # force_overlay keeps the original composite of a masked or oversized
     # page, unless a geometric correction moved the pixels: no inverse
@@ -536,6 +537,10 @@ def page_is_standalone(result: dict[str, Any], export_format: str, force_overlay
             f"{change_ratio:.1%}), using processed image in PDF"
         )
         return True
+    if config.enable_vintage_look:
+        logger.debug(f"Page {page_num}: using processed image (vintage look)")
+        return True
+    export_format = config.image_export_format
     if export_format not in ("original", ""):
         logger.debug(f"Page {page_num}: using processed image (export format: {export_format})")
         return True
