@@ -11,6 +11,7 @@ from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.pdf_extractor import _page_dimensions
 from bigocrpdf.services.ocr.pdf_image_analysis import inspect_pdf_resource_metrics
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import _chunk_result_render_size
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
 
@@ -55,6 +56,7 @@ def _write_metadata_only_pdf(
 def _backend(config: OCRConfig) -> ProfessionalPDFOCR:
     engine = object.__new__(ProfessionalPDFOCR)
     engine.config = config
+    engine.image_decoder = PdfImageDecoder()
     return engine
 
 

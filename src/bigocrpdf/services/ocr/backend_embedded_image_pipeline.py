@@ -14,13 +14,9 @@ from bigocrpdf.services.ocr.ocr_postprocess import read_refined
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
-from bigocrpdf.services.ocr.page_worker import _apply_pdf_rotation, turn_image
+from bigocrpdf.services.ocr.page_worker import turn_image
 from bigocrpdf.services.ocr.pdf_assembly import append_text_to_page, create_text_layer_commands
-from bigocrpdf.services.ocr.pdf_extractor import (
-    extract_image_positions,
-    load_image_with_exif_rotation,
-)
-from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
+from bigocrpdf.services.ocr.pdf_extractor import extract_image_positions
 from bigocrpdf.services.ocr.pipeline_mixed_content import _prefer_native_text, record_image_failure
 from bigocrpdf.services.ocr.ppocr_native import (
     OCR_IMAGE_SUFFIX,
@@ -33,28 +29,34 @@ from bigocrpdf.services.ocr.ppocr_native import (
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import rgb_image
 
 
 class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     """OCR images embedded inside otherwise native-text PDF pages."""
 
-    def _extract_xobj_image(self, xobj, xobj_name: str):
-        """Extract a numpy RGB array from a PDF XObject, or None."""
+    def _extract_xobj_image(self, xobj, xobj_name: str) -> np.ndarray | None:
+        """A PDF image XObject large enough to hold text, as ``_decode_xobject`` gives it."""
         try:
             px_w, px_h = int(xobj.get("/Width", 0)), int(xobj.get("/Height", 0))
         except (TypeError, ValueError):
             return None
         if px_w < MIN_TEXT_BOX_WIDTH_PX or px_h < MIN_TEXT_BOX_HEIGHT_PX:
             return None
-        source = open_pdf_image(xobj, self.config.max_image_megapixels * 1_000_000)
+        return self._decode_xobject(xobj, xobj_name)
+
+    def _decode_xobject(self, xobj, xobj_name: str) -> np.ndarray | None:
+        """A PDF image XObject's pixels in BGR as stored, or None when they
+        cannot be decoded within the configured size and the decoder's limits."""
+        source = self.image_decoder.open(xobj, self.config.max_image_megapixels * 1_000_000)
         if source is None:
             logger.warning(
                 f"Skipping {xobj_name}: it cannot be decoded within "
                 f"{self.config.max_image_megapixels:g} MP and the decoder's limits"
             )
             return None
-        with source, source.convert("RGB") as rgb_image:
-            return np.array(rgb_image)
+        with source, rgb_image(source) as rgb:
+            return cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
 
     def _ocr_page_embedded_images(
         self,
@@ -221,7 +223,6 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
 
     def _ocr_image_in_page(
         self,
-        img_path: Path,
         img_pos,
         pdf: "pikepdf.Pdf",
         page: "pikepdf.Page",
@@ -233,41 +234,33 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         skip_preprocessing: bool = False,
         image_of: tuple[int, int] = (1, 1),
     ) -> list[str]:
-        img = load_image_with_exif_rotation(
-            img_path, self.config.max_image_megapixels, self.config.max_render_megapixels
-        )
-        if img is None:
-            logger.warning(f"Could not load image: {img_path}")
-            return []
-        # pdfimages writes the pixels as stored; they are read, and their text
-        # placed, as the page's drawing shows them.
-        img, *_ = _apply_pdf_rotation(img, str(img_path), page_num, 0, img_pos.turn)
-
-        # A photo decoded at a reduced JPEG scale is read, never written back
-        # over its full-size original.
         try:
             xobj = page.Resources.XObject[img_pos.name]
-            stored_pixels = int(xobj.Width) * int(xobj.Height)
-        except (AttributeError, KeyError, TypeError, ValueError):
-            stored_pixels = 0
-        reduced = stored_pixels > img.shape[0] * img.shape[1]
+        except (AttributeError, KeyError):
+            logger.warning(f"Page {page_num}: its resources hold no image {img_pos.name}")
+            return []
+        img = self._decode_xobject(xobj, img_pos.name)
+        if img is None:
+            return []
+        # The pixels come as stored; they are read, and their text placed, as
+        # the page's drawing shows them.
+        img = turn_image(img, img_pos.turn)
         if skip_preprocessing:
             processed_img = img
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
-            if not reduced:
-                mirrored, degrees = img_pos.turn
-                self._replace_pdf_image(
-                    page,
-                    img_pos.name,
-                    turn_image(
-                        apply_independent_effects(processed_img, self.config),
-                        (mirrored, degrees if mirrored else -degrees),
-                    ),
-                    geometry_kept=not (
-                        self.preprocessor.geometry_applied or self.preprocessor.crop_applied
-                    ),
-                )
+            mirrored, degrees = img_pos.turn
+            self._replace_pdf_image(
+                page,
+                img_pos.name,
+                turn_image(
+                    apply_independent_effects(processed_img, self.config),
+                    (mirrored, degrees if mirrored else -degrees),
+                ),
+                geometry_kept=not (
+                    self.preprocessor.geometry_applied or self.preprocessor.crop_applied
+                ),
+            )
 
         image_results = self._ocr_via_persistent(
             processed_img, ocr_worker, stats, page_num, image_of
@@ -385,8 +378,8 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         xobj[pikepdf.Name.Height] = h
         xobj[pikepdf.Name.ColorSpace] = colorspace
         xobj[pikepdf.Name.BitsPerComponent] = 8
-        # pdfimages applied /Decode to the extracted image, and /SMaskInData
-        # describes the JPEG 2000 data just replaced.
+        # The decoder applied /Decode to the samples it decoded, and
+        # /SMaskInData describes the JPEG 2000 data just replaced.
         for key in (pikepdf.Name.Decode, pikepdf.Name.SMaskInData):
             if key in xobj:
                 del xobj[key]
@@ -397,7 +390,7 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
 
     A stencil mask is painted in the fill color, a color key names colors the
     enhancement changes, and a soft mask with /Matte holds colors premultiplied
-    in the image's color space. pdfimages copies JPEG and JPEG 2000 streams as
+    in the image's color space. Glycin decodes JPEG and JPEG 2000 streams as
     stored, without their /Decode. A mask image covers the image's square, so
     it stays aligned only over the same pixels.
     """

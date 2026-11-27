@@ -204,31 +204,10 @@ def extract_image_positions(pdf_path: Path) -> dict[int, list[ImagePosition]]:
 
 @dataclass
 class PdfImageInfo:
-    """Metadata for a single image entry from ``pdfimages -list``."""
+    """The pixel size of one image entry from ``pdfimages -list``."""
 
-    idx: int
-    img_type: str
     width: int
     height: int
-    comp_size: int  # compressed size in bytes (from pdfimages -list "size" column)
-    object_id: int = 0  # PDF object number (from pdfimages -list "object" column)
-
-
-def _parse_size_field(s: str) -> int:
-    """Parse a size field like '249K', '5411B', '1.2M' into bytes."""
-    s = s.strip()
-    if s.endswith("K"):
-        return int(float(s[:-1]) * 1024)
-    if s.endswith("M"):
-        return int(float(s[:-1]) * 1024 * 1024)
-    if s.endswith("G"):
-        return int(float(s[:-1]) * 1024 * 1024 * 1024)
-    if s.endswith("B"):
-        return int(float(s[:-1]))
-    try:
-        return int(float(s))
-    except ValueError:
-        return 0
 
 
 def parse_pdfimages_list(
@@ -259,71 +238,15 @@ def parse_pdfimages_list(
         if len(parts) < 14:
             continue
         try:
+            # page num type width height color comp bpc enc interp object ID ...
             page_num = int(parts[0])
-            img_idx = int(parts[1])
             img_type = parts[2]
             width = int(parts[3])
             height = int(parts[4])
-            # Standard column layout (0-indexed):
-            # page num type width height color comp bpc enc interp object ID x-ppi y-ppi size ratio
-            # "object" (PDF object number) is at 10, "size" at 14.
-            object_id = int(parts[10])
-            comp_size = _parse_size_field(parts[14])
-        except (ValueError, IndexError):
+        except ValueError:
             continue
         if img_type in ("mask", "smask"):
             masked_pages.add(page_num)
             continue
-        info = PdfImageInfo(
-            idx=img_idx,
-            img_type=img_type,
-            width=width,
-            height=height,
-            comp_size=comp_size,
-            object_id=object_id,
-        )
-        mapping.setdefault(page_num, []).append(info)
+        mapping.setdefault(page_num, []).append(PdfImageInfo(width, height))
     return mapping, masked_pages
-
-
-def match_positions_to_images(
-    positions: list[ImagePosition],
-    infos: list[PdfImageInfo],
-    obj_by_name: dict[str, int],
-    dims_by_name: dict[str, tuple[int, int]],
-) -> list[tuple[ImagePosition, "PdfImageInfo | None"]]:
-    """Pair each image position with the extracted image it actually belongs to.
-
-    Each ``ImagePosition`` is the *display* rectangle of one image on the page;
-    each ``PdfImageInfo`` describes one *extracted* image file.  They must be
-    paired by identity, not by sort order: pairing the largest extracted image
-    with whichever position comes first in the content stream crams a full-page
-    scan's OCR text into, e.g., a 75 pt logo box, scrambling the text layer.
-
-    Matching uses PDF object identity first, allowing one extracted image to be
-    reused when the same XObject is drawn more than once. Dimension fallback is
-    greedy and uses each remaining ``PdfImageInfo`` at most once.
-    A position with no match yields ``None`` so the caller can fall back.
-    """
-    remaining = list(infos)
-    result: list[tuple[ImagePosition, PdfImageInfo | None]] = []
-
-    def _take(pred) -> "PdfImageInfo | None":
-        for i, info in enumerate(remaining):
-            if pred(info):
-                return remaining.pop(i)
-        return None
-
-    for pos in positions:
-        obj = obj_by_name.get(pos.name)
-        match = None
-        if obj:
-            match = next((info for info in infos if info.object_id == obj), None)
-            if match is not None:
-                remaining = [info for info in remaining if info is not match]
-        if match is None:
-            dims = dims_by_name.get(pos.name)
-            if dims:
-                match = _take(lambda info, d=dims: (info.width, info.height) == d)
-        result.append((pos, match))
-    return result

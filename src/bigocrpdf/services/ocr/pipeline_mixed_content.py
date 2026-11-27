@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pikepdf
 
-from bigocrpdf.constants import MIN_IMAGE_BOX_SIZE_PX, PDF_TOOL_TIMEOUT_SECS
+from bigocrpdf.constants import MIN_IMAGE_BOX_SIZE_PX
 from bigocrpdf.services.ocr.config import ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.native_text_verification import (
@@ -30,18 +30,15 @@ from bigocrpdf.services.ocr.pdf_assembly import (
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
     ImagePosition,
-    PdfImageInfo,
     extract_image_positions,
     page_has_ocr_text,
     parse_pdfimages_list,
 )
 from bigocrpdf.services.ocr.pdf_page_geometry import render_page_for_ocr
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import (
-    _index_extracted_images,
     _mixed_progress_bands,
     _mixed_render_candidates,
     _pdf_page_size,
-    _position_image_pairs,
     _reflow_text,
     omitted_pages,
 )
@@ -53,7 +50,7 @@ from bigocrpdf.services.ocr.rotation import (
 )
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
+from bigocrpdf.utils.pdf_utils import run_confined
 from bigocrpdf.utils.temp_manager import reserve_output_pdf, staging_directory
 
 
@@ -138,10 +135,8 @@ class MixedContentMixin(OCRJobHost):
         self,
         input_pdf: Path,
         pdf,
-        images_dir: Path,
         temp_dir: str,
         image_positions: dict,
-        pdfimages_map: dict[int, list[PdfImageInfo]],
         render_candidates: set[int],
         excluded_pages: set[int],
         stats: ProcessingStats,
@@ -171,23 +166,15 @@ class MixedContentMixin(OCRJobHost):
                 progress_band=render_band,
             )
 
-        extracted_images = []
-        if positioned_image_positions:
-            if progress_callback:
-                progress_callback(5 + render_band, 100, _("Extracting images..."))
-            extracted_images = self._extract_images(input_pdf, images_dir)
-
         self._ocr_image_pages(
             pdf,
             positioned_image_positions,
-            extracted_images,
             sum(len(imgs) for imgs in positioned_image_positions.values()),
             stats,
             ocr_texts,
             ocr_worker,
             progress_callback,
             excluded_pages=excluded_pages,
-            pdfimages_map=pdfimages_map,
             progress_start=5 + render_band,
             progress_band=pos_band,
         )
@@ -285,9 +272,6 @@ class MixedContentMixin(OCRJobHost):
         ocr_texts: list[str] = []
 
         with staging_directory(Path(tempfile.gettempdir()), "bigocrpdf_mixed_") as temp_dir:
-            images_dir = Path(temp_dir) / "images"
-            images_dir.mkdir()
-
             ocr_worker = self._start_ocr_worker()
             try:
                 kernel_tier = ocr_worker.wait_ready()
@@ -302,10 +286,8 @@ class MixedContentMixin(OCRJobHost):
                     self._run_mixed_ocr_pass(
                         input_pdf,
                         pdf,
-                        images_dir,
                         temp_dir,
                         image_positions,
-                        pdfimages_map,
                         render_candidates,
                         excluded_pages,
                         stats,
@@ -334,35 +316,26 @@ class MixedContentMixin(OCRJobHost):
         self,
         pdf,
         image_positions: dict,
-        extracted_images: list,
         total_images: int,
         stats: ProcessingStats,
         ocr_texts: list[str],
         ocr_worker: Worker,
         progress_callback: Callable[[int, int, str], None] | None,
         excluded_pages: set[int] | None = None,
-        pdfimages_map: dict[int, list[PdfImageInfo]] | None = None,
         progress_start: int = 10,
         progress_band: int = 80,
     ) -> None:
-        """OCR all image-bearing pages, modifying the PDF in place.
-
-        Uses *pdfimages_map* (from ``pdfimages -list``) for correct
-        alignment between extracted image files and page positions.
-        """
+        """OCR all image-bearing pages, modifying the PDF in place."""
         enhance = self.config.enhance_embedded_images
         logger.info(f"Mixed content: enhance_embedded_images={enhance}")
         processed_images = 0
         _excluded = excluded_pages or set()
-        _pdfmap = pdfimages_map or {}
 
         for page_num in sorted(image_positions.keys()):
             processed_images += self._ocr_positioned_image_page(
                 pdf,
                 page_num,
                 image_positions[page_num],
-                _pdfmap.get(page_num, []),
-                extracted_images,
                 processed_images,
                 total_images,
                 stats,
@@ -379,8 +352,6 @@ class MixedContentMixin(OCRJobHost):
         pdf,
         page_num: int,
         page_imgs: list[ImagePosition],
-        page_img_infos: list[PdfImageInfo],
-        extracted_images: list[Path],
         processed_images: int,
         total_images: int,
         stats: ProcessingStats,
@@ -409,14 +380,13 @@ class MixedContentMixin(OCRJobHost):
             )
 
         page_width, page_height = _pdf_page_size(page)
-        return self._ocr_positioned_image_pairs(
+        return self._ocr_positioned_images(
             pdf,
             page,
             page_num,
             page_width,
             page_height,
-            _position_image_pairs(page, page_imgs, page_img_infos),
-            _index_extracted_images(extracted_images),
+            page_imgs,
             stats,
             ocr_texts,
             ocr_worker,
@@ -440,34 +410,28 @@ class MixedContentMixin(OCRJobHost):
             logger.info(f"Page {page_num}: stripped {stripped} old OCR text block(s) before re-OCR")
         return True
 
-    def _ocr_positioned_image_pairs(
+    def _ocr_positioned_images(
         self,
         pdf,
         page,
         page_num: int,
         page_width: float,
         page_height: float,
-        pairs: list[tuple[ImagePosition, PdfImageInfo | None]],
-        idx_to_path: dict[int, Path],
+        page_imgs: list[ImagePosition],
         stats: ProcessingStats,
         ocr_texts: list[str],
         ocr_worker: Worker,
     ) -> int:
-        located = []
-        for img_pos, info in pairs:
-            img_path = idx_to_path.get(info.idx) if info is not None else None
-            if img_path is None:
-                logger.warning(f"Page {page_num}: no extracted image for position {img_pos.name}")
-            elif min(img_pos.width, img_pos.height) < MIN_IMAGE_BOX_SIZE_PX:
-                # Likely an icon or a decoration.
-                logger.debug(f"Skipping small image: {img_pos.width}x{img_pos.height}")
-            else:
-                located.append((img_pos, img_path))
+        # A smaller one is likely an icon or a decoration.
+        located = [
+            img_pos
+            for img_pos in page_imgs
+            if min(img_pos.width, img_pos.height) >= MIN_IMAGE_BOX_SIZE_PX
+        ]
         processed = 0
-        for number, (img_pos, img_path) in enumerate(located, 1):
+        for number, img_pos in enumerate(located, 1):
             try:
                 texts = self._ocr_image_in_page(
-                    img_path,
                     img_pos,
                     pdf,
                     page,
@@ -484,7 +448,7 @@ class MixedContentMixin(OCRJobHost):
             except InterruptedError:
                 raise
             except Exception as e:
-                logger.exception(f"Error processing image {img_path}")
+                logger.exception(f"Error processing image {img_pos.name} on page {page_num}")
                 record_image_failure(stats, page_num, (number, len(located)), e)
         return processed
 
@@ -645,25 +609,3 @@ class MixedContentMixin(OCRJobHost):
         text = text.replace("\f", "\n\n")
         text = _reflow_text(text)
         return text
-
-    @staticmethod
-    def _extract_images(input_pdf: Path, images_dir: Path) -> list[Path]:
-        """Extract every image of the PDF, numbered as ``pdfimages -list`` numbers them.
-
-        JPEG and JPEG 2000 images are written as stored, other CMYK images as
-        TIFF, and the rest, JBIG2 and CCITT included, as PNG, which OpenCV and
-        PIL read.
-        """
-        images_dir = Path(os.path.abspath(images_dir))
-        source = os.path.abspath(input_pdf)
-        cmd = ["pdfimages", "-png", "-tiff", "-j", "-jp2", source, str(images_dir / "img")]
-        try:
-            run_confined(
-                cmd, read=[source], write=[images_dir], timeout=PDF_TOOL_TIMEOUT_SECS, check=True
-            )
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
-            raise RuntimeError(f"Failed to extract images: {e}") from e
-
-        extracted = sorted(f for f in images_dir.glob("img-*") if is_regular_file(f))
-        logger.info(f"Extracted {len(extracted)} images")
-        return extracted

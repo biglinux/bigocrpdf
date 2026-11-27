@@ -292,21 +292,29 @@ def _grained_ramp(channels: int) -> np.ndarray:
     return (np.arange(200)[None, :, None] + grain).astype(np.uint8)
 
 
-def test_compress_writes_cmyk_as_cmyk(tmp_path: Path) -> None:
+@pytest.mark.parametrize("stored_as", ["samples", "jpeg"])
+def test_compress_writes_cmyk_as_cmyk(tmp_path: Path, stored_as: str) -> None:
     import io
 
     from PIL import Image
 
     samples = _grained_ramp(4)
+    encoding = {}
+    data = samples.tobytes()
+    if stored_as == "jpeg":
+        buffer = io.BytesIO()
+        Image.fromarray(samples, "CMYK").save(buffer, "JPEG", quality=100)
+        data, encoding = buffer.getvalue(), {"Filter": pikepdf.Name.DCTDecode}
     source = _pdf_with_image(
         tmp_path / "in.pdf",
-        data=samples.tobytes(),
+        data=data,
         Type=pikepdf.Name.XObject,
         Subtype=pikepdf.Name.Image,
         Width=200,
         Height=200,
         ColorSpace=pikepdf.Name.DeviceCMYK,
         BitsPerComponent=8,
+        **encoding,
     )
 
     result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf", image_dpi=600)
@@ -508,7 +516,7 @@ def test_compress_never_decodes_bilevel_images(tmp_path: Path, encoding) -> None
         Filter=encoding,
     )
 
-    with patch.object(pdf_operations, "open_pdf_image") as decode:
+    with patch.object(pdf_operations.PdfImageDecoder, "open") as decode:
         result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf")
 
     assert result.success

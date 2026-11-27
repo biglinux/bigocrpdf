@@ -1,12 +1,19 @@
 """The decoder for image XObjects read from a user's PDF: glycin for JPEG and
-JPEG 2000, a memory- and time-limited child process for the rest."""
+JPEG 2000, a confined, memory- and time-limited child process for the rest."""
 
 import base64
 import io
+import os
 import shutil
+import signal
+import subprocess
+import sys
+import threading
 import time
 import zlib
 from functools import cache
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -14,21 +21,46 @@ import pikepdf
 import pytest
 from PIL import Image, ImageCms
 
-from bigocrpdf.services.ocr import pdf_image_child, pdf_image_decoder
+from bigocrpdf.services.ocr import pdf_image_decoder
 from bigocrpdf.services.ocr.bilevel_optimizer import _embed_ccitt, _embed_jbig2
+from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.jbig2_encoder import (
     encode_ccitt_g4,
     encode_jbig2,
     jbig2enc_available,
 )
-from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
-from bigocrpdf.utils.pdf_utils import PdfToolError
+from bigocrpdf.services.ocr.ocr_runtime_diagnostics import record_ocr_runtime_diagnostics
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder, jpeg_decoder_state
+from bigocrpdf.utils.pdf_utils import sandbox_state
 
 _MAX_PIXELS = 128_000_000
 # What the application process may grow by while a bomb is refused.
 _MAX_GROWTH_BYTES = 64 << 20
 
 Name = pikepdf.Name
+_CHILD_MODULE = b"bigocrpdf.services.ocr.pdf_image_child"
+needs_sandbox = pytest.mark.skipif(sandbox_state()[0] is None, reason="no usable bwrap")
+# Each JPEG and JPEG 2000 test runs through glycin and through the child that
+# decodes them where glycin cannot run.
+_JPEG_DECODERS = pytest.mark.parametrize(
+    "glycin", [True, False], ids=["glycin", "without glycin"], indirect=True
+)
+
+
+@pytest.fixture(scope="module")
+def decoder():
+    with PdfImageDecoder() as module_decoder:
+        yield module_decoder
+
+
+@pytest.fixture
+def glycin(request):
+    if request.param:
+        assert jpeg_decoder_state() == pdf_image_decoder.GLYCIN
+        yield
+        return
+    with patch.object(pdf_image_decoder, "_glycin_state", "pdf_image_child (test)"):
+        yield
 
 
 @cache
@@ -213,12 +245,12 @@ def _claimed_ascii_jpeg_with_mask(pdf):
     ],
     ids=lambda value: getattr(value, "__name__", str(value)),
 )
-def test_bomb_stays_out_of_process(build, opens: bool) -> None:
+def test_bomb_stays_out_of_process(decoder, build, opens: bool) -> None:
     """Guards: security refusal: no image decodes into the application."""
     with pikepdf.Pdf.new() as pdf:
         image = build(pdf)
         started = time.monotonic()
-        decoded, growth = _peak_growth(lambda: open_pdf_image(image, _MAX_PIXELS))
+        decoded, growth = _peak_growth(lambda: decoder.open(image, _MAX_PIXELS))
 
     assert time.monotonic() - started < pdf_image_decoder.PDF_IMAGE_DECODE_TIMEOUT_SECS
     assert growth < _MAX_GROWTH_BYTES
@@ -247,9 +279,9 @@ def _self_containing_color_space(pdf):
         lambda pdf: _dct(pdf, b"\xff\xd8\xff\xe0 not a JPEG", Name.DeviceGray),
     ],
 )
-def test_malformed_image_refused(build) -> None:
+def test_malformed_image_refused(decoder, build) -> None:
     with pikepdf.Pdf.new() as pdf:
-        assert open_pdf_image(build(pdf), _MAX_PIXELS) is None
+        assert decoder.open(build(pdf), _MAX_PIXELS) is None
 
 
 def _bilevel_pixels() -> np.ndarray:
@@ -306,11 +338,11 @@ _JBIG2_TOOLS = jbig2enc_available() and shutil.which("jbig2dec") is not None
         pytest.param(_jbig2, marks=pytest.mark.skipif(not _JBIG2_TOOLS, reason="no jbig2 tools")),
     ],
 )
-def test_samples_match_pikepdf(build) -> None:
+def test_samples_match_pikepdf(decoder, build) -> None:
     with pikepdf.Pdf.new() as pdf:
         image = build(pdf)
         expected = pikepdf.PdfImage(image).as_pil_image(apply_mask=False)
-        decoded = open_pdf_image(image, _MAX_PIXELS)
+        decoded = decoder.open(image, _MAX_PIXELS)
 
     assert decoded is not None
     assert (decoded.mode, decoded.size) == (expected.mode, expected.size)
@@ -340,12 +372,13 @@ def _jpeg2000() -> bytes:
         lambda pdf: _dct(pdf, _jpeg2000(), None, (120, 80), Filter=Name.JPXDecode),
     ],
 )
-def test_jpeg_matches_pillow(build) -> None:
+@_JPEG_DECODERS
+def test_jpeg_matches_pillow(decoder, glycin, build) -> None:
     with pikepdf.Pdf.new() as pdf:
         image = build(pdf)
         with pikepdf.PdfImage(image).as_pil_image() as pillow:
             expected = np.asarray(pillow.convert("RGB"), dtype=int)
-        decoded = open_pdf_image(image, _MAX_PIXELS)
+        decoded = decoder.open(image, _MAX_PIXELS)
 
     assert decoded is not None
     # Glycin's decoders round their transforms and chroma upsampling a few
@@ -353,26 +386,28 @@ def test_jpeg_matches_pillow(build) -> None:
     assert np.abs(np.asarray(decoded.convert("RGB"), dtype=int) - expected).max() <= 4
 
 
-def test_nothing_decoded_in_process() -> None:
+@_JPEG_DECODERS
+def test_nothing_decoded_in_process(decoder, glycin) -> None:
     """Guards: security refusal: the application process never runs a decoder."""
     with (
         pikepdf.Pdf.new() as pdf,
         patch.object(pikepdf.PdfImage, "as_pil_image", side_effect=AssertionError),
         patch.object(Image, "open", side_effect=AssertionError),
     ):
-        flate = open_pdf_image(_image(pdf, Name.DeviceGray), _MAX_PIXELS)
-        jpeg = open_pdf_image(_dct(pdf, _jpeg("L", (100, 100)), Name.DeviceGray), _MAX_PIXELS)
+        flate = decoder.open(_image(pdf, Name.DeviceGray), _MAX_PIXELS)
+        jpeg = decoder.open(_dct(pdf, _jpeg("L", (100, 100)), Name.DeviceGray), _MAX_PIXELS)
 
     assert flate is not None
     assert jpeg is not None
 
 
-def test_past_max_pixels_refused() -> None:
+@_JPEG_DECODERS
+def test_past_max_pixels_refused(decoder, glycin) -> None:
     with pikepdf.Pdf.new() as pdf:
-        assert open_pdf_image(_image(pdf, Name.DeviceGray), 99 * 100) is None
+        assert decoder.open(_image(pdf, Name.DeviceGray), 99 * 100) is None
         # The JPEG's own size counts, not the one the dictionary declares.
         jpeg = _dct(pdf, _jpeg("L", (120, 80)), Name.DeviceGray, size=(10, 10))
-        assert open_pdf_image(jpeg, 120 * 80 - 1) is None
+        assert decoder.open(jpeg, 120 * 80 - 1) is None
 
 
 @pytest.mark.parametrize(
@@ -382,31 +417,244 @@ def test_past_max_pixels_refused() -> None:
         lambda pdf: _dct(pdf, _jpeg("L", (100, 100)), Name.DeviceGray),
     ],
 )
-def test_decode_past_timeout_refused(build) -> None:
+def test_decode_past_timeout_refused(decoder, build) -> None:
     with (
         pikepdf.Pdf.new() as pdf,
         patch.object(pdf_image_decoder, "PDF_IMAGE_DECODE_TIMEOUT_SECS", 0),
     ):
-        assert open_pdf_image(build(pdf), _MAX_PIXELS) is None
+        assert decoder.open(build(pdf), _MAX_PIXELS) is None
+        assert decoder.open(build(pdf), _MAX_PIXELS) is None
 
 
-def test_jbig2dec_runs_confined() -> None:
-    """Guards: security refusal: jbig2dec reads the PDF only in the sandbox."""
-    calls = []
+def test_bilevel_bomb_refused_within_its_samples(decoder) -> None:
+    """Guards: security refusal: a 1-bit image's decode may hold a few bytes
+    per pixel, not the forty a 16-bit CMYK one needs."""
+    with pikepdf.Pdf.new() as pdf:
+        image = pdf.make_stream(
+            _deflated_zeros(512 << 20),
+            Type=Name.XObject,
+            Subtype=Name.Image,
+            Width=10_000,
+            Height=10_000,
+            BitsPerComponent=1,
+            ColorSpace=Name.DeviceGray,
+            Filter=Name.FlateDecode,
+        )
 
-    def refuse(argv, **kwargs):
-        calls.append((argv, kwargs))
-        raise PdfToolError(1, argv, "", "jbig2dec: bad segment")
+        assert decoder.open(image, _MAX_PIXELS) is None
 
-    with (
-        patch.object(pdf_image_child, "run_confined", refuse),
-        pytest.raises(pikepdf.DataDecodingError, match="bad segment"),
+
+def _svg() -> bytes:
+    return b'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><text>X</text></svg>'
+
+
+def _png() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("L", (100, 100), 90).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda pdf: _dct(pdf, _png(), Name.DeviceGray),
+        lambda pdf: _dct(pdf, _svg(), Name.DeviceGray),
+        lambda pdf: _dct(pdf, _jpeg("L", (100, 100)), None, Filter=Name.JPXDecode),
+        lambda pdf: _dct(
+            pdf,
+            base64.a85encode(_png()) + b"~>",
+            Name.DeviceGray,
+            Filter=pikepdf.Array([Name.ASCII85Decode, Name.DCTDecode]),
+        ),
+        lambda pdf: _dct(
+            pdf,
+            zlib.compress(_png()),
+            Name.DeviceGray,
+            Filter=pikepdf.Array([Name.FlateDecode, Name.DCTDecode]),
+        ),
+    ],
+    ids=["png", "svg", "jpeg as jpx", "ascii85 png", "flate png"],
+)
+@_JPEG_DECODERS
+def test_other_format_under_jpeg_filter_refused(decoder, glycin, build) -> None:
+    """A PDF reader shows nothing for it, so OCR must not read text there."""
+    with pikepdf.Pdf.new() as pdf:
+        assert decoder.open(build(pdf), _MAX_PIXELS) is None
+
+
+@_JPEG_DECODERS
+def test_jpeg_read_as_stored_whatever_its_exif(decoder, glycin) -> None:
+    exif = Image.Exif()
+    exif[274] = 6
+    buffer = io.BytesIO()
+    Image.linear_gradient("L").resize((120, 80)).save(buffer, "JPEG", exif=exif)
+    with pikepdf.Pdf.new() as pdf:
+        decoded = decoder.open(_dct(pdf, buffer.getvalue(), Name.DeviceGray, (120, 80)), 1e6)
+    stored = decoder.open_stored(buffer.getvalue(), "/DCTDecode", 1e6)
+
+    assert decoded is not None and stored is not None
+    assert decoded.size == stored.size == (120, 80)
+
+
+@pytest.mark.parametrize("data", [_png(), _svg()], ids=["png", "svg"])
+@_JPEG_DECODERS
+def test_stored_file_of_other_format_refused(decoder, glycin, data) -> None:
+    assert decoder.open_stored(data, "/DCTDecode", 1e6) is None
+    assert decoder.open_stored(data, "/JPXDecode", 1e6) is None
+
+
+@_JPEG_DECODERS
+def test_stored_photo_past_budget_decodes_reduced(decoder, glycin) -> None:
+    photo = _jpeg("RGB", (400, 300))
+
+    reduced = decoder.open_stored(photo, "/DCTDecode", 400 * 300 - 1, 30_000)
+
+    assert reduced is not None and reduced.size == (200, 150)
+    assert decoder.open_stored(photo, "/DCTDecode", 400 * 300 - 1) is None
+    assert decoder.open_stored(_jpeg2000(), "/JPXDecode", 120 * 80 - 1, 1e6) is None
+
+
+@cache
+def _slow_jpeg2000() -> bytes:
+    buffer = io.BytesIO()
+    Image.radial_gradient("L").resize((5000, 5000)).convert("RGB").save(buffer, "JPEG2000")
+    return buffer.getvalue()
+
+
+@_JPEG_DECODERS
+def test_cancel_stops_a_decode(glycin) -> None:
+    """A cancelled job does not wait for the image being decoded."""
+    cancel = threading.Event()
+    with pikepdf.Pdf.new() as pdf, PdfImageDecoder(cancel) as decoder:
+        image = _dct(pdf, _slow_jpeg2000(), None, (5000, 5000), Filter=Name.JPXDecode)
+        started = time.monotonic()
+        threading.Timer(0.2, cancel.set).start()
+        with pytest.raises(InterruptedError):
+            decoder.open(image, _MAX_PIXELS)
+        stopped = time.monotonic() - started
+
+    assert stopped < 0.6
+
+
+def _decoding_processes() -> set[int]:
+    """This process's descendants running the decoding child's interpreter,
+    without the bwrap processes around it."""
+    processes = {}
+    for entry in os.listdir("/proc"):
+        if entry.isdigit():
+            try:
+                stat = Path(f"/proc/{entry}/stat").read_text()
+                cmdline = Path(f"/proc/{entry}/cmdline").read_bytes()
+            except OSError:
+                continue
+            processes[int(entry)] = (int(stat.rpartition(")")[2].split()[1]), cmdline)
+    found, frontier = set(), {os.getpid()}
+    while frontier:
+        frontier = {pid for pid, (ppid, _) in processes.items() if ppid in frontier}
+        found |= {
+            pid
+            for pid in frontier
+            if _CHILD_MODULE in processes[pid][1]
+            and os.path.basename(processes[pid][1].split(b"\0")[0]).startswith(b"python")
+        }
+    return found
+
+
+def test_one_decoding_process_serves_the_job() -> None:
+    """Images after the first cost a fork of a running process, not a new one."""
+    others = _decoding_processes()
+    seen = []
+    with pikepdf.Pdf.new() as pdf, PdfImageDecoder() as decoder:
+        for value in range(3):
+            image = pdf.make_stream(
+                zlib.compress(bytes([value]) * 10_000),
+                Type=Name.XObject,
+                Subtype=Name.Image,
+                Width=100,
+                Height=100,
+                BitsPerComponent=8,
+                ColorSpace=Name.DeviceGray,
+                Filter=Name.FlateDecode,
+            )
+            assert decoder.open(image, _MAX_PIXELS) is not None
+            seen.append(_decoding_processes() - others)
+
+    assert len(seen[0]) == 1
+    assert seen == [seen[0]] * 3
+    assert _decoding_processes() == others
+
+
+@needs_sandbox
+def test_decoding_process_runs_confined(monkeypatch) -> None:
+    """Guards: security refusal: the decoders see none of the session's
+    environment and no network."""
+    monkeypatch.setenv("BIGOCRPDF_CANARY", "leaked")
+    others = _decoding_processes()
+    with pikepdf.Pdf.new() as pdf, PdfImageDecoder() as decoder:
+        assert decoder.open(_image(pdf, Name.DeviceGray), _MAX_PIXELS) is not None
+        [process] = _decoding_processes() - others
+        environment = Path(f"/proc/{process}/environ").read_bytes().split(b"\0")
+        network = os.readlink(f"/proc/{process}/ns/net")
+
+    assert not any(entry.startswith(b"BIGOCRPDF_CANARY=") for entry in environment)
+    assert network != os.readlink("/proc/self/ns/net")
+
+
+def test_decoding_process_ends_with_its_parent() -> None:
+    """A job killed mid-run leaves no decoder running."""
+    script = (
+        "import time, zlib, pikepdf\n"
+        "from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder\n"
+        "decoder = PdfImageDecoder()\n"
+        "with pikepdf.Pdf.new() as pdf:\n"
+        "    image = pdf.make_stream(zlib.compress(bytes(100)), Subtype=pikepdf.Name.Image,\n"
+        "        Width=10, Height=10, BitsPerComponent=8, ColorSpace=pikepdf.Name.DeviceGray,\n"
+        "        Filter=pikepdf.Name.FlateDecode)\n"
+        "    print(decoder.open(image, 1e6) is not None, flush=True)\n"
+        "time.sleep(60)\n"
+    )
+    parent = subprocess.Popen(
+        [sys.executable, "-c", script],
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
+    )
+    others = _decoding_processes()
+    with parent:
+        try:
+            assert parent.stdout.readline().strip() == "True"
+            started = _decoding_processes() - others
+        finally:
+            parent.kill()
+
+    assert started
+    deadline = time.monotonic() + 5
+    while (left := {pid for pid in started if os.path.exists(f"/proc/{pid}")}) and (
+        time.monotonic() < deadline
     ):
-        pdf_image_child.ConfinedJBIG2Decoder().decode_jbig2(b"image", b"globals")
+        time.sleep(0.05)
+    for pid in left:
+        os.kill(pid, signal.SIGKILL)
+    assert not left
 
-    [(argv, kwargs)] = calls
-    assert argv[:5] == ["jbig2dec", "--embedded", "--format", "png", "--output"]
-    scratch = argv[5].rsplit("/", 1)[0]
-    assert kwargs["read"] == argv[6:] == [f"{scratch}/globals", f"{scratch}/image"]
-    assert kwargs["write"] == [scratch]
-    assert kwargs["timeout"] == pdf_image_child.PDF_IMAGE_DECODE_TIMEOUT_SECS
+
+def test_glycin_failure_moves_jpeg_to_the_child(monkeypatch) -> None:
+    """Where bwrap cannot make glycin's sandbox, JPEG and JPEG 2000 still
+    decode, in the limited child, and say so for the job's diagnostics."""
+
+    def no_sandbox(*_args):
+        raise ValueError("glycin cannot decode it: no namespaces")
+
+    monkeypatch.setattr(pdf_image_decoder, "_glycin_state", None)
+    monkeypatch.setattr(pdf_image_decoder, "_decode_with_glycin", no_sandbox)
+
+    stats = ProcessingStats()
+    record_ocr_runtime_diagnostics(
+        stats, OCRConfig(), 0, SimpleNamespace(gpu_fallback={}, threads=1), 1
+    )
+    with pikepdf.Pdf.new() as pdf, PdfImageDecoder() as decoder:
+        decoded = decoder.open(_dct(pdf, _jpeg("RGB", (120, 80)), Name.DeviceRGB, (120, 80)), 1e6)
+
+    state = stats.ocr_document.diagnostics["ocr_runtime"]["jpeg_decoder"]
+    assert state == "pdf_image_child (glycin cannot decode it: no namespaces)"
+    assert decoded is not None and decoded.size == (120, 80)

@@ -8,7 +8,6 @@ import numpy as np
 import pikepdf
 import pytest
 
-from bigocrpdf.services.ocr import pipeline_mixed_content
 from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
@@ -21,6 +20,7 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
     extract_image_positions,
     parse_pdfimages_list,
 )
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.services.ocr.pipeline_mixed_content import (
     MixedContentMixin,
 )
@@ -203,21 +203,11 @@ def test_cancel_during_an_image_stops_the_page() -> None:
         config=OCRConfig(),
         _ocr_image_in_page=MagicMock(side_effect=InterruptedError("cancelled")),
     )
-    pairs = [(SimpleNamespace(name="/Im0", width=600, height=400), SimpleNamespace(idx=0))]
+    positions = [SimpleNamespace(name="/Im0", width=600, height=400)]
 
     with pytest.raises(InterruptedError):
-        MixedContentMixin._ocr_positioned_image_pairs(
-            engine,
-            None,
-            None,
-            1,
-            612,
-            792,
-            pairs,
-            {0: Path("img-000.png")},
-            ProcessingStats(),
-            [],
-            None,
+        MixedContentMixin._ocr_positioned_images(
+            engine, None, None, 1, 612, 792, positions, ProcessingStats(), [], None
         )
 
 
@@ -246,6 +236,12 @@ def test_image_text_lands_on_scaled_page(tmp_path: Path) -> None:
     assert placed.x1 == pytest.approx(300, abs=2)
 
 
+class _EmbeddedEngine(BackendEmbeddedImagePipelineMixin):
+    def __init__(self, config: OCRConfig) -> None:
+        self.config = config
+        self.image_decoder = PdfImageDecoder()
+
+
 def test_oversized_embedded_jpeg_is_skipped() -> None:
     import io
 
@@ -264,11 +260,12 @@ def test_oversized_embedded_jpeg_is_skipped() -> None:
             BitsPerComponent=8,
             Filter=pikepdf.Name.DCTDecode,
         )
-        engine = SimpleNamespace(config=OCRConfig(max_image_megapixels=1.0))
+        engine = _EmbeddedEngine(OCRConfig(max_image_megapixels=1.0))
 
-        assert BackendEmbeddedImagePipelineMixin._extract_xobj_image(engine, image, "/Im0") is None
-        engine.config.max_image_megapixels = 2.0
-        pixels = BackendEmbeddedImagePipelineMixin._extract_xobj_image(engine, image, "/Im0")
+        with engine.image_decoder:
+            assert engine._extract_xobj_image(image, "/Im0") is None
+            engine.config.max_image_megapixels = 2.0
+            pixels = engine._extract_xobj_image(image, "/Im0")
         assert pixels.shape == (1000, 1200, 3)
 
 
@@ -293,14 +290,14 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
             Filter=pikepdf.Name.FlateDecode,
             **fields,
         )
-        engine = SimpleNamespace(config=OCRConfig())
-
-        assert BackendEmbeddedImagePipelineMixin._extract_xobj_image(engine, image, "/Im0") is None
+        engine = _EmbeddedEngine(OCRConfig())
+        with engine.image_decoder:
+            assert engine._extract_xobj_image(image, "/Im0") is None
 
 
 def test_page_with_oversized_image_is_rendered() -> None:
     position = ImagePosition(name="/Im0", page_num=1, x=0, y=0, width=595, height=842)
-    scan = PdfImageInfo(idx=0, img_type="image", width=10_000, height=15_000, comp_size=0)
+    scan = PdfImageInfo(width=10_000, height=15_000)
 
     candidates = _mixed_render_candidates(None, {1: [position]}, {1: [scan]}, set(), 128.0)
 
@@ -317,40 +314,19 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
         ),
     )
     sizes = [(600, 400), (20, 20), (600, 400), (600, 400)]
-    pairs = [
-        (SimpleNamespace(name=f"/Im{i}", width=w, height=h), SimpleNamespace(idx=i))
-        for i, (w, h) in enumerate(sizes)
+    positions = [
+        SimpleNamespace(name=f"/Im{i}", width=w, height=h) for i, (w, h) in enumerate(sizes)
     ]
-    paths = {i: tmp_path / f"{i}.png" for i in range(4)}
     stats = ProcessingStats()
     texts: list[str] = []
 
-    read = MixedContentMixin._ocr_positioned_image_pairs(
-        engine, None, None, 4, 600.0, 800.0, pairs, paths, stats, texts, None
+    read = MixedContentMixin._ocr_positioned_images(
+        engine, None, None, 4, 600.0, 800.0, positions, stats, texts, None
     )
 
     assert (read, texts) == (1, ["Hello"])
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
-
-
-def test_fax_image_keeps_photos_as_extracted(tmp_path: Path) -> None:
-    """Only the CCITT image is decoded; the JPEG stays the file the PDF holds."""
-    from PIL import Image
-
-    source = tmp_path / "mixed.pdf"
-    fax = Image.new("1", (800, 1000), 1)
-    fax.paste(0, (100, 100, 700, 200))
-    photo = Image.new("RGB", (400, 300), (200, 120, 40))
-    photo.save(source, save_all=True, append_images=[fax], resolution=100)
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
-
-    extracted = MixedContentMixin._extract_images(source, images_dir)
-
-    assert [path.name for path in extracted] == ["img-000.jpg", "img-001.png"]
-    with Image.open(extracted[1]) as page:
-        assert page.size == (800, 1000)
 
 
 def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
@@ -376,8 +352,6 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
 
     image_positions = extract_image_positions(source)
     pdfimages_map, masked_pages = parse_pdfimages_list(source)
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
     ocr_texts: list[str] = []
     with pikepdf.open(source) as pdf:
         render_candidates = _mixed_render_candidates(
@@ -386,10 +360,8 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
         Engine()._run_mixed_ocr_pass(
             source,
             pdf,
-            images_dir,
             str(tmp_path),
             image_positions,
-            pdfimages_map,
             render_candidates,
             set(),
             ProcessingStats(),
@@ -398,8 +370,7 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
             None,
         )
 
-    read_path, read_position = Engine._ocr_image_in_page.call_args.args[:2]
-    assert read_path.stat().st_size < 5000
+    read_position = Engine._ocr_image_in_page.call_args.args[0]
     assert (read_position.width, read_position.height) == pytest.approx((420, 60))
     assert ocr_texts == ["ZEBRAQUOTA 4821"]
 
@@ -444,18 +415,13 @@ def test_upside_down_page_keeps_its_text(tmp_path: Path) -> None:
 
     engine = _mixed_engine(OCRConfig(enhance_embedded_images=False), _ocr_via_persistent=recognize)
     image_positions = extract_image_positions(source)
-    pdfimages_map, _ = parse_pdfimages_list(source)
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
     output = tmp_path / "out.pdf"
-    with pikepdf.open(source) as pdf:
+    with pikepdf.open(source) as pdf, engine.image_decoder:
         engine._run_mixed_ocr_pass(
             source,
             pdf,
-            images_dir,
             str(tmp_path),
             image_positions,
-            pdfimages_map,
             set(),
             set(),
             ProcessingStats(),
@@ -609,27 +575,3 @@ def test_page_with_ocr_layer_is_read_again_only_on_request(replace: bool, ocr_ag
         assert read is ocr_again
         assert (page.Contents.read_bytes() == old_layer) is not replace
     assert bool(stats.output_notes) is not ocr_again
-
-
-def test_planted_image_links_are_never_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """pdfimages runs confined; a link it writes would hand over another of the user's files."""
-    from PIL import Image
-
-    source = tmp_path / "photo.pdf"
-    Image.new("RGB", (400, 300), (200, 120, 40)).save(source, resolution=100)
-    private = tmp_path / "private.jpg"
-    Image.new("RGB", (8, 8)).save(private)
-    real_run = pipeline_mixed_content.run_confined
-
-    def plant_links(command, **kwargs):
-        result = real_run(command, **kwargs)
-        for written in Path(kwargs["write"][0]).glob("img-*"):
-            written.unlink()
-            written.symlink_to(private)
-        return result
-
-    monkeypatch.setattr(pipeline_mixed_content, "run_confined", plant_links)
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
-
-    assert MixedContentMixin._extract_images(source, images_dir) == []

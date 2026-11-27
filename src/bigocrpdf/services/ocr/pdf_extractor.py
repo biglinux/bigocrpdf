@@ -15,7 +15,6 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
     PdfImageInfo,
     _get_page_xobjects,
     extract_image_positions,
-    match_positions_to_images,
     parse_pdfimages_list,
 )
 from bigocrpdf.services.ocr.pdf_page_geometry import (
@@ -42,7 +41,6 @@ __all__ = [
     "has_native_text",
     "has_trusted_native_text",
     "load_image_with_exif_rotation",
-    "match_positions_to_images",
     "merge_page_fonts",
     "page_has_ocr_text",
     "parse_pdfimages_list",

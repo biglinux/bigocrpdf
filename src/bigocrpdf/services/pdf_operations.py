@@ -17,7 +17,7 @@ from PIL import Image
 from bigocrpdf.constants import MIN_IMAGE_DIMENSION_PX
 from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
-from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.durable_writes import write_file_atomically
 from bigocrpdf.utils.i18n import _
 
@@ -736,7 +736,7 @@ def compress_pdf(
     original_size = os.path.getsize(pdf_path)
 
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with pikepdf.open(pdf_path) as pdf, PdfImageDecoder() as decoder:
             images_compressed = 0
             seen_objgen: set = set()
 
@@ -744,6 +744,7 @@ def compress_pdf(
                 images_compressed += _compress_page_images(
                     pdf,
                     page,
+                    decoder,
                     image_quality,
                     image_dpi,
                     seen_objgen,
@@ -785,6 +786,7 @@ def compress_pdf(
 def _compress_page_images(
     pdf: pikepdf.Pdf,
     page: pikepdf.Page,
+    decoder: PdfImageDecoder,
     quality: int,
     target_dpi: int,
     seen_objgen: set | None = None,
@@ -814,7 +816,7 @@ def _compress_page_images(
             obj = xobjects[key]
             if not _should_compress_xobject(obj, seen_objgen):
                 continue
-            if _compress_xobject_image(pdf, page, xobjects, key, obj, quality, target_dpi):
+            if _compress_xobject_image(pdf, page, decoder, xobjects, key, obj, quality, target_dpi):
                 count += 1
 
         # TypeError is a /Width or /Height that is not an integer.
@@ -843,6 +845,7 @@ def _should_compress_xobject(obj, seen_objgen: set) -> bool:
 def _compress_xobject_image(
     pdf: pikepdf.Pdf,
     page: pikepdf.Page,
+    decoder: PdfImageDecoder,
     xobjects,
     key,
     obj,
@@ -853,7 +856,7 @@ def _compress_xobject_image(
     height = int(obj.get("/Height", 0))
     if width < MIN_IMAGE_DIMENSION_PX or height < MIN_IMAGE_DIMENSION_PX:
         return False
-    pil_img = open_pdf_image(obj, _MAX_COMPRESS_PIXELS)
+    pil_img = decoder.open(obj, _MAX_COMPRESS_PIXELS)
     if pil_img is None or pil_img.mode not in _JPEG_COLOR_SPACES:
         return False
 
