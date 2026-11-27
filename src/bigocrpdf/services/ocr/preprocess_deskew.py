@@ -67,6 +67,18 @@ def rotate_image(img: np.ndarray, angle: float) -> np.ndarray:
     return cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
 
 
+def _clamp_skew(angle: float) -> float:
+    return float(np.clip(angle, -_MAX_DESKEW_CLAMP, _MAX_DESKEW_CLAMP))
+
+
+def _rotate_skew(img: np.ndarray, angle: float) -> np.ndarray:
+    """Rotate by a measured skew, never past the clamp.
+
+    Every deskew rotation goes through here: the measurements admit up to 15°.
+    """
+    return rotate_image(img, _clamp_skew(angle))
+
+
 def correct_angular_perspective(
     img: np.ndarray,
     angle_top: float,
@@ -345,11 +357,11 @@ def fallback_deskew(img: np.ndarray) -> np.ndarray:
     skew_angle = detect_skew(img)
     if abs(skew_angle) > 0.5:
         logger.debug(f"Fallback deskew: correcting {skew_angle:.2f}°")
-        result = rotate_image(img, skew_angle)
+        result = _rotate_skew(img, skew_angle)
         skew2 = detect_skew(result)
         if abs(skew2) > 1.0:
             logger.debug(f"Fallback deskew: refinement {skew2:.2f}°")
-            result = rotate_image(result, skew2)
+            result = _rotate_skew(result, skew2)
         return result
     return img
 
@@ -474,7 +486,7 @@ def _apply_ocr_box_angle_fit(detector: Detector, img: np.ndarray, fit: AngleFit,
     if not fit.has_y_variance:
         if abs(fit.angle_mean) > 0.5:
             logger.debug(f"OCR box deskew: uniform {fit.angle_mean:.2f}°")
-            return rotate_image(img, fit.angle_mean)
+            return _rotate_skew(img, fit.angle_mean)
         return img
 
     logger.debug(
@@ -487,9 +499,9 @@ def _apply_ocr_box_angle_fit(detector: Detector, img: np.ndarray, fit: AngleFit,
         return _refine_ocr_box_perspective(detector, img, fit, w, h)
     if abs(fit.angle_mean) > 0.5:
         w_median = _weighted_median_angle(fit)
-        skew_angle = float(np.clip(w_median, -_MAX_DESKEW_CLAMP, _MAX_DESKEW_CLAMP))
+        skew_angle = _clamp_skew(w_median)
         logger.debug(f"OCR box deskew: uniform skew correction {skew_angle:.2f}°")
-        return rotate_image(img, skew_angle)
+        return _rotate_skew(img, skew_angle)
 
     logger.debug("OCR box deskew: no correction needed")
     return img
@@ -508,7 +520,7 @@ def _refine_ocr_box_perspective(
     if len(a2) < 5:
         residual_median = float(np.median(fit.residuals))
         total_residual = fit.angle_mean - (fit.angle_top + fit.angle_bottom) / 2.0 + residual_median
-        return rotate_image(result, total_residual) if abs(total_residual) > 0.3 else result
+        return _rotate_skew(result, total_residual) if abs(total_residual) > 0.3 else result
 
     coeffs2 = np.polyfit(y2, a2, 1)
     at2 = float(np.polyval(coeffs2, 0))
@@ -522,7 +534,7 @@ def _refine_ocr_box_perspective(
         return _apply_ocr_box_residual_rotation(detector, result, w)
     if abs(mean2) > 0.3:
         logger.debug(f"OCR box deskew: uniform residual {mean2:.2f}°")
-        return rotate_image(result, mean2)
+        return _rotate_skew(result, mean2)
     return result
 
 
@@ -534,7 +546,7 @@ def _apply_ocr_box_residual_rotation(detector: Detector, result: np.ndarray, w: 
     mean3 = float(np.median(a3))
     if abs(mean3) > 0.3:
         logger.debug(f"OCR box deskew: uniform residual {mean3:.2f}°")
-        return rotate_image(result, mean3)
+        return _rotate_skew(result, mean3)
     return result
 
 
@@ -590,10 +602,10 @@ def _refine_perspective(
             mean3 = float(np.median(measured[0]))
             if abs(mean3) > 0.3:
                 logger.debug(f"Probmap deskew: uniform residual {mean3:.2f}°")
-                result = rotate_image(result, mean3)
+                result = _rotate_skew(result, mean3)
     elif abs(mean2) > 0.3:
         logger.debug(f"Probmap deskew: uniform residual {mean2:.2f}°")
-        result = rotate_image(result, mean2)
+        result = _rotate_skew(result, mean2)
 
     return result
 
@@ -688,7 +700,7 @@ def _apply_probmap_angle_fit(
             logger.debug(f"Probmap deskew: uniform {fit.angle_mean:.2f}° (all same Y)")
             if trace is not None:
                 trace["path"] = "rotate_mean_no_y_variance"
-            return rotate_image(img, fit.angle_mean)
+            return _rotate_skew(img, fit.angle_mean)
         if trace is not None:
             trace["path"] = "below_threshold"
         return img
@@ -704,16 +716,11 @@ def _apply_probmap_angle_fit(
         result = correct_angular_perspective(img, fit.angle_top, fit.angle_bottom)
         if fit.angle_span < 5.0:
             if abs(fit.angle_mean) > 0.3:
-                # correct_angular_perspective already removes the mean tilt
-                # implicitly, so this residual rotation gets the clamp the
-                # uniform path uses rather than being applied raw.
-                # The weighted median matches that path too: it is dominated by
-                # the long baselines, where the angle is measured reliably,
+                # The weighted median, as on the uniform path: it is dominated
+                # by the long baselines, where the angle is measured reliably,
                 # instead of by short fragments that pull an arithmetic mean.
-                residual = float(
-                    np.clip(_weighted_median_angle(fit), -_MAX_DESKEW_CLAMP, _MAX_DESKEW_CLAMP)
-                )
-                result = rotate_image(result, residual)
+                residual = _clamp_skew(_weighted_median_angle(fit))
+                result = _rotate_skew(result, residual)
                 if trace is not None:
                     trace["residual_rotation"] = residual
             if trace is not None:
@@ -750,9 +757,9 @@ def _apply_probmap_uniform_rotation(
             trace["path"] = "mad_skip"
         return img
 
-    skew_angle = float(np.clip(w_median, -_MAX_DESKEW_CLAMP, _MAX_DESKEW_CLAMP))
+    skew_angle = _clamp_skew(w_median)
     logger.debug(f"Probmap deskew: uniform skew correction {skew_angle:.2f}°")
     if trace is not None:
         trace["path"] = "rotate_mean"
         trace["applied_angle"] = skew_angle
-    return rotate_image(img, skew_angle)
+    return _rotate_skew(img, skew_angle)

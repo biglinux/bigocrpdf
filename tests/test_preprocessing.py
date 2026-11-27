@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import pytest
 
+from bigocrpdf.services.ocr import preprocess_deskew
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.ppocr_native import Detector
 from bigocrpdf.services.ocr.preprocess_deskew import (
@@ -283,3 +284,18 @@ def test_deskew_leaves_an_image_too_narrow_for_a_text_line():
     result = probmap_angle_deskew(detector, narrow)
 
     np.testing.assert_array_equal(result, narrow)
+
+
+def test_deskew_of_a_single_line_turns_no_further_than_the_clamp(monkeypatch):
+    turned = []
+    monkeypatch.setattr(
+        preprocess_deskew, "rotate_image", lambda image, angle: turned.append(angle) or image
+    )
+    # Five boxes on one line, so the fit has no vertical spread.
+    fit = preprocess_deskew._weighted_angle_fit(
+        np.full(5, 12.0), np.full(5, 100.0), np.ones(5), 1000
+    )
+
+    preprocess_deskew._apply_ocr_box_angle_fit(None, _make_bgr(), fit, 100, 1000)
+
+    assert turned == [5.0]
