@@ -133,6 +133,29 @@ def test_atomic_copy_refuses_device_source(tmp_path: Path) -> None:
     assert sorted(path.name for path in tmp_path.iterdir()) == ["target.pdf"]
 
 
+def test_atomic_copy_refuses_fifo_without_blocking(tmp_path: Path) -> None:
+    import threading
+
+    fifo = tmp_path / "source.pdf"
+    os.mkfifo(fifo)
+    target = tmp_path / "target.pdf"
+    outcome: list[BaseException] = []
+
+    def copy() -> None:
+        try:
+            copy_file_atomically(fifo, target, overwrite=True)
+        except BaseException as error:  # noqa: BLE001  # the test inspects what the copy raised
+            outcome.append(error)
+
+    worker = threading.Thread(target=copy, daemon=True)
+    worker.start()
+    worker.join(5)
+
+    assert not worker.is_alive(), "opening a FIFO with no writer blocked the copy"
+    assert isinstance(outcome[0], ValueError)
+    assert not target.exists()
+
+
 def test_state_read_refuses_fifo_with_content(tmp_path: Path) -> None:
     fifo = tmp_path / "state.json"
     os.mkfifo(fifo)
