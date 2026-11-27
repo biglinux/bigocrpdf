@@ -57,15 +57,23 @@ _MAX_INK_OUTSIDE_CONTOUR = 0.001
 # background of any shade holds none.
 _INK_BLOCK_PX = 31
 _INK_CONTRAST = 40
+# One mark of text size outside the contour is printed matter too: a page
+# number is a few hundredths of a percent of that area. Text size is a height
+# from a 6 pt figure to a 36 pt heading on an A4 page, in shares of the image's
+# short side, on a mark no longer than a word: a rule or an edge is longer.
+_TEXT_MIN_HEIGHT = 0.007
+_TEXT_MAX_HEIGHT = 0.05
+_TEXT_MAX_ELONGATION = 10
 # Number of horizontal regions for regional skew detection
 _N_SKEW_REGIONS = 5
 
 
-def _ink_outside_contour(image: np.ndarray, contour: np.ndarray) -> float:
-    """Return the share of ink among the pixels outside ``contour``.
+def _ink_outside_contour(image: np.ndarray, contour: np.ndarray) -> bool:
+    """Whether ink outside ``contour`` shows it to be a printed frame.
 
-    The contour is grown by more than the ink block first, so the edge line
-    and the step from page to background are not counted.
+    That is more than a trace of ink, or one mark of text size. The contour is
+    grown by more than the ink block first, so the edge line and the step from
+    page to background are not counted.
     """
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     ink = cv2.adaptiveThreshold(
@@ -80,11 +88,28 @@ def _ink_outside_contour(image: np.ndarray, contour: np.ndarray) -> float:
     cv2.fillPoly(inside, [contour.astype(np.int32)], 255)
     margin = max(_INK_BLOCK_PX, min(gray.shape) // 100)
     inside = cv2.dilate(inside, np.ones((2 * margin + 1, 2 * margin + 1), np.uint8))
-    outside = inside == 0
-    outside_count = np.count_nonzero(outside)
+    outside_count = gray.size - cv2.countNonZero(inside)
     if outside_count == 0:
-        return 0.0
-    return np.count_nonzero(ink[outside]) / outside_count
+        return False
+    ink[inside > 0] = 0
+    ink_count = cv2.countNonZero(ink)
+    if ink_count > outside_count * _MAX_INK_OUTSIDE_CONTOUR:
+        logger.debug(f"Ink outside the contour: {ink_count / outside_count:.2%} of the area")
+        return True
+
+    _, _, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+    widths = stats[1:, cv2.CC_STAT_WIDTH]
+    heights = stats[1:, cv2.CC_STAT_HEIGHT]
+    short_side = min(gray.shape)
+    text_sized = (
+        (heights >= short_side * _TEXT_MIN_HEIGHT)
+        & (heights <= short_side * _TEXT_MAX_HEIGHT)
+        & (widths <= heights * _TEXT_MAX_ELONGATION)
+    )
+    if text_sized.any():
+        logger.debug(f"{np.count_nonzero(text_sized)} mark(s) of text size outside the contour")
+        return True
+    return False
 
 
 class PerspectiveCorrector:
@@ -231,11 +256,8 @@ class PerspectiveCorrector:
             logger.debug("Document appears flat. Skipping perspective correction.")
             return None
 
-        ink_outside = _ink_outside_contour(image, contour)
-        if ink_outside > _MAX_INK_OUTSIDE_CONTOUR:
-            logger.debug(
-                f"Ink outside the contour ({ink_outside:.2%}): a printed frame, not the page edge."
-            )
+        if _ink_outside_contour(image, contour):
+            logger.debug("Ink outside the contour: a printed frame, not the page edge.")
             return None
 
         logger.info("Applying perspective correction from document boundary...")
