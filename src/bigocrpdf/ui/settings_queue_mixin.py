@@ -1239,7 +1239,9 @@ class SettingsQueueMixin:
         if len(image_files) > 1:
             self._show_drop_image_merge_dialog(image_files)
         elif image_files:
-            self.window.ui.dialogs_manager.queue_images_as_pdfs([image_files])
+            self.window.ui.dialogs_manager.queue_images_as_pdfs(
+                [image_files], lambda _queued: self.refresh_queue_status()
+            )
 
         self.refresh_queue_status()
         return True

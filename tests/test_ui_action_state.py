@@ -425,17 +425,18 @@ def test_clipboard_texture_discards_png_after_conversion_failure():
         patch("bigocrpdf.window_controller.os.fdopen", opened_file),
         patch("bigocrpdf.window_controller.remove_file") as remove_file,
     ):
-        controller.ui.dialogs_manager.queue_images_as_pdfs.return_value = 0
+        queue = controller.ui.dialogs_manager.queue_images_as_pdfs
+        queue.side_effect = lambda _groups, on_done: on_done(0)
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     opened_file.assert_called_once_with(10, "wb")
     opened_file().write.assert_called_once_with(b"png")
-    controller.ui.dialogs_manager.queue_images_as_pdfs.assert_called_once_with([["/tmp/paste.png"]])
+    assert queue.call_args.args[0] == [["/tmp/paste.png"]]
     remove_file.assert_called_once_with("/tmp/paste.png")
     controller.ui.update_file_info.assert_not_called()
 
 
-def test_unreadable_pasted_image_is_reported(tmp_path):
+def test_unreadable_pasted_image_is_reported(tmp_path, finish_image_conversions):
     from bigocrpdf.ui.dialogs_manager import DialogsManager
 
     garbage = tmp_path / "garbage.png"
@@ -445,7 +446,8 @@ def test_unreadable_pasted_image_is_reported(tmp_path):
         MagicMock(), controller.settings, controller.ui.show_toast
     )
 
-    assert controller._add_clipboard_image_as_pdf(str(garbage)) is False
+    controller._add_clipboard_supported_files([str(garbage)])
+    finish_image_conversions()
 
     (toast,) = controller.ui.show_toast.call_args.args
     assert controller.ui.show_toast.call_count == 1
@@ -458,7 +460,10 @@ def test_clipboard_uri_toast_reports_only_files_actually_queued():
     controller._supported_clipboard_files = MagicMock(
         return_value=["one.pdf", "duplicate.pdf", "scan.png"]
     )
-    controller._add_clipboard_supported_files = MagicMock(return_value=1)
+    controller.settings.add_files.return_value = 1
+    controller.ui.dialogs_manager.queue_images_as_pdfs.side_effect = lambda _groups, on_done: (
+        on_done(0)
+    )
 
     controller._on_clipboard_files_ready(["one.pdf", "duplicate.pdf", "scan.png"], False)
 
@@ -474,11 +479,9 @@ def test_multiple_clipboard_images_wait_for_merge_choice_before_counting():
         "bigocrpdf.window_controller.is_image_file",
         side_effect=lambda path: path.endswith(".png"),
     ):
-        added = controller._add_clipboard_supported_files(
-            ["document.pdf", "first.png", "second.png"]
-        )
+        controller._add_clipboard_supported_files(["document.pdf", "first.png", "second.png"])
 
-    assert added == 1
+    controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
     controller.settings.add_files.assert_called_once_with(["document.pdf"])
     controller.ui.dialogs_manager.show_image_merge_dialog.assert_called_once()
 

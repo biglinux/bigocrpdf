@@ -112,7 +112,7 @@ def _manager_queueing_into(settings: MagicMock) -> FileSelectionManager:
     return FileSelectionManager(MagicMock(), settings, ui)
 
 
-def test_single_converted_image_publishes_its_original_path() -> None:
+def test_single_converted_image_publishes_its_original_path(finish_image_conversions) -> None:
     settings = MagicMock()
     settings.add_files.return_value = 0
     settings._add_generated_file.return_value = True
@@ -123,12 +123,13 @@ def test_single_converted_image_publishes_its_original_path() -> None:
         return_value="/tmp/generated.pdf",
     ):
         manager.add_files(["source.png"])
+        finish_image_conversions()
 
     settings._add_generated_file.assert_called_once_with("/tmp/generated.pdf", "source.png")
     _ui(manager).update_file_info.assert_called_once_with()
 
 
-def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path) -> None:
+def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path, finish_image_conversions) -> None:
     settings = MagicMock()
     settings.add_files.return_value = 1
     manager = _manager_queueing_into(settings)
@@ -140,6 +141,7 @@ def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path) -> None:
         side_effect=RuntimeError("conversion failed"),
     ):
         manager.add_files([str(pdf), str(image)])
+        finish_image_conversions()
 
     settings.add_files.assert_called_once_with([str(pdf)])
     _ui(manager).update_file_info.assert_called_once_with()

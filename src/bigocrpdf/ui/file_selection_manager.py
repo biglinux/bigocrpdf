@@ -113,15 +113,19 @@ class FileSelectionManager:
             return
 
         added = self.settings.add_files(pdf_files)
-        conversion_failed = False
         if image_files:
-            queued = self.ui.dialogs_manager.queue_images_as_pdfs([image_files])
-            added += queued
-            conversion_failed = not queued
+            # A failed conversion has already said why; nothing more is reported.
+            self.ui.dialogs_manager.queue_images_as_pdfs(
+                [image_files],
+                lambda queued: self._report_files_added(added + queued, quiet=not queued),
+            )
+        else:
+            self._report_files_added(added, quiet=False)
 
+    def _report_files_added(self, added: int, *, quiet: bool) -> None:
         if added:
             self.ui.update_file_info()
-        elif not conversion_failed:
+        elif not quiet:
             logger.warning("No valid files were selected")
             self.ui.show_toast(_("No valid files were selected"))
 

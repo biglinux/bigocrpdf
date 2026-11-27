@@ -90,7 +90,7 @@ def test_drop_uses_gdk_file_list_and_ignores_remote_files(tmp_path: Path) -> Non
     manager.refresh_queue_status.assert_called_once_with()
 
 
-def test_unreadable_dropped_image_is_reported(tmp_path: Path) -> None:
+def test_unreadable_dropped_image_is_reported(tmp_path: Path, finish_image_conversions) -> None:
     garbage = tmp_path / "garbage.png"
     garbage.write_bytes(b"not an image")
     settings = SimpleNamespace(
@@ -102,6 +102,7 @@ def test_unreadable_dropped_image_is_reported(tmp_path: Path) -> None:
 
     files = Gdk.FileList.new_from_array([Gio.File.new_for_path(str(garbage))])
     assert manager._on_drop(MagicMock(), files, 0, 0) is True
+    finish_image_conversions()
 
     assert show_toast.call_count == 1
     assert "garbage.png" in show_toast.call_args.args[0]

@@ -223,7 +223,7 @@ def test_empty_image_merge_request_completes_without_opening_dialog() -> None:
 
 def test_merge_failure_completes_without_success_toast() -> None:
     manager = DialogsManager(MagicMock(), MagicMock(), MagicMock())
-    manager.queue_images_as_pdfs = MagicMock(return_value=0)
+    manager.queue_images_as_pdfs = MagicMock(side_effect=lambda _groups, on_done: on_done(0))
     manager._show_toast = MagicMock()
     complete = MagicMock()
     dialog = MagicMock()
@@ -239,7 +239,7 @@ def test_merge_failure_completes_without_success_toast() -> None:
     response_callback = dialog.connect.call_args.args[1]
     response_callback(dialog, "merge")
 
-    manager.queue_images_as_pdfs.assert_called_once_with([["one.png", "two.png"]])
+    assert manager.queue_images_as_pdfs.call_args.args[0] == [["one.png", "two.png"]]
     manager._show_toast.assert_not_called()
     complete.assert_called_once_with()
 
@@ -248,7 +248,7 @@ def test_merge_failure_completes_without_success_toast() -> None:
     ("response", "queued"),
     [("merge", []), ("separate", ["valid.png"])],
 )
-def test_unreadable_image_is_reported(tmp_path, response, queued) -> None:
+def test_unreadable_image_is_reported(tmp_path, response, queued, finish_image_conversions) -> None:
     from PIL import Image
 
     valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
@@ -263,9 +263,38 @@ def test_unreadable_image_is_reported(tmp_path, response, queued) -> None:
     with patch("bigocrpdf.ui.dialogs_manager.Adw.AlertDialog", return_value=dialog):
         manager.show_image_merge_dialog([str(valid), str(garbage)], heading="Heading", body="Body")
     dialog.connect.call_args.args[1](dialog, response)
+    finish_image_conversions()
 
     assert show_toast.call_count == 1
     assert "garbage.png" in show_toast.call_args.args[0]
     assert "valid.png" not in show_toast.call_args.args[0]
     queued_originals = [call.args[1] for call in settings._add_generated_file.call_args_list]
     assert queued_originals == [str(tmp_path / name) for name in queued]
+
+
+def test_images_convert_off_the_main_thread_and_queue_on_it(finish_image_conversions) -> None:
+    import threading
+
+    converting_threads: list[threading.Thread] = []
+    queueing_threads: list[threading.Thread] = []
+
+    def images_to_pdf(_image_files):
+        converting_threads.append(threading.current_thread())
+        return "/tmp/merged.pdf"
+
+    def add_generated_file(_pdf_path, _original_path):
+        queueing_threads.append(threading.current_thread())
+        return True
+
+    settings = MagicMock()
+    settings._add_generated_file.side_effect = add_generated_file
+    manager = DialogsManager(MagicMock(), settings, MagicMock())
+    done = MagicMock()
+
+    with patch("bigocrpdf.ui.dialogs_manager.images_to_pdf", side_effect=images_to_pdf):
+        manager.queue_images_as_pdfs([["one.png", "two.png"]], done)
+        finish_image_conversions()
+
+    assert converting_threads[0] is not threading.main_thread()
+    assert queueing_threads == [threading.main_thread()]
+    done.assert_called_once_with(1)

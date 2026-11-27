@@ -189,7 +189,9 @@ class WindowController:
             self.ui.show_toast(_("No supported files in clipboard"))
             return
 
-        added = self._add_clipboard_supported_files(supported)
+        self._add_clipboard_supported_files(supported)
+
+    def _report_clipboard_files_added(self, added: int) -> None:
         if added:
             self.ui.update_file_info()
             self.ui.show_toast(
@@ -203,17 +205,19 @@ class WindowController:
     def _supported_clipboard_files(self, file_paths: list[str]) -> list[str]:
         return [p for p in file_paths if p.lower().endswith(".pdf") or is_image_file(p)]
 
-    def _add_clipboard_supported_files(self, supported: list[str]) -> int:
+    def _add_clipboard_supported_files(self, supported: list[str]) -> None:
         image_files = [path for path in supported if is_image_file(path)]
         pdf_files = [path for path in supported if not is_image_file(path)]
         added = self.settings.add_files(pdf_files) if pdf_files else 0
 
-        if len(image_files) > 1:
+        if len(image_files) == 1:
+            self.ui.dialogs_manager.queue_images_as_pdfs(
+                [image_files], lambda queued: self._report_clipboard_files_added(added + queued)
+            )
+            return
+        self._report_clipboard_files_added(added)
+        if image_files:
             self._show_clipboard_image_merge_dialog(image_files)
-        elif image_files and self._add_clipboard_image_as_pdf(image_files[0]):
-            added += 1
-
-        return added
 
     def _show_clipboard_image_merge_dialog(self, image_files: list[str]) -> None:
         self.ui.dialogs_manager.show_image_merge_dialog(
@@ -226,9 +230,6 @@ class WindowController:
             ).format(count=len(image_files)),
             on_complete=self.ui.update_file_info,
         )
-
-    def _add_clipboard_image_as_pdf(self, image_file: str) -> bool:
-        return self.ui.dialogs_manager.queue_images_as_pdfs([[image_file]]) == 1
 
     def _on_clipboard_texture_ready(
         self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult
@@ -260,13 +261,13 @@ class WindowController:
                 remove_file(tmp_path)
             return
 
-        try:
-            added = self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]])
-        finally:
+        def on_queued(queued: int) -> None:
             remove_file(tmp_path)
-        if added:
-            self.ui.update_file_info()
-            self.ui.show_toast(_("Image from clipboard added"))
+            if queued:
+                self.ui.update_file_info()
+                self.ui.show_toast(_("Image from clipboard added"))
+
+        self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]], on_queued)
 
     def setup_global_drag_drop(self) -> None:
         """Set up global drag and drop for the entire window."""
