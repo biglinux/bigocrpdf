@@ -623,7 +623,8 @@ def _render_odf_page(
     if page_idx > 0:
         doc.text.addElement(P(stylename=styles["page_breaks"][page_idx]))
     elif not elements and not img_items:
-        # The second page's break only starts a new page after a paragraph.
+        # A page break on the document's first paragraph is ignored, so an
+        # empty first page needs a paragraph before the second page's break.
         doc.text.addElement(P())
 
     if not img_items:
