@@ -413,6 +413,42 @@ def upright_image_page(image: "Image.Image", index: int) -> "Image.Image":
     return ImageOps.exif_transpose(image)
 
 
+# Gray modes wider than 8 bits, which Pillow's convert() clips to 0..255 instead
+# of scaling. Pillow opens a 16-bit PPM as "I", so "I" is read on the 16-bit scale.
+_WIDE_GRAY_MODES = frozenset(("I;16", "I;16L", "I;16B", "I;16N", "I", "F"))
+
+
+def rgb_image(image: "Image.Image") -> "Image.Image":
+    """``image`` in 8-bit RGB as a page shows it: wide gray samples scaled to
+    8 bits (float samples read as 0..1) and transparency composited on white.
+    An image already in RGB without transparency is returned itself; any other
+    is a new image for the caller to close."""
+    from PIL import Image
+
+    if image.mode in _WIDE_GRAY_MODES:
+        import numpy as np
+
+        samples = np.asarray(image)
+        if image.mode == "F":
+            gray = np.rint(np.clip(samples, 0.0, 1.0) * 255.0).astype(np.uint8)
+        else:
+            wide = np.clip(samples, 0, 65535).astype(np.uint32)
+            gray = ((wide * 255 + 32767) // 65535).astype(np.uint8)
+        transparent = image.info.get("transparency")
+        if isinstance(transparent, int):
+            gray[samples == transparent] = 255
+        with Image.fromarray(gray) as gray_image:
+            return gray_image.convert("RGB")
+    if not image.has_transparency_data:
+        return image if image.mode == "RGB" else image.convert("RGB")
+    with (
+        image.convert("RGBA") as foreground,
+        Image.new("RGBA", image.size, (255, 255, 255, 255)) as page,
+    ):
+        page.alpha_composite(foreground)
+        return page.convert("RGB")
+
+
 def is_jpeg(source: Any) -> bool:
     """Whether a path's file, or a binary stream from where it stands,
     starts with a JPEG start-of-image marker."""
@@ -526,10 +562,11 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
     """Convert one or more images to a single PDF file.
 
     Every page of every image (see ``image_page_count``) becomes a page,
-    upright by its EXIF orientation and in RGB. Each page is written to its
-    own PDF in a temporary folder before the next is decoded, and qpdf joins
-    them reading one at a time, so memory follows the largest image rather
-    than the sum: pikepdf would hold every page it merges in memory.
+    upright by its EXIF orientation and in RGB (see ``rgb_image``). Each page
+    is written to its own PDF in a temporary folder before the next is
+    decoded, and qpdf joins them reading one at a time, so memory follows the
+    largest image rather than the sum: pikepdf would hold every page it merges
+    in memory.
 
     Args:
         image_paths: List of image file paths to convert
@@ -564,11 +601,12 @@ def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str
                     for index in range(image_page_count(source)):
                         page_file = os.path.join(page_folder, f"{len(page_files)}.pdf")
                         with upright_image_page(source, index) as image:
-                            if image.mode == "RGB":
-                                image.save(page_file, format="PDF")
-                            else:
-                                with image.convert("RGB") as rgb_image:
-                                    rgb_image.save(page_file, format="PDF")
+                            page = rgb_image(image)
+                            try:
+                                page.save(page_file, format="PDF")
+                            finally:
+                                if page is not image:
+                                    page.close()
                         page_files.append(page_file)
             except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
                 logger.exception(f"Failed to open image {path}")
