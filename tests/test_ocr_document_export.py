@@ -2,17 +2,20 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
 import threading
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 
 from bigocrpdf.cli import _cmd_export_odf, _cmd_export_txt
+from bigocrpdf.services.ocr import ocr_document_io
 from bigocrpdf.services.ocr.config import (
     DocElement,
     OcrDocument,
@@ -935,6 +938,49 @@ def test_ocr_document_sidecar_symlink_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="Invalid OCR JSON"):
         _load_json(pdf_path, allow_unverified_legacy=True)
+
+
+def test_ocr_document_sidecar_fifo_is_rejected(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "out.pdf"
+    sidecar = ocr_document_json_path(pdf_path)
+    os.mkfifo(sidecar)
+    writer = os.open(sidecar, os.O_RDWR | os.O_NONBLOCK)
+    try:
+        os.write(writer, b'{"version": 1, "document": {"diagnostics": {}, "pages": []}}')
+        with pytest.raises(ValueError, match="not a regular file"):
+            _load_json(pdf_path, allow_unverified_legacy=True)
+    finally:
+        os.close(writer)
+
+
+def test_pdf_changing_while_fingerprinted_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf_path = tmp_path / "out.pdf"
+    _write_one_page_pdf(pdf_path)
+
+    class AppendingDigest:
+        """A SHA-256 whose first update lets another writer grow the PDF."""
+
+        def __init__(self) -> None:
+            self._digest = hashlib.sha256()
+            self._appended = False
+
+        def update(self, chunk: bytes) -> None:
+            if not self._appended:
+                self._appended = True
+                with pdf_path.open("ab") as stream:
+                    stream.write(b"\n% appended by another writer\n")
+            self._digest.update(chunk)
+
+        def hexdigest(self) -> str:
+            return self._digest.hexdigest()
+
+    monkeypatch.setattr(ocr_document_io, "hashlib", SimpleNamespace(sha256=AppendingDigest))
+
+    with pytest.raises(OSError, match="changed while it was read"):
+        _write_json(OcrDocument(pages=[OcrPage(1, 100, 100, 300)]), pdf_path)
+    assert not ocr_document_json_path(pdf_path).exists()
 
 
 def test_ocr_document_sidecar_invalid_utf8_fails_clearly(tmp_path: Path) -> None:

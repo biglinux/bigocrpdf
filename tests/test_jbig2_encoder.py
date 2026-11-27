@@ -1,6 +1,7 @@
 """Tests for jbig2_encoder module."""
 
 import io
+import struct
 import unittest
 from unittest.mock import patch
 
@@ -105,6 +106,19 @@ class TestExtractCcittFromTiff(unittest.TestCase):
 
     def test_truncated_ifd_returns_none(self):
         self.assertIsNone(_extract_ccitt_from_tiff(b"II*\x00\x07\x00\x00\x00"))
+
+    def test_strip_past_end_returns_none(self):
+        """A strip byte count reaching past the file is refused, not truncated."""
+
+        def tiff(strip_byte_count: int) -> bytes:
+            # Header, one IFD at 8 with StripOffsets (273) and StripByteCounts
+            # (279) as single LONGs, no next IFD, then 4 bytes of strip at 38.
+            entries = struct.pack("<HHII", 273, 4, 1, 38)
+            entries += struct.pack("<HHII", 279, 4, 1, strip_byte_count)
+            return b"II*\x00" + struct.pack("<IH", 8, 2) + entries + b"\0" * 4 + b"G4G4"
+
+        self.assertEqual(_extract_ccitt_from_tiff(tiff(4)), b"G4G4")
+        self.assertIsNone(_extract_ccitt_from_tiff(tiff(5)))
 
     def test_valid_tiff_extraction(self):
         """Create a real CCITT G4 TIFF and verify extraction."""

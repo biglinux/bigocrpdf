@@ -1,6 +1,7 @@
 """Tests for checkpoint_manager module."""
 
 import json
+import math
 import tempfile
 from pathlib import Path
 
@@ -202,6 +203,36 @@ class TestCheckpointManager:
         assert manager._current_checkpoint.is_complete is False
         assert manager.has_incomplete_session() is True
 
+    def test_complete_flag_with_pending_files_resumes(self, tmp_path: Path):
+        (tmp_path / "checkpoint.json").write_text(
+            json.dumps(
+                {
+                    "session_id": "session",
+                    "files_to_process": ["done.pdf", "pending.pdf"],
+                    "files_completed": ["done.pdf"],
+                    "output_files": {"done.pdf": "done-output.pdf"},
+                    "is_complete": True,
+                }
+            ),
+            encoding="utf-8",
+        )
+        manager = self._make_manager(tmp_path)
+
+        assert manager.has_incomplete_session() is True
+        assert manager.resume_session() == (["pending.pdf"], {})
+
+    def test_unqueued_file_transitions_are_refused(self, tmp_path: Path):
+        manager = self._make_manager(tmp_path)
+        manager.start_session(["file.pdf"])
+        checkpoint_path = tmp_path / "checkpoint.json"
+        started_state = checkpoint_path.read_text(encoding="utf-8")
+
+        manager.mark_file_completed("other.pdf", "other-output.pdf")
+        manager.mark_file_failed("other.pdf", "failure")
+
+        assert checkpoint_path.read_text(encoding="utf-8") == started_state
+        assert self._make_manager(tmp_path).resume_session() == (["file.pdf"], {})
+
     @pytest.mark.parametrize(
         "payload",
         [
@@ -213,6 +244,12 @@ class TestCheckpointManager:
                 "files_to_process": ["file.pdf"],
                 "settings_snapshot": [],
             },
+            {"session_id": "s", "files_to_process": ["file.pdf"], "files_completed": ["x.pdf"]},
+            {"session_id": "s", "files_to_process": ["file.pdf"], "files_failed": ["x.pdf"]},
+            {"session_id": "s", "files_to_process": ["file.pdf"], "is_complete": "yes"},
+            {"session_id": "s", "files_to_process": ["file.pdf"], "start_time": -1},
+            {"session_id": "s", "files_to_process": ["file.pdf"], "last_update": math.inf},
+            {"session_id": "s", "files_to_process": ["file.pdf"], "last_update": math.nan},
         ],
     )
     def test_invalid_checkpoint_schema_is_never_restored(self, tmp_path: Path, payload):

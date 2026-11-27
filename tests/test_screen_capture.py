@@ -917,6 +917,302 @@ def test_image_loader_rejects_disallowed_content_with_image_extension(tmp_path):
         )
 
 
+def test_image_loader_refuses_empty_file_before_decoding(monkeypatch, tmp_path):
+    image_path = tmp_path / "empty.png"
+    image_path.touch()
+    pillow_open = MagicMock(side_effect=AssertionError("decoder was reached"))
+    monkeypatch.setattr(screen_capture_module.Image, "open", pillow_open)
+
+    with pytest.raises(screen_capture_module.ImageInputError, match="Unsupported or corrupted"):
+        ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
+
+    pillow_open.assert_not_called()
+
+
+def test_image_loader_refuses_oversized_file_before_copying(monkeypatch, tmp_path):
+    image_path = tmp_path / "large.png"
+    Image.new("RGB", (64, 64), "white").save(image_path)
+    monkeypatch.setattr(screen_capture_module, "MAX_IMAGE_FILE_BYTES", 16)
+    copy = MagicMock(side_effect=AssertionError("the file was copied"))
+    monkeypatch.setattr(ScreenCaptureService, "_copy_image_snapshot", copy)
+
+    with pytest.raises(screen_capture_module.ImageInputError, match="too large"):
+        ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
+
+    copy.assert_not_called()
+
+
+def test_snapshot_copy_stops_at_the_size_limit(monkeypatch):
+    """A file that grows after it was measured is cut off, not copied whole."""
+    import io
+
+    monkeypatch.setattr(screen_capture_module, "MAX_IMAGE_FILE_BYTES", 16)
+    snapshot = io.BytesIO()
+
+    with pytest.raises(screen_capture_module.ImageInputError, match="too large"):
+        ScreenCaptureService._copy_image_snapshot(io.BytesIO(b"x" * 64), snapshot)
+
+    assert len(snapshot.getvalue()) <= 16
+
+
+def test_image_loader_refuses_file_changed_while_read(monkeypatch, tmp_path):
+    image_path = tmp_path / "scan.png"
+    Image.new("RGB", (8, 8), "white").save(image_path)
+    real_copy = ScreenCaptureService._copy_image_snapshot
+
+    def copy_then_append(source, snapshot, **kwargs):
+        real_copy(source, snapshot, **kwargs)
+        with image_path.open("ab") as stream:
+            stream.write(b"appended by another writer")
+
+    monkeypatch.setattr(ScreenCaptureService, "_copy_image_snapshot", copy_then_append)
+
+    with pytest.raises(screen_capture_module.ImageInputError, match="changed while"):
+        ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
+
+
+def test_image_loader_caps_pixels_below_a_larger_setting(monkeypatch, tmp_path):
+    """Direct image OCR decodes at most 24 MP, whatever the page limit allows."""
+    image_path = tmp_path / "poster.png"
+    Image.new("1", (5000, 5000), 1).save(image_path)
+    array_conversion = MagicMock(side_effect=AssertionError("pixels were decoded"))
+    monkeypatch.setattr(screen_capture_module.np, "asarray", array_conversion)
+
+    with pytest.raises(screen_capture_module.ImageInputError, match="dimensions exceed"):
+        ScreenCaptureService()._load_image_for_ocr(
+            str(image_path), OCRConfig(max_image_megapixels=128)
+        )
+
+    array_conversion.assert_not_called()
+
+
+def test_image_loader_refuses_link_swapped_in_after_resolving(monkeypatch, tmp_path):
+    image_path = tmp_path / "scan.png"
+    Image.new("RGB", (2, 2), "white").save(image_path)
+    private = tmp_path / "private.png"
+    Image.new("RGB", (2, 2), "black").save(private)
+    real_realpath = os.path.realpath
+
+    def resolve_then_swap(path):
+        resolved = real_realpath(path)
+        os.unlink(resolved)
+        os.symlink(private, resolved)
+        return resolved
+
+    monkeypatch.setattr(screen_capture_module.os.path, "realpath", resolve_then_swap)
+
+    with pytest.raises(screen_capture_module.ImageInputError, match="Could not load"):
+        ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
+
+
+@pytest.mark.parametrize(
+    ("uri", "path"),
+    [
+        ("file:///tmp/shot%20one.png", "/tmp/shot one.png"),
+        ("file://localhost/tmp/shot.png", "/tmp/shot.png"),
+        ("file://elsewhere.example/tmp/shot.png", None),
+        ("https://example.com/shot.png", None),
+        ("trash:///shot.png", None),
+    ],
+)
+def test_portal_uri_must_name_a_local_file(uri, path):
+    result = ScreenCaptureService._portal_response_result({"response": 0, "results": {"uri": uri}})
+
+    assert result.path == path
+    assert result.status == ("success" if path else "failed")
+
+
+def _capture_from_portal(monkeypatch, tmp_path, borrowed: str):
+    """Run a capture whose portal hands over ``borrowed``; the outcomes and read paths."""
+    owned_path = tmp_path / "owned.png"
+    read: list[str] = []
+    completed: list = []
+
+    def owned_mkstemp(*, suffix, prefix):
+        return os.open(owned_path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600), str(owned_path)
+
+    service = ScreenCaptureService()
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "GNOME")
+    monkeypatch.setattr("bigocrpdf.services.screen_capture._", lambda message: message)
+    monkeypatch.setattr("bigocrpdf.services.screen_capture.tm_mkstemp", owned_mkstemp)
+    monkeypatch.setattr(
+        service,
+        "_capture_via_portal",
+        lambda _request: SimpleNamespace(status="success", path=borrowed),
+    )
+    monkeypatch.setattr(
+        service,
+        "_extract_text_result",
+        lambda path, _config, *, request: (
+            read.append(path)
+            or screen_capture_module.ImageOcrOutcome(
+                screen_capture_module.ImageOcrStatus.SUCCESS, text="text"
+            )
+        ),
+    )
+    monkeypatch.setattr(service, "_invoke_callback", lambda callback, outcome: callback(outcome))
+
+    service._run_capture_thread(OCRConfig(), completed.append, None)
+    return completed, read
+
+
+@pytest.mark.parametrize("kind", ["fifo", "empty", "oversized"])
+def test_portal_file_must_be_a_bounded_regular_file(monkeypatch, tmp_path, kind):
+    borrowed = tmp_path / "portal"
+    if kind == "fifo":
+        os.mkfifo(borrowed)
+    elif kind == "empty":
+        borrowed.touch()
+    else:
+        borrowed.write_bytes(b"x" * 64)
+        monkeypatch.setattr(screen_capture_module, "MAX_IMAGE_FILE_BYTES", 16)
+    copy = MagicMock(side_effect=AssertionError("the file was copied"))
+    monkeypatch.setattr(ScreenCaptureService, "_copy_image_snapshot", copy)
+
+    completed, read = _capture_from_portal(monkeypatch, tmp_path, str(borrowed))
+
+    copy.assert_not_called()
+    assert read == []
+    assert [outcome.status for outcome in completed] == ["error"]
+    assert completed[0].message in {
+        "Could not load image file.",
+        "Image file is too large to process safely.",
+    }
+
+
+def test_partial_output_of_a_failed_tool_is_not_the_next_capture(monkeypatch, tmp_path):
+    """The first tool times out after writing; the person cancels the second."""
+    destination = tmp_path / "capture.png"
+    destination.touch()
+    service = ScreenCaptureService()
+    monkeypatch.setattr(screen_capture_module.shutil, "which", lambda tool: f"/usr/bin/{tool}")
+    runs = iter([None, (0, b"", b"")])
+
+    def run_tool(_cmd, _request):
+        result = next(runs)
+        if result is None:
+            destination.write_bytes(b"partial png")
+        return result
+
+    monkeypatch.setattr(service, "_run_capture_tool", run_tool)
+
+    status = service._try_screenshot_tools(
+        [["first-tool"], ["second-tool"]], str(destination), ImageOcrRequest()
+    )
+
+    assert status == screen_capture_module.CliCaptureStatus.CANCELLED
+
+
+def test_empty_capture_is_a_cancelled_screenshot(monkeypatch, tmp_path):
+    owned_path = tmp_path / "owned.png"
+    completed = []
+    service = ScreenCaptureService()
+    extract = MagicMock()
+    monkeypatch.setattr(
+        "bigocrpdf.services.screen_capture.tm_mkstemp",
+        lambda *, suffix, prefix: (
+            os.open(owned_path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600),
+            str(owned_path),
+        ),
+    )
+    monkeypatch.setattr(service, "_capture_into_owned_file", lambda _path, _request: None)
+    monkeypatch.setattr(service, "_extract_text_result", extract)
+    monkeypatch.setattr(service, "_invoke_callback", lambda callback, outcome: callback(outcome))
+
+    service._run_capture_thread(OCRConfig(), completed.append, None)
+
+    extract.assert_not_called()
+    assert [outcome.status for outcome in completed] == ["cancelled"]
+
+
+def test_image_lane_refuses_jobs_after_shutdown(monkeypatch):
+    started = []
+    completed = []
+
+    class RecordedThread:
+        def __init__(self, *, target, daemon):
+            started.append(target)
+
+        def start(self):
+            return None
+
+    service = ScreenCaptureService()
+    monkeypatch.setattr("bigocrpdf.services.screen_capture.threading.Thread", RecordedThread)
+    monkeypatch.setattr(
+        "bigocrpdf.services.screen_capture.GLib.idle_add", lambda callback: callback()
+    )
+    service.shutdown()
+
+    request = service.process_image_file("late.png", completed.append)
+
+    assert request.is_cancelled
+    assert started == []
+    assert service._image_lane_pending is None
+    assert [outcome.status for outcome in completed] == ["cancelled"]
+
+
+def test_process_bound_after_cancel_is_terminated():
+    request = ImageOcrRequest()
+    process = MagicMock()
+    process.poll.return_value = None
+    request.cancel()
+
+    request.bind_process(process)
+
+    process.terminate.assert_called_once_with()
+
+
+def test_cancel_during_capture_wins_over_its_result(monkeypatch, tmp_path):
+    owned_path = tmp_path / "owned.png"
+    request = ImageOcrRequest()
+    completed = []
+
+    def capture(path, _request):
+        with open(path, "wb") as stream:
+            stream.write(b"png")
+
+    def read_and_get_cancelled(_path, _config, *, request):
+        request.cancel()
+        return screen_capture_module.ImageOcrOutcome(
+            screen_capture_module.ImageOcrStatus.SUCCESS, text="late text"
+        )
+
+    service = ScreenCaptureService()
+    monkeypatch.setattr(
+        "bigocrpdf.services.screen_capture.tm_mkstemp",
+        lambda *, suffix, prefix: (
+            os.open(owned_path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600),
+            str(owned_path),
+        ),
+    )
+    monkeypatch.setattr(service, "_capture_into_owned_file", capture)
+    monkeypatch.setattr(service, "_extract_text_result", read_and_get_cancelled)
+    monkeypatch.setattr(service, "_invoke_callback", lambda callback, outcome: callback(outcome))
+
+    service._run_capture_thread(OCRConfig(), completed.append, None, request)
+
+    assert [outcome.status for outcome in completed] == ["cancelled"]
+
+
+def test_cancel_during_image_read_wins_over_its_result(monkeypatch):
+    request = ImageOcrRequest()
+    completed = []
+
+    def read_and_get_cancelled(_path, _config, *, request):
+        request.cancel()
+        return screen_capture_module.ImageOcrOutcome(
+            screen_capture_module.ImageOcrStatus.SUCCESS, text="late text"
+        )
+
+    service = ScreenCaptureService()
+    monkeypatch.setattr(service, "_extract_text_result", read_and_get_cancelled)
+    monkeypatch.setattr(service, "_invoke_callback", lambda callback, outcome: callback(outcome))
+
+    service._run_image_process("image.png", OCRConfig(), completed.append, None, request)
+
+    assert [outcome.status for outcome in completed] == ["cancelled"]
+
+
 def test_supported_image_extensions_follow_safe_runtime_decoders():
     extensions = screen_capture_module.get_supported_image_extensions()
 

@@ -8,6 +8,7 @@ import numpy as np
 import pikepdf
 import pytest
 
+from bigocrpdf.services.ocr import pipeline_mixed_content
 from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
@@ -496,3 +497,44 @@ def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> Non
             assert result.open_metadata()["pdfaid:part"] == "2"
             assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
     assert list(tmp_path.glob(".bigocr_processing_*")) == []
+
+
+@pytest.mark.parametrize(("replace", "ocr_again"), [(False, False), (True, True)])
+def test_page_with_ocr_layer_is_read_again_only_on_request(replace: bool, ocr_again: bool):
+    """Reading it again over its layer would double every word."""
+    old_layer = b"q BT /F1 12 Tf 3 Tr 10 10 Td (old) Tj ET Q"
+    engine = SimpleNamespace(config=OCRConfig(replace_existing_ocr=replace))
+    stats = ProcessingStats()
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 100))
+        page.Contents = pdf.make_stream(old_layer)
+
+        read = MixedContentMixin._prepare_page_for_reocr(engine, pdf, page, 1, "1 image", stats)
+
+        assert read is ocr_again
+        assert (page.Contents.read_bytes() == old_layer) is not replace
+    assert bool(stats.output_notes) is not ocr_again
+
+
+def test_planted_image_links_are_never_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """pdfimages runs confined; a link it writes would hand over another of the user's files."""
+    from PIL import Image
+
+    source = tmp_path / "photo.pdf"
+    Image.new("RGB", (400, 300), (200, 120, 40)).save(source, resolution=100)
+    private = tmp_path / "private.jpg"
+    Image.new("RGB", (8, 8)).save(private)
+    real_run = pipeline_mixed_content.run_confined
+
+    def plant_links(command, **kwargs):
+        result = real_run(command, **kwargs)
+        for written in Path(kwargs["write"][0]).glob("img-*"):
+            written.unlink()
+            written.symlink_to(private)
+        return result
+
+    monkeypatch.setattr(pipeline_mixed_content, "run_confined", plant_links)
+    images_dir = tmp_path / "images"
+    images_dir.mkdir()
+
+    assert MixedContentMixin._extract_images(source, images_dir) == []

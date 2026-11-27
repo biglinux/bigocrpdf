@@ -94,6 +94,10 @@ def test_nautilus_menu_matches_selected_workflow(monkeypatch) -> None:
     remote = [_File("image/png", None)]
     assert extension.get_file_items(remote) == []
 
+    # The PDF actions would hand the image to the PDF workflow too.
+    mixed = [_File("application/pdf", "/tmp/document.pdf"), _File("image/png", "/tmp/page.png")]
+    assert extension.get_file_items(mixed) == []
+
 
 def test_nautilus_action_launches_selected_local_files(monkeypatch) -> None:
     module = _load_extension(monkeypatch)

@@ -1,3 +1,5 @@
+import pytest
+
 from bigocrpdf.services.ocr.pdf_validation import (
     classify_text_layer,
     validate_searchable_pdf_text,
@@ -45,3 +47,19 @@ def test_clean_native_text_layer_is_trusted():
     result = classify_text_layer("Résumé № 123. John paid $1,234.56 in São Paulo.")
     assert result.status == "trusted"
     assert result.chars > 10
+
+
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("Invoice 12345 was paid in full by them.\ufffd", "fffd_ratio"),
+        ("Invoice 12345 was paid in full by them.\x01\x02", "nonprint_ratio"),
+    ],
+    ids=["replacement-glyph", "control-characters"],
+)
+def test_damaged_native_text_layer_is_rejected(text: str, reason: str):
+    """One replacement glyph in 40 characters, under the glyph-loss limit;
+    two control characters in 41."""
+    result = classify_text_layer(text)
+    assert result.status == "rejected"
+    assert result.reason == reason

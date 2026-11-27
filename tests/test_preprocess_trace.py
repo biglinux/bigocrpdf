@@ -207,6 +207,19 @@ class TestDewarpFallback:
 
         assert preprocessor.detector.maps == [(384, 288, 3), (320, 256, 3)]
 
+    def test_a_warped_then_trimmed_page_is_measured_again(self, page, monkeypatch):
+        """The dewarp step's baselines describe the page before the warp, so
+        trimming the warped page must not carry them over."""
+        warped = np.full((320, 256, 3), 255, np.uint8)
+        warped[:20] = 0
+        preprocessor = _measuring_preprocessor(enable_perspective_correction=True)
+        monkeypatch.setattr(preprocessor, "_correct_perspective", lambda img, step: warped)
+
+        preprocessor.process(page)
+
+        assert preprocessor.trace.step_named("trim_dark_borders").applied is True
+        assert len(preprocessor.detector.maps) == 2
+
     def test_crop_keeps_baselines_on_text(self):
         image = np.zeros((400, 300, 3), np.uint8)
         line = (60.0, lambda x: 0.1 * x + 50.0, 10.0, 200.0)
@@ -393,6 +406,51 @@ class TestDeskewDiagnostics:
         assert params["n_baselines"] == 4
         assert params["angle_mean"] == pytest.approx(2.0, abs=0.2)
 
+    @pytest.mark.parametrize(
+        ("ys", "path"),
+        [([10.0, 60.0, 110.0, 160.0], "rotate_mean"), ([80.0] * 4, "rotate_mean_no_y_variance")],
+    )
+    def test_uniform_skew_is_clamped_to_five_degrees(self, page, monkeypatch, ys, path):
+        from bigocrpdf.services.ocr import preprocess_deskew
+
+        monkeypatch.setattr(
+            preprocess_deskew,
+            "_probmap_measured_angles",
+            lambda _detector, img, min_width, max_side, known=None: (
+                [9.0, 9.1, 8.9, 9.0],
+                ys,
+                [200.0] * 4,
+            ),
+        )
+        trace: dict[str, float | str] = {}
+
+        result = preprocess_deskew.probmap_angle_deskew(None, page, trace=trace)
+
+        assert trace["path"] == path
+        assert trace.get("applied_angle") in (None, 5.0)
+        np.testing.assert_array_equal(result, preprocess_deskew.rotate_image(page, 5.0))
+
+    def test_angle_spread_unrelated_to_height_is_no_perspective(self, page, monkeypatch):
+        """The angles span over 3 degrees from top to bottom, but scatter
+        around that trend far more than they follow it."""
+        from bigocrpdf.services.ocr import preprocess_deskew
+
+        ys = [float(y) for y in range(10, 400, 33)]
+        angles = [4.0 * y / 400 - 2.0 + (5.0 if i % 2 else -5.0) for i, y in enumerate(ys)]
+        monkeypatch.setattr(
+            preprocess_deskew,
+            "_probmap_measured_angles",
+            lambda _detector, img, min_width, max_side, known=None: (angles, ys, [200.0] * 12),
+        )
+        trace: dict[str, float | str] = {}
+
+        result = preprocess_deskew.probmap_angle_deskew(None, page, trace=trace)
+
+        assert trace["angle_span"] > 3.0
+        assert trace["r_squared"] < 0.4
+        assert trace["path"] not in {"angular_perspective", "refine_perspective"}
+        assert result is page
+
 
 class TestBorderTrimming:
     def test_a_dark_frame_is_trimmed_and_recorded(self):
@@ -429,6 +487,23 @@ class TestBorderTrimming:
         processed = preprocessor.process(image)
 
         assert processed.shape[:2] == (200, 200)
+        assert preprocessor.trace.step_named("trim_dark_borders").applied is False
+
+    def test_trim_leaving_a_sliver_keeps_the_page(self):
+        """A strip 9 pixels tall cannot be trimmed in height, so trimming its
+        sides would leave an image under 10 pixels tall."""
+        image = np.full((9, 120, 3), 255, np.uint8)
+        image[:, :6] = 0
+        image[:, -6:] = 0
+        preprocessor = _preprocessor(
+            enable_baseline_dewarp=False,
+            enable_perspective_correction=False,
+            enable_deskew=False,
+        )
+
+        processed = preprocessor.process(image)
+
+        assert processed.shape[:2] == (9, 120)
         assert preprocessor.trace.step_named("trim_dark_borders").applied is False
 
     def test_a_dark_border_on_a_bright_page_is_still_trimmed(self):

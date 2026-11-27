@@ -2,6 +2,7 @@
 
 import json
 import signal
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -257,6 +258,49 @@ def test_killed_gpu_worker_stays_on_gpu(tmp_path: Path) -> None:
         worker.close()
 
 
+def test_gpu_worker_exiting_after_ready_stays_on_gpu(tmp_path: Path) -> None:
+    """An exit status, not a signal, after the models loaded is no driver fault."""
+    died = tmp_path / "died"
+    body = f"while read -r _; do [ -e '{died}' ] || {{ : > '{died}'; exit 1; }}; "
+    body += f"echo '{json.dumps(_PAGE)}'; done"
+    worker = ppocr_native.Worker([_fake_worker(tmp_path, body), "--gpu"])
+    try:
+        assert worker.wait_ready() == 3
+        assert worker.recognize("/tmp/page.ppm") == _PAGE
+        assert "--gpu" in worker._command
+        assert worker.gpu_fallback == {}
+    finally:
+        worker.close()
+
+
+def test_oversized_reply_is_refused(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(ppocr_native, "_MAX_REPLY_BYTES", 1024)
+    worker = ppocr_native.Worker([_echo_worker(tmp_path, {**_PAGE, "padding": "x" * 4096})])
+    try:
+        with pytest.raises(ppocr_native.ProtocolError, match="exceeds"):
+            worker.request("/tmp/page.ppm")
+        assert worker.exited()
+    finally:
+        worker.close()
+
+
+def test_detector_refuses_tab_in_a_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The detector splits its request at tabs: one in a path would name another file."""
+    requests = tmp_path / "requests"
+    body = f"while read -r line; do echo \"$line\" >> '{requests}'; echo '{{\"boxes\": []}}'; done"
+    worker = ppocr_native.Worker([_fake_worker(tmp_path, body)])
+    tab_dir = tmp_path / "scratch\tdir"
+    tab_dir.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(tab_dir))
+    detector = ppocr_native.Detector(worker=worker)
+    try:
+        with pytest.raises(ValueError, match="tabs"):
+            detector.boxes(np.zeros((8, 8, 3), np.uint8), 64)
+    finally:
+        worker.close()
+    assert not requests.exists()
+
+
 def test_line_break_in_path_is_refused(tmp_path: Path) -> None:
     worker = ppocr_native.Worker([_echo_worker(tmp_path, _PAGE)])
     try:
@@ -400,9 +444,10 @@ class TestOcrResults:
         with pytest.raises(ppocr_native.ProtocolError):
             ppocr_native.ocr_results(reply)
 
-    def test_garbage_is_refused(self) -> None:
+    @pytest.mark.parametrize("line", ["not json{", "[1, 2]", '"boxes"', "42"])
+    def test_garbage_is_refused(self, line: str) -> None:
         with pytest.raises(ppocr_native.ProtocolError):
-            ppocr_native.parse_reply("not json{")
+            ppocr_native.parse_reply(line)
 
 
 @pytest.mark.real_ocr

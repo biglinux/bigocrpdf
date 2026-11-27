@@ -1,3 +1,5 @@
+import pytest
+
 from bigocrpdf.services.ocr.config import OcrLine, OcrWord
 from bigocrpdf.services.ocr.native_text_verification import (
     NativeTextSpan,
@@ -103,3 +105,24 @@ def test_verify_ocr_lines_rejects_lossy_or_unrelated_native_text() -> None:
     assert verified.rejected_lines == 2
     assert [line.source for line in verified.lines] == ["ocr", "ocr"]
     assert [line.text for line in verified.lines] == ["Invoice number 12345", "Total amount"]
+
+
+@pytest.mark.parametrize(
+    ("ocr_text", "native_text"),
+    [
+        ("Invoice number 12345", "Invoice number 12345\ufffd"),
+        ("Invoice number 12345", "Invoice number 12345\x01"),
+        ("Invoice number 12345 total due", "Invoice num"),
+    ],
+    ids=["replacement-glyph", "control-character", "half-length"],
+)
+def test_garbled_native_text_never_replaces_ocr(ocr_text: str, native_text: str) -> None:
+    """Each native text matches the OCR on its letters and digits alone."""
+    ocr_lines = [OcrLine(text=ocr_text, bbox=[40, 42, 210, 64], reading_order=0)]
+
+    verified = verify_ocr_lines_with_native_spans(
+        ocr_lines, [NativeTextSpan(text=native_text, bbox=[40, 42, 210, 64])]
+    )
+
+    assert verified.accepted_lines == 0
+    assert [(line.text, line.source) for line in verified.lines] == [(ocr_text, "ocr")]

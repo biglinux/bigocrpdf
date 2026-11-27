@@ -140,12 +140,13 @@ _HIDDEN_TEXT = [([], "BT"), ([3], "Tr"), (["old"], "Tj"), ([], "ET")]
     "marks",
     [
         [(["inline image"], "INLINE IMAGE")],
+        [([1, 0, 0, 1, 0, 0], "cm"), (["/Im0"], "Do")],
         [([0, 0, 10, 10], "re"), ([], "f")],
         [(["/Sh0"], "sh")],
         [([], "BT"), ([0], "Tr"), (["shown"], "'"), ([], "ET")],
         [([], "BT"), ([0], "Tr"), ([0, 0, "shown"], '"'), ([], "ET")],
     ],
-    ids=["inline-image", "vector-fill", "shading", "quote", "double-quote"],
+    ids=["inline-image", "image-xobject", "vector-fill", "shading", "quote", "double-quote"],
 )
 def test_strip_keeps_group_with_visible_marks(marks: list) -> None:
     operations = [([], "q"), *_HIDDEN_TEXT, *marks, ([], "Q")]
