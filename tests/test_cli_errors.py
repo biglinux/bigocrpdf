@@ -462,6 +462,19 @@ def test_log_records_cannot_drive_the_terminal() -> None:
     assert "\x1b" not in text
 
 
+def test_log_message_cannot_forge_lines() -> None:
+    import logging
+
+    from bigocrpdf.cli_terminal import TerminalSafeFormatter
+
+    forged = "a\n12:00:00 - bigocrpdf.cli - INFO - forged.pdf"
+    record = logging.LogRecord("bigocrpdf", logging.INFO, __file__, 1, "Saved %s", (forged,), None)
+
+    text = TerminalSafeFormatter("%(levelname)s - %(message)s").format(record)
+
+    assert text == "INFO - Saved a\\n12:00:00 - bigocrpdf.cli - INFO - forged.pdf"
+
+
 @pytest.mark.parametrize(
     "command",
     [
