@@ -441,6 +441,25 @@ def test_split_refuses_a_limit_below_one_part(tmp_path: Path, split, limit) -> N
     assert not output_dir.exists()
 
 
+def test_split_refuses_no_ranges(tmp_path: Path) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+    output_dir = tmp_path / "parts"
+
+    with pytest.raises(ValueError, match="No page ranges"):
+        pdf_operations.split_by_ranges(source, output_dir, [])
+
+    assert not output_dir.exists()
+
+
+def test_extract_refuses_no_pages(tmp_path: Path) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+
+    result = pdf_operations.extract_pages(source, tmp_path / "out.pdf", [])
+
+    assert not result.success
+    assert not (tmp_path / "out.pdf").exists()
+
+
 def test_merge_without_readable_input_is_refused(tmp_path: Path) -> None:
     result = pdf_operations.merge_pdfs(
         [tmp_path / "missing.pdf", tmp_path / "gone.pdf"], tmp_path / "merged.pdf"
