@@ -253,3 +253,26 @@ class TestPlacementWiring(unittest.TestCase):
         seen = dict(host.calls)
         self.assertEqual(seen[scan_name], "img-001.png")  # scan box <- scan file
         self.assertEqual(seen[logo_name], "img-000.png")  # logo box <- logo file
+
+
+def test_malformed_xobjects_skipped(tmp_path: Path) -> None:
+    """A non-stream entry or a size that is no number is no image to place."""
+    pdf_path = tmp_path / "malformed.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page(page_size=(200, 200))
+        fields = {
+            "Subtype": pikepdf.Name.Image,
+            "BitsPerComponent": 8,
+            "ColorSpace": pikepdf.Name.DeviceGray,
+        }
+        good = pdf.make_stream(b"\0" * 100, Width=10, Height=10, **fields)
+        bad = pdf.make_stream(b"\0" * 100, Width=pikepdf.Name("/Foo"), Height=10, **fields)
+        pdf.pages[0].Resources = pikepdf.Dictionary(
+            XObject=pikepdf.Dictionary(Good=good, Bad=bad, Junk=5)
+        )
+        pdf.pages[0].Contents = pdf.make_stream(b"q 100 0 0 100 0 0 cm /Good Do /Bad Do /Junk Do Q")
+        pdf.save(pdf_path)
+
+    positions = extract_image_positions(pdf_path)
+
+    assert [position.name for position in positions[1]] == ["/Good"]

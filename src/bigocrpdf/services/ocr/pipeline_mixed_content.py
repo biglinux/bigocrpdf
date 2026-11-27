@@ -164,7 +164,7 @@ class MixedContentMixin(OCRJobHost):
         if positioned_image_positions:
             if progress_callback:
                 progress_callback(5 + render_band, 100, _("Extracting images..."))
-            extracted_images = self._extract_and_filter_images(input_pdf, images_dir)
+            extracted_images = self._extract_images(input_pdf, images_dir)
 
         self._ocr_image_pages(
             pdf,
@@ -647,18 +647,16 @@ class MixedContentMixin(OCRJobHost):
         return text
 
     @staticmethod
-    def _extract_and_filter_images(input_pdf: Path, images_dir: Path) -> list[Path]:
-        """Extract images from PDF and filter out masks/small icons.
+    def _extract_images(input_pdf: Path, images_dir: Path) -> list[Path]:
+        """Extract every image of the PDF, numbered as ``pdfimages -list`` numbers them.
 
-        Uses pdfimages -all for native extraction. If any images are in
-        formats that OpenCV/PIL cannot read (JBIG2, CCITT), re-extracts
-        without -all to get universally readable PBM/PPM files instead.
+        JPEG and JPEG 2000 images are written as stored, other CMYK images as
+        TIFF, and the rest, JBIG2 and CCITT included, as PNG, which OpenCV and
+        PIL read.
         """
-        UNSUPPORTED_EXTS = frozenset({".jb2e", ".jb2g", ".ccitt"})
-
         images_dir = Path(os.path.abspath(images_dir))
         source = os.path.abspath(input_pdf)
-        cmd = ["pdfimages", "-all", source, str(images_dir / "img")]
+        cmd = ["pdfimages", "-png", "-tiff", "-j", "-jp2", source, str(images_dir / "img")]
         try:
             run_confined(
                 cmd, read=[source], write=[images_dir], timeout=PDF_TOOL_TIMEOUT_SECS, check=True
@@ -668,41 +666,5 @@ class MixedContentMixin(OCRJobHost):
             raise RuntimeError(f"Failed to extract images: {e}") from e
 
         extracted = sorted(f for f in images_dir.glob("img-*") if is_regular_file(f))
-
-        # Check for unsupported formats (JBIG2, CCITT fax)
-        has_unsupported = any(f.suffix.lower() in UNSUPPORTED_EXTS for f in extracted)
-
-        if has_unsupported:
-            logger.info(
-                "Detected JBIG2/CCITT images, re-extracting as PBM/PPM for OCR compatibility"
-            )
-            # Clean all extracted files
-            for f in extracted:
-                try:
-                    f.unlink()
-                except OSError:
-                    pass
-
-            # Re-extract without -all: produces PBM/PPM/PGM (universally readable)
-            cmd_pbm = ["pdfimages", source, str(images_dir / "img")]
-            try:
-                run_confined(
-                    cmd_pbm,
-                    read=[source],
-                    write=[images_dir],
-                    timeout=PDF_TOOL_TIMEOUT_SECS,
-                    check=True,
-                )
-            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
-                logger.error(f"pdfimages fallback failed: {e.stderr}")
-                raise RuntimeError(f"Failed to extract images: {e}") from e
-
-            extracted = sorted(f for f in images_dir.glob("img-*") if is_regular_file(f))
-
-        filtered = [
-            img
-            for img in extracted
-            if not (img.stat().st_size < 5000 and img.suffix.lower() == ".png")
-        ]
-        logger.info(f"Extracted {len(filtered)} images (after filtering masks)")
-        return filtered
+        logger.info(f"Extracted {len(extracted)} images")
+        return extracted
