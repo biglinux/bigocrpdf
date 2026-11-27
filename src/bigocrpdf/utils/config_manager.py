@@ -11,7 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
-from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
+from bigocrpdf.utils.durable_writes import (
+    read_regular_file_bytes,
+    write_file_atomically,
+    write_text_file_atomically,
+)
 from bigocrpdf.utils.i18n import describe_error
 from bigocrpdf.utils.logger import logger
 
@@ -162,8 +166,8 @@ class ConfigManager:
 
         if raw_config is not None:
             try:
-                loaded_config = json.loads(raw_config)
-            except json.JSONDecodeError as e:
+                loaded_config = json.loads(raw_config.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as e:
                 self._recover_invalid_config(raw_config, f"invalid JSON: {e}")
                 return True
 
@@ -223,16 +227,16 @@ class ConfigManager:
                 return f"configuration field {key_path!r} has an invalid type"
         return None
 
-    def _recover_invalid_config(self, raw_config: str, reason: str) -> None:
+    def _recover_invalid_config(self, raw_config: bytes, reason: str) -> None:
         """Preserve an invalid document, then atomically publish fresh defaults."""
         logger.error(f"Invalid configuration: {reason}")
         self._base_config = {}
         self._config = self._get_default_config()
         backup_path = self._next_corrupt_backup_path()
         try:
-            published_backup = write_text_file_atomically(
+            published_backup = write_file_atomically(
                 backup_path,
-                lambda backup_file: backup_file.write(raw_config),
+                lambda backup_file: backup_file.write_bytes(raw_config),
                 overwrite=False,
                 durable=False,
             )
@@ -241,7 +245,7 @@ class ConfigManager:
             return
 
         logger.warning(f"Invalid configuration preserved at: {published_backup}")
-        self._force_replace_digest = hashlib.sha256(raw_config.encode("utf-8")).hexdigest()
+        self._force_replace_digest = hashlib.sha256(raw_config).hexdigest()
         self.save()
 
     def _next_corrupt_backup_path(self) -> Path:
@@ -344,7 +348,7 @@ class ConfigManager:
         try:
             with open(path, encoding="utf-8") as f:
                 return f.read().strip()
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             return None
 
     def save(self) -> bool:
@@ -359,9 +363,7 @@ class ConfigManager:
                 if self._force_replace_digest is not None:
                     current_raw = self._read_raw_config()
                     current_digest = (
-                        hashlib.sha256(current_raw.encode("utf-8")).hexdigest()
-                        if current_raw is not None
-                        else None
+                        hashlib.sha256(current_raw).hexdigest() if current_raw is not None else None
                     )
                     if current_digest != self._force_replace_digest:
                         raise ValueError(
@@ -430,9 +432,9 @@ class ConfigManager:
             fcntl.flock(lock_fd, fcntl.LOCK_UN)
             os.close(lock_fd)
 
-    def _read_raw_config(self) -> str | None:
+    def _read_raw_config(self) -> bytes | None:
         try:
-            return read_regular_file_bytes(self.config_path).decode("utf-8")
+            return read_regular_file_bytes(self.config_path)
         except FileNotFoundError:
             return None
 
@@ -441,8 +443,8 @@ class ConfigManager:
         if raw_config is None:
             return {}
         try:
-            loaded_config = json.loads(raw_config)
-        except json.JSONDecodeError as error:
+            loaded_config = json.loads(raw_config.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
             raise ValueError(f"cannot merge invalid configuration JSON: {error}") from error
         validation_error = self._config_validation_error(loaded_config)
         if validation_error is not None:
