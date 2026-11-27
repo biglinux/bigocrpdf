@@ -174,6 +174,28 @@ def test_rgb_image_scales_wide_gray(mode, samples, expected) -> None:
             assert [rgb.getpixel((x, 0)) for x in range(3)] == [(v, v, v) for v in expected]
 
 
+def test_rgb_image_whitens_transparent_wide_gray() -> None:
+    import numpy as np
+
+    with Image.fromarray(np.array([[0, 1000, 65535]], dtype=np.uint16)) as wide:
+        wide.info["transparency"] = 1000
+        with rgb_image(wide) as rgb:
+            # The transparent sample shows the white page beneath it.
+            assert [rgb.getpixel((x, 0)) for x in range(3)] == [
+                (0, 0, 0),
+                (255, 255, 255),
+                (255, 255, 255),
+            ]
+
+
+def test_timed_out_tool_named_without_sandbox() -> None:
+    with pytest.raises(subprocess.TimeoutExpired) as raised:
+        run_confined(["sleep", "5"], timeout=0.2)
+
+    assert raised.value.cmd == "sleep"
+    assert "bwrap" not in str(raised.value)
+
+
 def test_unreadable_image_fails_merge(tmp_path) -> None:
     valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
     Image.new("RGB", (10, 10), "white").save(valid)

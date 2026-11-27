@@ -564,6 +564,42 @@ def test_dewarp_only_turns_by_rotate_only_pages_not_rendered_upright(
     assert cv2.imread(str(save_dir / "page_01_original.png")).shape == saved_shape
 
 
+def test_dewarp_only_saves_only_named_pages(tmp_path: Path) -> None:
+    from PIL import Image
+
+    from bigocrpdf.cli_ocr_commands import _run_dewarp_only
+    from bigocrpdf.services.ocr.pdf_extractor import Extraction
+
+    source = tmp_path / "source.pdf"
+    _write_pdf(source, pages=3)
+    images = []
+    for number in (1, 2, 3):
+        images.append(tmp_path / f"page_{number}.png")
+        Image.new("RGB", (4, 2)).save(images[-1])
+    save_dir = tmp_path / "saved"
+    args = argparse.Namespace(input=source, save_preprocessed=save_dir)
+
+    with (
+        patch(
+            "bigocrpdf.services.ocr.pdf_extractor.PDFImageExtractor.extract",
+            return_value=Extraction(images=images),
+        ) as extract,
+        patch("bigocrpdf.services.ocr.ppocr_native.Detector"),
+        patch(
+            "bigocrpdf.services.ocr.preprocessor.ImagePreprocessor",
+            return_value=SimpleNamespace(process=lambda image: image),
+        ),
+    ):
+        result = _run_dewarp_only(args, OCRConfig(), None, _logger(), page_set={1, 3})
+
+    assert result == 0
+    assert extract.call_args.kwargs["page_range"] == (1, 3)
+    assert sorted(path.name for path in save_dir.glob("*_original.png")) == [
+        "page_01_original.png",
+        "page_03_original.png",
+    ]
+
+
 def _descendants(pid: int) -> dict[int, str]:
     """Each process below ``pid``, with its start time to tell a reused PID apart."""
     children: dict[int, list[int]] = {}

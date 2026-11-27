@@ -38,6 +38,7 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["insert", "-o", "out.pdf", "--from", "{source}", "--pages", ""], "--pages names no page"),
         (["delete", "-o", "out.pdf", "--pages", " , "], "--pages names no page"),
         (["reorder", "-o", "out.pdf", "--order", "1,,2"], "Invalid page order '1,,2'"),
+        (["reorder", "-o", "out.pdf", "--order", "0,1"], "Invalid page order '0,1'"),
         (["extract", "-o", "out.pdf", "--pages", "2-x"], "Invalid page specification '2-x'"),
         (["rotate", "-o", "out.pdf", "--angle", "90", "--pages", "0"], "'0'"),
         (["insert", "-o", "out.pdf", "--from", "{source}", "--at", "-1"], "--at must be"),
@@ -463,6 +464,18 @@ def test_printed_names_cannot_drive_the_terminal(
     assert "evil\\x1b]0;PWNED\\x07" in printed
     assert "\x1b" not in printed
     assert "\x07" not in printed
+
+
+def test_undecodable_name_printed_escaped(tmp_path: Path, capsys) -> None:
+    # A byte that is not UTF-8 reaches Python as a lone surrogate.
+    missing = tmp_path / os.fsdecode(b"scan\xff.pdf")
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        assert main(["info", str(missing)]) == 1
+
+    printed = capsys.readouterr().err
+    assert "scan\\udcff.pdf" in printed
+    assert "\udcff" not in printed
 
 
 def test_log_records_cannot_drive_the_terminal() -> None:
