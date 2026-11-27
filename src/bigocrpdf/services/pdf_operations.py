@@ -311,35 +311,24 @@ def split_by_ranges(
         SplitResult with created files.
 
     Raises:
-        ValueError: when no range is given or a range is not inside the document.
+        ValueError: when no range is given, or a range is outside the document
+            or given twice; nothing is written then.
     """
     pdf_path = Path(pdf_path)
     output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
     if not prefix:
         prefix = pdf_path.stem
 
     result = SplitResult()
+    with pikepdf.open(pdf_path) as src:
+        total = len(src.pages)
+        result.total_pages = total
+        _refuse_bad_ranges(ranges, total)
 
-    with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
-        staging_dir = Path(staging)
-        publications: list[tuple[Path, Path]] = []
-        with pikepdf.open(pdf_path) as src:
-            total = len(src.pages)
-            result.total_pages = total
-            if not ranges:
-                raise ValueError("No page ranges to split")
-            outside = [
-                str(start) if start == end else f"{start}-{end}"
-                for start, end in ranges
-                if not 1 <= start <= end <= total
-            ]
-            if outside:
-                raise ValueError(
-                    f"Ranges outside the document ({total} pages): {', '.join(outside)}"
-                )
-
+        output_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
+            staging_dir = Path(staging)
+            publications: list[tuple[Path, Path]] = []
             for start, end in ranges:
                 dst = pikepdf.Pdf.new()
                 for pn in range(start - 1, end):
@@ -347,15 +336,34 @@ def split_by_ranges(
 
                 out_name = f"{prefix}_pages{start}-{end}.pdf"
                 staged_path = staging_dir / out_name
-                out_path = output_dir / out_name
                 _save_split_part(dst, staged_path)
-                publications.append((staged_path, out_path))
+                publications.append((staged_path, output_dir / out_name))
                 logger.info("Prepared pages %d-%d → %s", start, end, out_name)
-        published = publish_ocr_pdfs(publications, overwrite=False)
-        result.output_files = [str(path) for path in published]
-        result.parts = len(published)
-
+            published = publish_ocr_pdfs(publications, overwrite=False)
+    result.output_files = [str(path) for path in published]
+    result.parts = len(published)
     return result
+
+
+def _refuse_bad_ranges(ranges: list[tuple[int, int]], total: int) -> None:
+    """Raise ValueError naming every range outside the document or given twice.
+
+    Two equal ranges would stage the same part name, so the second would fail
+    after the first was published.
+    """
+    if not ranges:
+        raise ValueError("No page ranges to split")
+    labels = [str(start) if start == end else f"{start}-{end}" for start, end in ranges]
+    outside = [
+        label
+        for label, (start, end) in zip(labels, ranges, strict=True)
+        if not 1 <= start <= end <= total
+    ]
+    if outside:
+        raise ValueError(f"Ranges outside the document ({total} pages): {', '.join(outside)}")
+    repeated = sorted({label for label in labels if labels.count(label) > 1})
+    if repeated:
+        raise ValueError(f"Ranges given more than once: {', '.join(repeated)}")
 
 
 def merge_pdfs(
