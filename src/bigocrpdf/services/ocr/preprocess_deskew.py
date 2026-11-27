@@ -435,12 +435,13 @@ def _weighted_angle_fit(
     )
 
 
-def _weighted_median_angle(fit: AngleFit) -> float:
-    sorted_idx = np.argsort(fit.angles)
+def _weighted_median(values: np.ndarray, fit: AngleFit) -> float:
+    """The median of ``values``, one per baseline of ``fit``, weighted by its width."""
+    sorted_idx = np.argsort(values)
     cum_w = np.cumsum(fit.weights[sorted_idx])
     median_idx = int(np.searchsorted(cum_w, fit.weight_sum / 2.0))
-    median_idx = min(median_idx, len(fit.angles) - 1)
-    return float(fit.angles[sorted_idx[median_idx]])
+    median_idx = min(median_idx, len(values) - 1)
+    return float(values[sorted_idx[median_idx]])
 
 
 def ocr_box_deskew(detector: Detector, img: np.ndarray) -> np.ndarray:
@@ -498,7 +499,7 @@ def _apply_ocr_box_angle_fit(detector: Detector, img: np.ndarray, fit: AngleFit,
     if fit.angle_span > 3.0 and fit.r_squared > 0.4 and len(fit.angles) >= 20:
         return _refine_ocr_box_perspective(detector, img, fit, w, h)
     if abs(fit.angle_mean) > 0.5:
-        w_median = _weighted_median_angle(fit)
+        w_median = _weighted_median(fit.angles, fit)
         skew_angle = _clamp_skew(w_median)
         logger.debug(f"OCR box deskew: uniform skew correction {skew_angle:.2f}°")
         return _rotate_skew(img, skew_angle)
@@ -518,9 +519,9 @@ def _refine_ocr_box_perspective(
     boxes2 = detect_text_boxes(detector, result)
     a2, y2, _ = measure_box_angles(boxes2, w)
     if len(a2) < 5:
-        residual_median = float(np.median(fit.residuals))
-        total_residual = fit.angle_mean - (fit.angle_top + fit.angle_bottom) / 2.0 + residual_median
-        return _rotate_skew(result, total_residual) if abs(total_residual) > 0.3 else result
+        # The warp leveled the whole fitted line, so only the residuals remain.
+        residual = _weighted_median(fit.residuals, fit)
+        return _rotate_skew(result, residual) if abs(residual) > 0.3 else result
 
     coeffs2 = np.polyfit(y2, a2, 1)
     at2 = float(np.polyval(coeffs2, 0))
@@ -715,11 +716,12 @@ def _apply_probmap_angle_fit(
     if fit.angle_span > 3.0 and fit.r_squared > 0.4 and len(fit.angles) >= 10:
         result = correct_angular_perspective(img, fit.angle_top, fit.angle_bottom)
         if fit.angle_span < 5.0:
-            if abs(fit.angle_mean) > 0.3:
-                # The weighted median, as on the uniform path: it is dominated
-                # by the long baselines, where the angle is measured reliably,
-                # instead of by short fragments that pull an arithmetic mean.
-                residual = _clamp_skew(_weighted_median_angle(fit))
+            # The warp leveled every row of the fitted line, its mean tilt
+            # included: only the baselines' departure from the line is left.
+            # The weighted median, as on the uniform path: it is dominated by
+            # the long baselines, where the angle is measured reliably.
+            residual = _clamp_skew(_weighted_median(fit.residuals, fit))
+            if abs(residual) > 0.3:
                 result = _rotate_skew(result, residual)
                 if trace is not None:
                     trace["residual_rotation"] = residual
@@ -745,7 +747,7 @@ def _apply_probmap_uniform_rotation(
     fit: AngleFit,
     trace: dict[str, float | str] | None = None,
 ) -> np.ndarray:
-    w_median = _weighted_median_angle(fit)
+    w_median = _weighted_median(fit.angles, fit)
     mad = float(np.median(np.abs(fit.angles - w_median)))
     if trace is not None:
         trace["mad"] = mad
