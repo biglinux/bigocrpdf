@@ -563,3 +563,42 @@ def test_overwriting_a_relative_output_keeps_the_published_file(
 
     assert published == [tmp_path / "out.pdf"]
     assert _pdf_page_count(tmp_path / "out.pdf") == 1
+
+
+@pytest.mark.parametrize(
+    ("engine_error", "callback_error", "succeeded", "cause"),
+    (
+        (MemoryError(), None, 0, "Out of memory processing a.pdf"),
+        (None, RuntimeError("viewer broke"), 1, "viewer broke"),
+    ),
+    ids=["engine", "callback"],
+)
+def test_stopped_run_reports_unfinished_inputs(
+    tmp_path: Path, engine_error, callback_error, succeeded: int, cause: str
+) -> None:
+    """An error that escapes a file ends the run as finished, with every
+    input it did not finish named as failed, and leaves the checkpoint
+    open for a resume."""
+    processor = _processor(tmp_path / "out.pdf")
+    processor.settings.selected_files = ["a.pdf", "b.pdf", "c.pdf"]
+    processor._checkpoint_manager = MagicMock()
+    processor._is_processing = processor._processing_started = True
+    processor._total_files_at_start = 3
+    processor._process_single_file = MagicMock(
+        side_effect=engine_error, return_value=(True, "", [], [str(tmp_path / "out.pdf")])
+    )
+    processor.on_file_complete = MagicMock(side_effect=callback_error)
+    processor.on_all_complete = MagicMock()
+
+    with patch("bigocrpdf.services.processor._", side_effect=lambda text: text):
+        processor._process_all_files()
+
+    unfinished = ["a.pdf", "b.pdf", "c.pdf"][succeeded:]
+    processor.on_all_complete.assert_called_once_with()
+    assert processor.get_progress() == 1.0
+    assert processor.get_completed_input_count() == 3
+    assert processor.get_successful_input_count() == succeeded
+    assert processor.get_failures() == [
+        (name, f"Processing thread error: {cause}") for name in unfinished
+    ]
+    processor._checkpoint_manager.complete_session.assert_not_called()

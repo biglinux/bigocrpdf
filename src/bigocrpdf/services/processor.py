@@ -14,7 +14,7 @@ from bigocrpdf.services.ocr.pipeline_mixed_content_pages import omitted_pages
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.utils.checkpoint_manager import CheckpointManager, get_checkpoint_manager
 from bigocrpdf.utils.history_manager import HistoryManager, get_history_manager
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import staging_directory
 
@@ -213,16 +213,22 @@ class OcrProcessor:
         try:
             files_to_process = list(self.settings.selected_files)
             checkpoint = self.checkpoint_manager
+            try:
+                for i, file_path in enumerate(files_to_process):
+                    if self._stop_requested:
+                        logger.info(_("Processing stopped by user"))
+                        break
 
-            for i, file_path in enumerate(files_to_process):
-                if self._stop_requested:
-                    logger.info(_("Processing stopped by user"))
-                    break
-
-                if not self._process_file_with_checkpoint(file_path, i, checkpoint):
-                    break
-
-            self._finish_processing_run(checkpoint)
+                    if not self._process_file_with_checkpoint(file_path, i, checkpoint):
+                        break
+            except Exception as error:
+                logger.exception(_("Processing thread error: {0}").format(error))  # noqa: TRY401  # the translated message names the error
+                self._fail_unfinished_inputs(files_to_process, error)
+                self._is_processing = False
+                if self.on_all_complete:
+                    self.on_all_complete()
+            else:
+                self._finish_processing_run(checkpoint)
 
         except Exception as e:
             logger.exception(_("Processing thread error: {0}").format(e))  # noqa: TRY401  # the translated message names the error
@@ -236,6 +242,23 @@ class OcrProcessor:
                 self._idle_callbacks = []
             for callback in idle_callbacks:
                 callback()
+
+    def _fail_unfinished_inputs(self, files: list[str], error: Exception) -> None:
+        """Record as failed each input the run ends without, after ``error``
+        stopped it. Their checkpoint entries stay pending, so the next start
+        offers to resume them."""
+        with self._state_lock:
+            # Inputs reach a terminal state in queue order, each counted once.
+            unfinished = files[self._completed_input_count :]
+            current = self._current_filename
+        if isinstance(error, MemoryError):
+            cause = _("Out of memory processing {0}").format(current)
+        else:
+            cause = describe_error(error) or type(error).__name__
+        reason = _("Processing thread error: {0}").format(cause)
+        for file_path in unfinished:
+            self._record_terminal_input(success=False)
+            self._record_failure(file_path, reason)
 
     def _process_file_with_checkpoint(self, file_path: str, index: int, checkpoint) -> bool:
         self._prepare_current_file(file_path)
