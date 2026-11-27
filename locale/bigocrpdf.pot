@@ -857,6 +857,12 @@ msgstr[1] ""
 msgid "Processing page {0}/{1}..."
 msgstr ""
 
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr ""
+
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Done!"
@@ -896,11 +902,6 @@ msgstr ""
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
-msgstr ""
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
 msgstr ""
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py

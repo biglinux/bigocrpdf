@@ -20,6 +20,7 @@ from bigocrpdf.services.ocr.page_worker import (
     detect_image_quality,
     detect_original_format,
 )
+from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame
 from bigocrpdf.services.ocr.pdf_extractor import (
     Extraction,
     PDFImageExtractor,
@@ -278,6 +279,9 @@ def test_reduced_jpeg_uses_render_budget(tmp_path: Path):
     assert image.shape == (150, 200, 3)
 
 
+_UPRIGHT_FRAME = DisplayFrame(0, pikepdf.Matrix(), 400, 300)
+
+
 @pytest.mark.parametrize("turn", [(False, 90), (False, 180), (True, 0), (True, 270)])
 def test_turned_image_written_back_as_stored(turn):
     """An image read as its drawing shows it is written back as it was stored."""
@@ -304,7 +308,7 @@ def test_turned_image_written_back_as_stored(turn):
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
 
     with pipeline.image_decoder:
-        pipeline._ocr_image_in_page(position, None, page, 1, 400, 300, None, None)
+        pipeline._ocr_image_in_page(position, None, page, 1, _UPRIGHT_FRAME, None, None)
 
     mirrored, degrees = turn
     shown = np.rot90(stored[:, ::-1] if mirrored else stored, -degrees // 90)
@@ -341,7 +345,7 @@ def test_embedded_jpeg_read_as_stored_whatever_its_exif():
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
 
     with pipeline.image_decoder:
-        pipeline._ocr_image_in_page(position, None, page, 1, 400, 300, None, None)
+        pipeline._ocr_image_in_page(position, None, page, 1, _UPRIGHT_FRAME, None, None)
 
     assert pipeline._ocr_via_persistent.call_args.args[0].shape == (30, 40, 3)
     assert pipeline._replace_pdf_image.call_args.args[2].shape == (30, 40, 3)

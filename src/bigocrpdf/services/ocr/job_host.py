@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from reportlab.pdfgen import canvas
 
     from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
+    from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame, PagePlan
     from bigocrpdf.services.ocr.pdf_extractor import PDFImageExtractor
     from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
     from bigocrpdf.services.ocr.ppocr_native import Worker
@@ -49,7 +50,7 @@ class OCRJobHost:
             page_rotations: list[dict],
             page_num: int,
             stats: ProcessingStats,
-        ) -> tuple[float, bool]: ...
+        ) -> tuple[float, PagePlan]: ...
 
         @staticmethod
         def _ocr_via_persistent(
@@ -66,8 +67,7 @@ class OCRJobHost:
             pdf: pikepdf.Pdf,
             page: pikepdf.Page,
             page_num: int,
-            page_width: float,
-            page_height: float,
+            frame: DisplayFrame,
             stats: ProcessingStats,
             ocr_worker: Worker,
             skip_preprocessing: bool = False,

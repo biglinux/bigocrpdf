@@ -13,7 +13,7 @@ from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, OutputNote, ProcessingStats
-from bigocrpdf.services.ocr.pdf_assembly import create_text_layer_commands
+from bigocrpdf.services.ocr.pdf_assembly import append_text_to_page, create_text_layer_commands
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     ImagePosition,
     PdfImageInfo,
@@ -179,7 +179,7 @@ def test_unrendered_page_marks_it_failed(tmp_path: Path, rendered: str | None) -
     engine = SimpleNamespace(
         config=OCRConfig(),
         _raise_if_cancelled=lambda: None,
-        _prepare_page_for_reocr=lambda *_args: True,
+        _should_read_page=lambda *_args: True,
         _ocr_via_persistent=MagicMock(),
     )
     stats = ProcessingStats()
@@ -207,7 +207,7 @@ def test_cancel_during_an_image_stops_the_page() -> None:
 
     with pytest.raises(InterruptedError):
         MixedContentMixin._ocr_positioned_images(
-            engine, None, None, 1, 612, 792, positions, ProcessingStats(), None
+            engine, None, None, 1, None, positions, ProcessingStats(), None
         )
 
 
@@ -319,11 +319,11 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
     ]
     stats = ProcessingStats()
 
-    read = MixedContentMixin._ocr_positioned_images(
-        engine, None, None, 4, 600.0, 800.0, positions, stats, None
+    read, commands = MixedContentMixin._ocr_positioned_images(
+        engine, None, None, 4, None, positions, stats, None
     )
 
-    assert read == 1
+    assert (read, commands) == (1, ["Hello"])
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
 
@@ -555,8 +555,8 @@ def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> Non
     assert list(tmp_path.glob(".bigocr_processing_*")) == []
 
 
-@pytest.mark.parametrize(("replace", "ocr_again"), [(False, False), (True, True)])
-def test_page_with_ocr_layer_is_read_again_only_on_request(replace: bool, ocr_again: bool):
+@pytest.mark.parametrize("replace", [False, True])
+def test_page_with_ocr_layer_is_read_again_only_on_request(replace: bool):
     """Reading it again over its layer would double every word."""
     old_layer = b"q BT /F1 12 Tf 3 Tr 10 10 Td (old) Tj ET Q"
     engine = SimpleNamespace(config=OCRConfig(replace_existing_ocr=replace))
@@ -565,11 +565,12 @@ def test_page_with_ocr_layer_is_read_again_only_on_request(replace: bool, ocr_ag
         page = pdf.add_blank_page(page_size=(200, 100))
         page.Contents = pdf.make_stream(old_layer)
 
-        read = MixedContentMixin._prepare_page_for_reocr(engine, pdf, page, 1, "1 image", stats)
+        read = MixedContentMixin._should_read_page(engine, page, 1, "1 image", stats)
 
-        assert read is ocr_again
-        assert (page.Contents.read_bytes() == old_layer) is not replace
-    assert stats.skipped_pages == (set() if ocr_again else {1})
+        assert read is replace
+        # The layer goes only once new text replaces it.
+        assert page.Contents.read_bytes() == old_layer
+    assert stats.skipped_pages == (set() if replace else {1})
 
 
 def test_mixed_output_with_unembedded_font_is_not_pdfa(tmp_path: Path) -> None:
@@ -634,3 +635,170 @@ def test_mixed_text_keeps_page_order(tmp_path: Path) -> None:
     order = [text.find(word) for word in ("NATIVEALPHA", "ZEBRAQUOTA", "NATIVEGAMMA")]
     assert -1 not in order, text
     assert max(order[:2]) < order[2], text
+
+
+def _read_dark_block(image, *_args) -> list[OCRResult]:
+    """A recognizer reading the image's dark block as one word, where it lies."""
+    gray = image if image.ndim == 2 else image.mean(axis=2)
+    ys, xs = np.nonzero(gray < 128)
+    left, top, right, bottom = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    box = [[left, top], [right, top], [right, bottom], [left, bottom]]
+    return [OCRResult(text="ZEBRAQUOTA", box=box, confidence=0.9)]
+
+
+# The page as shown, 1 pixel per point: a word-sized dark block, from its top-left.
+_SHOWN = (300, 200)
+_SHOWN_BLOCK = (slice(30, 50), slice(40, 160))
+
+
+def _scan_page(path: Path, rotation: int, origin: tuple[int, int]) -> None:
+    """A typed line and a scan drawn across the MediaBox, stored so that
+    /Rotate shows the block at _SHOWN_BLOCK."""
+    import zlib
+
+    from reportlab.pdfgen import canvas
+
+    shown = np.full(_SHOWN[::-1], 255, np.uint8)
+    shown[_SHOWN_BLOCK] = 0
+    stored = np.ascontiguousarray(np.rot90(shown, rotation // 90))
+    height, width = stored.shape
+    x0, y0 = origin
+    document = canvas.Canvas(str(path), pagesize=(width, height))
+    document.drawString(5, 5, "Typed")
+    document.save()
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[0]
+        page.MediaBox = pikepdf.Array([x0, y0, x0 + width, y0 + height])
+        page.Rotate = rotation
+        page.Resources.XObject = pikepdf.Dictionary(
+            Im0=pdf.make_stream(
+                zlib.compress(stored.tobytes()),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=width,
+                Height=height,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+                Filter=pikepdf.Name.FlateDecode,
+            )
+        )
+        page.contents_add(
+            pdf.make_stream(f"q {width} 0 0 {height} {x0} {y0} cm /Im0 Do Q".encode())
+        )
+        pdf.save(path)
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("rendered", [False, True])
+@pytest.mark.parametrize(("rotation", "origin"), [(90, (0, 0)), (270, (0, 0)), (0, (100, 50))])
+def test_text_lands_on_its_ink_as_shown(
+    tmp_path: Path, rendered: bool, rotation: int, origin: tuple[int, int]
+) -> None:
+    """Read from a render or from its image, a page turned by /Rotate or
+    placed off the origin gets its text where it shows the word."""
+    source = tmp_path / "scan.pdf"
+    _scan_page(source, rotation, origin)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, fallback_render_dpi=72),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            {1} if rendered else set(),
+            set(),
+            ProcessingStats(),
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    word = by_token(extract_words(output))["ZEBRAQUOTA"]
+    rows, columns = _SHOWN_BLOCK
+    assert (word.x0, word.x1) == pytest.approx((columns.start, columns.stop), abs=4)
+    assert rows.start - 4 <= word.center[1] <= rows.stop + 4
+
+
+def _page_with_ocr_layer(path: Path) -> None:
+    """A typed page whose scanned figure carries an earlier OCR layer."""
+    _scan_page(path, 0, (0, 0))
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        word = OCRResult("ALPHABRAVO", [[40, 30], [160, 30], [160, 50], [40, 50]], 0.9)
+        commands = create_text_layer_commands([word], 0, 0, _SHOWN[1], 1, 1)
+        append_text_to_page(pdf, pdf.pages[0], commands)
+        pdf.save(path)
+
+
+def _page_text(path: Path) -> str:
+    import subprocess
+
+    return subprocess.run(
+        ["pdftotext", str(path), "-"], capture_output=True, text=True, check=True, timeout=10
+    ).stdout
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("rendered", [False, True])
+def test_unread_page_keeps_its_ocr_layer(tmp_path: Path, rendered: bool) -> None:
+    """Replacing an OCR layer waits for the new text: an image the decoder
+    refuses, or a render that fails, leaves the page's layer and says why."""
+    source = tmp_path / "scan.pdf"
+    _page_with_ocr_layer(source)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    engine.image_decoder = SimpleNamespace(open=MagicMock(return_value=None))
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with (
+        pikepdf.open(source) as pdf,
+        patch(
+            "bigocrpdf.services.ocr.pipeline_mixed_content.render_page_for_ocr",
+            return_value=None,
+        ),
+    ):
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            {1} if rendered else set(),
+            set(),
+            stats,
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    assert "ALPHABRAVO" in _page_text(output)
+    cause = "the page could not be rendered" if rendered else "Unsupported or corrupted image file."
+    assert stats.failed_pages == {1: cause}
+
+
+@requires_pdftotext
+def test_native_page_image_text_replaces_its_layer(tmp_path: Path) -> None:
+    """In a full OCR run the merge keeps a typed page whole; the text read
+    from its figure takes the place of the figure's earlier layer."""
+    source = tmp_path / "typed.pdf"
+    _page_with_ocr_layer(source)
+    # Read a little off the earlier box: poppler folds identical text drawn in one place.
+    word = OCRResult("ALPHABRAVO", [[40, 60], [160, 60], [160, 80], [40, 80]], 0.9)
+    commands = create_text_layer_commands([word], 0, 0, _SHOWN[1], 1, 1)
+
+    class Engine(BackendEmbeddedImagePipelineMixin):
+        def _ocr_page_embedded_images(self, *_args) -> list[str]:
+            return commands
+
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf:
+        Engine()._ocr_native_text_page_image_overlays(
+            pdf, {1: [object()]}, None, ProcessingStats(), None
+        )
+        pdf.save(output)
+
+    assert _page_text(output).count("ALPHABRAVO") == 1

@@ -28,6 +28,7 @@ from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
 from bigocrpdf.services.ocr.page_worker import process_page, worker_init
+from bigocrpdf.services.ocr.pdf_assembly import KEEP_PAGE, PagePlan
 from bigocrpdf.services.ocr.pdf_extractor import Extraction, clear_extraction_dir
 from bigocrpdf.services.ocr.pdf_page_geometry import render_page_for_ocr
 from bigocrpdf.services.ocr.ppocr_native import OCR_IMAGE_SUFFIX, ReadError, Worker, temp_file
@@ -352,7 +353,7 @@ class ChunkedOCRMixin(OCRJobHost):
         # default, makes each a quarter larger and a drawn JPEG slow to encode.
         rl_config.useA85 = 0
         c = canvas.Canvas(str(text_layer_pdf))
-        page_standalone_flags: list[bool] = []
+        page_plans: list[PagePlan] = []
         page_result_encodings: dict[int, str] = {}
         total_confidence = 0.0
         num_chunks = (total_pages + CHUNK_SIZE - 1) // CHUNK_SIZE
@@ -451,7 +452,7 @@ class ChunkedOCRMixin(OCRJobHost):
                                     c,
                                     chunk_page_nums,
                                     all_rotation_dicts,
-                                    page_standalone_flags,
+                                    page_plans,
                                     stats,
                                 )
                                 logger.info(
@@ -500,7 +501,7 @@ class ChunkedOCRMixin(OCRJobHost):
                                 work_items,
                                 all_rotation_dicts,
                                 stats,
-                                page_standalone_flags,
+                                page_plans,
                                 page_result_encodings,
                                 pipe_cfg,
                             )
@@ -520,7 +521,7 @@ class ChunkedOCRMixin(OCRJobHost):
 
         c.save()
         stats.average_confidence = total_confidence
-        self._page_standalone_flags = page_standalone_flags
+        self._page_plans = page_plans
         self._page_original_encodings = page_result_encodings
 
     def _write_excluded_chunk(
@@ -528,13 +529,13 @@ class ChunkedOCRMixin(OCRJobHost):
         c,
         chunk_page_nums: set[int],
         all_rotation_dicts: list[dict],
-        page_standalone_flags: list[bool],
+        page_plans: list[PagePlan],
         stats: ProcessingStats,
     ) -> None:
         for page_num in sorted(chunk_page_nums):
             c.setPageSize(_chunk_result_page_size(page_num - 1, all_rotation_dicts))
             c.showPage()
-            page_standalone_flags.append(False)
+            page_plans.append(KEEP_PAGE)
             stats.pages_processed += 1
 
     def _ocr_chunk_work_items(
@@ -587,7 +588,7 @@ class ChunkedOCRMixin(OCRJobHost):
         work_items: list[dict],
         all_rotation_dicts: list[dict],
         stats: ProcessingStats,
-        page_standalone_flags: list[bool],
+        page_plans: list[PagePlan],
         page_result_encodings: dict[int, str],
         pipe_cfg: PipelineConfig,
     ) -> float:
@@ -601,7 +602,7 @@ class ChunkedOCRMixin(OCRJobHost):
                 work_item,
                 all_rotation_dicts,
                 stats,
-                page_standalone_flags,
+                page_plans,
                 page_result_encodings,
             )
             if pipe_cfg.gc_after_page:
@@ -615,13 +616,13 @@ class ChunkedOCRMixin(OCRJobHost):
         work_item: dict,
         all_rotation_dicts: list[dict],
         stats: ProcessingStats,
-        page_standalone_flags: list[bool],
+        page_plans: list[PagePlan],
         page_result_encodings: dict[int, str],
     ) -> float:
         page_num = result["page_num"]
         c.setPageSize(result["_page_size"])
         try:
-            confidence, needs_standalone = self._process_page_result(
+            confidence, plan = self._process_page_result(
                 c,
                 result,
                 work_item,
@@ -629,7 +630,7 @@ class ChunkedOCRMixin(OCRJobHost):
                 page_num,
                 stats,
             )
-            page_standalone_flags.append(needs_standalone)
+            page_plans.append(plan)
             if result.get("original_encoding", ""):
                 page_result_encodings[page_num] = result["original_encoding"]
             return confidence
@@ -637,7 +638,7 @@ class ChunkedOCRMixin(OCRJobHost):
             logger.exception(f"Error processing page {page_num}")
             stats.failed_pages[page_num] = str(page_err)
             c.showPage()
-            page_standalone_flags.append(False)
+            page_plans.append(KEEP_PAGE)
             return 0.0
 
     def _build_chunk_work_items(

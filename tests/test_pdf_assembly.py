@@ -12,6 +12,9 @@ from reportlab.pdfgen import canvas as reportlab_canvas
 from bigocrpdf.services.ocr import pdf_assembly
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult
 from bigocrpdf.services.ocr.pdf_assembly import (
+    KEEP_PAGE,
+    PageAction,
+    PagePlan,
     _filter_invisible_text_ops,
     append_text_to_page,
     create_text_layer_commands,
@@ -21,6 +24,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
     _scan_page_text_ops,
+    get_pages_with_native_text,
     has_native_text,
     page_has_ocr_text,
 )
@@ -441,7 +445,7 @@ class TestTextLayerFontNamesDoNotCollide:
         page = pikepdf.open(self._draw(tmp_path / "page.pdf", self.PAGE_TEXT))
         layer = pikepdf.open(self._draw(tmp_path / "layer.pdf", self.LAYER_TEXT))
 
-        assert merge_single_page(page.pages[0], layer.pages[0], page, 0)
+        merge_single_page(page.pages[0], layer.pages[0], page, 0)
 
         out = tmp_path / "merged.pdf"
         page.save(out)
@@ -501,8 +505,7 @@ class TestTextLayerFontNamesDoNotCollide:
         assert renames == {}
 
 
-@pytest.mark.parametrize("standalone", (None, [False, False]))
-def test_unmerged_page_is_reported(tmp_path: Path, standalone: list[bool] | None) -> None:
+def test_unmerged_page_is_reported(tmp_path: Path) -> None:
     for name in ("original.pdf", "layer.pdf"):
         pdf = pikepdf.Pdf.new()
         pdf.add_blank_page()
@@ -516,14 +519,12 @@ def test_unmerged_page_is_reported(tmp_path: Path, standalone: list[bool] | None
         real_merge(original_page, text_page, original, page_index)
 
     with patch.object(pdf_assembly, "merge_single_page", merge):
-        if standalone is None:
-            unmerged = pdf_assembly.overlay_text_on_original(
-                tmp_path / "original.pdf", tmp_path / "layer.pdf", tmp_path / "out.pdf"
-            )
-        else:
-            unmerged = pdf_assembly.smart_merge_pdfs(
-                tmp_path / "original.pdf", tmp_path / "layer.pdf", tmp_path / "out.pdf", standalone
-            )
+        unmerged = pdf_assembly.merge_text_layer(
+            tmp_path / "original.pdf",
+            tmp_path / "layer.pdf",
+            tmp_path / "out.pdf",
+            [PagePlan(PageAction.OVERLAY)] * 2,
+        )
 
     assert list(unmerged) == [2]
     with pikepdf.open(tmp_path / "out.pdf") as merged:
@@ -551,17 +552,13 @@ def _pdftotext(path: Path, *options: str) -> str:
     ).stdout
 
 
-@pytest.mark.parametrize("standalone", (None, [False]))
-def test_blank_layer_page_keeps_earlier_ocr(tmp_path: Path, standalone: list[bool] | None) -> None:
-    """A page the text layer leaves blank (failed, excluded, typed) keeps its earlier OCR text."""
+def test_kept_page_keeps_earlier_ocr(tmp_path: Path) -> None:
+    """A page planned to stay (failed, excluded, typed, nothing read) keeps its earlier OCR text."""
     original = _text_layer_pdf(tmp_path / "original.pdf", "EARLIEROCR")
     layer = _text_layer_pdf(tmp_path / "layer.pdf", None)
     out = tmp_path / "out.pdf"
 
-    if standalone is None:
-        unmerged = pdf_assembly.overlay_text_on_original(original, layer, out)
-    else:
-        unmerged = pdf_assembly.smart_merge_pdfs(original, layer, out, standalone)
+    unmerged = pdf_assembly.merge_text_layer(original, layer, out, [KEEP_PAGE])
 
     assert unmerged == {}
     assert "EARLIEROCR" in _pdftotext(out)
@@ -588,7 +585,7 @@ def test_text_layer_state_stays_out_of_page_content(tmp_path: Path) -> None:
     layer = _text_layer_pdf(tmp_path / "layer.pdf", "LAYERWORD")
     out = tmp_path / "out.pdf"
 
-    assert pdf_assembly.overlay_text_on_original(original, layer, out) == {}
+    assert pdf_assembly.merge_text_layer(original, layer, out, [PagePlan(PageAction.OVERLAY)]) == {}
 
     words = re.findall(r'yMin="([\d.]+)"[^>]*>(\w+)</word>', _pdftotext(out, "-bbox"))
     baseline = {word: float(y_min) for y_min, word in words}
@@ -804,3 +801,96 @@ def _pdfa_case(tmp_path: Path, build: str) -> Path:
     encryption = pikepdf.Encryption(owner="owner", user="") if build == "encrypted" else None
     pdf.save(path, encryption=encryption or False)
     return path
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"q 1 0 0 1 0 0 cm Q Q 0.5 0 0 0.5 0 0 cm",
+        b"q 0.5 0 0 0.5 0 0 cm",
+        b"q Q",
+    ],
+)
+def test_appended_text_ignores_unbalanced_state(tmp_path: Path, content: bytes) -> None:
+    """A Q the page has no q for, or a q it never closes, leaves the text in default user space."""
+    pdf_path = tmp_path / "unbalanced.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Contents = pdf.make_stream(content)
+        word = OCRResult("ZEBRAQUOTA", [[300, 100], [500, 100], [500, 140], [300, 140]], 1.0)
+        append_text_to_page(pdf, page, create_text_layer_commands([word], 0, 0, 792, 1, 1))
+        pdf.save(pdf_path)
+
+    words = re.findall(r'xMin="([\d.]+)"[^>]*>(\w+)</word>', _pdftotext(pdf_path, "-bbox"))
+    assert {word: float(x) for x, word in words}["ZEBRAQUOTA"] == pytest.approx(300, abs=2)
+
+
+def _helvetica(pdf: pikepdf.Pdf) -> pikepdf.Dictionary:
+    return pikepdf.Dictionary(
+        Font=pikepdf.Dictionary(
+            F1=pikepdf.Dictionary(
+                Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+            )
+        )
+    )
+
+
+def _page_with_text(path: Path, content: bytes, form: bytes | None = None) -> None:
+    """One page drawing ``content``; ``form``, when given, is the form /Fm0 it may draw."""
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 100))
+        page.Resources = _helvetica(pdf)
+        if form is not None:
+            page.Resources.XObject = pikepdf.Dictionary(
+                Fm0=pdf.make_stream(
+                    form,
+                    Type=pikepdf.Name.XObject,
+                    Subtype=pikepdf.Name.Form,
+                    BBox=[0, 0, 200, 100],
+                    Resources=_helvetica(pdf),
+                )
+            )
+        page.Contents = pdf.make_stream(content)
+        pdf.save(path)
+
+
+@pytest.mark.parametrize(
+    ("content", "form", "native"),
+    [
+        (b"BT /F1 12 Tf 10 50 Td 14 TL (typed) ' ET", None, True),
+        (b'BT /F1 12 Tf 10 50 Td 14 TL 0 0 (typed) " ET', None, True),
+        (b"q /Fm0 Do Q", b"BT /F1 12 Tf 10 50 Td (typed) Tj ET", True),
+        (b"q /Fm0 Do Q", b"BT /F1 12 Tf 3 Tr 10 50 Td (scanned) Tj ET", False),
+        (b"q /Fm0 Do Q", b"/Fm0 Do", False),
+        (b"q 10 0 0 10 0 0 cm 0 0 1 1 re f Q", None, False),
+    ],
+)
+def test_native_text_seen_however_shown(
+    tmp_path: Path, content: bytes, form: bytes | None, native: bool
+) -> None:
+    """Text shown by ' or ", or inside a form, is the page's own text; a form
+    drawing itself is read once."""
+    path = tmp_path / "page.pdf"
+    _page_with_text(path, content, form)
+
+    assert has_native_text(path) is native
+    assert get_pages_with_native_text(path, 1) == ({1} if native else set())
+
+
+def test_grafted_ocr_form_is_stripped(tmp_path: Path) -> None:
+    """Another tool's OCR layer drawn through a form is found and removed, the scan kept."""
+    path = tmp_path / "page.pdf"
+    _page_with_text(
+        path,
+        b"q 0 0 1 rg 0 0 50 50 re f Q q 1 0 0 1 0 0 cm /Fm0 Do Q",
+        b"BT 3 Tr /F1 12 Tf 10 50 Td (OLDLAYER) Tj ET",
+    )
+
+    with pikepdf.open(path) as pdf:
+        page = pdf.pages[0]
+        assert page_has_ocr_text(page) is True
+        assert strip_invisible_text(page, pdf) == 1
+        assert page_has_ocr_text(page) is False
+        operators = [str(op) for _operands, op in pikepdf.parse_content_stream(page)]
+    assert "f" in operators
+    assert "Do" not in operators

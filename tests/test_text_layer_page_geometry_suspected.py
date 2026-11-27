@@ -6,7 +6,7 @@ happen, or that it does:
 * **MediaBox origin**: nothing subtracts a non-zero origin, yet the layer is
   not offset after merging into the original page. Both the layer and the
   original are drawn in the same content-stream space, so the origin cancels.
-  ``TestMediaBoxOrigin`` checks it through the real ``overlay_text_on_original``
+  ``TestMediaBoxOrigin`` checks it through the real ``merge_text_layer``
   with positive and negative origins.
 
 * **/UserUnit**: it scales the physical interpretation of user space; it does
@@ -35,7 +35,7 @@ from bigocrpdf.services.ocr.backend_text_layer_geometry import (
 )
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.page_worker import page_is_standalone
-from bigocrpdf.services.ocr.pdf_assembly import overlay_text_on_original
+from bigocrpdf.services.ocr.pdf_assembly import PageAction, PagePlan, merge_text_layer
 from tests.positional_oracle import (
     by_token,
     extract_words,
@@ -70,7 +70,7 @@ def _merged_displacement(tmp_path: Path, **page_attrs) -> tuple[float, float]:
         truth_to_metric_quads(layer, PAGE, IMAGE), IMAGE, PAGE, tmp_path / "layer.pdf"
     )
     merged = tmp_path / "merged.pdf"
-    overlay_text_on_original(original, text_layer, merged)
+    merge_text_layer(original, text_layer, merged, [PagePlan(PageAction.OVERLAY)])
 
     words = by_token(extract_words(merged))
     assert "L00AAA" in words, "the OCR layer did not survive the merge"

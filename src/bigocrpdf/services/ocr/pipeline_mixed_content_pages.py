@@ -122,8 +122,3 @@ def _mixed_progress_bands(
     n_total_ocr = n_render + n_positioned or 1
     render_band = int(80 * n_render / n_total_ocr)
     return render_band, 80 - render_band
-
-
-def _pdf_page_size(page) -> tuple[float, float]:
-    mediabox = page.mediabox
-    return float(mediabox[2]) - float(mediabox[0]), float(mediabox[3]) - float(mediabox[1])

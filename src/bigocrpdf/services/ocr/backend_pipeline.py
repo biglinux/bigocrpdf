@@ -17,9 +17,10 @@ from bigocrpdf.services.ocr.backend_text_layer_geometry import (
 )
 from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.pdf_assembly import (
+    PageAction,
+    PagePlan,
     convert_to_pdfa,
-    overlay_text_on_original,
-    smart_merge_pdfs,
+    merge_text_layer,
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
     get_page_image_encodings,
@@ -248,7 +249,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         """Phase 3: Merge text layer, bilevel optimize, apply editor mods, finalize."""
         page_rotations = ctx["page_rotations"]
         native_text_pages = ctx["native_text_pages"]
-        page_standalone_flags = self._page_standalone_flags
+        page_plans = self._page_plans
         page_result_encodings = self._page_original_encodings
 
         # Merge text layer with original
@@ -256,16 +257,16 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             progress_callback(85, 100, _("Merging text layer..."))
 
         stats.failed_pages.update(
-            self._merge_text_layer_pdf(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
+            merge_text_layer(input_pdf, text_layer_pdf, merged_pdf, page_plans)
         )
 
         # OCR images within native text pages (editor-merged files)
         self._process_native_text_pages(merged_pdf, native_text_pages, stats, progress_callback)
 
-        # Before the editor's deletions: the encodings and flags are numbered
+        # Before the editor's deletions: the encodings and plans are numbered
         # by input page, as the merged PDF's pages are until then.
         self._optimize_bilevel_pages(
-            merged_pdf, page_result_encodings, page_standalone_flags, stats, progress_callback
+            merged_pdf, page_result_encodings, page_plans, stats, progress_callback
         )
 
         # Apply editor modifications
@@ -279,22 +280,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         split_parts = self._finalize_output(merged_pdf, output_pdf, stats, progress_callback)
         if split_parts:
             stats.split_output_files = [str(p) for p in split_parts]
-
-    def _merge_text_layer_pdf(
-        self,
-        input_pdf: Path,
-        text_layer_pdf: Path,
-        merged_pdf: Path,
-        page_standalone_flags: list[bool],
-    ) -> dict[int, str]:
-        """Write the merged PDF; return the pages left without their text layer.
-
-        A page the text layer leaves blank (typed, skipped or unreadable) is
-        never standalone, so it comes from the original.
-        """
-        if any(page_standalone_flags):
-            return smart_merge_pdfs(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
-        return overlay_text_on_original(input_pdf, text_layer_pdf, merged_pdf)
 
     def _process_native_text_pages(
         self,
@@ -319,16 +304,17 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         self,
         merged_pdf: Path,
         page_result_encodings: dict[int, str],
-        page_standalone_flags: list[bool],
+        page_plans: list[PagePlan],
         stats: ProcessingStats,
         progress_callback: Callable[[int, int, str], None] | None,
     ) -> None:
-        # A standalone page holds the one image the pipeline drew from the scan;
+        # A redrawn page holds the one image the pipeline drew from the scan;
         # any other page keeps the original's images, its scan already bilevel.
         bilevel_pages = {
             page_num
-            for page_num, standalone in enumerate(page_standalone_flags, 1)
-            if standalone and page_result_encodings.get(page_num) in ("jbig2", "ccitt")
+            for page_num, plan in enumerate(page_plans, 1)
+            if plan.action is PageAction.REDRAW
+            and page_result_encodings.get(page_num) in ("jbig2", "ccitt")
         }
         force_bilevel = self.config.force_bilevel_compression
         if not self.config.enable_bilevel_compression or not (bilevel_pages or force_bilevel):
