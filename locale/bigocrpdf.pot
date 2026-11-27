@@ -450,7 +450,7 @@ msgid "Image format in output PDF. Default: original."
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
@@ -1129,23 +1129,6 @@ msgstr ""
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Adding valid file: {0}"
-msgstr ""
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr ""
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
 msgstr ""
 
 #: src/bigocrpdf/services/settings.py

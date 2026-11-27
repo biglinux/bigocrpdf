@@ -1,10 +1,8 @@
 """Behavioral contracts for the flat OcrSettings API."""
 
 import errno
-import json
 from dataclasses import fields
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
@@ -25,9 +23,8 @@ from bigocrpdf.utils.config_manager import ConfigManager
 def settings_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[Path, dict[str, ConfigManager]]:
-    """Isolate both JSON settings and the legacy selected-file list."""
+    """Isolate the JSON settings."""
     config_path = tmp_path / "settings.json"
-    selected_file_path = tmp_path / "selected-files"
     monkeypatch.setattr(config_manager_module, "LEGACY_PATHS", {})
 
     managers = {"current": ConfigManager(str(config_path))}
@@ -37,7 +34,6 @@ def settings_environment(
         lambda: managers["current"],
     )
     monkeypatch.setattr(settings_module, "CONFIG_DIR", str(tmp_path))
-    monkeypatch.setattr(settings_module, "SELECTED_FILE_PATH", str(selected_file_path))
     return config_path, managers
 
 
@@ -168,7 +164,7 @@ def test_load_settings_refreshes_preferences_written_by_other_process(
     assert settings._snapshot_ocr_config().box_thresh == 0.7
 
 
-def test_reset_to_defaults_reinitializes_owners_and_preserves_saved_queue(
+def test_reset_to_defaults_reinitializes_owners_and_preserves_queue(
     settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
 ) -> None:
     input_pdf = tmp_path / "input.pdf"
@@ -220,45 +216,6 @@ def test_reset_to_defaults_keeps_the_queue_and_the_run_results(
     assert settings.comparison_results == ["comparison"]
 
 
-def test_selected_files_round_trip_preserves_newline_and_replaces_symlink(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    unusual_file = tmp_path / "line one\nline two.pdf"
-    unusual_file.write_bytes(b"%PDF-1.4\n")
-    selected_path = Path(settings_module.SELECTED_FILE_PATH)
-    victim = tmp_path / "victim.txt"
-    victim.write_text("KEEP", encoding="utf-8")
-    selected_path.symlink_to(victim)
-    settings = OcrSettings()
-    settings.selected_files = [str(unusual_file)]
-
-    settings._save_selected_files()
-
-    assert victim.read_text(encoding="utf-8") == "KEEP"
-    assert not selected_path.is_symlink()
-    reloaded = OcrSettings()
-    assert reloaded.selected_files == [str(unusual_file)]
-
-
-def test_selected_file_list_symlink_is_not_loaded(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    queued = tmp_path / "queued.pdf"
-    queued.write_bytes(b"%PDF-1.4\n")
-    victim = tmp_path / "victim.json"
-    victim.write_text(
-        json.dumps({"version": 1, "selected_files": [str(queued)]}),
-        encoding="utf-8",
-    )
-    Path(settings_module.SELECTED_FILE_PATH).symlink_to(victim)
-
-    settings = OcrSettings()
-
-    assert settings.selected_files == []
-
-
 def test_save_settings_reports_persistence_failure(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
     tmp_path: Path,
@@ -271,25 +228,7 @@ def test_save_settings_reports_persistence_failure(
     assert settings.destination_folder == str(tmp_path)
 
 
-def test_legacy_selected_file_list_still_loads(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    first = tmp_path / "first.pdf"
-    second = tmp_path / "second.pdf"
-    first.write_bytes(b"%PDF-1.4\n")
-    second.write_bytes(b"%PDF-1.4\n")
-    Path(settings_module.SELECTED_FILE_PATH).write_text(
-        f"{first}\n{second}\n",
-        encoding="utf-8",
-    )
-
-    settings = OcrSettings()
-
-    assert settings.selected_files == [str(first), str(second)]
-
-
-def test_queue_mutations_persist_between_settings_instances(
+def test_queue_mutations_drop_the_state_of_removed_entries(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
     tmp_path: Path,
 ) -> None:
@@ -309,7 +248,7 @@ def test_queue_mutations_persist_between_settings_instances(
     assert str(first) not in settings.file_modifications
     assert str(first) not in settings.original_file_paths
     assert settings._replace_file(str(second), str(replacement)) is True
-    assert OcrSettings().selected_files == [str(replacement)]
+    assert settings.selected_files == [str(replacement)]
     assert str(second) not in settings.page_ranges
     assert str(second) not in settings.file_modifications
     assert settings.original_file_paths == {str(replacement): "second.png"}
@@ -318,10 +257,10 @@ def test_queue_mutations_persist_between_settings_instances(
     assert settings.page_ranges == {}
     assert settings.file_modifications == {}
     assert settings.original_file_paths == {}
-    assert OcrSettings().selected_files == []
+    assert settings.selected_files == []
 
 
-def test_queue_deduplicates_aliases_within_batches_and_persisted_state(
+def test_queue_deduplicates_aliases_within_batches(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
     tmp_path: Path,
 ) -> None:
@@ -334,14 +273,8 @@ def test_queue_deduplicates_aliases_within_batches_and_persisted_state(
     assert settings.add_files([str(alias), str(source), str(alias)]) == 1
     assert settings.selected_files == [str(alias)]
 
-    Path(settings_module.SELECTED_FILE_PATH).write_text(
-        json.dumps({"version": 1, "selected_files": [str(source), str(alias)]}),
-        encoding="utf-8",
-    )
-    assert OcrSettings().selected_files == [str(source)]
 
-
-def test_full_processing_reset_clears_and_persists_all_queue_state(
+def test_full_processing_reset_clears_all_queue_state(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
     tmp_path: Path,
 ) -> None:
@@ -359,7 +292,6 @@ def test_full_processing_reset_clears_and_persists_all_queue_state(
     assert settings.page_ranges == {}
     assert settings.file_modifications == {}
     assert settings.original_file_paths == {}
-    assert OcrSettings().selected_files == []
 
 
 def test_rejected_generated_file_preserves_existing_queue_ownership(
@@ -404,24 +336,6 @@ def test_invalid_untracked_file_is_preserved_when_generation_is_rejected(
 
     assert user_file.read_text(encoding="utf-8") == "keep"
     assert settings.original_file_paths == {}
-
-
-def test_add_files_rolls_back_memory_when_queue_save_fails(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    user_file = tmp_path / "user.pdf"
-    user_file.write_bytes(b"%PDF-1.4\n")
-    settings = OcrSettings()
-
-    with patch(
-        "bigocrpdf.utils.durable_writes.write_text_atomically",
-        side_effect=OSError("disk full"),
-    ):
-        assert settings.add_files([str(user_file)]) == 0
-
-    assert settings.selected_files == []
-    assert user_file.exists()
 
 
 def test_removing_generated_queue_entry_deletes_only_tracked_input(
@@ -507,69 +421,7 @@ def test_replacing_generated_entry_releases_only_previous_tracked_file(
     assert settings._remove_file(str(replacement))
 
 
-def test_remove_rolls_back_and_preserves_tracked_input_when_queue_save_fails(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    from bigocrpdf.utils import temp_manager
-
-    generated = tmp_path / "generated.pdf"
-    generated.write_bytes(b"%PDF-1.4\n")
-    temp_manager.track_file(str(generated))
-    settings = OcrSettings()
-    assert settings._add_generated_file(str(generated), "source.png")
-    settings.page_ranges[str(generated)] = (1, 2)
-    settings.file_modifications[str(generated)] = {"pages": [{"rotation": 90}]}
-
-    with patch(
-        "bigocrpdf.utils.durable_writes.write_text_atomically",
-        side_effect=OSError("disk full"),
-    ):
-        assert not settings._remove_file(str(generated))
-
-    assert settings.selected_files == [str(generated)]
-    assert settings.page_ranges == {str(generated): (1, 2)}
-    assert settings.file_modifications == {str(generated): {"pages": [{"rotation": 90}]}}
-    assert settings.original_file_paths == {str(generated): "source.png"}
-    assert generated.exists()
-
-    assert settings._remove_file(str(generated))
-
-
-def test_replace_rolls_back_and_preserves_both_temps_when_queue_save_fails(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    from bigocrpdf.utils import temp_manager
-
-    current = tmp_path / "current.pdf"
-    replacement = tmp_path / "replacement.pdf"
-    for path in (current, replacement):
-        path.write_bytes(b"%PDF-1.4\n")
-        temp_manager.track_file(str(path))
-    settings = OcrSettings()
-    assert settings._add_generated_file(str(current), "source.png")
-    settings.page_ranges[str(current)] = (1, 1)
-    settings.file_modifications[str(current)] = {"pages": []}
-
-    with patch(
-        "bigocrpdf.utils.durable_writes.write_text_atomically",
-        side_effect=OSError("permission denied"),
-    ):
-        assert not settings._replace_file(str(current), str(replacement))
-
-    assert settings.selected_files == [str(current)]
-    assert settings.page_ranges == {str(current): (1, 1)}
-    assert settings.file_modifications == {str(current): {"pages": []}}
-    assert settings.original_file_paths == {str(current): "source.png"}
-    assert current.exists()
-    assert replacement.exists()
-
-    assert settings._replace_file(str(current), str(replacement))
-    assert settings._remove_file(str(replacement))
-
-
-def test_move_file_persists_queue_order(
+def test_move_file_reorders_the_queue(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
     tmp_path: Path,
 ) -> None:
@@ -583,31 +435,9 @@ def test_move_file_persists_queue_order(
 
     expected = [str(files[1]), str(files[2]), str(files[0])]
     assert settings.selected_files == expected
-    persisted = json.loads(Path(settings_module.SELECTED_FILE_PATH).read_text(encoding="utf-8"))
-    assert persisted["selected_files"] == expected
 
 
-def test_move_file_restores_order_when_queue_save_fails(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    files = [tmp_path / f"{name}.pdf" for name in ("first", "second", "third")]
-    for file_path in files:
-        file_path.write_bytes(b"%PDF-1.4\n")
-    settings = OcrSettings()
-    original_order = [str(file_path) for file_path in files]
-    assert settings.add_files(original_order) == 3
-
-    with patch(
-        "bigocrpdf.utils.durable_writes.write_text_atomically",
-        side_effect=OSError("disk full"),
-    ):
-        assert not settings._move_file(0, 2)
-
-    assert settings.selected_files == original_order
-
-
-def test_clear_removes_only_tracked_generated_inputs_after_queue_save(
+def test_clear_removes_only_tracked_generated_inputs(
     settings_environment: tuple[Path, dict[str, ConfigManager]],
     tmp_path: Path,
 ) -> None:
@@ -628,37 +458,6 @@ def test_clear_removes_only_tracked_generated_inputs_after_queue_save(
     assert user_file.exists()
     assert settings.selected_files == []
     assert settings.original_file_paths == {}
-
-
-def test_clear_rolls_back_and_preserves_files_when_queue_save_fails(
-    settings_environment: tuple[Path, dict[str, ConfigManager]],
-    tmp_path: Path,
-) -> None:
-    from bigocrpdf.utils import temp_manager
-
-    generated = tmp_path / "generated.pdf"
-    user_file = tmp_path / "user.pdf"
-    for path in (generated, user_file):
-        path.write_bytes(b"%PDF-1.4\n")
-    temp_manager.track_file(str(generated))
-    settings = OcrSettings()
-    assert settings.add_files([str(user_file)]) == 1
-    assert settings._add_generated_file(str(generated), "source.png")
-    settings.page_ranges[str(generated)] = (1, 1)
-
-    with patch(
-        "bigocrpdf.utils.durable_writes.write_text_atomically",
-        side_effect=OSError("read-only filesystem"),
-    ):
-        assert not settings._clear_files()
-
-    assert settings.selected_files == [str(user_file), str(generated)]
-    assert settings.page_ranges == {str(generated): (1, 1)}
-    assert settings.original_file_paths == {str(generated): "source.png"}
-    assert generated.exists()
-    assert user_file.exists()
-
-    assert settings._clear_files()
 
 
 def test_snapshot_passes_shared_preferences(
@@ -700,4 +499,21 @@ def test_queue_refuses_an_image_file(
     settings = OcrSettings()
 
     assert settings.add_files([str(image)]) == 0
+    assert settings.selected_files == []
+
+
+def test_queue_changes_write_nothing_to_the_config_folder(
+    settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
+) -> None:
+    inputs = tmp_path / "inputs"
+    inputs.mkdir()
+    queued = inputs / "queued.pdf"
+    queued.write_bytes(b"%PDF-1.4\n")
+    settings = OcrSettings()
+    tmp_path.chmod(0o500)
+    try:
+        assert settings.add_files([str(queued)]) == 1
+        assert settings._remove_file(str(queued))
+    finally:
+        tmp_path.chmod(0o700)
     assert settings.selected_files == []

@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
+from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
 # Default checkpoint directory (XDG compliant)
@@ -360,7 +360,7 @@ class CheckpointManager:
             CheckpointData if valid checkpoint exists, None otherwise
         """
         try:
-            data = json.loads(read_regular_file_bytes(self._checkpoint_path).decode("utf-8"))
+            data = json.loads(read_program_state_bytes(self._checkpoint_path).decode("utf-8"))
             return _checkpoint_from_document(data)
 
         except FileNotFoundError:

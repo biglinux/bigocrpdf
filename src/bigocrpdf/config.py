@@ -42,7 +42,6 @@ else:
 
 
 CONFIG_DIR: Final[str] = os.path.expanduser("~/.config/bigocrpdf")
-SELECTED_FILE_PATH: Final[str] = os.path.join(CONFIG_DIR, "selected-file")
 
 
 def init_config() -> None:

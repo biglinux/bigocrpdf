@@ -898,9 +898,7 @@
         {
           "choices": [
             "original",
-            "jpeg",
-            "png",
-            "webp"
+            "jpeg"
           ],
           "class": "_StoreAction",
           "default": "original",
@@ -1498,12 +1496,6 @@
       "txt_folder": "compat-txt_folder",
       "use_original_filename": true,
       "vintage_bw": true
-    },
-    "selected_payload": {
-      "selected_files": [
-        "$HOME/line one\nline two.pdf"
-      ],
-      "version": 1
     }
   },
   "version": "4.0.0"

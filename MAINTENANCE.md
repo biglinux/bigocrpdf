@@ -129,14 +129,22 @@ algorithm.
 
 ## Durable state
 
-Published documents are user data; configuration, the queue, history,
-checkpoints and dialog flags are program state.
+Published documents are user data; configuration, history, checkpoints and
+dialog flags are program state. The queue lives only in memory: a checkpoint,
+not the queue, carries an interrupted run to the next start.
 
 - Every write goes to a temporary file in the destination directory and is
   renamed over the target, so a reader sees the old or the complete new file.
 - Documents are fsynced before the rename and their directory after it, so a
   power cut also leaves one of the two. Program state is never fsynced: losing
   its last seconds costs nothing, and its loaders fall back to defaults.
+- A new document gets the mode the umask and the folder's default ACL give any
+  new file; new program state is readable by its owner only; a replaced file
+  keeps its mode.
+- Program state named by a symbolic link (a dotfile manager's link) is read
+  and replaced at the link's target, so the link stays: only the user writes
+  the program's configuration and state folders, so a link there is no attack.
+  A document's path is not followed: saving over a link replaces the link.
 - Without overwrite an existing name is never replaced: a file gets the first
   free `name-N`, and a split output's parts all share one suffix. Where the
   filesystem lacks rename flags (FUSE, NFS) or hard links (vfat) the no-replace

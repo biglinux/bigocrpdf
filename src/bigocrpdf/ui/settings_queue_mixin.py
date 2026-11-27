@@ -1195,7 +1195,7 @@ class SettingsQueueMixin:
     def _handle_pdf_editor_save(self, file_path: str, document) -> bool:
         if document.path != file_path:
             if not self.window.settings._replace_file(file_path, document.path):
-                logger.warning("Could not persist edited queue replacement for %s", file_path)
+                logger.warning("Edited file is no longer queued: %s", file_path)
                 return False
             logger.info("Replaced original file with merged output: %s", document.path)
         else:

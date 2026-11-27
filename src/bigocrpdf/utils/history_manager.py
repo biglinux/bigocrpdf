@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from bigocrpdf.config import CONFIG_DIR
-from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
+from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
 # History configuration
@@ -101,7 +101,7 @@ class HistoryManager:
     def _load_history(self) -> None:
         """Load history from disk."""
         try:
-            data = json.loads(read_regular_file_bytes(HISTORY_FILE).decode("utf-8"))
+            data = json.loads(read_program_state_bytes(HISTORY_FILE).decode("utf-8"))
             if not isinstance(data, dict):
                 raise ValueError("history root must be an object")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
             raw_entries = data.get("entries", [])

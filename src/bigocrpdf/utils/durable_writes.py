@@ -2,7 +2,7 @@
 
 A reader sees the old file or the complete new one, never a partial file. User
 documents are synced before and after the rename, so a power cut keeps one of
-the two as well; program state (settings, queue, history, flags) is not,
+the two as well; program state (settings, history, flags) is not,
 because losing its last seconds costs nothing and its loaders fall back to
 defaults.
 """
@@ -13,6 +13,7 @@ import contextlib
 import ctypes
 import errno
 import os
+import secrets
 import shutil
 import stat
 import tempfile
@@ -44,6 +45,11 @@ def read_regular_file_bytes(path: str | Path) -> bytes:
             os.close(descriptor)
 
 
+def read_program_state_bytes(path: str | Path) -> bytes:
+    """Read program state as ``read_regular_file_bytes`` does, through a symbolic link."""
+    return read_regular_file_bytes(os.path.realpath(path))
+
+
 def write_file_atomically(
     path: str | Path,
     writer: PathWriter,
@@ -51,13 +57,15 @@ def write_file_atomically(
     overwrite: bool = True,
     durable: bool = True,
 ) -> Path:
-    """Let *writer* fill a private file beside *path*, then publish it; return the path used.
+    """Let *writer* fill a file beside *path*, then publish it; return the path used.
 
-    A file it replaces keeps its access mode. ``durable=False`` is for program
-    state: atomic, but never synced.
+    A file it replaces keeps its access mode; a new document gets the mode the
+    umask allows. ``durable=False`` is for program state: atomic but never
+    synced, private when new, and published at the target of a symbolic link
+    *path* names, so a linked dotfile stays linked.
     """
-    target = Path(path)
-    temp_path = _temp_beside(target)
+    target = Path(path) if durable else Path(os.path.realpath(path))
+    temp_path = _temp_beside(target, 0o666 if durable else 0o600)
     try:
         writer(temp_path)
         if overwrite:
@@ -188,16 +196,23 @@ def numbered_path(path: Path, counter: int) -> Path:
     return path if counter == 0 else path.with_name(f"{path.stem}-{counter}{path.suffix}")
 
 
-def _temp_beside(target: Path) -> Path:
-    try:
-        descriptor, name = tempfile.mkstemp(
-            prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
-        )
-    except OSError as error:
-        # The caller asked for the target; the private file's random name means nothing to it.
-        raise OSError(error.errno, error.strerror, str(target)) from error
-    os.close(descriptor)
-    return Path(name)
+def _temp_beside(target: Path, mode: int = 0o600) -> Path:
+    """Create an empty file named ``.<target>.<random>.tmp`` beside *target*.
+
+    The kernel applies the umask and the directory's default ACL to *mode*.
+    """
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+    for _attempt in range(tempfile.TMP_MAX):
+        name = target.parent / f".{target.name}.{secrets.token_hex(4)}.tmp"
+        try:
+            os.close(os.open(name, flags, mode))
+        except FileExistsError:
+            continue
+        except OSError as error:
+            # The caller asked for the target; the temporary name means nothing to it.
+            raise OSError(error.errno, error.strerror, str(target)) from error
+        return name
+    raise FileExistsError(errno.EEXIST, "No free temporary name", str(target))
 
 
 def _copy_regular_file(source: Path, destination: Path) -> None:

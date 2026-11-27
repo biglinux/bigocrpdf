@@ -233,46 +233,6 @@ def detect_original_format(img_path: str) -> str:
     return "unknown"
 
 
-def save_jpeg2000(img: np.ndarray, output_path: str, quality: int = 85) -> None:
-    """Save image as JPEG 2000 using PIL.
-
-    Args:
-        img: OpenCV image (BGR format)
-        output_path: Output file path
-        quality: Quality setting (1-100, higher = better quality, larger file)
-    """
-    try:
-        # Convert BGR to RGB for PIL
-        if len(img.shape) == 3 and img.shape[2] == 3:
-            rgb_img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        else:
-            rgb_img = img
-
-        pil_img = Image.fromarray(rgb_img)
-
-        # JPEG 2000 quality is controlled by 'quality_mode' and 'quality_layers'
-        if quality >= 95:
-            # Near lossless
-            pil_img.save(output_path, "JPEG2000", quality_mode="lossless")
-        else:
-            # Lossy compression - map quality to compression ratio
-            ratio = max(5, int(100 - quality))
-            pil_img.save(output_path, "JPEG2000", quality_mode="rates", quality_layers=[ratio])
-
-        logger.debug(f"Saved JPEG 2000: {output_path} (quality={quality})")
-
-    except Exception:
-        logger.warning("JPEG 2000 save failed, falling back to PNG", exc_info=True)
-        # Fallback to PNG (lossless, universally readable)
-        fallback_path = str(Path(output_path).with_suffix(".png"))
-        try:
-            _write_cv_image(fallback_path, img)
-            # Preserve the expected path so downstream code remains format-agnostic.
-            os.replace(fallback_path, output_path)  # noqa: TID251  # inside the worker scratch dir
-        finally:
-            Path(fallback_path).unlink(missing_ok=True)
-
-
 def _apply_pdf_rotation(
     original_img: np.ndarray,
     img_path: str,
@@ -335,95 +295,42 @@ def _apply_pdf_rotation(
     return original_img, orig_h, orig_w, True
 
 
-def _determine_output_format(img_path: str, config: OCRConfig) -> tuple[str, int]:
-    """Determine output image format and quality.
+def _page_jpeg_quality(img_path: str, config: OCRConfig) -> int:
+    """JPEG quality of a page drawn from its processed image.
 
-    Returns:
-        Tuple of (img_format, img_quality).
+    Keep Original encodes a PNG, JPEG 2000 or TIFF source at 95 and a JPEG at
+    its own quality, at least 75: re-encoding a low-quality JPEG at that
+    quality adds new artifacts on top of the old ones.
     """
-    img_format = _normalize_requested_format(config.image_export_format)
-    img_quality = config.image_export_quality
-
-    if config.auto_detect_quality and img_format == "original":
+    quality = config.image_export_quality
+    if config.image_export_format != "original":
+        return quality
+    source_format = detect_original_format(img_path)
+    if source_format == "unknown":
+        source_format = {".png": "png", ".jp2": "jp2"}.get(Path(img_path).suffix.lower(), "")
+    if source_format in ("png", "jp2", "tiff"):
+        return 95
+    if config.auto_detect_quality:
         detected_quality = detect_image_quality(img_path)
         if detected_quality > 0:
-            # Use at least quality 75 to avoid generation loss when
-            # re-encoding low-quality source JPEGs.  Re-encoding at the
-            # original low quality (e.g. 32) adds new artifacts on top of
-            # the existing ones, visibly degrading the image.
-            img_quality = max(detected_quality, 75)
-
-    if img_format == "original":
-        img_format, img_quality = _format_from_original_image(img_path, img_quality)
-
-    return _normalize_output_format(img_format), img_quality
+            quality = max(detected_quality, 75)
+    return quality or 85
 
 
-def _normalize_requested_format(img_format: str) -> str:
-    return "jpeg" if img_format == "jpg" else img_format
-
-
-def _format_from_original_image(img_path: str, img_quality: int) -> tuple[str, int]:
-    detected_fmt = detect_original_format(img_path)
-    if detected_fmt in ("jpeg", "png", "jp2", "tiff"):
-        return detected_fmt, img_quality
-    if detected_fmt in ("ppm", "webp"):
-        return "jpeg", img_quality or 85
-
-    return _format_from_extension(img_path, img_quality)
-
-
-def _format_from_extension(img_path: str, img_quality: int) -> tuple[str, int]:
-    img_ext = Path(img_path).suffix.lower()
-    if img_ext in (".jpg", ".jpeg"):
-        return "jpeg", img_quality
-    if img_ext == ".jp2":
-        return "jp2", img_quality
-    if img_ext == ".png":
-        return "png", img_quality
-    return "jpeg", img_quality or 85
-
-
-def _normalize_output_format(img_format: str) -> str:
-    if img_format in ("webp", "avif"):
-        return "jpeg"
-    if img_format == "tiff":
-        return "png"
-    return img_format
-
-
-def _save_processed_image(
+def _save_page_jpeg(
     processed_img: np.ndarray,
-    img_format: str,
-    img_quality: int,
+    quality: int,
     scratch_dir: Path | str | None = None,
 ) -> str:
-    """Save processed image to temp file in the appropriate format.
+    """Write the page image the PDF draws: reportlab embeds a JPEG as it is.
 
     Returns:
         Path to the saved temporary file.
     """
-    if img_format == "jp2":
-        suffix = ".jp2"
-        write_params = None
-    elif img_format == "jpeg":
-        suffix = ".jpg"
-        write_params = [cv2.IMWRITE_JPEG_QUALITY, img_quality]
-    elif img_format == "png":
-        suffix = ".png"
-        write_params = None
-    else:
-        suffix = ".jpg"
-        write_params = [cv2.IMWRITE_JPEG_QUALITY, img_quality or 85]
-
-    fd, temp_out = tempfile.mkstemp(suffix=suffix, dir=scratch_dir)
+    fd, temp_out = tempfile.mkstemp(suffix=".jpg", dir=scratch_dir)
     os.close(fd)
-
     try:
-        if img_format == "jp2":
-            save_jpeg2000(processed_img, temp_out, img_quality)
-        else:
-            _write_cv_image(temp_out, processed_img, write_params)
+        _write_cv_image(temp_out, processed_img, [cv2.IMWRITE_JPEG_QUALITY, quality])
         return temp_out
     except BaseException:
         Path(temp_out).unlink(missing_ok=True)
@@ -711,11 +618,9 @@ def process_page(args: dict[str, Any]) -> dict[str, Any]:
         scratch_dir = args.get("scratch_dir")
         # An overlay page keeps its original image: only a standalone page is drawn.
         if result["standalone"]:
-            img_format, img_quality = _determine_output_format(img_path, config)
-            temp_out = _save_processed_image(
+            temp_out = _save_page_jpeg(
                 apply_independent_effects(processed_img, config),
-                img_format,
-                img_quality,
+                _page_jpeg_quality(img_path, config),
                 scratch_dir,
             )
         temp_ocr = _save_ocr_image(processed_img, scratch_dir)

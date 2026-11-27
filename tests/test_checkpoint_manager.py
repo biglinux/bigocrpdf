@@ -288,37 +288,24 @@ class TestCheckpointManager:
         assert manager._current_checkpoint.files_completed == ["file.pdf"]
         assert manager._current_checkpoint.files_failed == []
 
-    def test_checkpoint_symlink_is_not_restored(self, tmp_path: Path):
-        victim = tmp_path / "victim.json"
-        victim.write_text(
+    def test_symlinked_checkpoint_is_read_and_saved_through_the_link(self, tmp_path: Path):
+        target = tmp_path / "elsewhere.json"
+        target.write_text(
             json.dumps(
                 {
-                    "session_id": "external-session",
+                    "session_id": "linked-session",
                     "files_to_process": ["file.pdf"],
                     "settings_snapshot": {},
                 }
             ),
             encoding="utf-8",
         )
-        (tmp_path / "checkpoint.json").symlink_to(victim)
-
-        manager = self._make_manager(tmp_path)
-
-        assert manager.resume_session() is None
-        assert manager._current_checkpoint is None
-
-    def test_checkpoint_target_symlink_is_replaced_without_touching_target(self, tmp_path: Path):
-        victim = tmp_path / "victim.json"
-        original = '{"owner": "victim"}\n'
-        victim.write_text(original, encoding="utf-8")
         checkpoint_path = tmp_path / "checkpoint.json"
-        checkpoint_path.symlink_to(victim)
+        checkpoint_path.symlink_to(target)
 
-        manager = self._make_manager(tmp_path)
-        manager.start_session(["file.pdf"])
+        assert self._make_manager(tmp_path).resume_session() == (["file.pdf"], {})
 
-        assert victim.read_text(encoding="utf-8") == original
-        assert not checkpoint_path.is_symlink()
-        assert json.loads(checkpoint_path.read_text(encoding="utf-8"))["files_to_process"] == [
-            "file.pdf"
-        ]
+        self._make_manager(tmp_path).start_session(["other.pdf"])
+
+        assert checkpoint_path.is_symlink()
+        assert json.loads(target.read_text(encoding="utf-8"))["files_to_process"] == ["other.pdf"]

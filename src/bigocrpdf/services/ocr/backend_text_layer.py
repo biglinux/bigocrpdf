@@ -18,7 +18,6 @@ from bigocrpdf.services.ocr.ocr_postprocess import fix_vertical_overlaps
 from bigocrpdf.services.ocr.ppocr_native import ocr_results as page_lines
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import open_image
 
 
 class BackendTextLayerMixin(OCRJobHost):
@@ -51,22 +50,9 @@ class BackendTextLayerMixin(OCRJobHost):
 
         c.setPageSize((pdf_width, pdf_height))
 
-        # reportlab embeds a JPEG file as it is (DCTDecode); any other format
-        # becomes Flate-compressed raw pixels, much larger and slower to
-        # write, so those are converted to JPEG first.
-        if use_processed_for_page and draw_image_path and draw_image_path.endswith(".jpg"):
+        # The worker writes the page as JPEG, which reportlab embeds as it is (DCTDecode).
+        if use_processed_for_page and draw_image_path:
             c.drawImage(draw_image_path, 0, 0, width=pdf_width, height=pdf_height)
-        elif use_processed_for_page and draw_image_path:
-            jpg_path = draw_image_path + ".jpg"
-            try:
-                with (
-                    open_image(draw_image_path) as source,
-                    source.convert("RGB") as rgb_image,
-                ):
-                    rgb_image.save(jpg_path, "JPEG", quality=95)
-                c.drawImage(jpg_path, 0, 0, width=pdf_width, height=pdf_height)
-            finally:
-                Path(jpg_path).unlink(missing_ok=True)
 
         total_confidence = 0.0
         if ocr_results:

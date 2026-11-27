@@ -26,7 +26,6 @@ from pathlib import Path
 from bigocrpdf import __version__
 from bigocrpdf.cli import main
 from bigocrpdf.cli_parser import _parse_page_list, _parse_ranges, build_parser
-from bigocrpdf.config import SELECTED_FILE_PATH
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.utils.config_manager import CONFIG_FILE_PATH
 
@@ -149,7 +148,6 @@ def settings_schema():
 
     reloaded = OcrSettings()
     config_path = Path(CONFIG_FILE_PATH)
-    selected_path = Path(SELECTED_FILE_PATH)
     return {
         "attributes": list(SETTING_ATTRIBUTES),
         "public_methods": sorted(
@@ -160,7 +158,6 @@ def settings_schema():
         "defaults": defaults,
         "reloaded": settings_values(reloaded),
         "config": normalize(json.loads(config_path.read_text(encoding="utf-8"))),
-        "selected_payload": normalize(json.loads(selected_path.read_text(encoding="utf-8"))),
         "queue_results": queue_results,
         "display_name": reloaded.display_name(str(queued)),
     }
