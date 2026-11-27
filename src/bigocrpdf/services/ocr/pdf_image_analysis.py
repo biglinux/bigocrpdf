@@ -29,6 +29,8 @@ _COLOR_COMPONENTS = {
     "/DeviceCMYK": 4,
 }
 _INFLATE_CHUNK = 1 << 20
+# Real ICC profiles, palettes and JBIG2 symbol dictionaries stay far below this.
+_MAX_SIDE_STREAM_BYTES = 16 << 20
 
 
 def open_pdf_image(xobject: pikepdf.Stream, max_pixels: float) -> Image.Image | None:
@@ -36,12 +38,16 @@ def open_pdf_image(xobject: pikepdf.Stream, max_pixels: float) -> Image.Image | 
 
     pikepdf inflates a stream whole before PIL sees it, and a few megabytes of
     Flate can inflate to gigabytes whatever /Width and /Height say, so the
-    image and its masks are inflated first with a bound. A JPEG or JPEG 2000
-    stream carries its own size, which PIL reads from the header before
-    decoding. Raises what pikepdf raises for an image it cannot read.
+    image, its masks and the streams its color space and JBIG2 globals hold
+    are inflated first with a bound. A JPEG or JPEG 2000 stream carries its
+    own size, which PIL reads from the header before decoding. Raises what
+    pikepdf raises for an image it cannot read.
     """
     for stream in (xobject, xobject.get("/SMask"), xobject.get("/Mask")):
         if isinstance(stream, pikepdf.Stream) and not _decodes_within(stream, max_pixels):
+            return None
+    for stream in _side_streams(xobject):
+        if not _filters_decode_within(stream, _MAX_SIDE_STREAM_BYTES):
             return None
     image = pikepdf.PdfImage(xobject).as_pil_image()
     if image.width * image.height > max_pixels:
@@ -63,8 +69,35 @@ def _decodes_within(stream: pikepdf.Stream, max_pixels: float) -> bool:
         components = _color_components(stream.get("/ColorSpace"))
         bits = int(stream.get("/BitsPerComponent", 8))
     # A PNG predictor adds one byte to each row.
-    limit = height * (math.ceil(width * components * bits / 8) + 1)
+    return _filters_decode_within(stream, height * (math.ceil(width * components * bits / 8) + 1))
 
+
+def _side_streams(xobject: pikepdf.Stream) -> list[pikepdf.Stream]:
+    """The streams pikepdf reads whole beside the samples: ICC profiles and
+    palettes in the color space, and JBIG2 globals."""
+    streams = _color_space_streams(xobject.get("/ColorSpace"), 0)
+    parms = xobject.get("/DecodeParms")
+    for entry in parms if isinstance(parms, pikepdf.Array) else [parms]:
+        if isinstance(entry, pikepdf.Dictionary):
+            jbig2_globals = entry.get("/JBIG2Globals")
+            if isinstance(jbig2_globals, pikepdf.Stream):
+                streams.append(jbig2_globals)
+    return streams
+
+
+def _color_space_streams(color_space, depth: int) -> list[pikepdf.Stream]:
+    if isinstance(color_space, pikepdf.Stream):
+        return [color_space]
+    # [/Indexed [/ICCBased profile] hival lookup] nests two arrays; the depth
+    # also stops an array that contains itself.
+    if isinstance(color_space, pikepdf.Array) and depth < 2:
+        return [stream for item in color_space for stream in _color_space_streams(item, depth + 1)]
+    return []
+
+
+def _filters_decode_within(stream: pikepdf.Stream, limit: int) -> bool:
+    """Whether the stream's filters decode it to at most ``limit`` bytes, or
+    64 times that through RunLength."""
     filters = stream.get("/Filter")
     if filters is None:
         names = []
