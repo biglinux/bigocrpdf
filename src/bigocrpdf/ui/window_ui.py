@@ -65,6 +65,8 @@ class BigOcrPdfUI:
         self._create_right_content_area()
 
         self.main_stack = Adw.ViewStack()
+        # Each page sets the window's minimum width only while it is shown.
+        self.main_stack.set_hhomogeneous(False)
         enable_view_stack_transitions(self.main_stack, _VIEWSTACK_TRANSITION_MS)
 
         self.main_stack.add_titled(self.split_view, "main_view", _("Main"))
