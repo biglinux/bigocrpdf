@@ -11,7 +11,8 @@ import pytest
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
-from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
+from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
+from bigocrpdf.services.ocr.pdf_assembly import create_text_layer_commands
 from bigocrpdf.services.ocr.pdf_image_analysis import ImagePosition, PdfImageInfo
 from bigocrpdf.services.ocr.pipeline_mixed_content import (
     MixedContentMixin,
@@ -19,6 +20,7 @@ from bigocrpdf.services.ocr.pipeline_mixed_content import (
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
+from tests.positional_oracle import by_token, extract_words, requires_pdftotext
 
 
 def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
@@ -212,6 +214,31 @@ def test_cancel_during_an_image_stops_the_page() -> None:
             [],
             None,
         )
+
+
+@requires_pdftotext
+def test_image_text_lands_on_scaled_page(tmp_path: Path) -> None:
+    """A page whose content ends under a scale still gets its image text in place."""
+    word = OCRResult("ZEBRAQUOTA", [[0, 0], [200, 0], [200, 40], [0, 40]], 1.0)
+    commands = create_text_layer_commands([word], 100, 500, 40, 1, 1)
+
+    class Engine(BackendEmbeddedImagePipelineMixin):
+        def _ocr_page_embedded_images(self, *_args) -> list[str]:
+            return [command for command in commands if command not in ("q", "Q")]
+
+    output = tmp_path / "scaled.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Contents = pdf.make_stream(b"0.5 0 0 0.5 0 0 cm")
+        Engine()._ocr_native_text_page_image_overlays(
+            pdf, {1: [object()]}, None, ProcessingStats(), None
+        )
+        pdf.save(output)
+
+    placed = by_token(extract_words(output))["ZEBRAQUOTA"]
+    # The image was placed at x 100 and 200 points wide, in default user space.
+    assert placed.x0 == pytest.approx(100, abs=2)
+    assert placed.x1 == pytest.approx(300, abs=2)
 
 
 def test_oversized_embedded_jpeg_is_skipped() -> None:

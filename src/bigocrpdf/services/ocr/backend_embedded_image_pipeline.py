@@ -37,76 +37,6 @@ from bigocrpdf.utils.logger import logger
 class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     """OCR images embedded inside otherwise native-text PDF pages."""
 
-    @staticmethod
-    def _get_page_end_ctm(page) -> tuple[float, ...]:
-        """Return the active CTM at the end of a page's content stream.
-
-        Tracks q/Q (graphics state save/restore) and cm (concat matrix)
-        operators to determine what transform is in effect when new
-        content is appended to the page.
-        """
-        identity = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
-        ctm = identity
-        stack: list[tuple[float, ...]] = []
-
-        try:
-            ops = pikepdf.parse_content_stream(page)
-        except pikepdf.PdfError:
-            return identity
-
-        for operands, operator in ops:
-            op = str(operator)
-            if op == "q":
-                stack.append(ctm)
-            elif op == "Q":
-                if stack:
-                    ctm = stack.pop()
-            elif op == "cm" and len(operands) == 6:
-                vals = [float(v) for v in operands]
-                a2, b2, c2, d2, e2, f2 = vals
-                a1, b1, c1, d1, e1, f1 = ctm
-                # CTM' = M × CTM  (PDF pre-multiplication)
-                ctm = (
-                    a2 * a1 + b2 * c1,
-                    a2 * b1 + b2 * d1,
-                    c2 * a1 + d2 * c1,
-                    c2 * b1 + d2 * d1,
-                    e2 * a1 + f2 * c1 + e1,
-                    e2 * b1 + f2 * d1 + f1,
-                )
-
-        return ctm
-
-    @staticmethod
-    def _invert_ctm(
-        ctm: tuple[float, ...],
-    ) -> tuple[float, ...] | None:
-        """Return the inverse of a 2D affine CTM, or None if identity."""
-        a, b, c, d, e, f = ctm
-        # If already identity, no correction needed
-        if (
-            abs(a - 1) < 1e-6
-            and abs(b) < 1e-6
-            and abs(c) < 1e-6
-            and abs(d - 1) < 1e-6
-            and abs(e) < 1e-6
-            and abs(f) < 1e-6
-        ):
-            return None
-
-        det = a * d - b * c
-        if abs(det) < 1e-12:
-            return None
-
-        return (
-            d / det,
-            -b / det,
-            -c / det,
-            a / det,
-            (c * f - d * e) / det,
-            (b * e - a * f) / det,
-        )
-
     def _extract_xobj_image(self, xobj, xobj_name: str):
         """Extract a numpy RGB array from a PDF XObject, or None."""
         if not hasattr(xobj, "Width"):
@@ -262,20 +192,9 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 img_positions, xobjects, ocr_worker, stats, page_num
             )
             if page_text_commands:
-                append_text_to_page(
-                    pdf, page, self._wrap_page_text_commands(page, page_text_commands)
-                )
-
-    def _wrap_page_text_commands(self, page, page_text_commands: list[str]) -> list[str]:
-        end_ctm = self._get_page_end_ctm(page)
-        wrapped = ["q"]
-        inv = self._invert_ctm(end_ctm)
-        if inv:
-            a, b, c, d, e, f = inv
-            wrapped.append(f"{a:.6f} {b:.6f} {c:.6f} {d:.6f} {e:.6f} {f:.6f} cm")
-        wrapped.extend(page_text_commands)
-        wrapped.append("Q")
-        return wrapped
+                # append_text_to_page wraps the page's content in q/Q, so the layer
+                # is drawn in default user space whatever transform the page leaves.
+                append_text_to_page(pdf, page, ["q", *page_text_commands, "Q"])
 
     @staticmethod
     def _ocr_via_persistent(
