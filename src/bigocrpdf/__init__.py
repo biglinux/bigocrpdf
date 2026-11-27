@@ -21,7 +21,7 @@ _MIN_ADW_VERSION = (1, 9)
 def run_quitting_on_termination(app: "Gio.Application") -> int:
     """Run ``app``, quitting it on SIGTERM and SIGHUP. Its shutdown handler
     releases the windows as closing them does, which cancels a running OCR
-    job; the quit action is not used, since a window may refuse it.
+    job; the quit action is not used, since it may wait for an answer.
 
     Once the main loop has returned nothing would handle a second signal while
     the interpreter waits for a job's thread to finish its cleanup, so either
