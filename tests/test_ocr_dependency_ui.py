@@ -324,33 +324,36 @@ def test_file_categorization_rejects_unknown_inputs_instead_of_treating_them_as_
     assert unsupported == ["/tmp/archive.pdf.gz", "/tmp/notes.txt"]
 
 
-def test_image_editor_bootstrap_failure_removes_owned_pdf_and_says_why(tmp_path) -> None:
-    temp_pdf = tmp_path / "bootstrap.pdf"
-    descriptor = os.open(temp_pdf, os.O_CREAT | os.O_RDWR, 0o600)
+def test_unreadable_first_image_opens_an_editor_that_says_why(tmp_path) -> None:
+    broken = tmp_path / "broken.png"
+    broken.write_bytes(b"not an image")
     application = SimpleNamespace(_open_standalone_editor=MagicMock())
+    app = MagicMock()
 
-    with (
-        patch(
-            "bigocrpdf.ui.pdf_editor.thumbnail_renderer.get_thumbnail_renderer",
-            return_value=MagicMock(get_page_count=MagicMock(return_value=1)),
-        ),
-        patch(
-            "bigocrpdf.utils.temp_manager.mkstemp",
-            return_value=(descriptor, str(temp_pdf)),
-        ),
-        patch(
-            "bigocrpdf.utils.temp_manager.remove_file",
-            wraps=lambda path: os.remove(path),
-        ) as remove_file,
-        patch("PIL.Image.open", side_effect=OSError("invalid image")),
+    with patch(
+        "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+        side_effect=lambda work, deliver: deliver(work()),
     ):
-        BigOcrPdfApp._open_images_in_editor(cast(Any, application), MagicMock(), ["broken.png"])
+        BigOcrPdfApp._open_images_in_editor(cast(Any, application), app, [str(broken)])
 
-    remove_file.assert_called_once_with(str(temp_pdf))
-    assert not temp_pdf.exists()
     editor = application._open_standalone_editor.return_value
     [message] = editor._show_error.call_args.args
     assert message.startswith("Could not open broken.png: ")
+    assert app.method_calls == [call.hold(), call.release()]
+
+
+def test_editor_that_cannot_open_the_converted_images_removes_their_pdf(tmp_path) -> None:
+    converted = tmp_path / "converted.pdf"
+    converted.write_bytes(b"%PDF-1.4")
+
+    with patch(
+        "bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow",
+        side_effect=RuntimeError("no display"),
+    ):
+        failure = BigOcrPdfApp._open_converted_images(MagicMock(), str(converted), ["one.png"])
+
+    assert isinstance(failure, RuntimeError)
+    assert not converted.exists()
 
 
 def test_unsupported_input_dialog_names_rejected_paths() -> None:

@@ -400,8 +400,8 @@ def render_pdf_page_to_png(
     return result.stdout
 
 
-# Pillow decoders allowed on bytes from outside: the formats screenshots,
-# pdfimages, pdftoppm and our own outputs come in. Pillow picks a plugin from
+# Pillow decoders allowed on the images pdfimages and pdftoppm extract from a
+# user's PDF and on our own outputs. Pillow picks a plugin from
 # the content, whatever the file is called, and some (EPS, through Ghostscript)
 # run external code.
 _SAFE_IMAGE_FORMATS = frozenset(
@@ -423,60 +423,6 @@ def open_image(source: Any) -> "Image.Image":
     from PIL import Image
 
     return Image.open(source, formats=safe_image_formats())
-
-
-def image_page_count(image: "Image.Image") -> int:
-    """The pages an opened image makes: one per frame of a TIFF, as fax and
-    scanner batches store their pages; one for any other format, whose extra
-    frames are animation or a preview."""
-    from PIL import TiffImagePlugin
-
-    return image.n_frames if isinstance(image, TiffImagePlugin.TiffImageFile) else 1
-
-
-def upright_image_page(image: "Image.Image", index: int) -> "Image.Image":
-    """Page ``index`` (from 0, see ``image_page_count``) of an opened image,
-    turned as its EXIF orientation says: a new image for the caller to close."""
-    from PIL import ImageOps
-
-    image.seek(index)
-    return ImageOps.exif_transpose(image)
-
-
-# Gray modes wider than 8 bits, which Pillow's convert() clips to 0..255 instead
-# of scaling. Pillow opens a 16-bit PPM as "I", so "I" is read on the 16-bit scale.
-_WIDE_GRAY_MODES = frozenset(("I;16", "I;16L", "I;16B", "I;16N", "I", "F"))
-
-
-def rgb_image(image: "Image.Image") -> "Image.Image":
-    """``image`` in 8-bit RGB as a page shows it: wide gray samples scaled to
-    8 bits (float samples read as 0..1) and transparency composited on white.
-    An image already in RGB without transparency is returned itself; any other
-    is a new image for the caller to close."""
-    from PIL import Image
-
-    if image.mode in _WIDE_GRAY_MODES:
-        import numpy as np
-
-        samples = np.asarray(image)
-        if image.mode == "F":
-            gray = np.rint(np.clip(samples, 0.0, 1.0) * 255.0).astype(np.uint8)
-        else:
-            wide = np.clip(samples, 0, 65535).astype(np.uint32)
-            gray = ((wide * 255 + 32767) // 65535).astype(np.uint8)
-        transparent = image.info.get("transparency")
-        if isinstance(transparent, int):
-            gray[samples == transparent] = 255
-        with Image.fromarray(gray) as gray_image:
-            return gray_image.convert("RGB")
-    if not image.has_transparency_data:
-        return image if image.mode == "RGB" else image.convert("RGB")
-    with (
-        image.convert("RGBA") as foreground,
-        Image.new("RGBA", image.size, (255, 255, 255, 255)) as page,
-    ):
-        page.alpha_composite(foreground)
-        return page.convert("RGB")
 
 
 def is_jpeg(source: Any) -> bool:
@@ -550,122 +496,13 @@ def open_jpeg_within(
     )
 
 
-def open_page_image(path: str) -> "Image.Image":
-    """An image file opened to become PDF pages, as ``open_image`` does, except
-    that a JPEG over the OCR image limit, such as a 200 MP phone photo, decodes
-    at the largest 1/2, 1/4 or 1/8 scale within it."""
-    if not is_jpeg(path):
-        return open_image(path)
-    from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
-
-    max_pixels = DEFAULT_MAX_IMAGE_MEGAPIXELS * 1_000_000
-    return open_jpeg_within(path, max_pixels, max_pixels)[0]
-
-
-# Image extensions recognized as valid inputs.
+# The images the queue and the editor take, read through utils/image_pages.py.
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp", ".avif")
 
 
 def is_image_file(file_path: str) -> bool:
-    """Check if a file path has a supported image extension.
-
-    Args:
-        file_path: Path to check
-
-    Returns:
-        True if the file is a supported image type
-    """
+    """Whether the queue and the editor take ``file_path`` as an image."""
     return file_path.lower().endswith(IMAGE_EXTENSIONS)
-
-
-class UnreadableImagesError(ValueError):
-    """Images that could not be read, so no PDF was made of them."""
-
-    def __init__(self, paths: list[str]) -> None:
-        super().__init__(
-            "Could not read image(s): " + ", ".join(os.path.basename(path) for path in paths)
-        )
-        self.paths = paths
-
-
-def images_to_pdf(image_paths: list[str], output_path: str | None = None) -> str:
-    """Convert one or more images to a single PDF file.
-
-    Every page of every image (see ``image_page_count``) becomes a page,
-    upright by its EXIF orientation and in RGB (see ``rgb_image``). Each page
-    is written to its own PDF in a temporary folder before the next is
-    decoded, and qpdf joins them reading one at a time, so memory follows the
-    largest image rather than the sum: pikepdf would hold every page it merges
-    in memory.
-
-    Args:
-        image_paths: List of image file paths to convert
-        output_path: Optional output path. If None, a temp file in /tmp is created.
-
-    Returns:
-        Path to the created PDF file
-
-    Raises:
-        UnreadableImagesError: Images that could not be read; no PDF is written then.
-        ValueError: No image paths.
-        RuntimeError: If conversion fails
-    """
-    import pikepdf
-    from PIL import Image
-
-    from bigocrpdf.utils.temp_manager import mkdtemp, remove_dir
-
-    if not image_paths:
-        raise ValueError("No image paths provided")
-
-    page_folder = mkdtemp(
-        prefix="bigocr_pages_",
-        needed_bytes=sum(os.path.getsize(path) for path in image_paths if os.path.isfile(path)),
-    )
-    try:
-        page_files: list[str] = []
-        unreadable: list[str] = []
-        for path in image_paths:
-            try:
-                with open_page_image(path) as source:
-                    for index in range(image_page_count(source)):
-                        page_file = os.path.join(page_folder, f"{len(page_files)}.pdf")
-                        with upright_image_page(source, index) as image:
-                            page = rgb_image(image)
-                            try:
-                                page.save(page_file, format="PDF")
-                            finally:
-                                if page is not image:
-                                    page.close()
-                        page_files.append(page_file)
-            except (OSError, SyntaxError, ValueError, Image.DecompressionBombError):
-                logger.exception(f"Failed to open image {path}")
-                unreadable.append(path)
-
-        if unreadable:
-            raise UnreadableImagesError(unreadable)
-
-        owns_output = output_path is None
-        if owns_output:
-            from bigocrpdf.utils.temp_manager import mkstemp
-
-            # A fixed name: an image's own name can be too long for the temporary one.
-            fd, output_path = mkstemp(prefix="bigocr_images_", suffix=".pdf")
-            os.close(fd)
-
-        try:
-            pikepdf.Job(["qpdf", "--empty", "--pages", *page_files, "--", output_path]).run()
-        except (OSError, pikepdf.PdfError) as e:
-            if owns_output:
-                from bigocrpdf.utils.temp_manager import remove_file
-
-                remove_file(output_path)
-            raise RuntimeError(f"Failed to create PDF from images: {e}") from e
-    finally:
-        remove_dir(page_folder)
-
-    logger.info(f"Created PDF from {len(image_paths)} image(s): {output_path}")
-    return output_path
 
 
 # Map the user-facing page-layout setting to a PDF catalog ``/PageLayout``

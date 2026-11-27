@@ -127,8 +127,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         # another message is dismissed before that work ends.
         self._busy_message: str | None = None
         self._close_prepared = False
-        # A save runs in a worker; edits wait for it, and a close request
-        # made meanwhile is carried out once it succeeds.
+        # A save, or the page count of files being added, runs in a worker;
+        # edits wait for it, and a close request made meanwhile is carried
+        # out once it succeeds.
         self._saving = False
         self._close_after_save = False
         # Called once the close request being answered closes the window;
@@ -402,8 +403,10 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         self._set_saving(True)
         run_in_worker(work, finish)
 
-    def _set_saving(self, saving: bool) -> None:
-        """Lock the controls that edit the document while a save writes it."""
+    def _set_saving(self, saving: bool, message: str | None = None) -> None:
+        """Lock the controls that edit the document while a worker saves it,
+        or reads the files being added to it, showing ``message`` meanwhile
+        (by default, that it is saving)."""
         self._saving = saving
         for widget in (
             self._sidebar_box,
@@ -413,7 +416,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         ):
             widget.set_sensitive(not saving)
         if saving:
-            self._show_busy(_("Saving…"))
+            self._show_busy(message or _("Saving…"))
         else:
             self._end_busy()
 

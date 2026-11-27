@@ -23,6 +23,8 @@ class HeaderBar(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL)
         self.window = window
         self.window_buttons_left = window_buttons_left
+        # Images are being turned into PDFs, so OCR cannot start yet.
+        self._converting = False
         self.set_hexpand(True)
 
         # Inner Adw.HeaderBar
@@ -203,13 +205,26 @@ class HeaderBar(Gtk.Box):
 
         has_files = count > 0
         self.view_toggle_button.set_visible(has_files)
-        self.start_button.set_visible(has_files)
+        self.start_button.set_visible(has_files or self._converting)
+        if self._converting:
+            label = _("Converting Images…")
+            self.start_button.set_label(label)
+            set_a11y_label(self.start_button, label)
+            self.start_button.set_sensitive(False)
+            self.start_button.set_tooltip_text(_("OCR can start once the images are PDFs"))
+            return
         # The label belongs with the rest of the button's idle state. Restoring
         # only visibility and sensitivity left a hidden button still reading
         # "Starting…" from the run that just ended, which came back into view
         # with that text the moment files were added again.
         self.start_button.set_label(_("Start OCR"))
+        set_a11y_label(self.start_button, _("Start OCR"))
         self._apply_ocr_availability_to_button(self.start_button)
+
+    def set_converting(self, converting: bool) -> None:
+        """Show whether images are being turned into PDFs, which OCR waits for."""
+        self._converting = converting
+        self.update_queue_size(len(self.window.settings.selected_files))
 
     def _apply_ocr_availability_to_button(self, button: Gtk.Button) -> None:
         is_available = self.window.ocr_dependency.is_available

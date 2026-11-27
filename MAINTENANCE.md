@@ -105,6 +105,20 @@ orientation says, as a PDF draws it. Every decode is limited to
 image's masks are never decoded. A decoder failure, a limit or the timeout is
 a refusal, never an exception that fails the job.
 
+An image file a person gives the app (queue, editor, page export, image OCR)
+is read only through `utils/image_pages.ImageFile`, which opens it once and
+reads only the format its extension names. glycin decodes it, except a TIFF,
+whose pages after the first glycin does not read, and a JPEG over the pixel
+budget, which glycin cannot decode reduced: those go to
+`utils/image_page_child`, run through `confined` with its address space
+limited. A TIFF makes at most `DEFAULT_MAX_PDF_PAGES` pages. A page comes
+upright and in mode 1, L or RGB, and a page is limited to
+`IMAGE_PAGE_DECODE_TIMEOUT_SECS`. Decoding blocks, so it never runs on the
+GTK main loop. A PDF page made of an image keeps the image's data: a JPEG is
+drawn as stored, turned by the page's matrix, bilevel pages are CCITT G4, gray
+and lossless color pages Flate, and only color pages of a lossy format are
+encoded as JPEG again.
+
 ## OCR and PDF invariants
 
 - The supported recognition model is PP-OCRv6 small with its unified language
@@ -146,8 +160,9 @@ a refusal, never an exception that fails the job.
   and its cause, the CLI logs them as a warning and exits 0, and the window
   lists them on the file's row and in the completion dialog. A document none
   of whose pages could be read fails, as does an unreadable input file.
-- Pillow opens outside images only in the formats `utils/pdf_utils.py`
-  allows: it picks a decoder from the content, whatever the file is called.
+- Pillow opens the images extracted from a user's PDF only in the formats
+  `utils/pdf_utils.py` allows: it picks a decoder from the content, whatever
+  the file is called.
 
 OCR or geometry changes require a focused regression plus a representative
 benchmark. File-size or line-count pressure alone is not a reason to rewrite an
@@ -208,7 +223,10 @@ announce readiness or success before those sources resolve.
 
 Render information already held by the caller immediately. File page counts,
 Poppler metadata, thumbnails, and other I/O must not block the GTK main loop.
-Worker results may update only a still-live row/document.
+Worker results may update only a still-live row/document. Images queued in
+the main window become PDFs on one worker, in the order asked: an image on
+its way counts as queued, OCR waits for it, and its PDF joins the queue only
+while the window is open on the queue.
 
 Required controls are keyboard reachable and have stable AT-SPI names. Icon-only
 actions have a matching accessible name and native tooltip. Status changes need a

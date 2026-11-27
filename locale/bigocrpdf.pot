@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 12:35-0300\n"
+"POT-Creation-Date: 2026-11-27 17:01-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -760,6 +760,10 @@ msgstr ""
 msgid "Failed to start OCR processing"
 msgstr ""
 
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr ""
+
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr ""
@@ -1070,20 +1074,12 @@ msgid "Image file is too large to process safely."
 msgstr ""
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
+msgid "Animated or multi-page images are not supported."
 msgstr ""
 
 #: src/bigocrpdf/services/screen_capture.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image dimensions exceed the configured safety limit."
-msgstr ""
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr ""
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Animated or multi-page images are not supported."
 msgstr ""
 
 #: src/bigocrpdf/services/screen_capture.py
@@ -1657,6 +1653,10 @@ msgid "Grid view (click for list)"
 msgstr ""
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr ""
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr ""
 
@@ -1923,6 +1923,10 @@ msgid "Show when opening the editor"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr ""
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr ""
@@ -2039,12 +2043,16 @@ msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
-msgid "Parts: {parts} · Pages: {pages}"
+msgid "Split failed: {}"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
-msgid "Split failed: {}"
+msgid "Parts: {parts} · Pages: {pages}"
+msgstr ""
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Splitting…"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
@@ -3252,6 +3260,10 @@ msgstr ""
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
+msgstr ""
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
 msgstr ""
 
 #: src/bigocrpdf/ui/window_ui.py

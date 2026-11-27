@@ -1,5 +1,6 @@
 """The PDF OCR Adw.Application: command line, windows, actions and shutdown."""
 
+import os
 from typing import TYPE_CHECKING, Any
 
 import gi
@@ -377,11 +378,10 @@ class BigOcrPdfApp(Adw.Application):
 
         if remaining_pdfs:
 
-            def add_remaining_files():
-                added_pages = win._add_files_to_document(remaining_pdfs)
+            def name_combined(added_pages: int) -> None:
                 if added_pages == 0:
                     logger.error("No pages from the additional PDFs could be imported")
-                    return False
+                    return
                 win.set_title(_("PDF Editor - Combined PDF"))
                 win._filename_label.set_text(
                     ngettext(
@@ -391,6 +391,9 @@ class BigOcrPdfApp(Adw.Application):
                     ).format(count=len(pdf_paths))
                 )
                 logger.info(f"Opened combined PDF editor with {len(pdf_paths)} files")
+
+            def add_remaining_files() -> bool:
+                win._add_files_to_document(remaining_pdfs, on_added=name_combined)
                 return False
 
             GLib.timeout_add(200, add_remaining_files)
@@ -478,70 +481,60 @@ class BigOcrPdfApp(Adw.Application):
         return False
 
     def _open_images_in_editor(self, app: Adw.Application, image_paths: list[str]) -> None:
-        """Open images in the PDF editor to create a new PDF.
+        """Open the images in a new editor: the first becomes a temporary PDF
+        off the main loop, while the application is held, and the others are
+        added once the editor shows it."""
+        from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
+        from bigocrpdf.utils.image_pages import images_to_pdf
 
-        Converts images to a temporary PDF and opens the editor.
+        first_path = image_paths[0]
 
-        Args:
-            app: The application instance
-            image_paths: List of image file paths
-        """
-        import os
+        def convert() -> str | Exception:
+            try:
+                return images_to_pdf([first_path])
+            except Exception as error:  # the editor reports it once the main loop has it
+                logger.exception("Failed to convert %s for the editor", first_path)
+                return error
 
-        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
-        from bigocrpdf.utils.temp_manager import mkstemp, remove_file
-
-        tmp_pdf: str | None = None
-        win: PDFEditorWindow | None = None
-        try:
-            from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
-            from bigocrpdf.ui.pdf_editor.page_operations import write_changes_to_pdf
-            from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
-
-            # The editor opens a PDF: the first image's pages become one, written
-            # as the editor writes every image page.
-            first_path = image_paths[0]
-            page_count = get_thumbnail_renderer().get_page_count(first_path)
-            first_pages = [
-                PageState(page_number=index + 1, position=index, source_file=first_path)
-                for index in range(page_count)
-            ]
-            fd, tmp_pdf = mkstemp(suffix=".pdf", prefix="bigocr_images_")
-            os.close(fd)
-            write_changes_to_pdf(PDFDocument(path=first_path, pages=first_pages), tmp_pdf)
-
-            editor = win = PDFEditorWindow(
-                application=app,
-                pdf_path=tmp_pdf,
-                standalone=True,
-                source_path=first_path,
-            )
-            editor.present()
-
-            # If there are additional images, add them after the window is ready
-            if len(image_paths) > 1:
-                remaining = image_paths[1:]
-
-                def add_remaining():
-                    added_pages = editor._add_files_to_document(remaining)
-                    logger.info(f"Added {added_pages} additional image page(s) to the editor")
-                    return False
-
-                GLib.timeout_add(500, add_remaining)
-
-            logger.info("Opened PDF editor with the first image")
-
-        except Exception as error:
-            logger.exception("Failed to open images in editor")
-            if win is None:
-                if tmp_pdf is not None:
-                    remove_file(tmp_pdf)
-                win = self._open_standalone_editor(app)
-            win._show_error(
-                _("Could not open {name}: {error}").format(
-                    name=os.path.basename(image_paths[0]), error=describe_error(error)
+        def converted(result: str | Exception) -> None:
+            if isinstance(result, str):
+                failure = self._open_converted_images(app, result, image_paths)
+            else:
+                failure = result
+            if failure is not None:
+                self._open_standalone_editor(app)._show_error(
+                    _("Could not open {name}: {error}").format(
+                        name=os.path.basename(first_path), error=describe_error(failure)
+                    )
                 )
+            # Released once a window holds the application.
+            app.release()
+
+        app.hold()
+        run_in_worker(convert, converted)
+
+    @staticmethod
+    def _open_converted_images(
+        app: Adw.Application, pdf_path: str, image_paths: list[str]
+    ) -> Exception | None:
+        """Show the PDF made of the first image in a new editor and add the
+        other images to it; the failure, with the PDF removed, if it cannot."""
+        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+        from bigocrpdf.utils.temp_manager import remove_file
+
+        try:
+            editor = PDFEditorWindow(
+                application=app, pdf_path=pdf_path, standalone=True, source_path=image_paths[0]
             )
+        except Exception as error:  # the caller shows it in a blank editor
+            logger.exception("Failed to open images in editor")
+            remove_file(pdf_path)
+            return error
+        editor.present()
+        if len(image_paths) > 1:
+            editor._add_files_to_document(image_paths[1:])
+        logger.info("Opened PDF editor with the first image")
+        return None
 
     def _on_shortcuts_action(self, _action: Gio.SimpleAction, _param: Any) -> None:
         """Show the keyboard shortcuts dialog of the active window."""
