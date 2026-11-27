@@ -151,7 +151,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             raise
         except Exception as e:
             logger.error(f"Error in image-only PDF processing: {e}")
-            stats.error = str(e)
             raise
         finally:
             try:
@@ -347,7 +346,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             force_bilevel=force_bilevel,
         )
         if n_opt:
-            stats.warnings.append(
+            stats.output_notes.append(
                 ngettext(
                     "{count} page re-encoded with JBIG2",
                     "{count} pages re-encoded with JBIG2",

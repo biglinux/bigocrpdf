@@ -123,7 +123,7 @@ def _record_skipped_page(stats: ProcessingStats, page_num: int) -> None:
     regions leaves a user whose earlier OCR was poor unable to tell that
     nothing was done, or that ``replace_existing_ocr`` would redo it.
     """
-    stats.warnings.append(
+    stats.output_notes.append(
         _(
             "Page {page} already has an OCR text layer and was left unchanged. "
             "Enable 'replace existing OCR' to process it again."
@@ -250,7 +250,6 @@ class MixedContentMixin(OCRJobHost):
                 stats.pages_processed = len(source_pdf.pages)
             if not page_modifications:
                 shutil.copy2(input_pdf, assembled_pdf)
-            stats.warnings.append("No images found to OCR in mixed content PDF")
             return stats
 
         missed_pages = set(pdfimages_map.keys()) - set(image_positions.keys())
