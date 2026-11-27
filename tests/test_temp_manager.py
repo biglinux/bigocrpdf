@@ -1,5 +1,6 @@
 """Ownership tests for temporary resource cleanup."""
 
+import errno
 import fcntl
 import os
 import time
@@ -44,6 +45,25 @@ def test_cleanup_preserves_other_process_cache_files(
     assert not owned_run.exists()
     assert other_file.read_bytes() == b"active"
     assert unrelated_file.read_text(encoding="utf-8") == "keep"
+
+
+def test_missing_destination_measured_at_parent(tmp_path: Path) -> None:
+    destination = tmp_path / "missing" / "sub"
+
+    assert temp_manager.check_disk_space(destination, 1) == (True, "")
+    assert temp_manager.check_disk_space(destination, 1 << 62)[0] is False
+
+
+def test_unmeasurable_destination_names_cause(tmp_path: Path, monkeypatch) -> None:
+    def fail_statvfs(path: str | Path) -> os.statvfs_result:
+        raise OSError(errno.EIO, "Input/output error", os.fspath(path))
+
+    monkeypatch.setattr(temp_manager.os, "statvfs", fail_statvfs)
+
+    ok, message = temp_manager.check_disk_space(tmp_path / "missing", 1)
+
+    assert ok is False
+    assert f"Input/output error: {tmp_path}" in message
 
 
 def test_remove_file_retries_after_transient_failure(tmp_path: Path, monkeypatch) -> None:
