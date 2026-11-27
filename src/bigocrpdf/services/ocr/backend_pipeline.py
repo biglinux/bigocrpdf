@@ -225,7 +225,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         stats: ProcessingStats,
         progress_callback: Callable[[int, int, str], None] | None,
     ) -> None:
-        """Phase 3: Merge text layer, apply editor mods, bilevel optimize, finalize."""
+        """Phase 3: Merge text layer, bilevel optimize, apply editor mods, finalize."""
         page_rotations = ctx["page_rotations"]
         native_text_pages = ctx["native_text_pages"]
         page_standalone_flags = self._page_standalone_flags
@@ -242,6 +242,12 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         # OCR images within native text pages (editor-merged files)
         self._process_native_text_pages(merged_pdf, native_text_pages, stats, progress_callback)
 
+        # Before the editor's deletions: the encodings and flags are numbered
+        # by input page, as the merged PDF's pages are until then.
+        self._optimize_bilevel_pages(
+            merged_pdf, page_result_encodings, page_standalone_flags, stats, progress_callback
+        )
+
         # Apply editor modifications
         start_page = 1
         if self.config.page_range:
@@ -249,11 +255,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
 
         if self.config.page_modifications:
             apply_final_rotation_to_pdf(merged_pdf, page_rotations, start_page)
-
-        # Optimize bilevel images (JBIG2/CCITT re-encoding)
-        self._optimize_bilevel_pages(
-            merged_pdf, page_result_encodings, page_standalone_flags, stats, progress_callback
-        )
 
         split_parts = self._finalize_output(merged_pdf, output_pdf, stats, progress_callback)
         if split_parts:

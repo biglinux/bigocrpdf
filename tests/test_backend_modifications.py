@@ -346,3 +346,15 @@ def test_photo_beside_fax_scan_keeps_color(tmp_path: Path) -> None:
         {"/Scan": "/CCITTFaxDecode", "/Photo": "/DCTDecode"},
         {"/Page": "/CCITTFaxDecode"},
     ]
+
+
+def test_deleted_page_leaves_later_photo_alone(tmp_path: Path) -> None:
+    """Encodings are keyed by input page; deleting page 1 must not shift them."""
+    photo = {"Im0": lambda pdf: _jpeg(pdf, False)}
+    _merged_pdf(tmp_path / "merged.pdf", [photo, {"Im0": lambda pdf: _jpeg(pdf, True)}, photo])
+    config = OCRConfig()
+    config.page_modifications = [{"page_number": 1, "deleted": True}]
+
+    merged = _post_process(tmp_path, config, [False, True, False], {2: "jbig2"})
+
+    assert _filters(merged) == [{"/Im0": "/CCITTFaxDecode"}, {"/Im0": "/DCTDecode"}]
