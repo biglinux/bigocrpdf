@@ -40,6 +40,19 @@ from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import staging_directory
 
 
+def _copy_document_properties(source: pikepdf.Pdf, part: pikepdf.Pdf) -> None:
+    """Give a split part the PDF/A claim (XMP), output intent, page layout and info.
+
+    Outlines and named destinations point at pages and stay behind.
+    """
+    for key in ("/Metadata", "/OutputIntents"):
+        if key in source.Root:
+            part.Root[key] = part.copy_foreign(source.make_indirect(source.Root[key]))
+    if "/PageLayout" in source.Root:
+        part.Root.PageLayout = pikepdf.Name(str(source.Root.PageLayout))
+    part.trailer.Info = part.copy_foreign(source.make_indirect(source.docinfo))
+
+
 def _reserve_output_pdf(output_dir: Path, role: str) -> Path:
     """Reserve a private, unpredictable PDF path on the output filesystem."""
     descriptor, path = tempfile.mkstemp(
@@ -267,10 +280,14 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         merged_pdf: Path,
         page_standalone_flags: list[bool],
     ) -> dict[int, str]:
-        """Write the merged PDF; return the pages left without their text layer."""
+        """Write the merged PDF; return the pages left without their text layer.
+
+        A page the text layer leaves blank (typed, skipped or unreadable) is
+        never standalone, so it comes from the original.
+        """
         any_standalone = any(page_standalone_flags) if page_standalone_flags else False
         all_standalone = all(page_standalone_flags) if page_standalone_flags else False
-        if self.config.image_export_format not in ("original", "") or all_standalone:
+        if all_standalone:
             import shutil
 
             shutil.copy2(text_layer_pdf, merged_pdf)
@@ -292,7 +309,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             progress_callback(87, 100, _("Processing text page images..."))
         self._ocr_native_text_page_images(merged_pdf, native_text_pages, stats, progress_callback)
 
-        native_text = self._extract_native_text(merged_pdf).strip()
+        # The other pages' text layers are already in the OCR text.
+        native_text = self._extract_native_text(merged_pdf, native_text_pages).strip()
         if not native_text:
             return
         stats.full_text = native_text + "\n\n" + stats.full_text if stats.full_text else native_text
@@ -416,7 +434,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                 part_pdf = pikepdf.new()
                 for idx in pages:
                     part_pdf.pages.append(source_pdf.pages[idx])
-                part_pdf.save(str(part_path))
+                _copy_document_properties(source_pdf, part_pdf)
+                part_pdf.save(str(part_path), min_version=source_pdf.pdf_version)
                 part_pdf.close()
                 parts.append(part_path)
                 logger.info(

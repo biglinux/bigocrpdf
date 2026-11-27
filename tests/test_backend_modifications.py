@@ -358,3 +358,107 @@ def test_deleted_page_leaves_later_photo_alone(tmp_path: Path) -> None:
     merged = _post_process(tmp_path, config, [False, True, False], {2: "jbig2"})
 
     assert _filters(merged) == [{"/Im0": "/CCITTFaxDecode"}, {"/Im0": "/DCTDecode"}]
+
+
+def _typed_pdf(path: Path, words: list[str]) -> None:
+    """Write a PDF with one page of visible Helvetica text per word."""
+    with pikepdf.Pdf.new() as pdf:
+        for word in words:
+            page = pdf.add_blank_page(page_size=(200, 200))
+            page.Resources = pikepdf.Dictionary(
+                Font=pikepdf.Dictionary(
+                    F1=pikepdf.Dictionary(
+                        Type=pikepdf.Name.Font,
+                        Subtype=pikepdf.Name.Type1,
+                        BaseFont=pikepdf.Name.Helvetica,
+                    )
+                )
+            )
+            page.Contents = pdf.make_stream(f"BT /F1 12 Tf 20 100 Td ({word}) Tj ET".encode())
+        pdf.save(path)
+
+
+def _page_text(path: Path, page: int) -> str:
+    import subprocess
+
+    result = subprocess.run(
+        ["pdftotext", "-f", str(page), "-l", str(page), str(path), "-"],
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+        timeout=10,
+    )
+    return result.stdout
+
+
+@pytest.mark.parametrize("image_format", ["original", "jpeg"])
+def test_page_left_blank_keeps_original(tmp_path: Path, image_format: str) -> None:
+    """A page the text layer leaves blank (typed, failed) comes from the original."""
+    original = tmp_path / "in.pdf"
+    layer = tmp_path / "text.pdf"
+    _typed_pdf(original, ["SCANWORD", "NATIVEWORD"])
+    _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}, {}])
+    config = OCRConfig()
+    config.image_export_format = image_format
+    merged = tmp_path / "merged.pdf"
+
+    unmerged = ProfessionalPDFOCR(config)._merge_text_layer_pdf(
+        original, layer, merged, [True, False]
+    )
+
+    assert unmerged == {}
+    assert "SCANWORD" not in _page_text(merged, 1)
+    assert "NATIVEWORD" in _page_text(merged, 2)
+    with pikepdf.open(merged) as result:
+        assert list(result.pages[0].Resources.XObject.keys()) == ["/Page"]
+
+
+def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
+    """The scanned page's text layer is already in the OCR text; only typed pages are added."""
+    merged = tmp_path / "merged.pdf"
+    _typed_pdf(merged, ["ZEBRAQUOTA", "NATIVEWORD"])
+    backend: Any = ProfessionalPDFOCR(OCRConfig())
+    backend._ocr_native_text_page_images = MagicMock()
+    stats = ProcessingStats(full_text="ZEBRAQUOTA\n\n")
+
+    backend._process_native_text_pages(merged, {2}, stats, None)
+
+    assert stats.full_text.count("ZEBRAQUOTA") == 1
+    assert stats.full_text.count("NATIVEWORD") == 1
+
+
+def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
+    """Each part of a PDF/A output split by size keeps the claim, intents, layout and info."""
+    import os
+
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        for _ in range(3):
+            page = pdf.add_blank_page(page_size=(200, 200))
+            noise = pdf.make_stream(
+                os.urandom(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        pdf.docinfo["/Title"] = "Survey"
+        pdf.save(merged)
+    config = OCRConfig()
+    config.convert_to_pdfa = True
+    config.page_layout = "two_page"
+    config.max_file_size_mb = 1
+    output = tmp_path / "out.pdf"
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(merged, output, ProcessingStats(), None)
+
+    assert len(parts) == 3
+    for part in parts:
+        with pikepdf.open(part) as result:
+            assert result.open_metadata()["pdfaid:part"] == "2"
+            assert "/OutputIntents" in result.Root
+            assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
+            assert str(result.docinfo["/Title"]) == "Survey"

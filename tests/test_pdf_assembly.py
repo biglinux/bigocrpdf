@@ -132,6 +132,46 @@ def test_invisible_text_filter_preserves_mixed_render_mode_q_group() -> None:
     assert removed == 0
 
 
+_HIDDEN_TEXT = [([], "BT"), ([3], "Tr"), (["old"], "Tj"), ([], "ET")]
+
+
+@pytest.mark.parametrize(
+    "marks",
+    [
+        [(["inline image"], "INLINE IMAGE")],
+        [([0, 0, 10, 10], "re"), ([], "f")],
+        [(["/Sh0"], "sh")],
+        [([], "BT"), ([0], "Tr"), (["shown"], "'"), ([], "ET")],
+        [([], "BT"), ([0], "Tr"), ([0, 0, "shown"], '"'), ([], "ET")],
+    ],
+    ids=["inline-image", "vector-fill", "shading", "quote", "double-quote"],
+)
+def test_strip_keeps_group_with_visible_marks(marks: list) -> None:
+    operations = [([], "q"), *_HIDDEN_TEXT, *marks, ([], "Q")]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert filtered == operations
+    assert removed == 0
+
+
+def test_strip_keeps_render_mode_for_later_text() -> None:
+    # Text render mode outlives the text object that set it (ISO 32000-1, 9.3.1).
+    operations = [*_HIDDEN_TEXT, ([], "BT"), (["later"], "Tj"), ([], "ET")]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert removed == 1
+    render_mode = 0
+    shown = []
+    for operands, operator in filtered:
+        if str(operator) == "Tr":
+            render_mode = int(operands[0])
+        elif str(operator) == "Tj":
+            shown.append((operands[0], render_mode))
+    assert shown == [("later", 3)]
+
+
 def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Path) -> None:
     pdf_path = tmp_path / "reportlab_text_layer.pdf"
     pdf_canvas = reportlab_canvas.Canvas(
@@ -154,6 +194,30 @@ def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Pa
         assert b"3 Tr" in contents
         assert b" gs" not in contents
         assert "/ExtGState" not in page.Resources
+
+
+def test_raw_layer_draws_render_mode_3() -> None:
+    # PDF/A-2 lets a font stay unembedded only when its text is drawn in render mode 3.
+    lines = [
+        OCRResult("first", [[10, 10], [150, 10], [150, 30], [10, 30]], 1.0),
+        OCRResult("second", [[10, 60], [150, 60], [150, 80], [10, 80]], 1.0),
+    ]
+    commands = create_text_layer_commands(
+        lines, img_x=0, img_y=0, img_height=100, scale_x=1, scale_y=1
+    )
+    pdf = pikepdf.Pdf.new()
+    page = pdf.add_blank_page()
+    page.Contents = pdf.make_stream("\n".join(commands).encode("latin-1"))
+
+    render_mode = 0
+    shown = 0
+    for operands, operator in pikepdf.parse_content_stream(page):
+        if str(operator) == "Tr":
+            render_mode = int(operands[0])
+        elif str(operator) in {"Tj", "TJ"}:
+            assert render_mode == 3
+            shown += 1
+    assert shown == 2
 
 
 def test_appended_text_layer_extracts_unicode_with_pdftotext(tmp_path: Path) -> None:
