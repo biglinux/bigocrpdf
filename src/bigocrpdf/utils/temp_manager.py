@@ -162,6 +162,17 @@ def mkdtemp(
     return path
 
 
+def reserve_output_pdf(output_dir: Path, role: str) -> Path:
+    """Reserve a private, unpredictable PDF path on the output filesystem."""
+    descriptor, path = tempfile.mkstemp(
+        prefix=f".bigocr_{role}_",
+        suffix=".pdf",
+        dir=output_dir,
+    )
+    os.close(descriptor)
+    return Path(path)
+
+
 class _HeldDirectory(tempfile.TemporaryDirectory):
     """A temporary directory whose owner holds a lock on it until cleanup, so
     a sweep in another PID namespace or on another host sharing the folder
