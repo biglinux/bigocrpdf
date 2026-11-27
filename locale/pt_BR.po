@@ -1663,6 +1663,11 @@ msgid_plural "Could not read the images {files}"
 msgstr[0] "Não foi possível ler a imagem {files}"
 msgstr[1] "Não foi possível ler as imagens {files}"
 
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Volte para a fila para adicionar {files}"
+
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
 msgstr "Salvar texto extraído"

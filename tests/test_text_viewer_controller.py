@@ -278,7 +278,7 @@ def test_images_convert_off_the_main_thread_and_queue_on_it(finish_image_convers
     converting_threads: list[threading.Thread] = []
     queueing_threads: list[threading.Thread] = []
 
-    def images_to_pdf(_image_files):
+    def images_to_pdf(_image_files, **_options):
         converting_threads.append(threading.current_thread())
         return "/tmp/merged.pdf"
 

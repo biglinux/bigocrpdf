@@ -1,39 +1,18 @@
-"""The confined process ``pdf_image_decoder`` keeps to decode PDF images.
+"""The PDF image model, decoded in the confined decoding process
+(``utils/decoding_child``): an image XObject's samples with its color space,
+/Decode and filters, CCITT and JBIG2 among them, never its masks."""
 
-Each request on stdin is a JSON line (``kind``, ``max_pixels``,
-``reduced_pixels``, ``length``) and ``length`` bytes: a PDF whose /Root /Image
-is an image XObject (kind ``image``), or a JPEG or JPEG 2000 stream as a PDF
-stores it (kind ``jpeg`` or ``jpx``). A process forked from this one, its
-modules already imported, decodes each, its address space limited to what the
-image declares and its CPU time to the decode timeout. The answer on stdout is
-an 8-byte big-endian length, a JSON header of that length (``mode``, ``size``,
-``palette``, or ``refused`` with the reason), and the raw pixels; a fork that
-dies before answering has its refusal written here.
-"""
-
-import json
 import os
-import resource
 import subprocess
-import sys
 from io import BytesIO
 from typing import cast
 
 import pikepdf
 from pikepdf.jbig2 import JBIG2DecoderInterface, set_decoder
-from PIL import Image, Jpeg2KImagePlugin
+from PIL import Image
 
-from bigocrpdf.constants import PDF_IMAGE_DECODE_TIMEOUT_SECS
-from bigocrpdf.utils.pdf_utils import open_jpeg_within
+from bigocrpdf.utils.decoding_child import limit_memory, stores_its_format
 
-# What a PDF reader decodes under each filter: nothing else, whatever another
-# format's decoder would make of the bytes.
-_SIGNATURES = {
-    "/DCTDecode": (b"\xff\xd8\xff",),
-    "/JPXDecode": (b"\x00\x00\x00\x0cjP  \r\n\x87\n", b"\xff\x4f\xff\x51"),
-}
-# Room for the interpreter's own allocations and the decoders' tables.
-_SLACK_BYTES = 64 << 20
 _COMPONENTS = {
     "/DeviceGray": 1,
     "/CalGray": 1,
@@ -44,11 +23,6 @@ _COMPONENTS = {
     "/Lab": 3,
     "/DeviceCMYK": 4,
 }
-
-
-def stores_its_format(filter_name: str, data: bytes) -> bool:
-    """Whether ``data`` starts as the format ``/DCTDecode`` or ``/JPXDecode`` names."""
-    return data.startswith(_SIGNATURES[filter_name])
 
 
 def _decode_bytes(pixels: int, components: int, bits: int) -> int:
@@ -75,14 +49,6 @@ def _declared_components(xobject: pikepdf.Stream) -> int:
         elif family == "/DeviceN" and isinstance(space[1], pikepdf.Array):
             count = len(space[1])
     return min(max(count, 1), 4) if isinstance(count, int) else 4
-
-
-def _limit_memory(decode_bytes: int, payload: bytes) -> None:
-    """Hold this process to its size now, the request's copies and ``decode_bytes``."""
-    with open("/proc/self/statm", encoding="ascii") as statm:
-        address_space = int(statm.read().split()[0]) * os.sysconf("SC_PAGE_SIZE")
-    limit = address_space + _SLACK_BYTES + 3 * len(payload) + decode_bytes
-    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
 
 def _memory_file(data: bytes) -> int:
@@ -131,6 +97,11 @@ class ConfinedJBIG2Decoder(JBIG2DecoderInterface):
             return decoded.tobytes()
 
 
+def use_jbig2dec(program: str) -> None:
+    """Decode JBIG2 with ``program`` (empty: none installed), confined as this process is."""
+    set_decoder(ConfinedJBIG2Decoder(program))
+
+
 def _under_last_filter(pdf: pikepdf.Pdf, xobject: pikepdf.Stream, filters: list) -> bytes:
     """The stream's bytes with every filter but its last undone."""
     if len(filters) == 1:
@@ -142,17 +113,21 @@ def _under_last_filter(pdf: pikepdf.Pdf, xobject: pikepdf.Stream, filters: list)
     return outer.read_bytes()
 
 
-def _decode_image(payload: bytes, max_pixels: int) -> Image.Image:
+def decode_image(payload: bytes, max_pixels: int) -> Image.Image:
+    """The samples of the image XObject that is the /Root /Image of the PDF
+    ``payload``, within ``max_pixels``, this process's memory limited to
+    what it declares."""
     with pikepdf.open(BytesIO(payload)) as pdf:
         xobject = cast(pikepdf.Stream, pdf.Root.Image)
         width, height = int(xobject.Width), int(xobject.Height)
         bits = int(xobject.get("/BitsPerComponent", 8))
         if not 1 <= bits <= 16:
             raise ValueError(f"{bits} bits per component")
-        _limit_memory(_decode_bytes(width * height, _declared_components(xobject), bits), payload)
+        components = _declared_components(xobject)
+        limit_memory(_decode_bytes(width * height, components, bits) + 3 * len(payload))
         filters = xobject.get("/Filter")
         filters = list(filters) if isinstance(filters, pikepdf.Array) else [filters]
-        if str(filters[-1]) in _SIGNATURES:
+        if str(filters[-1]) in ("/DCTDecode", "/JPXDecode"):
             stored = _under_last_filter(pdf, xobject, filters)
             if not stores_its_format(str(filters[-1]), stored):
                 raise ValueError(f"the {filters[-1]} stream holds another format")
@@ -162,75 +137,3 @@ def _decode_image(payload: bytes, max_pixels: int) -> Image.Image:
     if image.width * image.height > max_pixels:
         raise ValueError(f"the image decodes to {image.width}x{image.height} pixels")
     return image
-
-
-def _decode_stored(kind: str, payload: bytes, max_pixels: int, reduced_pixels: int) -> Image.Image:
-    """A JPEG within ``max_pixels``, or decoded at the largest 1/2, 1/4 or 1/8
-    scale within ``reduced_pixels``; a JPEG 2000 image within ``max_pixels``."""
-    if kind == "jpeg":
-        image, _scale = open_jpeg_within(BytesIO(payload), max_pixels, reduced_pixels)
-    else:
-        image = Jpeg2KImagePlugin.Jpeg2KImageFile(BytesIO(payload))
-        if image.width * image.height > max_pixels:
-            raise ValueError(f"the image holds {image.width}x{image.height} pixels")
-    # Counted as 16-bit samples: a progressive JPEG keeps a 16-bit coefficient
-    # per sample, and JPEG 2000 decodes into 32-bit planes.
-    _limit_memory(_decode_bytes(image.width * image.height, len(image.getbands()), 16), payload)
-    image.load()
-    return image
-
-
-def _answer(request: dict, payload: bytes) -> int:
-    """Decode one request and write its answer: 0 for an image, 1 for a refusal."""
-    timeout = PDF_IMAGE_DECODE_TIMEOUT_SECS
-    resource.setrlimit(resource.RLIMIT_CPU, (timeout, timeout + 1))
-    try:
-        if request["kind"] == "image":
-            image = _decode_image(payload, request["max_pixels"])
-        else:
-            image = _decode_stored(
-                request["kind"], payload, request["max_pixels"], request["reduced_pixels"]
-            )
-        header = {
-            "mode": image.mode,
-            "size": image.size,
-            "palette": image.getpalette() if image.mode == "P" else None,
-        }
-        pixels = image.tobytes()
-    except Exception as error:  # noqa: BLE001  # every failure on the image's bytes is its refusal
-        _write_answer({"refused": f"{type(error).__name__}: {error}"[:500]})
-        return 1
-    _write_answer(header, pixels)
-    return 0
-
-
-def _write_answer(header: dict, pixels: bytes = b"") -> None:
-    encoded = json.dumps(header).encode()
-    for part in (len(encoded).to_bytes(8, "big") + encoded, pixels):
-        view = memoryview(part)
-        while view:
-            view = view[os.write(sys.stdout.fileno(), view) :]
-
-
-def main() -> None:
-    set_decoder(ConfinedJBIG2Decoder(sys.argv[1]))
-    requests = sys.stdin.buffer
-    while header := requests.readline():
-        request = json.loads(header)
-        payload = requests.read(request["length"])
-        if len(payload) < request["length"]:
-            return
-        pid = os.fork()
-        if pid == 0:
-            status = 2
-            try:
-                status = _answer(request, payload)
-            finally:
-                os._exit(status)
-        status = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
-        if status not in (0, 1):
-            _write_answer({"refused": f"the decoder ended with status {status}"})
-
-
-if __name__ == "__main__":
-    main()

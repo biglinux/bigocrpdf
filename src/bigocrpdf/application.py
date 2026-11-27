@@ -481,13 +481,18 @@ class BigOcrPdfApp(Adw.Application):
         return False
 
     def _open_images_in_editor(self, app: Adw.Application, image_paths: list[str]) -> None:
-        """Open the images in a new editor: the first becomes a temporary PDF
-        off the main loop, while the application is held, and the others are
-        added once the editor shows it."""
+        """Open the images in a new editor, shown at once and busy while the
+        first becomes a temporary PDF off the main loop; the others are added
+        once it shows that PDF. The editor says why when it cannot."""
+        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
         from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
         from bigocrpdf.utils.image_pages import images_to_pdf
+        from bigocrpdf.utils.temp_manager import remove_file
 
         first_path = image_paths[0]
+        editor = PDFEditorWindow(application=app, standalone=True, source_path=first_path)
+        editor.present()
+        editor._set_saving(True, _("Adding pages…"))
 
         def convert() -> str | Exception:
             try:
@@ -497,44 +502,25 @@ class BigOcrPdfApp(Adw.Application):
                 return error
 
         def converted(result: str | Exception) -> None:
-            if isinstance(result, str):
-                failure = self._open_converted_images(app, result, image_paths)
-            else:
-                failure = result
-            if failure is not None:
-                self._open_standalone_editor(app)._show_error(
+            editor._set_saving(False)
+            if editor._close_after_save:
+                # Closed while the image converted: nothing is left to show it in.
+                editor._close_after_save = False
+                if isinstance(result, str):
+                    remove_file(result)
+                editor.close()
+            elif isinstance(result, Exception):
+                editor._show_error(
                     _("Could not open {name}: {error}").format(
-                        name=os.path.basename(first_path), error=describe_error(failure)
+                        name=os.path.basename(first_path), error=describe_error(result)
                     )
                 )
-            # Released once a window holds the application.
-            app.release()
+            elif not editor.show_document(result):
+                remove_file(result)
+            elif len(image_paths) > 1:
+                editor._add_files_to_document(image_paths[1:])
 
-        app.hold()
         run_in_worker(convert, converted)
-
-    @staticmethod
-    def _open_converted_images(
-        app: Adw.Application, pdf_path: str, image_paths: list[str]
-    ) -> Exception | None:
-        """Show the PDF made of the first image in a new editor and add the
-        other images to it; the failure, with the PDF removed, if it cannot."""
-        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
-        from bigocrpdf.utils.temp_manager import remove_file
-
-        try:
-            editor = PDFEditorWindow(
-                application=app, pdf_path=pdf_path, standalone=True, source_path=image_paths[0]
-            )
-        except Exception as error:  # the caller shows it in a blank editor
-            logger.exception("Failed to open images in editor")
-            remove_file(pdf_path)
-            return error
-        editor.present()
-        if len(image_paths) > 1:
-            editor._add_files_to_document(image_paths[1:])
-        logger.info("Opened PDF editor with the first image")
-        return None
 
     def _on_shortcuts_action(self, _action: Gio.SimpleAction, _param: Any) -> None:
         """Show the keyboard shortcuts dialog of the active window."""

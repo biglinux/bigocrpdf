@@ -264,6 +264,13 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             logger.exception("Failed to load PDF")
             self._show_error(_("Failed to load PDF: {}").format(str(e)))
 
+    def show_document(self, pdf_path: str) -> bool:
+        """Show ``pdf_path`` in this editor, opened without a document while
+        it was made; False, the error shown, when it cannot be read."""
+        self._pdf_path = pdf_path
+        self._load_document()
+        return self._document is not None
+
     def _update_status_bar(self) -> None:
         """Update the status bar labels."""
         total = self._page_grid.get_total_pages()

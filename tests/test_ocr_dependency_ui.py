@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, call, patch
 
 import gi
 import pytest
+from PIL import Image
 
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
@@ -324,36 +325,56 @@ def test_file_categorization_rejects_unknown_inputs_instead_of_treating_them_as_
     assert unsupported == ["/tmp/archive.pdf.gz", "/tmp/notes.txt"]
 
 
+def _open_in_editor(image_paths: list[str], *, closed_meanwhile: bool = False) -> MagicMock:
+    """The editor ``_open_images_in_editor`` shows, its conversion run at
+    once, ``closed_meanwhile`` as when the person closed it during that."""
+    editor = MagicMock(_close_after_save=closed_meanwhile)
+    with (
+        patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", return_value=editor),
+        patch(
+            "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+            side_effect=lambda work, deliver: (editor.converting(), deliver(work())),
+        ),
+    ):
+        BigOcrPdfApp._open_images_in_editor(cast(Any, SimpleNamespace()), MagicMock(), image_paths)
+    return editor
+
+
+def test_editor_shows_while_converting(tmp_path) -> None:
+    photo, second = tmp_path / "photo.png", tmp_path / "second.png"
+    for path in (photo, second):
+        Image.new("RGB", (8, 8)).save(path)
+
+    editor = _open_in_editor([str(photo), str(second)])
+
+    calls = [entry[0] for entry in editor.method_calls]
+    assert calls[:3] == ["present", "_set_saving", "converting"]
+    [pdf_path] = editor.show_document.call_args.args
+    assert pdf_path.endswith(".pdf")
+    editor._add_files_to_document.assert_called_once_with([str(second)])
+
+
 def test_unreadable_first_image_opens_an_editor_that_says_why(tmp_path) -> None:
     broken = tmp_path / "broken.png"
     broken.write_bytes(b"not an image")
-    application = SimpleNamespace(_open_standalone_editor=MagicMock())
-    app = MagicMock()
 
-    with patch(
-        "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
-        side_effect=lambda work, deliver: deliver(work()),
-    ):
-        BigOcrPdfApp._open_images_in_editor(cast(Any, application), app, [str(broken)])
+    editor = _open_in_editor([str(broken)])
 
-    editor = application._open_standalone_editor.return_value
     [message] = editor._show_error.call_args.args
     assert message.startswith("Could not open broken.png: ")
-    assert app.method_calls == [call.hold(), call.release()]
+    editor.show_document.assert_not_called()
 
 
-def test_editor_that_cannot_open_the_converted_images_removes_their_pdf(tmp_path) -> None:
-    converted = tmp_path / "converted.pdf"
-    converted.write_bytes(b"%PDF-1.4")
+def test_closed_editor_leaves_no_pdf(tmp_path) -> None:
+    made = tmp_path / "made.pdf"
+    made.write_bytes(b"%PDF-1.4")
 
-    with patch(
-        "bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow",
-        side_effect=RuntimeError("no display"),
-    ):
-        failure = BigOcrPdfApp._open_converted_images(MagicMock(), str(converted), ["one.png"])
+    with patch("bigocrpdf.utils.image_pages.images_to_pdf", return_value=str(made)):
+        editor = _open_in_editor(["photo.png"], closed_meanwhile=True)
 
-    assert isinstance(failure, RuntimeError)
-    assert not converted.exists()
+    editor.close.assert_called_once_with()
+    editor.show_document.assert_not_called()
+    assert not made.exists()
 
 
 def test_unsupported_input_dialog_names_rejected_paths() -> None:

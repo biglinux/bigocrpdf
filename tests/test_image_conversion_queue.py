@@ -34,7 +34,7 @@ def test_image_still_converting_counts_as_queued(tmp_path: Path, finish_image_co
     manager = _manager(settings)
     release = threading.Event()
 
-    def convert(_images: list[str]) -> str:
+    def convert(_images: list[str], **_options) -> str:
         release.wait(5)
         return str(tmp_path / "scan.pdf")
 
@@ -52,7 +52,7 @@ def test_conversions_land_in_the_order_asked(tmp_path: Path, finish_image_conver
     settings = _settings()
     manager = _manager(settings)
 
-    def convert(images: list[str]) -> str:
+    def convert(images: list[str], **_options) -> str:
         # The first conversion is the slow one.
         if images == ["first.png"]:
             time.sleep(0.2)
@@ -74,7 +74,7 @@ def test_window_closed_meanwhile_gets_no_pdf(tmp_path: Path, finish_image_conver
     done = MagicMock()
     release = threading.Event()
 
-    def convert(_images: list[str]) -> str:
+    def convert(_images: list[str], **_options) -> str:
         release.wait(5)
         converted.write_bytes(b"%PDF-1.4")
         return str(converted)
@@ -103,6 +103,45 @@ def test_queue_not_shown_gets_no_pdf(tmp_path: Path, finish_image_conversions) -
     settings._add_generated_file.assert_not_called()
     assert not converted.exists()
     assert manager._show_converting.call_args_list == [call(True), call(False)]
+    manager._show_toast.assert_called_once_with("Go back to the queue to add scan.png")
+
+
+def test_files_off_queue_refused(tmp_path: Path) -> None:
+    """Files opened while the window shows another page, as during OCR,
+    are refused at once with a toast, never converted and then dropped."""
+    image, document = tmp_path / "scan.png", tmp_path / "late.pdf"
+    image.write_bytes(b"png")
+    document.write_bytes(b"%PDF-1.4")
+    settings = _settings()
+    manager = _manager(settings, on_queue_page=False)
+
+    with patch("bigocrpdf.utils.image_pages.images_to_pdf") as convert:
+        assert not manager.queue_files([str(document), str(image)], "selected", MagicMock())
+
+    convert.assert_not_called()
+    settings.add_files.assert_not_called()
+    manager._show_toast.assert_called_once_with("Go back to the queue to add late.pdf, scan.png")
+    assert not manager.is_converting
+
+
+def test_closing_the_window_stops_the_conversion(finish_image_conversions) -> None:
+    manager = _manager(_settings())
+    started = threading.Event()
+
+    def convert(_images: list[str], cancel_event: threading.Event) -> str:
+        started.set()
+        if cancel_event.wait(5):
+            raise InterruptedError
+        return "never.pdf"
+
+    with patch("bigocrpdf.utils.image_pages.images_to_pdf", side_effect=convert):
+        manager.queue_images_as_pdfs([["first.png"], ["second.png"]])
+        assert started.wait(5)
+        began = time.monotonic()
+        manager.close()
+        finish_image_conversions()
+
+    assert time.monotonic() - began < 2
 
 
 def test_any_conversion_failure_is_reported(tmp_path: Path, finish_image_conversions) -> None:

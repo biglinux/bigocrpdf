@@ -53,6 +53,7 @@ class _RecordingBackend(BackendEmbeddedImagePipelineMixin, MixedContentMixin):
     def __init__(self) -> None:
         self.config = OCRConfig(replace_existing_ocr=False, enhance_embedded_images=False)
         self.image_decoder = PdfImageDecoder()
+        self._original_images = {}
         self.read: dict[str, tuple[int, int]] = {}
 
     def _ocr_via_persistent(self, image, ocr_worker, stats, page_num, image_of=(1, 1)):

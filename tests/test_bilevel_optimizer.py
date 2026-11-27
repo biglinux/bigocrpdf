@@ -337,3 +337,42 @@ def test_image_under_minimum_size_kept(
 
     with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
         assert optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS) == optimized
+
+
+def test_16_bit_scan_keeps_ink(tmp_path: Path) -> None:
+    """A 16-bit scan is scaled to 8 bits before it is made black and white,
+    not clipped, which would turn its paper and its ink white."""
+    import zlib
+
+    samples = np.full((400, 400), 60_000, dtype=">u2")
+    samples[180:220, 40:360] = 3_000
+    pdf_path = tmp_path / "scan16.pdf"
+    with pikepdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(400, 400))
+        page.Resources = pikepdf.Dictionary(
+            XObject=pikepdf.Dictionary(
+                Im0=pdf.make_stream(
+                    zlib.compress(samples.tobytes()),
+                    Type=Name.XObject,
+                    Subtype=Name.Image,
+                    Width=400,
+                    Height=400,
+                    BitsPerComponent=16,
+                    ColorSpace=Name.DeviceGray,
+                    Filter=Name.FlateDecode,
+                )
+            )
+        )
+        page.Contents = pdf.make_stream(b"q 400 0 0 400 0 0 cm /Im0 Do Q")
+        pdf.save(pdf_path)
+
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+        count = optimize_bilevel_images(pdf_path, set(), _MAX_PIXELS, force_bilevel=True)
+
+    assert count == 1
+    with pikepdf.open(pdf_path) as pdf:
+        xobject = pdf.pages[0].Resources.XObject.Im0
+        assert xobject.BitsPerComponent == 1
+        shown = np.asarray(PdfImage(xobject).as_pil_image().convert("L"))
+    assert shown[200, 200] == 0
+    assert shown[50, 50] == 255
