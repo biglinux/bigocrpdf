@@ -3104,11 +3104,6 @@ msgid "Settings restored to defaults"
 msgstr ""
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr ""
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr ""
 
@@ -3134,6 +3129,11 @@ msgstr ""
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
+msgstr ""
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
 msgstr ""
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
@@ -3209,11 +3209,6 @@ msgstr ""
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
-msgstr ""
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
 msgstr ""
 
 #: src/bigocrpdf/ui/terminal_page.py
