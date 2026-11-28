@@ -450,9 +450,9 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
     A stencil mask is painted in the fill color, a color key names colors the
     enhancement changes, a soft mask with /Matte holds colors premultiplied
     in the image's color space, and a JPEG 2000 with /SMaskInData carries its
-    transparency in the data a JPEG would replace. The decoder returns JPEG and JPEG 2000 streams
-    as stored, without their /Decode. A mask image covers the image's square, so
-    it stays aligned only over the same pixels.
+    transparency in the data a JPEG would replace. The decoder returns a CMYK
+    JPEG and a JPEG 2000 as stored, without their /Decode. A mask image covers
+    the image's square, so it stays aligned only over the same pixels.
     """
     soft_mask = xobj.get(pikepdf.Name.SMask)
     if (

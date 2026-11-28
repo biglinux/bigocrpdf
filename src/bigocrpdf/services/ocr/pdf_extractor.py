@@ -4,7 +4,7 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import pikepdf
 
@@ -20,6 +20,7 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
     page_size_points,
     parse_pdfimages_list,
 )
+from bigocrpdf.services.ocr.pdf_image_child import jpeg_decode_map
 from bigocrpdf.services.ocr.pdf_page_geometry import (
     extract_content_streams,
     get_page_image_encodings,
@@ -269,22 +270,33 @@ def _cleanup_pdfimages_objects(output_dir: Path) -> None:
             pass
 
 
-def _page_dimensions_and_text_pages(
-    pdf_path: Path,
-    start_page: int,
-    end_page: int,
-) -> tuple[dict[int, tuple[float, float]], set[int]]:
-    page_dimensions: dict[int, tuple[float, float]] = {}
-    text_rich_pages: set[int] = set()
+class _PageFacts(NamedTuple):
+    """What the extraction reads from the pages themselves."""
+
+    dimensions: dict[int, tuple[float, float]]
+    text_rich_pages: set[int]
+    # Object numbers of the JPEGs drawn through a /Decode, which pdfimages
+    # writes as stored (jpeg_decode_map).
+    decoded_jpegs: set[int]
+
+
+def _page_facts(pdf_path: Path, start_page: int, end_page: int) -> _PageFacts:
+    facts = _PageFacts({}, set(), set())
     with pikepdf.open(pdf_path) as pdf:
         for page_num, page in enumerate(pdf.pages, 1):
             if not start_page <= page_num <= end_page:
                 continue
             if hasattr(page, "mediabox") and page.mediabox:
-                page_dimensions[page_num] = page_size_points(page)
+                facts.dimensions[page_num] = page_size_points(page)
             if _page_has_substantial_vector_text(page):
-                text_rich_pages.add(page_num)
-    return page_dimensions, text_rich_pages
+                facts.text_rich_pages.add(page_num)
+            facts.decoded_jpegs.update(
+                xobject["obj"]
+                for name, xobject in _get_page_xobjects(page).items()
+                if isinstance(image := page.Resources.XObject[name], pikepdf.Stream)
+                and jpeg_decode_map(image)
+            )
+    return facts
 
 
 def _page_has_substantial_vector_text(page: pikepdf.Page) -> bool:
@@ -509,7 +521,7 @@ class PDFImageExtractor:
         self._run_pdfimages_extract(pdf_path, output_dir, start_page, end_page, page_range)
         _skip = skip_pages or set()
         fallback_pages: list[int] = []
-        page_dimensions, text_rich_pages = _page_dimensions_and_text_pages(
+        page_dimensions, text_rich_pages, decoded_jpegs = _page_facts(
             pdf_path, start_page, end_page
         )
 
@@ -526,6 +538,7 @@ class PDFImageExtractor:
                 text_rich_pages,
                 fallback_pages,
                 extraction,
+                decoded_jpegs=decoded_jpegs,
             )
 
         _cleanup_pdfimages_objects(output_dir)
@@ -574,6 +587,8 @@ class PDFImageExtractor:
         text_rich_pages: set[int],
         fallback_pages: list[int],
         extraction: Extraction,
+        *,
+        decoded_jpegs: set[int],
     ) -> None:
         img_entries = image_mapping.get(current_page, [])
         if not img_entries:
@@ -604,6 +619,13 @@ class PDFImageExtractor:
             return
 
         valid_img_path, best_image = image_choice
+        if best_image.object_number in decoded_jpegs:
+            fallback_pages.append(current_page)
+            logger.info(
+                f"Page {current_page}: its JPEG is drawn through a /Decode, "
+                "will render with pdftoppm"
+            )
+            return
         reason = _small_page_image_reason(page_dimensions.get(current_page), best_image)
         if reason is not None:
             size = f"{best_image.width}x{best_image.height}"

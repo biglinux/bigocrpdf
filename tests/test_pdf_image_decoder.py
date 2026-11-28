@@ -370,6 +370,34 @@ def test_jpeg_matches_pillow(decoder, build) -> None:
     assert np.array_equal(np.asarray(decoded.convert("RGB"), dtype=int), expected)
 
 
+def _jpeg_drawn_through(pdf: pikepdf.Pdf, mode: str, decode: list[int]) -> pikepdf.Stream:
+    buffer = io.BytesIO()
+    Image.new(mode, (40, 20), 30 if mode == "L" else (30, 30, 30)).save(buffer, "JPEG")
+    space = Name.DeviceGray if mode == "L" else Name.DeviceRGB
+    return pdf.make_stream(
+        buffer.getvalue(),
+        Type=Name.XObject,
+        Subtype=Name.Image,
+        Width=40,
+        Height=20,
+        BitsPerComponent=8,
+        ColorSpace=space,
+        Filter=Name.DCTDecode,
+        Decode=pikepdf.Array(decode),
+    )
+
+
+@pytest.mark.parametrize(("mode", "decode"), [("L", [1, 0]), ("RGB", [1, 0, 1, 0, 1, 0])])
+def test_jpeg_read_through_its_decode(decoder, mode: str, decode: list[int]) -> None:
+    """A JPEG is read as the page shows it: stored samples of 30 drawn
+    through a /Decode of [1 0] show 255 - 30 (ISO 32000-2, 8.9.5.2)."""
+    with pikepdf.Pdf.new() as pdf:
+        decoded = decoder.open(_jpeg_drawn_through(pdf, mode, decode), _MAX_PIXELS)
+
+    assert decoded is not None
+    assert np.asarray(decoded, dtype=float).mean() == pytest.approx(225, abs=2)
+
+
 def test_nothing_decoded_in_process(decoder) -> None:
     """Guards: security refusal: the application process never runs a
     decoder, nor undoes a stream's filters, ASCII ones included."""

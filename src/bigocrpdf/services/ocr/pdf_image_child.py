@@ -51,6 +51,43 @@ def _declared_components(xobject: pikepdf.Stream) -> int:
     return min(max(count, 1), 4) if isinstance(count, int) else 4
 
 
+def jpeg_decode_map(xobject: pikepdf.Stream) -> list[float] | None:
+    """The /Decode a gray or RGB JPEG image is drawn through, when it is not
+    the default.
+
+    pikepdf and pdfimages leave /Decode on a JPEG to the codec, which knows
+    none, while Poppler draws through it. A CMYK JPEG's /Decode undoes the
+    Adobe inversion Pillow already undoes, and a JPEG 2000 ignores /Decode
+    (ISO 32000-2, 8.9.5).
+    """
+    filters = xobject.get("/Filter")
+    last = filters[-1] if isinstance(filters, pikepdf.Array) and len(filters) else filters
+    decode = xobject.get("/Decode")
+    if last != pikepdf.Name.DCTDecode or not isinstance(decode, pikepdf.Array):
+        return None
+    components = _declared_components(xobject)
+    try:
+        values = [float(value) for value in decode]
+    except (TypeError, ValueError):
+        return None
+    if components not in (1, 3) or len(values) != 2 * components:
+        return None
+    return None if values == [0.0, 1.0] * components else values
+
+
+def _through_decode(image: Image.Image, decode: list[float]) -> Image.Image:
+    """``image``'s 8-bit samples mapped through ``decode``, as Poppler draws them."""
+    if len(decode) != 2 * len(image.getbands()):
+        raise ValueError(f"a {image.mode} JPEG drawn through a /Decode of {len(decode)} values")
+    table: list[int] = []
+    for low, high in zip(decode[::2], decode[1::2], strict=True):
+        table.extend(
+            round(min(1.0, max(0.0, low + sample / 255 * (high - low))) * 255)
+            for sample in range(256)
+        )
+    return image.point(table)
+
+
 def _memory_file(data: bytes) -> int:
     fd = os.memfd_create("jbig2", os.MFD_CLOEXEC)
     os.write(fd, data)
@@ -134,6 +171,8 @@ def decode_image(payload: bytes, max_pixels: int) -> Image.Image:
         pikepdf.PdfImage.MAX_IMAGE_PIXELS = max_pixels
         image = pikepdf.PdfImage(xobject).as_pil_image(apply_mask=False)
         image.load()
+        if decode := jpeg_decode_map(xobject):
+            image = _through_decode(image, decode)
     if image.width * image.height > max_pixels:
         raise ValueError(f"the image decodes to {image.width}x{image.height} pixels")
     return image

@@ -300,7 +300,7 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
 
 def test_page_with_oversized_image_is_rendered() -> None:
     position = ImagePosition(name="/Im0", page_num=1, x=0, y=0, width=595, height=842)
-    scan = ListedImage(1, 0, "image", 10_000, 15_000, "gray", "jpeg", 300, 300)
+    scan = ListedImage(1, 0, "image", 10_000, 15_000, "gray", "jpeg", 300, 300, 5)
 
     candidates = _mixed_render_candidates(None, {1: [position]}, {1: [scan]}, set(), 128.0)
 

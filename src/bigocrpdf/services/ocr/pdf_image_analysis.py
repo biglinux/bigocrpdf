@@ -232,6 +232,7 @@ class ListedImage(NamedTuple):
     encoding: str
     x_ppi: float
     y_ppi: float
+    object_number: int | None  # None for an inline image
 
     def page_coverage(self, page_dim: tuple[float, float]) -> tuple[float, float] | None:
         """Fraction of the page width and height this image occupies.
@@ -270,6 +271,7 @@ def parse_pdfimages_line(line: str) -> ListedImage | None:
             encoding=parts[8].lower(),
             x_ppi=float(parts[-4]),
             y_ppi=float(parts[-3]),
+            object_number=int(parts[10]) if parts[10].isdigit() else None,
         )
     except ValueError:
         return None

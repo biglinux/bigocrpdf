@@ -41,7 +41,7 @@ from bigocrpdf.utils.pdf_utils import open_jpeg_within
 # A page whose box maps one point per source pixel, as ImageMagick and phone
 # photo converters produce: the image spans it at 72 ppi.
 PHOTO_PAGE = (1920.0, 2560.0)
-PHOTO_IMAGE = ListedImage(1, 0, "image", 1920, 2560, "icc", "jpeg", 72, 72)
+PHOTO_IMAGE = ListedImage(1, 0, "image", 1920, 2560, "icc", "jpeg", 72, 72, 8)
 
 
 def test_full_page_image_at_72_ppi_is_used_as_is():
@@ -74,7 +74,15 @@ def test_oversized_scan_is_rendered_instead(tmp_path: Path):
     extraction = Extraction([None])
 
     extractor._process_extracted_page(
-        1, 0, tmp_path, {1: [scan]}, {1: (595.0, 842.0)}, set(), fallback_pages, extraction
+        1,
+        0,
+        tmp_path,
+        {1: [scan]},
+        {1: (595.0, 842.0)},
+        set(),
+        fallback_pages,
+        extraction,
+        decoded_jpegs=set(),
     )
 
     assert fallback_pages == [1]
@@ -89,7 +97,15 @@ def _oversized_page(tmp_path: Path, suffix: str) -> tuple[list[int], Extraction]
     fallback_pages: list[int] = []
     extraction = Extraction([None])
     extractor._process_extracted_page(
-        1, 0, tmp_path, {1: [image]}, {1: (400.0, 300.0)}, set(), fallback_pages, extraction
+        1,
+        0,
+        tmp_path,
+        {1: [image]},
+        {1: (400.0, 300.0)},
+        set(),
+        fallback_pages,
+        extraction,
+        decoded_jpegs=set(),
     )
     return fallback_pages, extraction
 
@@ -136,7 +152,7 @@ def test_mapping_line_records_layer(kind: str):
     line = f"   2     3 {kind:<8} 1920  2560  gray    1   1  jbig2  no        11  0    72    72   12K 1.0%"
 
     assert parse_pdfimages_line(line) == ListedImage(
-        2, 3, kind, 1920, 2560, "gray", "jbig2", 72, 72
+        2, 3, kind, 1920, 2560, "gray", "jbig2", 72, 72, 11
     )
 
 
@@ -145,7 +161,7 @@ def test_inline_image_line_read():
     line = "   1     0 image     100    40  gray    1   8  image  no   [inline]      72    72  4000B 100%"
 
     assert parse_pdfimages_line(line) == ListedImage(
-        1, 0, "image", 100, 40, "gray", "image", 72, 72
+        1, 0, "image", 100, 40, "gray", "image", 72, 72, None
     )
 
 
@@ -204,6 +220,38 @@ def _layered_pdf(path: Path) -> Path:
             page.Contents = pdf.make_stream(content)
         pdf.save(path)
     return path
+
+
+def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path):
+    """pdfimages writes a JPEG as stored, so a page drawing it through a
+    /Decode of [1 0] is read from a render, which shows 255 - 30."""
+    source = tmp_path / "negative.pdf"
+    buffer = io.BytesIO()
+    Image.new("L", (612, 792), 30).save(buffer, "JPEG")
+    with pikepdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        image = pdf.make_stream(
+            buffer.getvalue(),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=612,
+            Height=792,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+            Filter=pikepdf.Name.DCTDecode,
+            Decode=pikepdf.Array([1, 0]),
+        )
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+        page.Contents = pdf.make_stream(b"q 612 0 0 792 0 0 cm /Im0 Do Q")
+        pdf.save(source)
+
+    extraction = PDFImageExtractor().extract(source, tmp_path / "images")
+
+    [page_image] = extraction.images
+    assert extraction.rendered_pages == {1}
+    assert np.asarray(Image.open(page_image).convert("L"), dtype=float).mean() == pytest.approx(
+        225, abs=2
+    )
 
 
 def test_page_wide_layers_mark_page_masked(tmp_path: Path):
