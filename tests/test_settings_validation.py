@@ -2,6 +2,7 @@
 
 import errno
 import json
+import os
 from dataclasses import fields
 from pathlib import Path
 
@@ -669,3 +670,20 @@ def test_generated_input_defaults_the_destination_to_its_original_folder(
     assert settings.destination_folder == str(photos)
     settings.reset_to_defaults()
     assert settings.destination_folder == str(photos)
+
+
+def test_queue_takes_only_regular_files(
+    settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
+) -> None:
+    document = tmp_path / "scan.pdf"
+    document.write_bytes(b"%PDF-1.7\n")
+    folder = tmp_path / "folder.pdf"
+    folder.mkdir()
+    fifo = tmp_path / "fifo.pdf"
+    os.mkfifo(fifo)
+    settings = OcrSettings()
+
+    added = settings.add_files([str(folder), str(fifo), str(document)])
+
+    assert added == 1
+    assert settings.selected_files == [str(document)]

@@ -422,9 +422,9 @@ class OcrSettings:
                 logger.warning(_("Empty file path provided"))
                 continue
 
-            # Skip non-existent files
-            if not os.path.exists(file_path):
-                logger.warning(_("File does not exist: {0}").format(file_path))
+            # A directory or a FIFO named like a PDF would fail or block the run.
+            if not os.path.isfile(file_path):
+                logger.warning(_("Not an existing regular file: {0}").format(file_path))
                 continue
 
             # OCR opens every queued file as a PDF: an image is queued as the
