@@ -60,8 +60,13 @@ def _entry_row(window: BigOcrPdfWindow, entry: HistoryEntry) -> Adw.ActionRow:
         ),
         format_elapsed_time(round(entry.processing_time_seconds)),
     ]
-    # A time GLib cannot represent, past the year 9999, leaves the date out.
-    if moment := GLib.DateTime.new_from_unix_local(int(entry.timestamp)):
+    # A time GLib cannot represent, past the year 9999, leaves the date out:
+    # PyGObject raises for it rather than returning None.
+    try:
+        moment = GLib.DateTime.new_from_unix_local(int(entry.timestamp))
+    except (TypeError, OverflowError):
+        moment = None
+    if moment is not None:
         details.insert(0, moment.format("%x %X") or "")
     if not entry.success:
         details.append(_("No page could be processed."))
@@ -75,7 +80,8 @@ def _entry_row(window: BigOcrPdfWindow, entry: HistoryEntry) -> Adw.ActionRow:
     row.add_prefix(Gtk.Image(icon_name=icon, accessible_role=Gtk.AccessibleRole.PRESENTATION))
     if entry.success and os.path.isfile(entry.output_path):
         open_button = Gtk.Button(
-            icon_name="document-open-symbolic",
+            # Adwaita draws document-open as an open folder.
+            icon_name="x-office-document-symbolic",
             tooltip_text=_("Open the processed file"),
             valign=Gtk.Align.CENTER,
             css_classes=["flat"],
