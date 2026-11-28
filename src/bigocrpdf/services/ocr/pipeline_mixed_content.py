@@ -351,11 +351,11 @@ class MixedContentMixin(OCRJobHost):
             )
 
         frame = page_display_frame(page)
-        processed, text_commands = self._ocr_positioned_images(
+        text_commands, read_images = self._ocr_positioned_images(
             pdf, page, page_num, frame, page_imgs, stats, ocr_worker
         )
-        self._add_page_text(pdf, page, page_num, frame, text_commands)
-        return processed
+        self._add_page_text(pdf, page, page_num, frame, text_commands, read_images)
+        return len(read_images)
 
     def _should_read_page(self, page, page_num: int, what: str, stats: ProcessingStats) -> bool:
         """Whether to OCR the page: one with an OCR layer only when replacing it.
@@ -370,17 +370,23 @@ class MixedContentMixin(OCRJobHost):
 
     @staticmethod
     def _add_page_text(
-        pdf, page, page_num: int, frame: DisplayFrame, text_commands: list[str]
+        pdf,
+        page,
+        page_num: int,
+        frame: DisplayFrame,
+        text_commands: list[str],
+        read_images: list[pikepdf.Rectangle] | None,
     ) -> None:
         """Lay the page's new text over it, laid out in ``frame``.
 
-        An earlier OCR layer goes only once the new text exists, so a page
-        whose images or render could not be read keeps it.
+        An earlier OCR layer goes only once the new text exists, and only over
+        ``read_images`` when the text came from them, so a page whose render
+        could not be read, or an image that could not, keeps it.
         """
         if not text_commands:
             return
         if page_has_ocr_text(page):
-            stripped = strip_invisible_text(page, pdf)
+            stripped = strip_invisible_text(page, pdf, read_images)
             logger.info(f"Page {page_num}: replaced {stripped} old OCR text block(s)")
         append_text_to_page(pdf, page, in_display_frame(frame, text_commands))
 
@@ -393,16 +399,17 @@ class MixedContentMixin(OCRJobHost):
         page_imgs: list[ImagePosition],
         stats: ProcessingStats,
         ocr_worker: Worker,
-    ) -> tuple[int, list[str]]:
-        """The count of images that held text, and their text commands laid out in ``frame``."""
+    ) -> tuple[list[str], list[pikepdf.Rectangle]]:
+        """The text commands read from the page's images, laid out in
+        ``frame``, and where the page draws each image they came from."""
         # A smaller one is likely an icon or a decoration.
         located = [
             img_pos
             for img_pos in page_imgs
             if min(img_pos.width, img_pos.height) >= MIN_IMAGE_BOX_SIZE_PX
         ]
-        processed = 0
         text_commands: list[str] = []
+        read_images: list[pikepdf.Rectangle] = []
         for number, img_pos in enumerate(located, 1):
             try:
                 image_commands = self._ocr_image_in_page(
@@ -422,9 +429,10 @@ class MixedContentMixin(OCRJobHost):
                 logger.exception(f"Error processing image {img_pos.name} on page {page_num}")
                 record_image_failure(stats, page_num, (number, len(located)), e)
                 continue
-            processed += 1 if image_commands else 0
-            text_commands += image_commands
-        return processed, text_commands
+            if image_commands:
+                text_commands += image_commands
+                read_images.append(img_pos.drawn)
+        return text_commands, read_images
 
     def _ocr_rendered_pages(
         self,
@@ -537,7 +545,7 @@ class MixedContentMixin(OCRJobHost):
             frame.width / img_w,
             frame.height / img_h,
         )
-        self._add_page_text(pdf, page, page_num, frame, text_commands)
+        self._add_page_text(pdf, page, page_num, frame, text_commands, None)
         record_ocr_page(
             stats,
             page_num,

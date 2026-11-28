@@ -319,16 +319,14 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
         ),
     )
     sizes = [(600, 400), (20, 20), (600, 400), (600, 400)]
-    positions = [
-        SimpleNamespace(name=f"/Im{i}", width=w, height=h) for i, (w, h) in enumerate(sizes)
-    ]
+    positions = [ImagePosition(f"/Im{i}", 4, 10 * i, 0, w, h) for i, (w, h) in enumerate(sizes)]
     stats = ProcessingStats()
 
-    read, commands = MixedContentMixin._ocr_positioned_images(
+    commands, read = MixedContentMixin._ocr_positioned_images(
         engine, None, None, 4, None, positions, stats, None
     )
 
-    assert (read, commands) == (1, ["Hello"])
+    assert (commands, read) == (["Hello"], [pikepdf.Rectangle(20, 0, 620, 400)])
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
 
@@ -861,20 +859,37 @@ def _two_figure_page(path: Path, layer: str) -> None:
 
 
 @requires_pdftotext
+@pytest.mark.parametrize("pipeline", ["full", "mixed"])
 @pytest.mark.parametrize("layer", ["foreign", "own"])
-def test_refused_figure_keeps_its_layer(tmp_path: Path, layer: str) -> None:
-    """In a full OCR run, the text read from one figure replaces the earlier
-    layer over it alone: the figure the decoder refuses keeps its own, and
-    the page says why."""
+def test_refused_figure_keeps_its_layer(tmp_path: Path, layer: str, pipeline: str) -> None:
+    """In a full OCR run, or a mixed one replacing OCR, the text read from
+    one figure replaces the earlier layer over it alone: the figure the
+    decoder refuses keeps its own, and the page says why."""
     source = tmp_path / "typed.pdf"
     _two_figure_page(source, layer)
-    engine = _mixed_engine(OCRConfig(), _ocr_via_persistent=_read_dark_block)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_dark_block,
+    )
     stats = ProcessingStats()
     output = tmp_path / "out.pdf"
     with pikepdf.open(source) as pdf, engine.image_decoder:
-        engine._ocr_native_text_page_image_overlays(
-            pdf, extract_image_positions(source), None, stats, None
-        )
+        if pipeline == "full":
+            engine._ocr_native_text_page_image_overlays(
+                pdf, extract_image_positions(source), None, stats, None
+            )
+        else:
+            engine._run_mixed_ocr_pass(
+                source,
+                pdf,
+                str(tmp_path),
+                extract_image_positions(source),
+                set(),
+                set(),
+                stats,
+                None,
+                None,
+            )
         pdf.save(output)
 
     words = by_token(extract_words(output))
