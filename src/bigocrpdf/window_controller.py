@@ -237,7 +237,20 @@ class WindowController:
                 self.ui.update_file_info()
                 self.ui.show_toast(_("Image from clipboard added"))
 
+        self.settings.name_pasted_image(tmp_path, self._pasted_image_path())
         self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]], on_queued, remove_sources=True)
+
+    def _pasted_image_path(self) -> str:
+        """The file a pasted image's output is named after: it has no folder of
+        its own, so it goes to the destination folder, else to Documents."""
+        folders = (
+            self.settings.destination_folder,
+            GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS),
+        )
+        folder = next((path for path in folders if path and os.path.isdir(path)), None)
+        stamp = GLib.DateTime.new_now_local().format("%Y-%m-%d %H-%M-%S")
+        name = _("Pasted image {time}").format(time=stamp)
+        return os.path.join(folder or GLib.get_home_dir(), f"{name}.png")
 
     def setup_global_drag_drop(self) -> None:
         """Set up global drag and drop for the entire window."""

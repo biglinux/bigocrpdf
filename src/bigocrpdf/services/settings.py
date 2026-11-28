@@ -192,6 +192,8 @@ class OcrSettings:
         self.page_ranges: dict[str, tuple[int, int] | None] = {}
         self.processed_files: list[str] = []
         self.original_file_paths: dict[str, str] = {}
+        # The temporary PNG of each pasted image, and the file its output is named after.
+        self._pasted_image_names: dict[str, str] = {}
         self.file_modifications: dict[str, dict[str, Any]] = {}
 
         self.parallel_workers = DEFAULT_WORKERS
@@ -304,19 +306,32 @@ class OcrSettings:
 
         return len(valid_files)
 
+    def name_pasted_image(self, png_path: str, original_path: str) -> None:
+        """Name the output of the image pasted into the temporary *png_path*
+        after *original_path*, a file that need not exist."""
+        self._pasted_image_names[png_path] = original_path
+
     def _add_generated_file(self, file_path: str, original_path: str) -> bool:
         """Queue a generated PDF and publish its display-name source atomically."""
         was_queued = any(
             os.path.realpath(queued_path) == os.path.realpath(file_path)
             for queued_path in self.selected_files
         )
+        # Recorded first: the default destination is the folder of the person's file.
+        previous_original = self.original_file_paths.get(file_path)
+        self.original_file_paths[file_path] = self._pasted_image_names.pop(
+            original_path, original_path
+        )
         if self.add_files([file_path]) != 1:
+            if previous_original is None:
+                self.original_file_paths.pop(file_path)
+            else:
+                self.original_file_paths[file_path] = previous_original
             if not was_queued:
                 from bigocrpdf.utils.temp_manager import remove_tracked_file
 
                 remove_tracked_file(file_path)
             return False
-        self.original_file_paths[file_path] = original_path
         return True
 
     def _remove_file(self, file_path: str) -> bool:
@@ -523,7 +538,7 @@ class OcrSettings:
             return
 
         first_file = self.selected_files[0]
-        file_folder = os.path.dirname(first_file)
+        file_folder = os.path.dirname(self.original_file_paths.get(first_file, first_file))
 
         # Check if folder is writable, if not use home directory
         if not os.access(file_folder, os.W_OK):

@@ -163,7 +163,10 @@ class ProcessingController:
         needed_bytes = _estimate_output_bytes(self.settings.selected_files)
 
         if save_in_same_folder:
-            dest_dir = os.path.dirname(self.settings.selected_files[0])
+            first_file = self.settings.selected_files[0]
+            dest_dir = os.path.dirname(
+                self.settings.original_file_paths.get(first_file, first_file)
+            )
             return self._validate_output_destination(dest_dir, needed_bytes)
 
         return self._validate_output_destination(

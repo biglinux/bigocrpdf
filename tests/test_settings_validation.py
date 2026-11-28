@@ -651,3 +651,21 @@ def test_queue_changes_write_nothing_to_the_config_folder(
     finally:
         tmp_path.chmod(0o700)
     assert settings.selected_files == []
+
+
+def test_generated_input_defaults_the_destination_to_its_original_folder(
+    settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
+) -> None:
+    photos, scratch = tmp_path / "photos", tmp_path / "scratch"
+    photos.mkdir()
+    scratch.mkdir()
+    generated = scratch / "bigocrpdf_images_1.pdf"
+    generated.write_bytes(b"%PDF-1.7\n")
+    settings = OcrSettings()
+    settings.destination_folder = ""
+
+    assert settings._add_generated_file(str(generated), str(photos / "receipt.png")) is True
+
+    assert settings.destination_folder == str(photos)
+    settings.reset_to_defaults()
+    assert settings.destination_folder == str(photos)
