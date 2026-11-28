@@ -3,7 +3,11 @@
 import gc
 from types import SimpleNamespace
 
+import gi
 import pytest
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib
 
 from bigocrpdf.ui.pdf_options_controller import PDFOptionsController

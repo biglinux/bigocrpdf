@@ -2,7 +2,11 @@
 
 from unittest.mock import MagicMock
 
+import gi
 import pytest
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib
 
 from bigocrpdf.ui.pdf_editor.open_options_dialog import MultiPdfOpenDialog
