@@ -14,9 +14,11 @@ from typing import Any
 from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
-# Default checkpoint directory (XDG compliant)
+# The XDG base directory specification ignores an empty or relative XDG_STATE_HOME.
+_STATE_HOME = os.environ.get("XDG_STATE_HOME", "")
 CHECKPOINT_DIR = (
-    Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "bigocrpdf"
+    Path(_STATE_HOME if os.path.isabs(_STATE_HOME) else Path.home() / ".local" / "state")
+    / "bigocrpdf"
 )
 CHECKPOINT_FILE = "checkpoint.json"
 

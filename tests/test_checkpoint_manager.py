@@ -2,6 +2,9 @@
 
 import json
 import math
+import os
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -376,3 +379,38 @@ def test_resumed_batch_is_continued_only_by_its_own_files(
 
     assert resumed.get_processed_files() == carried
     assert list(resumed.get_output_files()) == carried
+
+
+@pytest.mark.parametrize(
+    ("state_home", "folder"),
+    [
+        # The XDG base directory specification: an empty or relative value is ignored.
+        ("", ".local/state/bigocrpdf"),
+        ("relative", ".local/state/bigocrpdf"),
+        ("{home}/state", "state/bigocrpdf"),
+    ],
+)
+def test_checkpoint_folder_follows_the_xdg_rule(
+    tmp_path: Path, state_home: str, folder: str
+) -> None:
+    environment = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "XDG_STATE_HOME": state_home.format(home=tmp_path),
+        "PYTHONPATH": os.pathsep.join(sys.path),
+    }
+    printed = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from bigocrpdf.utils.checkpoint_manager import CHECKPOINT_DIR; print(CHECKPOINT_DIR)",
+        ],
+        env=environment,
+        cwd=tmp_path,
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+        timeout=60,
+    ).stdout
+
+    assert printed.strip() == str(tmp_path / folder)
