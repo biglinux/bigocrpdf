@@ -91,6 +91,34 @@ def test_structured_odt_keeps_each_page_size(tmp_path: Path) -> None:
     assert [pytest.approx(size, abs=0.01) for size in expected] == sizes
 
 
+def test_word_hyphenated_across_pages_joins_whole() -> None:
+    """A paragraph ending in 'infor-' continues with 'mation' on the next
+    page as one word, as it does across two lines of a page."""
+    pages = [
+        [DocElement("paragraph", "Full infor-", raw_lines=["Full infor-"])],
+        [DocElement("paragraph", "mation follows", raw_lines=["mation follows"])],
+    ]
+
+    [[paragraph], []] = fix_cross_page_breaks(pages)
+
+    assert paragraph.text == "Full infor-mation follows"
+
+
+def test_word_hyphenated_across_lines_joins_whole() -> None:
+    from bigocrpdf.utils.tsv_odf_converter import process_page
+
+    [paragraph] = process_page(
+        [
+            Word("Full", 72, 100, 30, 11),
+            Word("infor-", 106, 100, 40, 11),
+            Word("mation", 72, 114, 45, 11),
+            Word("follows", 121, 114, 45, 11),
+        ]
+    )
+
+    assert paragraph.text == "Full infor-mation follows"
+
+
 def test_ocr_document_text_preserves_page_order() -> None:
     document = OcrDocument(
         pages=[
