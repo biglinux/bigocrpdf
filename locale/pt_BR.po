@@ -1001,6 +1001,13 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Salvo como PDF comum, não PDF/A: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Mantido como estava, com sua própria declaração PDF/A; não convertido para "
+"PDF/A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Dividindo PDF por limite de tamanho..."
 

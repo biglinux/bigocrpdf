@@ -369,6 +369,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         """
         import shutil
 
+        not_pdfa = None
         if self.config.convert_to_pdfa:
             if progress_callback:
                 progress_callback(90, 100, _("Converting to PDF/A..."))
@@ -376,12 +377,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             not_pdfa = convert_to_pdfa(merged_pdf, output_pdf, self.config.page_layout)
             if not_pdfa is None:
                 return self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=True)
-            stats.output_notes.append(
-                OutputNote(
-                    _("Saved as a regular PDF, not PDF/A: {reason}").format(reason=not_pdfa),
-                    missing=False,
-                )
-            )
         # A regular PDF is saved again only for a non-default /PageLayout;
         # otherwise it is an instant rename, which keeps a copied input whole.
         if self.config.page_layout != "default":
@@ -395,7 +390,18 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         else:
             shutil.move(str(merged_pdf), str(output_pdf))
 
-        return self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=False)
+        parts = self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=False)
+        if not_pdfa is not None:
+            note = _("Saved as a regular PDF, not PDF/A: {reason}")
+            if not parts:
+                # Only a file published as the input was keeps the input's claim.
+                with pikepdf.open(output_pdf) as published:
+                    if published.open_metadata().get("pdfaid:part"):
+                        note = _(
+                            "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+                        )
+            stats.output_notes.append(OutputNote(note.format(reason=not_pdfa), missing=False))
+        return parts
 
     def _split_if_over_limit(
         self,

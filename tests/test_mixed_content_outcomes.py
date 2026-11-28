@@ -656,7 +656,8 @@ def test_unchanged_copy_keeps_pdfa_claim(
 ) -> None:
     """A PDF/A input whose output is not declared PDF/A again, unasked or
     refused, keeps its claim only as the file it was: one the app changed,
-    and did not check, loses it."""
+    and did not check, loses it. A refusal is noted either way, and calls
+    the output a regular PDF only when it is one."""
     from reportlab.pdfgen import canvas
 
     source = tmp_path / "typed.pdf"
@@ -672,7 +673,7 @@ def test_unchanged_copy_keeps_pdfa_claim(
         pdf.save(source)
     output = tmp_path / "output.pdf"
 
-    _run_mixed_pipeline(
+    stats = _run_mixed_pipeline(
         source,
         output,
         image_positions,
@@ -687,6 +688,11 @@ def test_unchanged_copy_keeps_pdfa_claim(
             key for key in ("part", "conformance", "amd") if f"pdfaid:{key}" in metadata
         ] == claim
     assert (output.read_bytes() == source.read_bytes()) is bool(claim)
+    reason = "it uses fonts that are not embedded"
+    notes = [note.text for note in stats.output_notes]
+    regular = f"Saved as a regular PDF, not PDF/A: {reason}"
+    assert (regular in notes) is (convert_to_pdfa and not claim)
+    assert any(reason in note for note in notes) is convert_to_pdfa
 
 
 @requires_pdftotext
