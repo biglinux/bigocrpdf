@@ -280,3 +280,39 @@ def test_merged_images_count_as_queued(tmp_path: Path) -> None:
 
     assert already_queued == [str(images[0]), str(images[1])]
     assert new_files == [str(images[2])]
+
+
+@pytest.mark.skipif(shutil.which("pdfimages") is None, reason="pdfimages is not installed")
+def test_inline_image_size_is_its_size(tmp_path: Path) -> None:
+    import pikepdf
+
+    from bigocrpdf.ui.settings_queue_mixin import _pdf_image_metadata
+
+    pdf_path = tmp_path / "images.pdf"
+    red = b"\xff\x00\x00" * 2
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        page = pdf.pages[0]
+        page.Resources = pikepdf.Dictionary(
+            XObject=pikepdf.Dictionary(
+                Im0=pdf.make_stream(
+                    red,
+                    Type=pikepdf.Name.XObject,
+                    Subtype=pikepdf.Name.Image,
+                    Width=2,
+                    Height=1,
+                    ColorSpace=pikepdf.Name.DeviceRGB,
+                    BitsPerComponent=8,
+                )
+            )
+        )
+        inline = b"BI /W 2 /H 1 /CS /RGB /BPC 8 ID " + red + b" EI"
+        page.Contents = pdf.make_stream(
+            b"q 40 0 0 20 100 100 cm " + inline + b" Q q 40 0 0 20 200 200 cm /Im0 Do Q"
+        )
+        pdf.save(pdf_path)
+
+    _count, _formats, details = _pdf_image_metadata(str(pdf_path))
+
+    # pdfimages -list prints the size in bytes with a B and the ratio with a %.
+    assert [detail["size"][-1] for detail in details] == ["B", "B"]

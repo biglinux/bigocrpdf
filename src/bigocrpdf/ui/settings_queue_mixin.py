@@ -96,7 +96,7 @@ def _pdf_image_metadata(file_path: str) -> tuple[int, Counter[str], list[dict]]:
                 "color": parts[5],
                 "components": parts[6],
                 "enc": enc,
-                "size": parts[14],
+                "size": parts[-2],
             }
         )
 
