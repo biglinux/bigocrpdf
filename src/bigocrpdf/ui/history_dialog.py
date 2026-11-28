@@ -40,7 +40,7 @@ def present_history(window: BigOcrPdfWindow, entries: list[HistoryEntry]) -> Adw
     else:
         toolbar.set_content(
             Adw.StatusPage(
-                icon_name="document-open-recent-symbolic",
+                icon_name="clock-symbolic",
                 title=_("No Files Processed Yet"),
                 description=_("Each file you process with OCR is listed here."),
             )
