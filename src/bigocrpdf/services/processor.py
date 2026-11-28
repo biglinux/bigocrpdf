@@ -120,6 +120,9 @@ class OcrProcessor:
         # Published outputs and what the person should know about each: pages
         # left without their text, a PDF/A request that produced a regular PDF.
         self._output_notes: dict[str, list[OutputNote]] = {}
+        # The outputs of the input whose completion callback is running: they
+        # are published even when the callback fails.
+        self._reporting_outputs: list[str] = []
         # Resolved path of each output and TXT copy this run has named, so two
         # inputs with one name never write the same file.
         self._run_output_paths: set[str] = set()
@@ -230,6 +233,7 @@ class OcrProcessor:
             self._successful_input_count = 0
             self._failures = []
             self._output_notes = {}
+        self._reporting_outputs = []
         self._run_output_paths = set()
         self._numbered_output_paths = set()
         self._run_config = self.settings._snapshot_ocr_config()
@@ -313,9 +317,14 @@ class OcrProcessor:
         else:
             cause = describe_error(error) or type(error).__name__
         reason = _("Processing thread error: {0}").format(cause)
-        for file_path in unfinished:
+        published = self._reporting_outputs
+        for index, file_path in enumerate(unfinished):
             self._record_terminal_input(success=False)
-            self._record_failure(file_path, reason)
+            if index == 0 and published:
+                saved = _("Saved as {path}, but processing stopped: {error}")
+                self._record_failure(file_path, saved.format(path=published[0], error=cause))
+            else:
+                self._record_failure(file_path, reason)
 
     def _process_file_with_checkpoint(self, file_path: str, checkpoint) -> bool:
         self._prepare_current_file(file_path)
@@ -382,7 +391,9 @@ class OcrProcessor:
         if success:
             checkpoint.mark_file_completed(file_path, output_files)
             if self.on_file_complete:
+                self._reporting_outputs = output_files
                 self.on_file_complete(file_path, output_files, extracted_text, ocr_boxes)
+                self._reporting_outputs = []
         else:
             checkpoint.mark_file_failed(file_path, "Processing failed")
 

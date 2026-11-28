@@ -705,13 +705,15 @@ def test_stopped_run_reports_unfinished_inputs(
         processor._process_all_files()
 
     unfinished = ["a.pdf", "b.pdf", "c.pdf"][succeeded:]
+    reasons = [f"Processing thread error: {cause}"] * len(unfinished)
+    if callback_error is not None:
+        # Its callback failed after its PDF was published.
+        reasons[0] = f"Saved as {tmp_path / 'out.pdf'}, but processing stopped: {cause}"
     processor.on_all_complete.assert_called_once_with()
     assert processor.get_progress() == 1.0
     assert processor.get_completed_input_count() == 3
     assert processor.get_successful_input_count() == succeeded
-    assert processor.get_failures() == [
-        (name, f"Processing thread error: {cause}") for name in unfinished
-    ]
+    assert processor.get_failures() == list(zip(unfinished, reasons, strict=True))
     processor._checkpoint_manager.complete_session.assert_not_called()
 
 
