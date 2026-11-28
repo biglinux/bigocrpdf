@@ -404,6 +404,7 @@ class SettingsQueueMixin:
         for idx, file_path in enumerate(self.window.settings.selected_files):
             tile = self._create_grid_tile(file_path, idx)
             grid.append(tile)
+            self._name_grid_tile(tile, file_path, [])
 
     _GRID_THUMB_SIZE = 180
 
@@ -549,6 +550,15 @@ class SettingsQueueMixin:
             label.add_css_class("warning")
         label.set_label(" · ".join(parts))
         label.set_visible(bool(parts))
+        self._name_grid_tile(box, file_path, parts)
+
+    def _name_grid_tile(self, tile: Gtk.Widget, file_path: str, metadata: list[str]) -> None:
+        """Name the grid item after its file and ``metadata``: unnamed, a
+        screen reader reads every child, buttons included."""
+        item = tile.get_parent()
+        if isinstance(item, Gtk.FlowBoxChild):
+            name = ", ".join([self._display_name(file_path), *metadata])
+            item.update_property([Gtk.AccessibleProperty.LABEL], [name])
 
     @staticmethod
     def _format_queue_metadata(pages: int, size: int | None) -> list[str]:
