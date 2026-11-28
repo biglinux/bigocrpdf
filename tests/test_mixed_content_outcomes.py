@@ -298,7 +298,7 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
             assert engine._decode_xobject(image, "/Im0") is None
 
 
-def test_flat_page_with_two_images_is_no_failure() -> None:
+def test_flat_page_no_division() -> None:
     """Guards: regression: a malformed page of no area drawing two images is
     not measured against its area, which would divide by zero."""
     images = [ImagePosition(f"/Im{number}", 1, 0, 0, 600, 800) for number in range(2)]
@@ -309,7 +309,7 @@ def test_flat_page_with_two_images_is_no_failure() -> None:
         assert _mixed_render_candidates(pdf, {1: images}, {}, set(), 128.0) == set()
 
 
-def test_image_too_small_for_text_is_not_decoded() -> None:
+def test_tiny_image_skipped_unread() -> None:
     """Guards: regression: an image stored in fewer pixels than a line of text
     needs is skipped whatever size the page draws it at."""
     engine = BackendEmbeddedImagePipelineMixin()
@@ -770,7 +770,7 @@ def test_mixed_text_keeps_page_order(tmp_path: Path) -> None:
     assert max(order[:2]) < order[2], text
 
 
-def test_page_excluded_from_ocr_leaves_mixed_output(tmp_path: Path) -> None:
+def test_excluded_page_leaves_mixed_output(tmp_path: Path) -> None:
     """Guards: regression: a page the editor excludes from OCR is neither
     published nor in the document's text."""
     from reportlab.pdfgen import canvas
@@ -882,7 +882,7 @@ def test_text_lands_on_its_ink_as_shown(
 
 
 @requires_pdftotext
-def test_rendered_page_states_its_own_text_once(tmp_path: Path) -> None:
+def test_rendered_page_text_once(tmp_path: Path) -> None:
     """A rendered page's OCR reads its typed words too: the text layer leaves
     out what the page already states there, and the record keeps it."""
     source = tmp_path / "scan.pdf"
@@ -1213,14 +1213,12 @@ def test_layer_replaced_when_all_read(
     assert boxes == (["ZEBRAQUOTA"] * regions if pipeline == "mixed" else [])
 
 
-@pytest.mark.parametrize("pipeline", ["full", "mixed"])
-def test_page_images_recorded_as_one_page(tmp_path: Path, pipeline: str) -> None:
-    """The text read from two images of one page is recorded as one page,
-    each word where the page shows it, in pixels of the page at the OCR
-    resolution."""
+def _two_image_page(path: Path) -> None:
+    """A 400x300 pt page drawing a 160x100 px image one point a pixel from
+    (20, 40) down, and a 320x200 px one half a point a pixel from (220, 160)
+    down, each with a dark block."""
     import zlib
 
-    source = tmp_path / "figures.pdf"
     small = np.full((100, 160), 255, np.uint8)
     small[30:50, 40:120] = 0
     large = np.full((200, 320), 255, np.uint8)
@@ -1247,7 +1245,16 @@ def test_page_images_recorded_as_one_page(tmp_path: Path, pipeline: str) -> None
         page.Contents = pdf.make_stream(
             b"q 160 0 0 100 20 160 cm /ImA Do Q q 160 0 0 100 220 40 cm /ImB Do Q"
         )
-        pdf.save(source)
+        pdf.save(path)
+
+
+@pytest.mark.parametrize("pipeline", ["full", "mixed"])
+def test_page_images_recorded_as_one_page(tmp_path: Path, pipeline: str) -> None:
+    """The text read from two images of one page is recorded as one page,
+    each word where the page shows it, in pixels of the page at the OCR
+    resolution."""
+    source = tmp_path / "figures.pdf"
+    _two_image_page(source)
     config = OCRConfig(enhance_embedded_images=False)
     engine = _mixed_engine(config, _ocr_via_persistent=_read_dark_block)
     stats = ProcessingStats()
@@ -1272,8 +1279,7 @@ def test_page_images_recorded_as_one_page(tmp_path: Path, pipeline: str) -> None
     [page] = stats.ocr_document.pages
     px = config.dpi / 72
     # Block A spans x 60-140 and y 70-90 pt from the page's top-left, block B
-    # x 260-340 and y 190-210 pt: image A is drawn one point a pixel from
-    # (20, 40) down, image B half a point a pixel from (220, 160) down.
+    # x 260-340 and y 190-210 pt.
     blocks = [(60, 70, 140, 90), (260, 190, 340, 210)]
     expected = [
         [
@@ -1491,7 +1497,7 @@ def _read_ink_block(image, *_args) -> list[OCRResult]:
 
 
 @requires_pdftotext
-def test_text_in_page_wide_layer_is_read(tmp_path: Path) -> None:
+def test_page_wide_layer_text_read(tmp_path: Path) -> None:
     """Body text a page-wide stencil or soft mask paints is read from the
     page as drawn, not from the blank or black scan under it; a logo's soft
     mask leaves its page's scan to be read as it is stored."""

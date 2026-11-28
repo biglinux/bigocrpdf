@@ -214,7 +214,7 @@ class TestTableShapedInputIsAlsoInvariant:
 
 
 @pytest.mark.parametrize("dpi", [150, 300, 600])
-def test_label_and_value_share_a_line_at_any_dpi(dpi):
+def test_label_value_line_dpi_invariant(dpi):
     """A label and its value 2 pt apart vertically, as separate OCR regions,
     export on one line at any resolution, as they do in points."""
     layout = [_line("Nome", 72.0, 200.0), _line("Ana", 300.0, 202.0)]

@@ -406,7 +406,7 @@ def test_deleted_page_leaves_later_photo_alone(tmp_path: Path) -> None:
     assert _filters(merged) == [{"/Im0": "/CCITTFaxDecode"}, {"/Im0": "/DCTDecode"}]
 
 
-def test_page_excluded_from_ocr_leaves_the_output(tmp_path: Path) -> None:
+def test_excluded_page_left_out(tmp_path: Path) -> None:
     """Guards: regression: a page the editor excludes from OCR is not
     published, as a deleted one is not."""
     _typed_pdf(tmp_path / "merged.pdf", ["KEPTWORD", "EXCLUDEDWORD", "LASTWORD"])
