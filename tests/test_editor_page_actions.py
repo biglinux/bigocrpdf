@@ -162,23 +162,35 @@ def _read_without_pages(_paths, _origin, on_added) -> bool:
 def test_rejected_clipboard_texture_removes_owned_png(add_files) -> None:
     owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
     clipboard = MagicMock()
-    texture = MagicMock()
-    texture.save_to_png_bytes.return_value.get_data.return_value = b"png"
-    clipboard.read_texture_finish.return_value = texture
+    clipboard.read_texture_finish.return_value = MagicMock()
     owner._add_files_to_document = MagicMock(side_effect=add_files)
+    owner._add_pasted_image = lambda encoded: EditorPageActionsMixin._add_pasted_image(
+        owner, encoded
+    )
+    module = "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin"
 
     with (
-        patch(
-            "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.mkstemp",
-            return_value=(10, "/tmp/paste.png"),
-        ),
-        patch("bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.os.write"),
-        patch("bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.os.close"),
-        patch("bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.remove_file") as remove_file,
+        patch(f"{module}.write_texture_as_tiff", return_value="/tmp/paste.tiff"),
+        patch(f"{module}.run_in_worker", lambda work, done: done(work())),
+        patch(f"{module}.remove_file") as remove_file,
     ):
         EditorPageActionsMixin._on_editor_clipboard_texture_ready(owner, clipboard, MagicMock())
 
-    remove_file.assert_called_once_with("/tmp/paste.png")
+    remove_file.assert_called_once_with("/tmp/paste.tiff")
+
+
+def test_paste_without_image_or_pdf_says_so(monkeypatch) -> None:
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
+    owner._show_notification = MagicMock()
+    clipboard = MagicMock()
+    clipboard.get_formats.return_value.contain_gtype.return_value = False
+    module = "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin"
+    monkeypatch.setattr(f"{module}.get_default_clipboard", lambda: clipboard)
+    monkeypatch.setattr(f"{module}.offers_copied_files", lambda _formats: False)
+
+    EditorPageActionsMixin._paste_from_clipboard(owner)
+
+    assert owner._show_notification.call_args.args[0] == "No image or PDF in the clipboard"
 
 
 def test_move_at_document_boundary_does_not_record_snapshot() -> None:

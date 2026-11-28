@@ -2288,6 +2288,15 @@ msgstr "Mostrar ao abrir o editor"
 msgid "Failed to add file {}: {}"
 msgstr "Falha ao adicionar arquivo {}: {}"
 
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "No image or PDF in the clipboard"
+msgstr "Nenhuma imagem ou PDF na área de transferência"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Não foi possível ler a imagem colada: {error}"
+
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Compress PDF"

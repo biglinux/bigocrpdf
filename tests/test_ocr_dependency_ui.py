@@ -1096,7 +1096,7 @@ def _encode_texture(
 
     with (
         patch(
-            "bigocrpdf.ui.image_ocr_window.mkstemp",
+            "bigocrpdf.utils.temp_manager.mkstemp",
             return_value=(os.open(os.devnull, os.O_RDONLY), tiff_path),
         ),
         patch("bigocrpdf.ui.image_ocr_window.threading.Thread", ImmediateThread),
@@ -1105,6 +1105,7 @@ def _encode_texture(
             side_effect=lambda callback, *args: callback(*args),
         ),
         patch("bigocrpdf.ui.image_ocr_window.remove_file") as remove_file,
+        patch("bigocrpdf.utils.temp_manager.remove_file", remove_file),
     ):
         ImageOcrWindow._on_clipboard_texture_ready(window, clipboard, MagicMock())
     return saved.call_args.args, remove_file
@@ -1179,7 +1180,7 @@ def test_oversized_clipboard_texture_is_rejected_before_encoding() -> None:
     texture.get_width.return_value = 6000
     texture.get_height.return_value = 5000
 
-    with patch("bigocrpdf.ui.image_ocr_window.mkstemp") as make_temp:
+    with patch("bigocrpdf.utils.temp_manager.mkstemp") as make_temp:
         ImageOcrWindow._on_clipboard_texture_ready(window, clipboard, MagicMock())
 
     make_temp.assert_not_called()
@@ -1207,10 +1208,9 @@ def test_clipboard_texture_encoding_starts_in_worker_thread() -> None:
 
     with (
         patch(
-            "bigocrpdf.ui.image_ocr_window.mkstemp",
+            "bigocrpdf.utils.temp_manager.mkstemp",
             return_value=(10, "/tmp/paste.tiff"),
         ),
-        patch("bigocrpdf.ui.image_ocr_window.os.close"),
         patch("bigocrpdf.ui.image_ocr_window.threading.Thread") as thread_class,
     ):
         ImageOcrWindow._on_clipboard_texture_ready(window, clipboard, MagicMock())
