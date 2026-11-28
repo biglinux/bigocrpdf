@@ -3,6 +3,8 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from gi.repository import Adw, Gtk
 
     from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
@@ -32,6 +34,10 @@ class EditorWindowHost(_WindowBase):
         _standalone: bool
 
         def _show_error(self, message: str) -> None: ...
+
+        def _run_file_write[T](self, work: Callable[[], T], done: Callable[[T], None]) -> None: ...
+
+        def _show_notification(self, message: str, icon_name: str, timeout: int = 3) -> None: ...
 
         def _set_saving(self, saving: bool, message: str | None = None) -> None: ...
 

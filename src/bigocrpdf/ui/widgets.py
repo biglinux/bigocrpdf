@@ -152,6 +152,32 @@ def read_copied_files(
     )
 
 
+def write_texture_as_tiff(texture: Gdk.Texture, prefix: str) -> str:
+    """Write a pasted texture to a tracked temporary TIFF and return its path.
+
+    Uncompressed, since PNG compression of a screen-sized texture takes a
+    second, and in 8-bit RGBA, since GDK writes float textures as float TIFF,
+    which Pillow cannot open. Safe on a worker thread: a texture is immutable.
+
+    Raises:
+        OSError: GTK could not write the file, which is removed then.
+    """
+    from bigocrpdf.utils.temp_manager import mkstemp, remove_file
+
+    fd, path = mkstemp(suffix=".tiff", prefix=prefix)
+    os.close(fd)
+    downloader = Gdk.TextureDownloader.new(texture)
+    downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
+    pixels, stride = downloader.download_bytes()
+    rgba = Gdk.MemoryTexture.new(
+        texture.get_width(), texture.get_height(), Gdk.MemoryFormat.R8G8B8A8, pixels, stride
+    )
+    if not rgba.save_to_tiff(path):
+        remove_file(path)
+        raise OSError("GTK could not write the clipboard texture")
+    return path
+
+
 def close_stream_async(stream: Gio.InputStream) -> None:
     """Close an input stream without blocking the GTK main loop."""
 

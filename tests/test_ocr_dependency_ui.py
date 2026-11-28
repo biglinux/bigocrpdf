@@ -904,12 +904,15 @@ class _Window:
         unsaved: bool = False,
         saving: bool = False,
         writing: bool = False,
+        splitting: bool = False,
     ) -> None:
         self._open_windows = open_windows
         self.title = title
         self.unsaved = unsaved
         self._saving = saving or writing
         self._writing = writing
+        self._file_writes = int(writing) + int(splitting)
+        self._quit_when_written = False
         self._close_after_save = False
         self.prepared = False
         open_windows.append(self)
@@ -919,6 +922,9 @@ class _Window:
 
     def has_unsaved_changes(self) -> bool:
         return self.unsaved
+
+    def writing_files(self) -> bool:
+        return self._file_writes > 0
 
     def destroy(self) -> None:
         self._open_windows.remove(self)
@@ -1002,7 +1008,26 @@ def test_quit_waits_for_running_save() -> None:
     alert_class.assert_not_called()
     assert open_windows == [saving]
     assert main.prepared and not saving.prepared
-    assert saving._close_after_save
+    assert saving._quit_when_written
+    app.quit.assert_not_called()
+
+
+def test_quit_names_a_splitting_editor_and_waits_for_its_parts() -> None:
+    """Splitting writes parts, not the editor's edits: the question names
+    the edits it drops, and the editor closes once its parts are written."""
+    open_windows: list[Any] = []
+    _Window(open_windows, "main")
+    splitting = _EditorWindow(open_windows, "PDF Editor - a.pdf", unsaved=True, splitting=True)
+
+    app, alert_class = _quit(open_windows)
+
+    assert "PDF Editor - a.pdf" in alert_class.call_args.kwargs["body"]
+    question = alert_class.return_value
+    [(_signal, answer)] = [entry.args for entry in question.connect.call_args_list]
+    with patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", _EditorWindow):
+        answer(question, "quit")
+    assert open_windows == [splitting]
+    assert splitting._quit_when_written
     app.quit.assert_not_called()
 
 
@@ -1022,6 +1047,47 @@ def test_quit_asks_about_reading_editor() -> None:
     answer(question, "quit")
     assert open_windows == []
     app.quit.assert_called_once_with()
+
+
+@pytest.mark.parametrize("quit_confirmed", [True, False])
+def test_editor_closes_once_its_files_are_written(quit_confirmed) -> None:
+    from bigocrpdf.ui.pdf_editor import editor_window
+    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+    from bigocrpdf.ui.pdf_editor.page_model import PDFDocument
+
+    editor: Any = PDFEditorWindow.__new__(PDFEditorWindow)
+    editor._document = PDFDocument(path="a.pdf", total_pages=1)
+    editor._document.mark_modified()
+    editor._file_writes = 0
+    editor._saving = False
+    editor._close_prepared = False
+    editor._quit_when_written = quit_confirmed
+    editor._close_after_save = not quit_confirmed
+    editor._close_window = MagicMock()
+    editor.close = MagicMock()
+    parts_written = []
+    pending = []
+
+    with patch(
+        "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+        lambda work, done: pending.append(lambda: done(work())),
+    ):
+        editor._run_file_write(lambda: "parts", parts_written.append)
+    assert editor.writing_files()
+    editor._close_window.assert_not_called()
+
+    pending.pop()()
+
+    assert parts_written == ["parts"]
+    assert not editor.writing_files()
+    if quit_confirmed:
+        # The quit discarded the edits: no second question.
+        editor._close_window.assert_called_once_with()
+        assert not editor.has_unsaved_changes()
+    else:
+        # A plain close asks about the edits now.
+        editor.close.assert_called_once_with()
+    assert editor_window.PDFEditorWindow is PDFEditorWindow
 
 
 def test_editor_reports_unsaved_changes() -> None:
@@ -1106,7 +1172,7 @@ def _encode_texture(
 
     with (
         patch(
-            "bigocrpdf.ui.image_ocr_window.mkstemp",
+            "bigocrpdf.utils.temp_manager.mkstemp",
             return_value=(os.open(os.devnull, os.O_RDONLY), tiff_path),
         ),
         patch("bigocrpdf.ui.image_ocr_window.threading.Thread", ImmediateThread),
@@ -1115,6 +1181,7 @@ def _encode_texture(
             side_effect=lambda callback, *args: callback(*args),
         ),
         patch("bigocrpdf.ui.image_ocr_window.remove_file") as remove_file,
+        patch("bigocrpdf.utils.temp_manager.remove_file", remove_file),
     ):
         ImageOcrWindow._on_clipboard_texture_ready(window, clipboard, MagicMock())
     return saved.call_args.args, remove_file
@@ -1189,7 +1256,7 @@ def test_oversized_clipboard_texture_is_rejected_before_encoding() -> None:
     texture.get_width.return_value = 6000
     texture.get_height.return_value = 5000
 
-    with patch("bigocrpdf.ui.image_ocr_window.mkstemp") as make_temp:
+    with patch("bigocrpdf.utils.temp_manager.mkstemp") as make_temp:
         ImageOcrWindow._on_clipboard_texture_ready(window, clipboard, MagicMock())
 
     make_temp.assert_not_called()
@@ -1217,10 +1284,9 @@ def test_clipboard_texture_encoding_starts_in_worker_thread() -> None:
 
     with (
         patch(
-            "bigocrpdf.ui.image_ocr_window.mkstemp",
+            "bigocrpdf.utils.temp_manager.mkstemp",
             return_value=(10, "/tmp/paste.tiff"),
         ),
-        patch("bigocrpdf.ui.image_ocr_window.os.close"),
         patch("bigocrpdf.ui.image_ocr_window.threading.Thread") as thread_class,
     ):
         ImageOcrWindow._on_clipboard_texture_ready(window, clipboard, MagicMock())

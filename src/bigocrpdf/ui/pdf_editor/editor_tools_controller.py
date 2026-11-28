@@ -291,7 +291,6 @@ class EditorToolsController:
 
         from bigocrpdf.services.pdf_operations import split_by_pages, split_by_size
         from bigocrpdf.ui.pdf_editor.page_operations import apply_changes_to_pdf
-        from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
         from bigocrpdf.utils.temp_manager import mkstemp as _mkstemp
         from bigocrpdf.utils.temp_manager import remove_file as _rmfile
 
@@ -334,7 +333,7 @@ class EditorToolsController:
         self._owner._actions["split-pages"].set_enabled(False)
         self._owner._actions["split-size"].set_enabled(False)
         self._owner._show_busy(_("Splitting…"))
-        run_in_worker(split, split_done)
+        self._owner._run_file_write(split, split_done)
 
     def reverse(self, _action, _param) -> None:
         """Reverse the page order."""

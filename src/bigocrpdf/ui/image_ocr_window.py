@@ -30,12 +30,13 @@ from bigocrpdf.ui.widgets import (
     offers_copied_files,
     paste_into_focused_text,
     read_copied_files,
+    write_texture_as_tiff,
 )
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.temp_manager import mkstemp, remove_file
+from bigocrpdf.utils.temp_manager import remove_file
 from bigocrpdf.utils.timer import safe_remove_source
 
 
@@ -539,25 +540,8 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         tmp_path: str | None = None
         try:
             if job.cancellable is None or not job.cancellable.is_cancelled():
-                # Uncompressed: the OCR step decodes the file at once, and
-                # PNG compression of a screen-sized texture takes a second.
-                fd, tmp_path = mkstemp(suffix=".tiff", prefix="bigocrimage_paste_")
-                os.close(fd)
-                # GDK writes float textures as float TIFF, which Pillow cannot
-                # open, so every texture is written as 8-bit RGBA.
-                downloader = Gdk.TextureDownloader.new(job.texture)
-                downloader.set_format(Gdk.MemoryFormat.R8G8B8A8)
-                pixels, stride = downloader.download_bytes()
-                rgba = Gdk.MemoryTexture.new(
-                    job.texture.get_width(),
-                    job.texture.get_height(),
-                    Gdk.MemoryFormat.R8G8B8A8,
-                    pixels,
-                    stride,
-                )
-                saved = bool(rgba.save_to_tiff(tmp_path))
-                if not saved:
-                    error = OSError("GTK could not write the clipboard texture")
+                tmp_path = write_texture_as_tiff(job.texture, "bigocrimage_paste_")
+                saved = True
         except Exception as caught_error:  # noqa: BLE001  # the main loop reports the failure the worker hands it
             error = caught_error
         GLib.idle_add(

@@ -21,6 +21,7 @@ def test_pdf_page_export_delegates_to_atomic_pdf_operation() -> None:
             "/input/source.pdf",
             3,
             "/output/page.pdf",
+            None,
         )
 
     extract_pages.assert_called_once_with(
@@ -55,7 +56,7 @@ def test_image_page_saved_as_pdf_is_that_image(tmp_path) -> None:
     Image.new("RGB", (30, 20), "red").save(image)
     output = tmp_path / "receipt_page1.pdf"
 
-    assert PageThumbnailExporter._extract_page_pdf(str(image), 1, str(output)) is None
+    assert PageThumbnailExporter._extract_page_pdf(str(image), 1, str(output), None) is None
 
     with pikepdf.open(output) as pdf:
         assert len(pdf.pages) == 1
@@ -133,3 +134,44 @@ def test_page_image_saved_as_shown_when_its_drawing_turns_it(tmp_path) -> None:
     # The stored JPEG as it is, then pages rendered as they show.
     assert [extension for _path, extension in saved] == [".jpg", ".png", ".png"]
     assert all(path is not None for path, _extension in saved)
+
+
+def _half_red_half_blue(path) -> None:
+    from PIL import Image
+
+    image = Image.new("RGB", (30, 20), "blue")
+    image.paste((255, 0, 0), (0, 0, 15, 20))
+    image.save(path)
+
+
+def test_turned_page_is_saved_as_shown(tmp_path) -> None:
+    """Saved as an image or a PDF, a page the editor shows turned stays turned."""
+    import pikepdf
+    from PIL import Image
+
+    from bigocrpdf.ui.pdf_editor.page_model import PageState
+    from bigocrpdf.ui.pdf_editor.page_thumbnail_export import _edited_page
+
+    source = tmp_path / "receipt.png"
+    _half_red_half_blue(source)
+    edited = _edited_page(PageState(page_number=1, rotation=90), str(source))
+    assert edited is not None
+    exporter = PageThumbnailExporter.__new__(PageThumbnailExporter)
+
+    rendered = exporter._render_edited_page(edited, str(source), str(tmp_path))
+    pdf_path = tmp_path / "turned.pdf"
+    assert PageThumbnailExporter._extract_page_pdf(str(source), 1, str(pdf_path), edited) is None
+
+    assert rendered is not None
+    with Image.open(rendered) as image:
+        # Turned a quarter clockwise: the left (red) half is now on top.
+        assert image.size == (20, 30)
+        assert image.convert("RGB").getpixel((10, 5)) == (255, 0, 0)
+        assert image.convert("RGB").getpixel((10, 25)) == (0, 0, 255)
+    with pikepdf.open(pdf_path) as pdf:
+        page = pdf.pages[0]
+        box = [float(value) for value in page.MediaBox]
+        width, height = box[2] - box[0], box[3] - box[1]
+        if int(page.get("/Rotate", 0)) % 180:
+            width, height = height, width
+        assert (width, height) == (20, 30)

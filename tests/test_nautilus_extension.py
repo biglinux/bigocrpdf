@@ -54,10 +54,28 @@ class _File:
         return self.location
 
 
-def _load_extension(monkeypatch):
+class _GLibError(Exception):
+    def __init__(self, message):
+        super().__init__(message)
+        self.message = message
+
+
+def _load_extension(monkeypatch, launched=None):
+    """The extension against stand-ins for Nautilus and GLib; ``launched``
+    collects each started command, or a launch raises when it is None."""
+
+    def start(argv, _flags):
+        if launched is None:
+            raise _GLibError("Failed to execute child process (No such file or directory)")
+        launched.append(argv)
+
     gi = ModuleType("gi")
     repository = ModuleType("gi.repository")
     repository.GObject = SimpleNamespace(GObject=_GObjectBase)
+    repository.GLib = SimpleNamespace(Error=_GLibError)
+    repository.Gio = SimpleNamespace(
+        Subprocess=SimpleNamespace(new=start), SubprocessFlags=SimpleNamespace(NONE=0)
+    )
     repository.Nautilus = SimpleNamespace(MenuProvider=_MenuProvider, MenuItem=_MenuItem)
     gi.repository = repository
     monkeypatch.setitem(sys.modules, "gi", gi)
@@ -100,9 +118,8 @@ def test_nautilus_menu_matches_selected_workflow(monkeypatch) -> None:
 
 
 def test_nautilus_action_launches_selected_local_files(monkeypatch) -> None:
-    module = _load_extension(monkeypatch)
     commands = []
-    monkeypatch.setattr(module.subprocess, "Popen", commands.append)
+    module = _load_extension(monkeypatch, commands)
 
     files = [_File("image/png", "/tmp/one.png"), _File("image/png", "/tmp/two.png")]
     items = module.BigOcrPdfExtension().get_file_items(files)
@@ -110,3 +127,12 @@ def test_nautilus_action_launches_selected_local_files(monkeypatch) -> None:
 
     items[0].activate()
     assert commands == [["bigocrpdf", "--edit", "/tmp/one.png", "/tmp/two.png"]]
+
+
+def test_nautilus_action_reports_a_launch_failure(monkeypatch, capsys) -> None:
+    module = _load_extension(monkeypatch)
+    items = module.BigOcrPdfExtension().get_file_items([_File("application/pdf", "/tmp/a.pdf")])
+
+    items[0].activate()
+
+    assert "could not start bigocrpdf" in capsys.readouterr().err

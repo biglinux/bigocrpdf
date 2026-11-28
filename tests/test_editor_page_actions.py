@@ -23,6 +23,13 @@ from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.ui.pdf_editor.page_thumbnail import PageThumbnail
 
 
+def _write_in_worker(work, done) -> None:
+    """The editor's counted file write, through the worker the test patches."""
+    from bigocrpdf.ui.pdf_editor import page_thumbnail_export
+
+    page_thumbnail_export.run_in_worker(work, done)
+
+
 def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
     thumbnails = [SimpleNamespace(page_state=page) for page in document.pages]
     return cast(
@@ -33,6 +40,7 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
                 thumbnails=thumbnails,
                 selected_indices=selected or set(),
                 refresh=MagicMock(),
+                show_pages_transformed=MagicMock(),
                 swap_pages_in_grid=MagicMock(),
             ),
             _push_undo=MagicMock(),
@@ -43,6 +51,8 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             _close_after_save=False,
             _close_prepared=False,
             _display_path=document.path,
+            get_visible_dialog=lambda: None,
+            _run_file_write=_write_in_worker,
         ),
     )
 
@@ -162,23 +172,35 @@ def _read_without_pages(_paths, _origin, on_added) -> bool:
 def test_rejected_clipboard_texture_removes_owned_png(add_files) -> None:
     owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
     clipboard = MagicMock()
-    texture = MagicMock()
-    texture.save_to_png_bytes.return_value.get_data.return_value = b"png"
-    clipboard.read_texture_finish.return_value = texture
+    clipboard.read_texture_finish.return_value = MagicMock()
     owner._add_files_to_document = MagicMock(side_effect=add_files)
+    owner._add_pasted_image = lambda encoded: EditorPageActionsMixin._add_pasted_image(
+        owner, encoded
+    )
+    module = "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin"
 
     with (
-        patch(
-            "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.mkstemp",
-            return_value=(10, "/tmp/paste.png"),
-        ),
-        patch("bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.os.write"),
-        patch("bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.os.close"),
-        patch("bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.remove_file") as remove_file,
+        patch(f"{module}.write_texture_as_tiff", return_value="/tmp/paste.tiff"),
+        patch(f"{module}.run_in_worker", lambda work, done: done(work())),
+        patch(f"{module}.remove_file") as remove_file,
     ):
         EditorPageActionsMixin._on_editor_clipboard_texture_ready(owner, clipboard, MagicMock())
 
-    remove_file.assert_called_once_with("/tmp/paste.png")
+    remove_file.assert_called_once_with("/tmp/paste.tiff")
+
+
+def test_paste_without_image_or_pdf_says_so(monkeypatch) -> None:
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
+    owner._show_notification = MagicMock()
+    clipboard = MagicMock()
+    clipboard.get_formats.return_value.contain_gtype.return_value = False
+    module = "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin"
+    monkeypatch.setattr(f"{module}.get_default_clipboard", lambda: clipboard)
+    monkeypatch.setattr(f"{module}.offers_copied_files", lambda _formats: False)
+
+    EditorPageActionsMixin._paste_from_clipboard(owner)
+
+    assert owner._show_notification.call_args.args[0] == "No image or PDF in the clipboard"
 
 
 def test_move_at_document_boundary_does_not_record_snapshot() -> None:
@@ -508,6 +530,23 @@ def test_busy_banner_outlasts_other_messages() -> None:
         window._show_busy("Compressing")
         window._end_busy()
         window._notification_revealer.set_reveal_child.assert_called_with(False)
+
+
+@pytest.mark.parametrize("keyval", [Gdk.KEY_Escape, Gdk.KEY_Delete, Gdk.KEY_minus])
+def test_an_open_dialog_keeps_its_keys(keyval) -> None:
+    """Escape or Delete in a dialog never closes the editor or edits pages behind it."""
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=2), selected={0})
+    owner.get_visible_dialog = lambda: object()
+    owner.close = MagicMock()
+    owner._page_grid.toggle_ocr_for_selected = MagicMock()
+    owner._zoom_step = MagicMock()
+
+    handled = EditorPageActionsMixin._on_key_pressed(owner, MagicMock(), keyval, 0, 0)
+
+    assert not handled
+    owner.close.assert_not_called()
+    owner._page_grid.toggle_ocr_for_selected.assert_not_called()
+    owner._zoom_step.assert_not_called()
 
 
 def test_edits_wait_for_running_save() -> None:
