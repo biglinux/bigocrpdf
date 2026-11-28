@@ -104,7 +104,7 @@ class EditorHelpController:
         shortcuts = [
             ("Ctrl+Z", _("Undo last action")),
             ("Ctrl+A", _("Select all pages")),
-            ("Ctrl+S", _("Save and close")),
+            ("Ctrl+S", _("Save")),
             ("Delete", _("Remove or restore selected pages")),
             ("Ctrl+L / Ctrl+R", _("Rotate left / right")),
             ("Ctrl+Up", _("Move up")),
@@ -139,7 +139,7 @@ class EditorHelpController:
             _("Drag and drop pages to reorder them"),
             _("Right-click a page to save it as image or PDF"),
             _("Drag external files onto the editor to add them"),
-            _("Use the menu to compress or split documents"),
+            _("Use the sidebar to compress or split documents"),
         ]
         for tip in tip_items:
             label = Gtk.Label(label=f"• {tip}")
