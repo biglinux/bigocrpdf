@@ -852,10 +852,14 @@ def test_image_application_quit_prepares_windows_before_quitting() -> None:
 class _Window:
     """A window that leaves the application's list when destroyed."""
 
-    def __init__(self, open_windows: list[Any], title: str, *, unsaved: bool = False) -> None:
+    def __init__(
+        self, open_windows: list[Any], title: str, *, unsaved: bool = False, saving: bool = False
+    ) -> None:
         self._open_windows = open_windows
         self.title = title
         self.unsaved = unsaved
+        self._saving = saving
+        self._close_after_save = False
         self.prepared = False
         open_windows.append(self)
 
@@ -882,8 +886,8 @@ def _quit(open_windows: list[Any]) -> tuple[SimpleNamespace, MagicMock]:
     )
     app._close_every_window = MethodType(BigOcrPdfApp._close_every_window, app)
     app._on_quit_answered = MethodType(BigOcrPdfApp._on_quit_answered, app)
-    app._prepare_windows_for_shutdown = lambda: [
-        setattr(window, "prepared", True) for window in open_windows
+    app._prepare_windows_for_shutdown = lambda windows: [
+        setattr(window, "prepared", True) for window in windows
     ]
     with (
         patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", _EditorWindow),
@@ -932,6 +936,22 @@ def test_quit_asks_once_about_every_unsaved_editor() -> None:
     answer(question, "quit")
     assert open_windows == []
     app.quit.assert_called_once_with()
+
+
+def test_quit_waits_for_a_running_save() -> None:
+    """An editor whose save runs is not asked to discard it: the other windows
+    close, and the editor closes, ending the app, once its save ends."""
+    open_windows: list[Any] = []
+    main = _Window(open_windows, "main")
+    saving = _EditorWindow(open_windows, "PDF Editor - a.pdf", unsaved=True, saving=True)
+
+    app, alert_class = _quit(open_windows)
+
+    alert_class.assert_not_called()
+    assert open_windows == [saving]
+    assert main.prepared and not saving.prepared
+    assert saving._close_after_save
+    app.quit.assert_not_called()
 
 
 def test_editor_reports_unsaved_changes() -> None:

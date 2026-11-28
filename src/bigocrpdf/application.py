@@ -138,11 +138,11 @@ class BigOcrPdfApp(Adw.Application):
 
         self._setup_keyboard_shortcuts()
 
-    def _prepare_windows_for_shutdown(self) -> None:
-        """Release resources owned by every application window."""
+    def _prepare_windows_for_shutdown(self, windows: list[Gtk.Window] | None = None) -> None:
+        """Release resources owned by ``windows``, by default every application window."""
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
-        for window in self.get_windows():
+        for window in self.get_windows() if windows is None else windows:
             if isinstance(window, (BigOcrPdfWindow, ImageOcrWindow)):
                 window.prepare_close()
             elif isinstance(window, PDFEditorWindow):
@@ -153,13 +153,16 @@ class BigOcrPdfApp(Adw.Application):
 
         The one question covers every such editor and no window is asked on
         its own, so a dialog open on a window neither holds nor hides the quit.
+        An editor still saving is not asked about: it closes once its save ends.
         """
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
         unsaved = [
             window
             for window in self.get_windows()
-            if isinstance(window, PDFEditorWindow) and window.has_unsaved_changes()
+            if isinstance(window, PDFEditorWindow)
+            and window.has_unsaved_changes()
+            and not window._saving
         ]
         if not unsaved:
             self._close_every_window()
@@ -186,11 +189,27 @@ class BigOcrPdfApp(Adw.Application):
             self._close_every_window()
 
     def _close_every_window(self) -> None:
-        """Release and close every window, whatever dialog it shows, then quit."""
-        self._prepare_windows_for_shutdown()
-        for window in self.get_windows():
+        """Release and close every window, whatever dialog it shows, then quit.
+
+        An editor still saving stays until its save ends and closes it, so the
+        app ends with its last window; one whose save fails stays open with its
+        error and its changes.
+        """
+        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+
+        saving = [
+            window
+            for window in self.get_windows()
+            if isinstance(window, PDFEditorWindow) and window._saving
+        ]
+        for editor in saving:
+            editor._close_after_save = True
+        closing = [window for window in self.get_windows() if window not in saving]
+        self._prepare_windows_for_shutdown(closing)
+        for window in closing:
             window.destroy()
-        self.quit()
+        if not saving:
+            self.quit()
 
     def _on_shutdown(self, *_args: object) -> None:
         """Release window resources for every shutdown path."""

@@ -10,6 +10,7 @@ def _manager(replace_result: bool) -> tuple[SettingsQueueMixin, SimpleNamespace]
     settings = SimpleNamespace(
         _replace_file=MagicMock(return_value=replace_result),
         file_modifications={},
+        selected_files=["/input.pdf"],
     )
     ui = SimpleNamespace(
         update_file_info=MagicMock(),
@@ -55,3 +56,17 @@ def test_successful_queue_replacement_announces_editor_success() -> None:
     manager.window.ui.update_file_info.assert_called_once_with()
     manager.refresh_queue_status.assert_called_once_with()
     manager.window.ui.show_toast.assert_called_once_with("Changes saved")
+
+
+def test_edit_of_removed_file_not_kept() -> None:
+    """Applying an editor after its file left the queue keeps nothing, so the
+    file queued again starts unedited."""
+    manager, settings = _manager(True)
+    settings.selected_files.clear()
+    document = SimpleNamespace(path="/input.pdf", to_dict=lambda: {"pages": []})
+
+    saved = manager._handle_pdf_editor_save("/input.pdf", document)
+
+    assert saved is False
+    assert settings.file_modifications == {}
+    manager.window.ui.show_toast.assert_not_called()
