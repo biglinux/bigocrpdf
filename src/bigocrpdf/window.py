@@ -83,8 +83,6 @@ class BigOcrPdfWindow(Adw.ApplicationWindow):
             ui=self.ui,
             file_manager=self.file_manager,
             processing=self.processing,
-            ocr_dependency=self.ocr_dependency,
-            show_ocr_unavailable=self.show_ocr_unavailable_dialog,
             welcome_config_path=self.WELCOME_DIALOG_CONFIG,
         )
 

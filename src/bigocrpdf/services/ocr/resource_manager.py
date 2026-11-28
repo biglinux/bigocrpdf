@@ -31,6 +31,7 @@ from bigocrpdf.constants import (
     RESOURCE_TIER_MODERATE_GB,
 )
 from bigocrpdf.services.ocr.config import OCRConfig
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -322,9 +323,7 @@ def select_pdf_page_render_dpi(
     if page_num <= 0:
         raise ValueError(f"Invalid PDF page number for render budget: {page_num}")
     try:
-        import pikepdf
-
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             page = pdf.pages[page_num - 1]
             mediabox = page.mediabox
             user_unit = float(page.get("/UserUnit", 1))

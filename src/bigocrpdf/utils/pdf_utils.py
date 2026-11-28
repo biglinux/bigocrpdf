@@ -1,18 +1,21 @@
-"""PDF page counts, metadata and page rendering through Poppler, and the
-sandbox every Poppler tool reading a user's PDF runs in."""
+"""PDF page counts, metadata and page rendering through Poppler, the
+sandbox every Poppler tool reading a user's PDF runs in, and opening a PDF
+file with pikepdf."""
 
 import os
 import shutil
 import stat
 import subprocess
 import threading
-from collections.abc import Iterable, Mapping
+from collections.abc import Generator, Iterable, Mapping
+from contextlib import contextmanager
 from functools import cache, lru_cache
 from typing import TYPE_CHECKING, Any
 
 from bigocrpdf.utils.logger import logger
 
 if TYPE_CHECKING:
+    import pikepdf
     from PIL import Image, JpegImagePlugin
 
 # What a confined Poppler tool sees besides the files it is given: the system
@@ -249,6 +252,27 @@ def is_regular_file(path: str | os.PathLike[str]) -> bool:
         return stat.S_ISREG(os.lstat(path).st_mode)
     except OSError:
         return False
+
+
+@contextmanager
+def open_pdf(
+    path: str | os.PathLike[str], *, allow_overwriting_input: bool = False
+) -> "Generator[pikepdf.Pdf]":
+    """``pikepdf.open`` for any file name: pikepdf refuses a name that is not
+    valid UTF-8, so that file is read through a stream open as long as the Pdf."""
+    import pikepdf
+
+    name = os.fspath(path)
+    try:
+        name.encode()
+    except UnicodeEncodeError:
+        # Saving over the input stays safe: pikepdf replaces an existing file
+        # by rename, so this stream keeps reading the original.
+        with open(name, "rb") as stream, pikepdf.open(stream) as pdf:  # noqa: TID251  # the owner of opening a PDF file
+            yield pdf
+        return
+    with pikepdf.open(name, allow_overwriting_input=allow_overwriting_input) as pdf:  # noqa: TID251  # the owner of opening a PDF file
+        yield pdf
 
 
 def get_pdf_page_count(file_path: str, use_cache: bool = True) -> int:

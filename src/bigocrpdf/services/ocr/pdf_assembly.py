@@ -33,6 +33,7 @@ from bigocrpdf.services.ocr.renderer import (
 from bigocrpdf.services.ocr.rotation import inherited_rotation
 from bigocrpdf.utils import pdf_utils
 from bigocrpdf.utils.i18n import _, describe_error
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -784,8 +785,8 @@ def merge_text_layer(
     unmerged: dict[int, str] = {}
 
     with (
-        pikepdf.open(original_pdf_path) as original,
-        pikepdf.open(text_layer_pdf_path) as text_layer,
+        open_pdf(original_pdf_path) as original,
+        open_pdf(text_layer_pdf_path) as text_layer,
     ):
         pages = zip(original.pages, text_layer.pages, plans, strict=True)
         for i, (orig_page, text_page, plan) in enumerate(pages):
@@ -1058,7 +1059,7 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
     try:
         icc_data = srgb_icc.read_bytes()
 
-        with pikepdf.open(input_pdf) as pdf:
+        with open_pdf(input_pdf) as pdf:
             if obstacle := _pdfa_obstacle(pdf):
                 logger.info("Not declaring PDF/A: %s", obstacle)
                 return obstacle

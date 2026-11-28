@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pikepdf
 
+from bigocrpdf.utils.pdf_utils import open_pdf
+
 logger = logging.getLogger(__name__)
 
 
@@ -83,7 +85,7 @@ def extract_page_rotations(pdf_path: Path) -> list[PageRotation]:
     """
     rotations = []
 
-    with pikepdf.open(pdf_path) as pdf:
+    with open_pdf(pdf_path) as pdf:
         for page_num, page in enumerate(pdf.pages, 1):
             rotation = inherited_rotation(page) % 360
             if rotation not in (0, 90, 180, 270):
@@ -150,7 +152,7 @@ def apply_final_rotation_to_pdf(
         rotations: List of PageRotation with editor modifications
         start_page: Starting page number for index mapping (for page range processing)
     """
-    with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+    with open_pdf(pdf_path, allow_overwriting_input=True) as pdf:
         apply_editor_changes(pdf, rotations, start_page)
         pdf.save(pdf_path)
 

@@ -31,7 +31,7 @@ from bigocrpdf.services.ocr.pdf_validation import classify_text_layer
 from bigocrpdf.services.ocr.resource_manager import select_render_dpi_for_page
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_regular_file, open_jpeg_within, run_confined
+from bigocrpdf.utils.pdf_utils import is_regular_file, open_jpeg_within, open_pdf, run_confined
 
 __all__ = [
     "ImagePosition",
@@ -286,7 +286,7 @@ def _page_facts(
     """Page sizes, text-rich pages, and which of ``image_objects`` (those
     pdfimages lists, forms included) are JPEGs drawn through a /Decode."""
     facts = _PageFacts({}, set(), set())
-    with pikepdf.open(pdf_path) as pdf:
+    with open_pdf(pdf_path) as pdf:
         for number in image_objects:
             image = pdf.get_object((number, 0))
             if isinstance(image, pikepdf.Stream) and jpeg_decode_map(image):
@@ -362,7 +362,7 @@ def has_native_text(pdf_path: Path) -> bool:
         True if the PDF has visible native text content
     """
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             for page in pdf.pages:
                 if _page_has_visible_text(page):
                     return True
@@ -416,7 +416,7 @@ def get_pages_with_native_text(pdf_path: Path, total_pages: int) -> set[int]:
     """
     pages_with_text: set[int] = set()
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             for page_num, page in enumerate(pdf.pages, 1):
                 if page_num > total_pages:
                     break
@@ -506,7 +506,7 @@ class PDFImageExtractor:
         """
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             total_pages = len(pdf.pages)
 
         start_page, end_page = _bounded_page_range(total_pages, page_range)

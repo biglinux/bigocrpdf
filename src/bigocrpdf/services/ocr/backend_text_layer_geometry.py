@@ -13,6 +13,7 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
     _multiply_ctm,
 )
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 ImageRect = tuple[float, float, float, float]
 ImagePlacement = tuple[ImageRect, ImageTurn]
@@ -41,7 +42,7 @@ def _extract_image_placements_from_pdf(
         return []
 
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             result_count = len(pdf.pages) if expected_pages is None else expected_pages
             placements: list[ImagePlacement | None] = []
             for page_index in range(result_count):

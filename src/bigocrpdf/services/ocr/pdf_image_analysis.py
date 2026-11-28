@@ -11,7 +11,7 @@ import pikepdf
 
 from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import run_confined
+from bigocrpdf.utils.pdf_utils import open_pdf, run_confined
 
 # (mirrored, degrees): mirror left-right, then turn clockwise.
 ImageTurn = tuple[bool, int]
@@ -55,7 +55,7 @@ def inspect_pdf_resource_metrics(
     """Read each page's size in points, refusing invalid page boxes."""
     page_dimensions: list[tuple[float, float]] = []
 
-    with pikepdf.open(pdf_path) as pdf:
+    with open_pdf(pdf_path) as pdf:
         total_pages = len(pdf.pages)
         if max_pages > 0 and total_pages > max_pages:
             raise ValueError(f"PDF has {total_pages} pages; configured limit is {max_pages}")
@@ -202,7 +202,7 @@ def page_image_positions(page: pikepdf.Page, page_num: int) -> list[ImagePositio
 
 def extract_image_positions(pdf_path: Path) -> dict[int, list[ImagePosition]]:
     """Extract positions and metadata of all images in a PDF."""
-    with pikepdf.open(pdf_path) as pdf:
+    with open_pdf(pdf_path) as pdf:
         return {
             page_num: page_positions
             for page_num, page in enumerate(pdf.pages, 1)
@@ -342,7 +342,7 @@ def parse_pdfimages_list(
         read.
     """
     images = list_pdf_images(pdf_path)
-    with pikepdf.open(pdf_path) as pdf:
+    with open_pdf(pdf_path) as pdf:
         page_sizes = {
             page_num: page_size_points(page) for page_num, page in enumerate(pdf.pages, 1)
         }

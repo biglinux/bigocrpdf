@@ -6,6 +6,7 @@ from pathlib import Path
 
 from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 
 def rotate_pages(doc: PDFDocument, page_indices: list[int], degrees: int) -> bool:
@@ -141,15 +142,13 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
 def _add_image_page(source_file, page_state, new_pdf, opened_pdfs, resources: ExitStack):
     """Append a page of an image file: the file becomes a PDF once per write,
     made as the queue makes it, whose page is then copied like a PDF's."""
-    import pikepdf
-
     from bigocrpdf.utils.image_pages import images_to_pdf
     from bigocrpdf.utils.temp_manager import remove_file
 
     if source_file not in opened_pdfs:
         converted = images_to_pdf([source_file])
         resources.callback(remove_file, converted)
-        opened_pdfs[source_file] = resources.enter_context(pikepdf.open(converted))
+        opened_pdfs[source_file] = resources.enter_context(open_pdf(converted))
     _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources)
 
 
@@ -449,12 +448,10 @@ def _apply_page_flips(new_pdf, page, page_state: PageState, final_rotation: int)
 
 def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: ExitStack):
     """Copy a PDF page to new_pdf with rotation handling."""
-    import pikepdf
-
     from bigocrpdf.services.ocr.rotation import inherited_rotation
 
     if source_file not in opened_pdfs:
-        opened_pdfs[source_file] = resources.enter_context(pikepdf.open(source_file))
+        opened_pdfs[source_file] = resources.enter_context(open_pdf(source_file))
 
     src_pdf = opened_pdfs[source_file]
     original_idx = page_state.page_number - 1
