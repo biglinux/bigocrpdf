@@ -233,6 +233,9 @@ def _page_raw_content_streams(page: pikepdf.Page) -> list[bytes]:
     raw_parts: list[bytes] = []
     streams = list(contents) if isinstance(contents, pikepdf.Array) else [contents]
     for stream in streams:
+        # A dangling reference reads as null; pdftoppm draws the page without it.
+        if not isinstance(stream, pikepdf.Stream):
+            continue
         try:
             raw_parts.append(stream.read_bytes())
         except pikepdf.PdfError:
