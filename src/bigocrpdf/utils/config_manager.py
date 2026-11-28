@@ -142,7 +142,7 @@ class ConfigManager:
         self._base_config: dict[str, Any] = {}
         self._force_replace_digest: str | None = None
         # Why the file on disk lags behind memory, or is unknown to it: the last
-        # read, save or reset failed.
+        # read or save failed.
         self.save_error: str | None = None
 
         self._load_config()

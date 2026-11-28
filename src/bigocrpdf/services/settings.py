@@ -448,7 +448,8 @@ class OcrSettings:
 
     @property
     def save_error(self) -> str | None:
-        """Why the settings could not be saved the last time, until a save succeeds."""
+        """Why the settings file lags behind memory or could not be read, until a
+        read, save or reset reaches it."""
         return self._config.save_error
 
     def _save_all_settings(self) -> bool:
