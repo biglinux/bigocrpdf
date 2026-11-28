@@ -57,6 +57,7 @@ class TestHistoryEntry:
             {"input_path": 42, "output_path": "/out.pdf"},
             {"input_path": "/in.pdf", "output_path": "/out.pdf", "success": "yes"},
             {"input_path": "/in.pdf", "output_path": "/out.pdf", "pages_processed": -1},
+            {"input_path": "/in.pdf", "output_path": "/out.pdf", "timestamp": 10**400},
         ],
     )
     def test_from_dict_rejects_invalid_entries(self, payload):

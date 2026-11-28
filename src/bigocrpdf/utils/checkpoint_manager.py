@@ -545,14 +545,15 @@ def _object(value: object, field_name: str) -> dict[str, Any]:
 
 
 def _number(value: object, field_name: str) -> float:
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
-        or value < 0
-    ):
+    number = math.nan
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            number = float(value)
+        except OverflowError:  # an integer too large for a float
+            number = math.inf
+    if not math.isfinite(number) or number < 0:
         raise ValueError(f"checkpoint {field_name} must be a non-negative number")
-    return float(value)
+    return number
 
 
 # Module-level singleton instance

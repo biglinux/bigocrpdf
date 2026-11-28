@@ -253,6 +253,7 @@ class TestCheckpointManager:
             {"session_id": "s", "files_to_process": ["file.pdf"], "start_time": -1},
             {"session_id": "s", "files_to_process": ["file.pdf"], "last_update": math.inf},
             {"session_id": "s", "files_to_process": ["file.pdf"], "last_update": math.nan},
+            {"session_id": "s", "files_to_process": ["file.pdf"], "start_time": 10**400},
         ],
     )
     def test_invalid_checkpoint_schema_is_never_restored(self, tmp_path: Path, payload):

@@ -219,14 +219,15 @@ def _history_integer(value: object, field_name: str) -> int:
 
 
 def _history_number(value: object, field_name: str) -> float:
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, (int, float))
-        or not math.isfinite(value)
-        or value < 0
-    ):
+    number = math.nan
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        try:
+            number = float(value)
+        except OverflowError:  # an integer too large for a float
+            number = math.inf
+    if not math.isfinite(number) or number < 0:
         raise ValueError(f"history {field_name} must be a non-negative number")
-    return float(value)
+    return number
 
 
 # Global history manager instance
