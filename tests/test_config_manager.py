@@ -434,3 +434,17 @@ def test_invalid_settings_that_cannot_be_set_aside_raise_the_banner(tmp_path: Pa
     assert manager.save_error is not None
     assert str(folder) in manager.save_error
     assert config_path.read_text(encoding="utf-8") == '{"version": "one"}'
+
+
+def test_reset_of_an_unreadable_settings_file_lets_later_saves_work(tmp_path: Path) -> None:
+    config_path = tmp_path / "settings.json"
+    config_path.write_text(json.dumps(DEFAULT_CONFIG), encoding="utf-8")
+    config_path.chmod(0o000)
+    manager = ConfigManager(config_path=str(config_path))
+    assert manager.save_error is not None
+
+    manager.reset_to_defaults()
+    manager.set("ocr.quality", "best")
+
+    assert manager.save_error is None
+    assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] == "best"

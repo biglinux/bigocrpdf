@@ -61,11 +61,14 @@ def write_file_atomically(
     A file it replaces keeps its access mode, and its content is never readable
     by more people while it is written; a new document gets the mode the umask
     allows. ``durable=False`` is for program state: atomic but never synced,
-    private when new, and published at the target of a symbolic link *path*
-    names, so a linked dotfile stays linked.
+    private when new, readable and writable by its owner, who reads it back,
+    and published at the target of a symbolic link *path* names, so a linked
+    dotfile stays linked.
     """
     target = Path(path) if durable else Path(os.path.realpath(path))
     replaced_mode = regular_file_mode(target) if overwrite else None
+    if replaced_mode is not None and not durable:
+        replaced_mode |= 0o600
     if replaced_mode is not None:
         # The writer needs to write and may read back what it wrote.
         temp_mode = (replaced_mode & 0o666) | 0o600
