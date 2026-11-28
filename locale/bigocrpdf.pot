@@ -1324,6 +1324,15 @@ msgid "Image file changed while it was being read. Please try again."
 msgstr ""
 
 #: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr ""
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr ""
+
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Attempting to add {count} file"
 msgid_plural "Attempting to add {count} files"
@@ -1339,15 +1348,6 @@ msgstr[1] ""
 
 #: src/bigocrpdf/services/settings.py
 msgid "No valid files were found to add"
-msgstr ""
-
-#: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr ""
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Not an existing regular file: {0}"
 msgstr ""
 
 #: src/bigocrpdf/services/settings.py
@@ -1923,7 +1923,7 @@ msgstr ""
 msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr ""
 
-#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr ""
 
@@ -2131,7 +2131,8 @@ msgid "Select all pages"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
@@ -2173,7 +2174,7 @@ msgid "Drag external files onto the editor to add them"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
+msgid "Use the sidebar to compress or split documents"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
@@ -2190,10 +2191,12 @@ msgid "Failed to add file {}: {}"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "Could not read the pasted image: {error}"
 msgstr ""
@@ -2718,10 +2721,6 @@ msgid "PDF Output Options"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr ""
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
 msgstr ""
 
@@ -3136,10 +3135,6 @@ msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] ""
 msgstr[1] ""
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr ""
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -3568,6 +3563,10 @@ msgstr ""
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
 msgid "No write permission for folder: {path}"
+msgstr ""
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
 msgstr ""
 
 #: src/bigocrpdf/window_controller.py

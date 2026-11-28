@@ -1405,6 +1405,15 @@ msgid "Image file changed while it was being read. Please try again."
 msgstr "O arquivo de imagem foi alterado durante a leitura. Tente novamente."
 
 #: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Caminho de arquivo vazio fornecido"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Não é um arquivo comum existente: {0}"
+
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Attempting to add {count} file"
 msgid_plural "Attempting to add {count} files"
@@ -1421,15 +1430,6 @@ msgstr[1] "{count} arquivos adicionados com sucesso"
 #: src/bigocrpdf/services/settings.py
 msgid "No valid files were found to add"
 msgstr "Nenhum arquivo válido foi encontrado para adicionar"
-
-#: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Caminho de arquivo vazio fornecido"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Not an existing regular file: {0}"
-msgstr "Não é um arquivo comum existente: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -2033,7 +2033,7 @@ msgstr ""
 "Imagens coladas podem ter no máximo {limit} megapixels; abra o arquivo em "
 "vez disso"
 
-#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Não foi possível ler a imagem da área de transferência"
 
@@ -2266,8 +2266,9 @@ msgid "Select all pages"
 msgstr "Selecionar todas as páginas"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Salvar e fechar"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Salvar"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -2309,8 +2310,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Arraste arquivos externos para o editor para adicioná-los"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Use o menu para comprimir ou dividir documentos"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Use a barra lateral para comprimir ou dividir documentos"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -2326,10 +2327,12 @@ msgid "Failed to add file {}: {}"
 msgstr "Falha ao adicionar arquivo {}: {}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Nenhuma imagem ou PDF na área de transferência"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "Could not read the pasted image: {error}"
 msgstr "Não foi possível ler a imagem colada: {error}"
@@ -2863,10 +2866,6 @@ msgid "PDF Output Options"
 msgstr "Opções de saída do PDF"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Salvar"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
 msgstr "Visualização"
 
@@ -3292,10 +3291,6 @@ msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "{count} arquivo na fila"
 msgstr[1] "{count} arquivos na fila"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Todos os arquivos removidos da fila"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -3740,6 +3735,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Sem permissão de gravação para a pasta: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Não foi possível ler os arquivos da área de transferência"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
