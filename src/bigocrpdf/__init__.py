@@ -115,7 +115,7 @@ def _check_ocr_dependencies() -> OcrDependencyState:
 
 
 def _check_gtk_dependencies() -> bool:
-    """Check if supported GTK dependencies are available.
+    """Check that GTK and libadwaita are supported and a display is open.
 
     Returns:
         True if dependencies are met, False otherwise
@@ -161,6 +161,13 @@ def _check_gtk_dependencies() -> bool:
                 print(f"  {error}", file=sys.stderr)
             return False
 
+        from gi.repository import Gdk
+
+        # Once an attempt failed, as PyGObject's own one on import does without a
+        # display, init_check answers True: the display decides.
+        if not Gtk.init_check() or Gdk.Display.get_default() is None:
+            print(_("Error: no graphical display is available"), file=sys.stderr)
+            return False
         return True
     except (ImportError, ValueError) as e:
         print(_("Error: Missing dependencies: {error}").format(error=e), file=sys.stderr)

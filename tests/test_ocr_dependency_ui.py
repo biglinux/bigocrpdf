@@ -36,6 +36,7 @@ _OCR_UNAVAILABLE = OcrDependencyState(
 def _fake_gi_modules(
     gtk_version: tuple[int, int, int],
     adw_version: tuple[int, int, int],
+    display: object | None = "wayland-0",
 ) -> dict[str, ModuleType]:
     gi_module = cast(Any, ModuleType("gi"))
     repository = cast(Any, ModuleType("gi.repository"))
@@ -45,7 +46,9 @@ def _fake_gi_modules(
         get_major_version=lambda: gtk_version[0],
         get_minor_version=lambda: gtk_version[1],
         get_micro_version=lambda: gtk_version[2],
+        init_check=lambda: display is not None,
     )
+    repository.Gdk = SimpleNamespace(Display=SimpleNamespace(get_default=lambda: display))
     repository.Adw = SimpleNamespace(
         get_major_version=lambda: adw_version[0],
         get_minor_version=lambda: adw_version[1],
@@ -118,6 +121,13 @@ def test_gtk_probe_accepts_supported_runtime(
 ) -> None:
     with patch.dict(sys.modules, _fake_gi_modules(gtk_version, adw_version)):
         assert bigocrpdf._check_gtk_dependencies()
+
+
+def test_gtk_probe_rejects_a_session_without_display(capsys: pytest.CaptureFixture[str]) -> None:
+    with patch.dict(sys.modules, _fake_gi_modules((4, 24, 1), (1, 10, 0), display=None)):
+        assert not bigocrpdf._check_gtk_dependencies()
+
+    assert "no graphical display" in capsys.readouterr().err
 
     assert capsys.readouterr().err == ""
 
