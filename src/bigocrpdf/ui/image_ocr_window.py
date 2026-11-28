@@ -629,7 +629,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         open_btn.add_css_class("pill")
         set_a11y_label(open_btn, _("Open Image"))
         open_btn.connect("clicked", self._on_open_image_clicked)
-        self._apply_ocr_availability_to_button(open_btn)
+        self._explain_missing_ocr(open_btn)
         btn_box.append(open_btn)
 
         capture_btn = _labeled_button("camera-photo-symbolic", _("Screen Capture"))
@@ -637,7 +637,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         capture_btn.add_css_class("suggested-action")
         set_a11y_label(capture_btn, _("Screen Capture"))
         capture_btn.connect("clicked", self._on_new_capture_clicked)
-        self._apply_ocr_availability_to_button(capture_btn)
+        self._explain_missing_ocr(capture_btn)
         btn_box.append(capture_btn)
 
         return btn_box
@@ -734,14 +734,14 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         capture_btn.set_tooltip_text(_("Capture a screen region"))
         set_a11y_label(capture_btn, _("Capture a screen region"))
         capture_btn.connect("clicked", self._on_new_capture_clicked)
-        self._apply_ocr_availability_to_button(capture_btn)
+        self._explain_missing_ocr(capture_btn)
         action_bar.pack_end(capture_btn)
 
         open_btn = _labeled_button("document-open-symbolic", _("Open Image"))
         open_btn.set_tooltip_text(_("Open an image file"))
         set_a11y_label(open_btn, _("Open an image file"))
         open_btn.connect("clicked", self._on_open_image_clicked)
-        self._apply_ocr_availability_to_button(open_btn)
+        self._explain_missing_ocr(open_btn)
         action_bar.pack_end(open_btn)
 
         results_box.append(action_bar)
@@ -1076,8 +1076,8 @@ class ImageOcrWindow(Adw.ApplicationWindow):
 
         self._toast_overlay.add_toast(Adw.Toast(title=_("Copied to clipboard")))
 
-    def _apply_ocr_availability_to_button(self, button: Gtk.Button) -> None:
-        button.set_sensitive(self.ocr_dependency.is_available)
+    def _explain_missing_ocr(self, button: Gtk.Button) -> None:
+        # The button stays active without the engine: a click says why OCR cannot run.
         if not self.ocr_dependency.is_available:
             button.set_tooltip_text(
                 _("OCR is unavailable. Install the required engine and restart the application.")

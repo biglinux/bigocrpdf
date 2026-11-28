@@ -583,6 +583,18 @@ def test_pdf_start_button_follows_resolved_ocr_state(
     button.set_tooltip_text.assert_called_once_with(tooltip)
 
 
+@pytest.mark.parametrize("state", (_OCR_AVAILABLE, _OCR_UNAVAILABLE))
+def test_image_window_sources_stay_active(state: OcrDependencyState) -> None:
+    button = Gtk.Button(tooltip_text="Open an image file")
+    window = SimpleNamespace(ocr_dependency=state)
+
+    ImageOcrWindow._explain_missing_ocr(window, button)
+
+    # A click on Open Image or Screen Capture presents the notice when OCR cannot run.
+    assert button.get_sensitive()
+    assert (button.get_tooltip_text() == "Open an image file") is state.is_available
+
+
 @pytest.mark.parametrize(
     ("state", "expected_started"),
     ((_OCR_AVAILABLE, True), (_OCR_UNAVAILABLE, False)),
