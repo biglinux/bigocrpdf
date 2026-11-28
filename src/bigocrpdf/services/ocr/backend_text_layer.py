@@ -15,6 +15,7 @@ from bigocrpdf.services.ocr.native_text_verification import (
     verify_ocr_lines_with_native_spans,
     visible_native_text_spans,
 )
+from bigocrpdf.services.ocr.ocr_document_pages import drawn_dpi
 from bigocrpdf.services.ocr.ocr_document_structure import build_ocr_lines_from_results
 from bigocrpdf.services.ocr.ocr_postprocess import fix_vertical_overlaps
 from bigocrpdf.services.ocr.pdf_assembly import KEEP_PAGE, PageAction, PagePlan
@@ -157,7 +158,11 @@ class BackendTextLayerMixin(OCRJobHost):
                 page_index=page_num,
                 width_px=int(ocr_img_size[0]),
                 height_px=int(ocr_img_size[1]),
-                dpi=self.config.dpi,
+                dpi=drawn_dpi(
+                    ocr_img_size,
+                    (image_rect[2], image_rect[3]) if image_rect else (pdf_width, pdf_height),
+                    self.config.dpi,
+                ),
                 text_results=list(ocr_results),
                 lines=ocr_lines,
                 text_layer_quality=text_layer_quality,
