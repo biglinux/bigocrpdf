@@ -206,6 +206,52 @@ def test_sweep_keeps_held_directory_of_unseen_pid(tmp_path: Path) -> None:
         live.cleanup()
 
 
+_HOLD_OCR_IMAGE = """
+import time
+from bigocrpdf.services.ocr.ppocr_native import temp_file
+
+with temp_file(".ppm") as path:
+    print(path, flush=True)
+    time.sleep(60)
+"""
+
+
+def test_killed_run_ocr_image_swept(tmp_path: Path) -> None:
+    """A page image a killed run held for OCR goes with the next job's sweep;
+    one whose run holds it stays."""
+    import subprocess
+    import sys
+
+    run = subprocess.Popen(
+        [sys.executable, "-c", _HOLD_OCR_IMAGE],
+        env={**os.environ, "TMPDIR": str(tmp_path)},
+        stdout=subprocess.PIPE,
+        encoding="utf-8",
+    )
+    killed_image = Path(run.stdout.readline().strip())
+    run.kill()
+    run.wait(timeout=30)
+    run.stdout.close()
+    an_hour_ago = time.time() - 3600
+    os.utime(killed_image, (an_hour_ago, an_hour_ago))
+
+    # A run in another PID namespace looks dead here; its lock keeps the image.
+    foreign_image = killed_image.with_name(killed_image.stem + "x.ppm")
+    foreign_image.write_bytes(b"P6")
+    os.utime(foreign_image, (an_hour_ago, an_hour_ago))
+    held = os.open(foreign_image, os.O_RDONLY)
+    fcntl.flock(held, fcntl.LOCK_EX)
+    try:
+        with temp_manager.staging_directory(tmp_path, "bigocrpdf_imgs_"):
+            pass
+    finally:
+        os.close(held)
+
+    assert killed_image.parent == tmp_path
+    assert not killed_image.exists()
+    assert foreign_image.exists()
+
+
 _LATE_SIGTERM = """
 import sys, threading, time
 from bigocrpdf import run_quitting_on_termination

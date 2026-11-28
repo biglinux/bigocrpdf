@@ -13,14 +13,13 @@ import os
 import select
 import shutil
 import subprocess
-import tempfile
 import threading
 import time
-from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult
+from bigocrpdf.utils.temp_manager import held_temp_file
 
 logger = logging.getLogger(__name__)
 
@@ -405,12 +404,6 @@ class Detector:
                 self._worker = None
 
 
-@contextlib.contextmanager
-def temp_file(suffix: str) -> Generator[str]:
-    """A private temporary path, removed on exit."""
-    fd, path = tempfile.mkstemp(suffix=suffix, prefix="bigocrpdf-ocr-")
-    os.close(fd)
-    try:
-        yield path
-    finally:
-        Path(path).unlink(missing_ok=True)
+def temp_file(suffix: str) -> contextlib.AbstractContextManager[str]:
+    """A private temporary path for one OCR request, removed on exit."""
+    return held_temp_file("bigocrpdf_ocr_", suffix)
