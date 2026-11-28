@@ -1,6 +1,6 @@
 """Tests for resource_manager module."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -43,97 +43,47 @@ class TestResourceProfile:
             p.available_ram_mb = 0  # pyright: ignore[reportAttributeAccessIssue]
 
 
+def _meminfo(text: str):
+    """An open() that serves ``text`` as /proc/meminfo and no other file."""
+    from io import StringIO
+
+    def fake_open(path, *_args, **_kwargs):
+        if str(path) == "/proc/meminfo":
+            return StringIO(text)
+        raise OSError("not available")
+
+    return patch("builtins.open", side_effect=fake_open)
+
+
 class TestDetectResources:
-    def test_with_psutil(self):
-        mock_mem = MagicMock()
-        mock_mem.available = 4 * 1024 * 1024 * 1024  # 4 GB
-        mock_mem.total = 16 * 1024 * 1024 * 1024  # 16 GB
-
-        mock_psutil = MagicMock()
-        mock_psutil.virtual_memory.return_value = mock_mem
-
-        with (
-            patch.dict("sys.modules", {"psutil": mock_psutil}),
-            patch("builtins.open", side_effect=OSError),
-            patch("os.sched_getaffinity", return_value=set(range(8))),
-        ):
-            profile = detect_resources()
-
-        assert profile.available_ram_mb == 4096
-        assert profile.total_ram_mb == 16384
-        assert profile.cpu_count == 8
-        assert profile.tier == ResourceTier.MODERATE
-
-    def test_tier_constrained(self):
-        mock_mem = MagicMock()
-        mock_mem.available = 1 * 1024 * 1024 * 1024  # 1 GB
-        mock_mem.total = 4 * 1024 * 1024 * 1024
-
-        mock_psutil = MagicMock()
-        mock_psutil.virtual_memory.return_value = mock_mem
-
-        with (
-            patch.dict("sys.modules", {"psutil": mock_psutil}),
-            patch("builtins.open", side_effect=OSError),
-            patch("os.sched_getaffinity", return_value=set(range(4))),
-        ):
-            profile = detect_resources()
-
-        assert profile.tier == ResourceTier.CONSTRAINED
-
-    def test_tier_abundant(self):
-        mock_mem = MagicMock()
-        mock_mem.available = 12 * 1024 * 1024 * 1024  # 12 GB
-        mock_mem.total = 32 * 1024 * 1024 * 1024
-
-        mock_psutil = MagicMock()
-        mock_psutil.virtual_memory.return_value = mock_mem
-
-        with (
-            patch.dict("sys.modules", {"psutil": mock_psutil}),
-            patch("builtins.open", side_effect=OSError),
-            patch("os.sched_getaffinity", return_value=set(range(16))),
-        ):
-            profile = detect_resources()
-
-        assert profile.tier == ResourceTier.ABUNDANT
-
-    def test_fallback_without_psutil(self):
+    @pytest.mark.parametrize(
+        ("available_kb", "tier"),
+        [
+            (1 * 1024 * 1024, ResourceTier.CONSTRAINED),
+            (4 * 1024 * 1024, ResourceTier.MODERATE),
+            (12 * 1024 * 1024, ResourceTier.ABUNDANT),
+        ],
+    )
+    def test_reads_proc_meminfo(self, available_kb, tier):
         meminfo = (
-            "MemTotal:       16384000 kB\n"
+            "MemTotal:       33554432 kB\n"
             "MemFree:         2000000 kB\n"
-            "MemAvailable:    5000000 kB\n"
-            "Buffers:          500000 kB\n"
+            f"MemAvailable:   {available_kb} kB\n"
             "Cached:          2000000 kB\n"
         )
-        # Force psutil import to fail
-        import builtins
+        with _meminfo(meminfo), patch("os.sched_getaffinity", return_value=set(range(4))):
+            profile = detect_resources()
 
-        original_import = builtins.__import__
+        assert profile.total_ram_mb == 32768
+        assert profile.available_ram_mb == available_kb // 1024
+        assert profile.cpu_count == 4
+        assert profile.tier == tier
 
-        def mock_import(name, *args, **kwargs):
-            if name == "psutil":
-                raise ImportError("no psutil")
-            return original_import(name, *args, **kwargs)
+    def test_unreadable_meminfo_assumes_half_of_eight_gb(self):
+        with _meminfo("MemTotal: 1 kB\n"), patch("os.sched_getaffinity", return_value={0}):
+            profile = detect_resources()
 
-        with patch.object(builtins, "__import__", side_effect=mock_import):
-            meminfo_cm = MagicMock()
-            meminfo_cm.__enter__ = lambda s: iter(meminfo.splitlines(True))
-            meminfo_cm.__exit__ = MagicMock(return_value=False)
-
-            def _open_side_effect(path, *a, **kw):
-                if "/proc/meminfo" in str(path):
-                    return meminfo_cm
-                raise OSError("not available")
-
-            with (
-                patch("builtins.open", side_effect=_open_side_effect),
-                patch("os.sched_getaffinity", return_value=set(range(4))),
-            ):
-                profile = detect_resources()
-                assert profile.available_ram_mb == 5000000 // 1024
-                assert profile.total_ram_mb == 16384000 // 1024
-                assert profile.cpu_count == 4
+        assert (profile.total_ram_mb, profile.available_ram_mb) == (8192, 4096)
 
 
 class TestComputePipelineConfig:

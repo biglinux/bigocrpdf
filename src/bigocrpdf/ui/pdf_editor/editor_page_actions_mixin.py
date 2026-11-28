@@ -17,11 +17,16 @@ from bigocrpdf.ui.pdf_editor.editor_window_host import EditorWindowHost
 from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
-from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
+from bigocrpdf.ui.widgets import (
+    get_default_clipboard,
+    offers_copied_files,
+    read_copied_files,
+    write_texture_as_tiff,
+)
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import IMAGE_EXTENSIONS
-from bigocrpdf.utils.temp_manager import mkstemp, remove_file
+from bigocrpdf.utils.temp_manager import remove_file
 
 if TYPE_CHECKING:
     from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
@@ -129,10 +134,8 @@ class EditorPageActionsMixin(EditorWindowHost):
             logger.info(f"Added {added_count} {origin} pages. Total: {document.total_pages}")
         if on_added is not None:
             on_added(added_count)
-        if self._close_after_save:
-            # The close asked for while the files were read: it asks about the changes now.
-            self._close_after_save = False
-            self.close()
+        # A close or quit asked for while the files were read.
+        self._close_when_written()
 
     def _on_key_pressed(
         self,
@@ -142,6 +145,10 @@ class EditorPageActionsMixin(EditorWindowHost):
         state: Gdk.ModifierType,
     ) -> bool:
         """Handle keyboard shortcuts."""
+        # The controller runs in the capture phase, ahead of an open dialog's
+        # own widgets: their keys belong to the dialog.
+        if self.get_visible_dialog() is not None:
+            return False
         ctrl = state & Gdk.ModifierType.CONTROL_MASK
 
         if ctrl:
@@ -209,6 +216,10 @@ class EditorPageActionsMixin(EditorWindowHost):
             read_copied_files(clipboard, None, self._on_editor_clipboard_files_ready)
         elif formats.contain_gtype(Gdk.Texture):
             clipboard.read_texture_async(None, self._on_editor_clipboard_texture_ready)
+        else:
+            self._show_notification(
+                _("No image or PDF in the clipboard"), "dialog-warning-symbolic"
+            )
 
     def _on_editor_clipboard_files_ready(
         self, file_paths: list[str] | None, too_large: bool
@@ -220,6 +231,10 @@ class EditorPageActionsMixin(EditorWindowHost):
         valid = [p for p in file_paths or () if p.lower().endswith(_SUPPORTED_EXTENSIONS)]
         if valid:
             self._add_files_to_document(valid, "pasted")
+        elif file_paths is not None:
+            self._show_notification(
+                _("No image or PDF in the clipboard"), "dialog-warning-symbolic"
+            )
 
     def _on_editor_clipboard_texture_ready(
         self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult
@@ -234,26 +249,26 @@ class EditorPageActionsMixin(EditorWindowHost):
         if texture is None:
             return
 
-        try:
-            png_bytes = texture.save_to_png_bytes()
-            png_data = png_bytes.get_data()
-            if png_data is None:
-                return
-            fd, tmp_path = mkstemp(suffix=".png", prefix="bigocrpdf_paste_")
+        def encode() -> str | OSError:
             try:
-                os.write(fd, png_data)
-            finally:
-                os.close(fd)
-        except (GLib.Error, OSError) as e:
-            logger.error(f"Editor: failed to save clipboard image: {e}")
+                return write_texture_as_tiff(texture, "bigocrpdf_paste_")
+            except OSError as error:
+                return error
+
+        run_in_worker(encode, self._add_pasted_image)
+
+    def _add_pasted_image(self, encoded: str | OSError) -> None:
+        if isinstance(encoded, OSError):
+            logger.error(f"Editor: failed to save clipboard image: {encoded}")
+            self._show_error(_("Could not read the pasted image: {error}").format(error=encoded))
             return
 
         def added(page_count: int) -> None:
             if page_count == 0:
-                remove_file(tmp_path)
+                remove_file(encoded)
 
-        if not self._add_files_to_document([tmp_path], "pasted", added):
-            remove_file(tmp_path)
+        if not self._add_files_to_document([encoded], "pasted", added):
+            remove_file(encoded)
 
     def _on_add_files_clicked(self, _button: Gtk.Button) -> None:
         """Handle Add Files button click."""
@@ -331,7 +346,7 @@ class EditorPageActionsMixin(EditorWindowHost):
         for page in pages:
             page.rotate(degrees)
         self._document.mark_modified()
-        self._page_grid.refresh()
+        self._page_grid.show_pages_transformed(pages, degrees=degrees)
         self._update_status_bar()
         logger.info(f"Rotated {len(pages)} {target} page(s) by {degrees}°")
 
@@ -348,7 +363,7 @@ class EditorPageActionsMixin(EditorWindowHost):
             else:
                 page.toggle_flip_vertical()
         self._document.mark_modified()
-        self._page_grid.refresh()
+        self._page_grid.show_pages_transformed(pages, flip_horizontal=horizontal)
         self._update_status_bar()
         direction = "horizontally" if horizontal else "vertically"
         logger.info(f"Flipped {len(pages)} {target} page(s) {direction}")

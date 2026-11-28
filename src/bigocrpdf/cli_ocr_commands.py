@@ -193,12 +193,6 @@ def _run_dewarp_only(
 ) -> int:
     """Run only preprocessing (dewarp/deskew) and save images; fails when
     no requested page gave an image."""
-    if args.save_preprocessed:
-        # Made with the first image, so a run that saves none leaves no folder.
-        save_dir = args.save_preprocessed
-    else:
-        save_dir = Path(tempfile.mkdtemp(prefix="bigocrpdf_debug_"))
-
     from bigocrpdf.services.ocr.backend import failed_pages_message
     from bigocrpdf.services.ocr.pdf_extractor import PDFImageExtractor
     from bigocrpdf.services.ocr.ppocr_native import Detector
@@ -219,6 +213,7 @@ def _run_dewarp_only(
         extraction = extractor.extract(args.input, tmp_path, page_range=effective_range)
 
         saved = 0
+        save_dir: Path | None = None
         for i, img_path in enumerate(extraction.images):
             if img_path is None:
                 continue
@@ -230,7 +225,13 @@ def _run_dewarp_only(
             # A page pdftoppm rendered has its /Rotate applied already.
             rotation = 0 if page_num in extraction.rendered_pages else page_rotations[page_num - 1]
             img = _load_dewarp_image(img_path, page_num, rotation, logger)
-            save_dir.mkdir(parents=True, exist_ok=True)
+            # Made with the first image, so a run that saves none leaves no folder.
+            if save_dir is None:
+                if args.save_preprocessed:
+                    save_dir = Path(args.save_preprocessed)
+                    save_dir.mkdir(parents=True, exist_ok=True)
+                else:
+                    save_dir = Path(tempfile.mkdtemp(prefix="bigocrpdf_debug_"))
             _save_dewarp_images(img, page_num, save_dir, preprocessor, logger)
             saved += 1
 
@@ -242,8 +243,6 @@ def _run_dewarp_only(
     if unreadable:
         logger.warning(failed_pages_message(unreadable))
     if not saved:
-        if not args.save_preprocessed:
-            save_dir.rmdir()
         logger.error("No page image to preprocess")
         return 1
     logger.info(f"Preprocessed images saved to {save_dir}")

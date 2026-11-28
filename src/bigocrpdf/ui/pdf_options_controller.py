@@ -97,7 +97,8 @@ class PDFOptionsController:
         header_bar.set_show_end_title_buttons(False)
 
         cancel_button = Gtk.Button(label=_("Cancel"))
-        cancel_button.connect("clicked", lambda _button: dialog.close())
+        # Each handler finds its dialog: one closing over it would keep it alive.
+        cancel_button.connect("clicked", lambda button: button.get_ancestor(Adw.Dialog).close())
         header_bar.pack_start(cancel_button)
 
         save_button = Gtk.Button(label=_("Save"))
@@ -152,8 +153,8 @@ class PDFOptionsController:
         warning_row = Adw.ActionRow(
             title=_("Warning"),
             subtitle=_(
-                "To replace original files, also enable 'Overwrite Existing Files' below "
-                "and save to the same folder"
+                "A file of that name in the output folder gets -1 added to the new "
+                "name; to replace it, also enable 'Overwrite Existing Files' below"
             ),
             visible=use_original_name_row.get_active(),
         )
@@ -340,7 +341,10 @@ class PDFOptionsController:
             self._update_filename_preview(file_group, date_group, rows.preview_value)
 
         def update_date_options(*_args) -> None:
-            enabled = date_group.include_date_row.get_active()
+            # The original name is used as it is: no date is added to it.
+            original_name = file_group.use_original_name_row.get_active()
+            date_group.include_date_row.set_sensitive(not original_name)
+            enabled = date_group.include_date_row.get_active() and not original_name
             for row in (
                 date_group.year_row,
                 date_group.month_row,
@@ -366,7 +370,7 @@ class PDFOptionsController:
         def update_odf_options(*_args) -> None:
             odf_group.include_images_row.set_sensitive(odf_group.save_odf_row.get_active())
 
-        file_group.use_original_name_row.connect("notify::active", update_preview)
+        file_group.use_original_name_row.connect("notify::active", update_date_options)
         file_group.suffix_row.connect("changed", update_preview)
         date_group.include_date_row.connect("notify::active", update_date_options)
         for row in (
@@ -389,8 +393,8 @@ class PDFOptionsController:
         )
         save_button.connect(
             "clicked",
-            lambda _button: self._save_pdf_options(
-                dialog,
+            lambda button: self._save_pdf_options(
+                button.get_ancestor(Adw.Dialog),
                 file_group,
                 text_group,
                 odf_group,
@@ -415,7 +419,7 @@ class PDFOptionsController:
         file_group.warning_row.set_visible(use_original)
 
         if use_original:
-            preview_value.set_text("original_document.pdf")
+            preview_value.set_text("document.pdf")
             return
 
         suffix = _sanitize_suffix(file_group.suffix_row.get_text())

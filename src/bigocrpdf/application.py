@@ -154,17 +154,11 @@ class BigOcrPdfApp(Adw.Application):
         The one question covers every such editor and no window is asked on
         its own, so a dialog open on a window neither holds nor hides the quit.
         An editor still reading the files it adds is asked about with them; one
-        writing a file is not: it closes once its save ends.
+        saving its document is not, since the save keeps its changes. Any
+        editor writing files closes once they are written.
         """
-        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
-        unsaved = [
-            window
-            for window in self.get_windows()
-            if isinstance(window, PDFEditorWindow)
-            and (window.has_unsaved_changes() or window._saving)
-            and not window._writing
-        ]
+        unsaved = self._editors_losing_edits()
         if not unsaved:
             self._close_every_window()
             return
@@ -182,8 +176,21 @@ class BigOcrPdfApp(Adw.Application):
         dialog.set_response_appearance("quit", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
         dialog.set_close_response("cancel")
-        dialog.connect("response", self._on_quit_answered)
+        dialog.connect("response", self._on_quit_answered, unsaved)
         dialog.present(self.get_active_window() or unsaved[0])
+
+    def _editors_losing_edits(self) -> "list[PDFEditorWindow]":
+        """Editors whose edits a quit drops: unsaved, or still being read in,
+        unless the editor's own save is writing them."""
+        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+
+        return [
+            window
+            for window in self.get_windows()
+            if isinstance(window, PDFEditorWindow)
+            and (window.has_unsaved_changes() or window._saving)
+            and not window._writing
+        ]
 
     @staticmethod
     def _quit_question_name(editor: "PDFEditorWindow") -> str:
@@ -193,32 +200,40 @@ class BigOcrPdfApp(Adw.Application):
             return _("{title} (still adding files)").format(title=title)
         return title
 
-    def _on_quit_answered(self, _dialog: Adw.AlertDialog, response: str) -> None:
-        if response == "quit":
-            self._close_every_window()
+    def _on_quit_answered(
+        self, _dialog: Adw.AlertDialog, response: str, named: "list[PDFEditorWindow]"
+    ) -> None:
+        if response != "quit":
+            return
+        # Edits made, or a save failed, while the question was open: ask again
+        # rather than drop what it did not name.
+        if any(editor not in named for editor in self._editors_losing_edits()):
+            self._on_quit_action()
+            return
+        self._close_every_window()
 
     def _close_every_window(self) -> None:
         """Release and close every window, whatever dialog it shows, then quit.
 
-        An editor writing a file stays until its save ends and closes it, so
-        the app ends with its last window; one whose save fails stays open with
-        its error and its changes. An editor reading files closes, its read
-        left to end unseen.
+        An editor writing files (a save, split parts, an exported page) stays
+        until they are written and then closes, so the app ends with its last
+        window; one whose save fails stays open with its error and its changes.
+        An editor reading files closes, its read left to end unseen.
         """
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
-        saving = [
+        writing = [
             window
             for window in self.get_windows()
-            if isinstance(window, PDFEditorWindow) and window._writing
+            if isinstance(window, PDFEditorWindow) and window.writing_files()
         ]
-        for editor in saving:
-            editor._close_after_save = True
-        closing = [window for window in self.get_windows() if window not in saving]
+        for editor in writing:
+            editor.close_once_written()
+        closing = [window for window in self.get_windows() if window not in writing]
         self._prepare_windows_for_shutdown(closing)
         for window in closing:
             window.destroy()
-        if not saving:
+        if not writing:
             self.quit()
 
     def _on_shutdown(self, *_args: object) -> None:

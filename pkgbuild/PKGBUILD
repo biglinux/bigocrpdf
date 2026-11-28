@@ -63,8 +63,6 @@ source=("${pkgname}::git+${url}.git")
 sha256sums=('SKIP')
 
 optdepends=(
-	# Resource detection
-	'python-psutil: accurate available-memory detection'
 	# Screenshot capture
 	'spectacle: screenshot capture on KDE Plasma'
 	'gnome-screenshot: screenshot capture on GNOME'

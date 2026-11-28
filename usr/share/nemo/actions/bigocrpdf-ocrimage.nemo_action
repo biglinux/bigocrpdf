@@ -66,4 +66,4 @@ Comment[zh_TW]=使用 OCR 從影像中擷取文字
 Icon-Name=bigocrimage
 Exec=bigocrimage %F
 Selection=s
-Mimetypes=image/apng;image/avif;image/gif;image/jpeg;image/png;image/bmp;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/tiff;image/webp;
+Mimetypes=image/avif;image/gif;image/jpeg;image/png;image/bmp;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/tiff;image/webp;

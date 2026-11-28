@@ -193,7 +193,9 @@ def _gpu_crashing_worker(tmp_path: Path, crash: str) -> str:
         + ('[ -n "$gpu" ] && exec 0<&-\n' if crash == "input_closed" else "")
         + 'echo \'{"ready": true, "tier": 3}\'\n'
         + (f'[ -n "$gpu" ] && {kill}\n' if crash == "after_ready" else "")
-        + (f'[ -n "$gpu" ] && {{ sleep 0.3; {kill}; }}\n' if crash == "input_closed" else "")
+        # Dying well within the second the worker waits for an exit status
+        # after a closed input, even on a loaded machine.
+        + (f'[ -n "$gpu" ] && {{ sleep 0.05; {kill}; }}\n' if crash == "input_closed" else "")
         + (f'[ -n "$gpu" ] && {{ read -r _; {kill}; }}\n' if crash == "on_request" else "")
         + f"while read -r _; do echo '{json.dumps(_PAGE)}'; done\n"
     )

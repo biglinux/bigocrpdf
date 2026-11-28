@@ -514,7 +514,11 @@ def test_clipboard_uri_toast_reports_only_files_actually_queued(tmp_path):
 
     controller.settings.add_files.assert_called_once_with([one])
     controller.ui.update_file_info.assert_called_once_with()
-    controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
+    # The file left out is named too, not skipped in silence.
+    assert [entry.args[0] for entry in controller.ui.show_toast.call_args_list] == [
+        "Already in the queue: duplicate.pdf",
+        "1 file added from clipboard",
+    ]
 
 
 def test_clipboard_counts_pdfs_now_and_images_after_merge_choice(tmp_path):

@@ -1,9 +1,10 @@
 """
 Orientation detection and correction for document images.
 
-Detects whether a document is rotated 0°, 90°, 180°, or 270° and provides
-correction. Uses a multi-signal approach: Hough lines, edge energy, and
-aspect ratio analysis.
+Detects a page turned sideways (90° or 270°) and turns it. Uses a
+multi-signal approach: Hough lines, edge energy, and aspect ratio analysis.
+These signals see which way the lines run, not which way the text faces, so
+an upside-down page is not detected.
 """
 
 import logging
@@ -21,7 +22,7 @@ _HOUGH_MAX_SIDE = 1600
 
 
 def detect_orientation(img: np.ndarray, config: "OCRConfig") -> int:
-    """Detect document orientation (0, 90, 180, or 270 degrees).
+    """Detect a page turned sideways: 0, 90 or 270 degrees.
 
     Uses a multi-signal approach:
     1. Aspect ratio check: documents are typically portrait
