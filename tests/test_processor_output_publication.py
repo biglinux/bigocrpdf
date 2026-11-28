@@ -1194,3 +1194,34 @@ def test_cancel_during_the_completion_callback_never_raises(tmp_path: Path) -> N
     )
 
     callback.assert_called_once_with("in.pdf", [str(tmp_path / "out.pdf")], "", [])
+
+
+@pytest.mark.parametrize("use_original_filename", (False, True))
+def test_longest_input_name_gets_an_output_name_a_filesystem_takes(
+    tmp_path: Path, use_original_filename: bool
+) -> None:
+    source = tmp_path / ("é" * 125 + "a.pdf")
+    # NAME_MAX, 255 bytes, is the longest name a Linux filesystem takes.
+    assert len(os.fsencode(source.name)) == 255
+    _write_pdf(source)
+    settings = _batch_settings(Path(), tmp_path / "txt")
+    settings.use_original_filename = use_original_filename
+    settings.display_name = lambda path: Path(path).name
+    processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
+    processor._record_processing_history = MagicMock()
+    processor._setup_processing()
+
+    def succeed(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged)
+        return ProcessingStats(pages_total=1, pages_processed=1)
+
+    engine = MagicMock()
+    engine.process.side_effect = succeed
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
+        (output,) = processor._process_single_file(str(source))[3]
+
+    name = Path(output).name
+    assert len(os.fsencode(name)) <= 255 - len("-9999-999")
+    assert name.startswith("é" * 100)
+    assert name.endswith(".pdf" if use_original_filename else "-ocr.pdf")
+    assert _pdf_page_count(Path(output)) == 1
