@@ -323,3 +323,33 @@ class TestCheckpointManager:
         assert checkpoint_path.is_symlink()
         assert not target.exists()
         assert self._make_manager(tmp_path).has_incomplete_session() is False
+
+
+def test_resume_drops_generated_inputs_the_exit_removed(tmp_path: Path) -> None:
+    scan = tmp_path / "scan.pdf"
+    scan.write_bytes(b"%PDF-1.7\n")
+    removed = tmp_path / "bigocrpdf_images_1.pdf"
+    not_mounted = tmp_path / "usb" / "letter.pdf"
+    manager = CheckpointManager(tmp_path / "state")
+    manager.start_session(
+        [str(removed), str(scan), str(not_mounted)],
+        original_file_paths={str(removed): str(tmp_path / "photo.png")},
+    )
+    restarted = CheckpointManager(tmp_path / "state")
+
+    info = restarted.get_incomplete_session_info()
+
+    assert info is not None
+    assert info["pending_file_list"] == [str(scan), str(not_mounted)]
+    assert restarted.resume_session() == ([str(scan), str(not_mounted)], {})
+
+
+def test_session_with_only_removed_generated_inputs_is_discarded(tmp_path: Path) -> None:
+    removed = tmp_path / "bigocrpdf_images_1.pdf"
+    CheckpointManager(tmp_path / "state").start_session(
+        [str(removed)], original_file_paths={str(removed): str(tmp_path / "photo.png")}
+    )
+    restarted = CheckpointManager(tmp_path / "state")
+
+    assert restarted.has_incomplete_session() is False
+    assert not (tmp_path / "state" / "checkpoint.json").exists()

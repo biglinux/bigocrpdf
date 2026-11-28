@@ -234,15 +234,14 @@ class CheckpointManager:
             True if an incomplete session exists
         """
         checkpoint = self._load_checkpoint()
-        if not checkpoint:
+        if not checkpoint or checkpoint.is_complete:
             return False
-
-        # Session is incomplete if not marked complete and has pending files
-        if checkpoint.is_complete:
-            return False
-
-        pending = self._get_pending_files(checkpoint)
-        return len(pending) > 0
+        if self._get_pending_files(checkpoint):
+            return True
+        # Nothing is left to resume: the generated inputs it left were removed.
+        if self._current_checkpoint is None:
+            self.discard_session()
+        return False
 
     def get_incomplete_session_info(self) -> dict[str, Any] | None:
         """Get information about an incomplete session.
@@ -356,7 +355,15 @@ class CheckpointManager:
             List of file paths that haven't been processed
         """
         processed = set(checkpoint.files_completed) | set(checkpoint.files_failed)
-        return [f for f in checkpoint.files_to_process if f not in processed]
+        # A generated input lives in the temporary folder, which the exit of
+        # the run that made it cleared; a person's file may be on a drive not
+        # mounted yet, and stays.
+        return [
+            path
+            for path in checkpoint.files_to_process
+            if path not in processed
+            and (path not in checkpoint.original_file_paths or os.path.exists(path))
+        ]
 
     def _save_checkpoint(self) -> None:
         """Persist current checkpoint to disk."""
