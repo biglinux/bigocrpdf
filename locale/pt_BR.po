@@ -1033,17 +1033,17 @@ msgstr "Otimizando a compressão das imagens..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 #, python-brace-format
-msgid "{count} image re-encoded with JBIG2"
-msgid_plural "{count} images re-encoded with JBIG2"
-msgstr[0] "{count} imagem recodificada com JBIG2"
-msgstr[1] "{count} imagens recodificadas com JBIG2"
+msgid "{count} page re-encoded with JBIG2"
+msgid_plural "{count} pages re-encoded with JBIG2"
+msgstr[0] "{count} página recodificada com JBIG2"
+msgstr[1] "{count} páginas recodificadas com JBIG2"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 #, python-brace-format
-msgid "{count} image re-encoded with CCITT G4"
-msgid_plural "{count} images re-encoded with CCITT G4"
-msgstr[0] "{count} imagem recodificada com CCITT G4"
-msgstr[1] "{count} imagens recodificadas com CCITT G4"
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} página recodificada com CCITT G4"
+msgstr[1] "{count} páginas recodificadas com CCITT G4"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."

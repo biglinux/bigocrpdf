@@ -964,15 +964,15 @@ msgstr ""
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 #, python-brace-format
-msgid "{count} image re-encoded with JBIG2"
-msgid_plural "{count} images re-encoded with JBIG2"
+msgid "{count} page re-encoded with JBIG2"
+msgid_plural "{count} pages re-encoded with JBIG2"
 msgstr[0] ""
 msgstr[1] ""
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 #, python-brace-format
-msgid "{count} image re-encoded with CCITT G4"
-msgid_plural "{count} images re-encoded with CCITT G4"
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
 msgstr[0] ""
 msgstr[1] ""
 
