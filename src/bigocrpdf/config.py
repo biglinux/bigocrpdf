@@ -79,7 +79,7 @@ def parse_command_line() -> argparse.Namespace:
     Returns:
         Parsed command line arguments.
     """
-    parser = argparse.ArgumentParser(description=APP_DESCRIPTION_KEY)
+    parser = argparse.ArgumentParser(description=get_app_description())
     parser.add_argument(
         "-v",
         "--version",
