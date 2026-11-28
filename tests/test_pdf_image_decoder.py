@@ -464,6 +464,29 @@ def test_bilevel_bomb_refused_within_its_samples(decoder) -> None:
         assert decoder.open(image, _MAX_PIXELS) is None
 
 
+@pytest.mark.parametrize("encoding", ["ccitt", "jbig2"])
+def test_dithered_fax_page_decodes(decoder, encoding: str) -> None:
+    """An A4 page scanned at 600 dpi as a 50% dither, the hardest page for
+    the CCITT and JBIG2 decoders, decodes within the budget."""
+    if encoding == "jbig2" and not jbig2enc_available():
+        pytest.skip("jbig2enc is not installed")
+    width, height = 4960, 7016
+    dither = np.where(np.random.default_rng(0).random((height, width)) < 0.5, 0, 255)
+    pixels = dither.astype(np.uint8)
+    with pikepdf.Pdf.new() as pdf:
+        xobjects = pikepdf.Dictionary(Im0=pikepdf.Stream(pdf, b""))
+        if encoding == "ccitt":
+            _embed_ccitt(pdf, xobjects, "/Im0", *encode_ccitt_g4(pixels))
+        else:
+            _embed_jbig2(pdf, xobjects, "/Im0", encode_jbig2(pixels), width, height)
+        del dither, pixels
+
+        decoded = decoder.open(xobjects.Im0, _MAX_PIXELS)
+
+    assert decoded is not None
+    assert decoded.size == (width, height)
+
+
 def _svg() -> bytes:
     return b'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><text>X</text></svg>'
 

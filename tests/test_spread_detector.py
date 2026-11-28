@@ -185,10 +185,7 @@ def test_text_without_boxes_kept_whole():
         _make_box(10, 60, page_num=3, y=10, text="Closing line"),
     ]
     _boxes, split_map = detect_and_split_spreads(boxes)
-    text = (
-        "Left line 1 Right line 1\nLeft line 2 Right line 2\n\n"
-        "Typed native page\n\nClosing line"
-    )
+    text = "Left line 1 Right line 1\nLeft line 2 Right line 2\n\nTyped native page\n\nClosing line"
 
     assert split_map == {1: (1, 2)}
     assert split_text_by_spreads(text, boxes, split_map) == text

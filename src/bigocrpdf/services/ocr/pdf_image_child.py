@@ -35,6 +35,12 @@ def _decode_bytes(pixels: int, components: int, bits: int) -> int:
     return 4 * samples + 2 * pillow * pixels
 
 
+# pikepdf decodes CCITT through libtiff, which needed 4 bytes a pixel beside
+# three times the payload for an A4 page scanned at 600 dpi as a 50% dither,
+# the most runs a fax page holds; one more leaves a margin.
+_CCITT_DECODE_BYTES_PER_PIXEL = 5
+
+
 def _declared_components(xobject: pikepdf.Stream) -> int:
     """The samples per pixel the image's color space declares, one to four:
     no decoder here keeps more, and an unknown space counts four."""
@@ -161,9 +167,12 @@ def decode_image(payload: bytes, max_pixels: int) -> Image.Image:
         if not 1 <= bits <= 16:
             raise ValueError(f"{bits} bits per component")
         components = _declared_components(xobject)
-        limit_memory(_decode_bytes(width * height, components, bits) + 3 * len(payload))
         filters = xobject.get("/Filter")
         filters = list(filters) if isinstance(filters, pikepdf.Array) else [filters]
+        budget = _decode_bytes(width * height, components, bits)
+        if filters[-1] == pikepdf.Name.CCITTFaxDecode:
+            budget = max(budget, _CCITT_DECODE_BYTES_PER_PIXEL * width * height)
+        limit_memory(budget + 3 * len(payload))
         if str(filters[-1]) in ("/DCTDecode", "/JPXDecode"):
             stored = _under_last_filter(pdf, xobject, filters)
             if not stores_its_format(str(filters[-1]), stored):
