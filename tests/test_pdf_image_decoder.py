@@ -803,11 +803,27 @@ for answer in (json.loads(sys.argv[1]), {"done": True}):
         ),
         ({"kind": "image", "max_pixels": 100}, {"mode": "L", "size": [1, 1], "palette": [0] * 3}),
         ({"kind": "image", "max_pixels": 100}, {"mode": "P", "size": [1, 1]}),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "L", "size": [11, 10]}),
+        (
+            {"kind": "jpeg", "max_pixels": 100, "reduced_pixels": 0},
+            {"mode": "L", "size": [11, 10]},
+        ),
+        (
+            {"kind": "image", "max_pixels": 100},
+            {"mode": "P", "size": [1, 1], "palette": [256, 0, 0]},
+        ),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "P", "size": [1, 1], "palette": [0, 0]}),
+        (
+            {"kind": "image", "max_pixels": 100},
+            {"mode": "P", "size": [1, 1], "palette": [0] * 771},
+        ),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "L", "size": [1, 1], "pad": "x" * 70_000}),
     ],
 )
 def test_answer_of_another_request_refused(monkeypatch, fields, answer) -> None:
-    """A decoding process answering with a frame its request does not ask
-    for is refused like any malformed answer."""
+    """Guards: security refusal: a decoding process answering with a frame
+    its request does not ask for, an image past its pixels, a malformed
+    palette or a header past 64 KiB is refused like any malformed answer."""
     monkeypatch.setattr(
         decoding_process,
         "confined",
