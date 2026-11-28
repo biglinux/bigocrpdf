@@ -745,14 +745,17 @@ class ConclusionExportMixin(ConclusionPageState):
 
         if cancelled:
             self.window.ui.show_toast(
-                _("Cancelled — saved {ok} of {total}").format(ok=saved, total=total)
+                ngettext(
+                    "Cancelled: saved {ok} of {total} file",
+                    "Cancelled: saved {ok} of {total} files",
+                    total,
+                ).format(ok=saved, total=total)
             )
         elif failed:
             self.window.ui.show_toast(
-                _("Saved {ok}; {n} failed").format(
-                    ok=saved,
-                    n=failed,
-                )
+                ngettext(
+                    "Saved {ok}; {n} file failed", "Saved {ok}; {n} files failed", failed
+                ).format(ok=saved, n=failed)
             )
         else:
             self.window.ui.show_toast(
