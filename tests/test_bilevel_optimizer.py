@@ -376,3 +376,51 @@ def test_16_bit_scan_keeps_ink(tmp_path: Path) -> None:
         shown = np.asarray(PdfImage(xobject).as_pil_image().convert("L"))
     assert shown[200, 200] == 0
     assert shown[50, 50] == 255
+
+
+def _redrawn_fax_pdf(tmp_path: Path, mark: str) -> Path:
+    """A page drawn, as the pipeline draws a corrected fax page, from a JPEG
+    of its render: black text on white, turned a little, with ``mark``."""
+    import cv2
+
+    page = np.full((1754, 1240), 255, dtype=np.uint8)
+    for row in range(30):
+        cv2.putText(page, "Fax line of text " * 3, (60, 80 + row * 55), 0, 0.9, 0, 2)
+    turn = cv2.getRotationMatrix2D((620, 877), 1.3, 1.0)
+    page = cv2.cvtColor(
+        cv2.warpAffine(page, turn, (1240, 1754), borderMode=cv2.BORDER_REPLICATE),
+        cv2.COLOR_GRAY2BGR,
+    )
+    if mark == "red stamp":
+        cv2.circle(page, (1000, 1550), 50, (40, 40, 200), 6)
+    elif mark == "gray photo":
+        gradient = np.tile(np.linspace(40, 220, 300).astype(np.uint8), (200, 1))
+        page[1450:1650, 800:1100] = cv2.cvtColor(gradient, cv2.COLOR_GRAY2BGR)
+    image_path = tmp_path / "page.jpg"
+    cv2.imwrite(str(image_path), page, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    pdf_path = tmp_path / "redrawn.pdf"
+    pdf = canvas.Canvas(str(pdf_path), pagesize=(595, 842))
+    pdf.drawImage(str(image_path), 0, 0, 595, 842)
+    pdf.showPage()
+    pdf.save()
+    return pdf_path
+
+
+@pytest.mark.parametrize(
+    ("mark", "force", "optimized"),
+    [("none", False, 1), ("red stamp", False, 0), ("gray photo", False, 0), ("red stamp", True, 1)],
+)
+def test_fax_page_bilevel_unless_marked(
+    tmp_path: Path, mark: str, force: bool, optimized: int
+) -> None:
+    """A colored stamp or a photo drawn over a fax page keeps the page's
+    image as it is, unless every image is to be made black and white."""
+    pdf_path = _redrawn_fax_pdf(tmp_path, mark)
+
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+        count = optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS, force_bilevel=force)
+
+    assert count == optimized
+    with pikepdf.open(pdf_path) as pdf:
+        [xobject] = pdf.pages[0].Resources.XObject.values()
+        assert (xobject.Filter == Name.CCITTFaxDecode) is bool(optimized)
