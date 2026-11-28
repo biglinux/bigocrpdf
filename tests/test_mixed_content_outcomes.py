@@ -13,6 +13,7 @@ from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, OutputNote, ProcessingStats
+from bigocrpdf.services.ocr.native_text_verification import _save_visible_text_page
 from bigocrpdf.services.ocr.pdf_assembly import (
     DisplayFrame,
     append_text_to_page,
@@ -25,10 +26,7 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
     parse_pdfimages_list,
 )
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
-from bigocrpdf.services.ocr.pipeline_mixed_content import (
-    MixedContentMixin,
-    _save_visible_text_page,
-)
+from bigocrpdf.services.ocr.pipeline_mixed_content import MixedContentMixin
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
@@ -945,14 +943,26 @@ def test_visible_text_page_keeps_inherited_attributes(tmp_path: Path) -> None:
         helvetica = pikepdf.Dictionary(
             Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
         )
+        # 300 KB of noise pdftotext has no use for.
+        scan = pdf.make_stream(
+            np.random.default_rng(0).bytes(300 * 1024),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=600,
+            Height=512,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+        )
         pdf.Root.Pages.Resources = pikepdf.Dictionary(
-            Font=pikepdf.Dictionary(F1=pdf.make_indirect(helvetica))
+            Font=pikepdf.Dictionary(F1=pdf.make_indirect(helvetica)),
+            XObject=pikepdf.Dictionary(Im0=scan),
         )
         pdf.Root.Pages.MediaBox = pikepdf.Array([0, 0, 300, 200])
         pdf.Root.Pages.Rotate = 90
         del page.obj["/MediaBox"]
         del page.obj["/Resources"]
         page.Contents = pdf.make_stream(
+            b"q 300 0 0 200 0 0 cm /Im0 Do Q "
             b"BT /F1 9 Tf 3 Tr 10 10 Td (OLDLAYER) Tj ET BT /F1 9 Tf 10 50 Td (TYPEDWORD) Tj ET"
         )
         own_keys = sorted(page.obj.keys())
@@ -965,6 +975,7 @@ def test_visible_text_page_keeps_inherited_attributes(tmp_path: Path) -> None:
         shown = saved.pages[0]
         assert (int(shown.Rotate), list(shown.MediaBox)) == (90, [0, 0, 300, 200])
     assert _page_text(visible).split() == ["TYPEDWORD"]
+    assert visible.stat().st_size < 50 * 1024
 
 
 @requires_pdftotext

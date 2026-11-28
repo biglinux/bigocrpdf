@@ -14,8 +14,8 @@ from bigocrpdf.constants import MIN_IMAGE_BOX_SIZE_PX
 from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.native_text_verification import (
-    extract_native_text_spans,
     verify_ocr_results_with_native_spans,
+    visible_native_text_spans,
 )
 from bigocrpdf.services.ocr.ocr_document_pages import (
     average_confidence,
@@ -46,7 +46,7 @@ from bigocrpdf.services.ocr.pipeline_mixed_content_pages import (
     _reflow_text,
     omitted_pages,
 )
-from bigocrpdf.services.ocr.ppocr_native import Worker, temp_file
+from bigocrpdf.services.ocr.ppocr_native import Worker
 from bigocrpdf.services.ocr.rotation import (
     PageRotation,
     apply_editor_changes,
@@ -125,52 +125,6 @@ def _apply_page_modifications(pdf: pikepdf.Pdf, page_modifications: list[dict] |
     apply_editor_changes(pdf, apply_editor_modifications(rotations, page_modifications))
 
 
-# The page attributes a page tree node passes down to its pages (ISO 32000-1, 7.7.3.4).
-_INHERITED_PAGE_KEYS = ("/Resources", "/MediaBox", "/CropBox", "/Rotate")
-
-
-def _save_visible_text_page(page: pikepdf.Page, path: Path) -> None:
-    """Save ``page`` alone to ``path``, shown as in its document, without the
-    invisible text an earlier OCR pass left on it."""
-    # Appending copies the page's own entries alone, so those it inherits
-    # are set on it for the copy and taken off again.
-    inherited = {
-        key: value
-        for key in _INHERITED_PAGE_KEYS
-        if key not in page.obj and (value := _inherited_page_attribute(page, key)) is not None
-    }
-    with pikepdf.new() as scratch:
-        try:
-            for key, value in inherited.items():
-                page.obj[key] = value
-            scratch.pages.append(page)
-        finally:
-            for key in inherited:
-                del page.obj[key]
-        strip_invisible_text(scratch.pages[0], scratch)
-        scratch.save(path, stream_decode_level=pikepdf.StreamDecodeLevel.none)
-
-
-def _inherited_page_attribute(page: pikepdf.Page, key: str) -> pikepdf.Object | None:
-    """The page's ``key``, its own or its nearest ancestor's, or None.
-
-    kept: rotation.inherited_rotation walks the same /Parent chain for a
-    /Rotate it also reads as a number.
-    """
-    node = page.obj
-    seen: set[tuple[int, int]] = set()
-    while isinstance(node, pikepdf.Dictionary):
-        if key in node:
-            return node[key]
-        # A /Parent chain that loops ends at the first node seen again.
-        if node.is_indirect:
-            if node.objgen in seen:
-                return None
-            seen.add(node.objgen)
-        node = node.get("/Parent")
-    return None
-
-
 def _prefer_native_text(
     source_pdf: Path,
     page: pikepdf.Page,
@@ -195,16 +149,9 @@ def _prefer_native_text(
     is compared: pdftotext would read that layer as the page's own.
     """
     try:
-        if page_has_ocr_text(page):
-            with temp_file(".pdf") as visible_page:
-                _save_visible_text_page(page, Path(visible_page))
-                spans = extract_native_text_spans(
-                    Path(visible_page), 1, image_size_px, source_rect_pts=source_rect_pts
-                )
-        else:
-            spans = extract_native_text_spans(
-                source_pdf, page_num, image_size_px, source_rect_pts=source_rect_pts
-            )
+        spans = visible_native_text_spans(
+            source_pdf, page, page_num, image_size_px, source_rect_pts=source_rect_pts
+        )
         if not spans:
             return ocr_results
         verified, accepted = verify_ocr_results_with_native_spans(ocr_results, spans)
