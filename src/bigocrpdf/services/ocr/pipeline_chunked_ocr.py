@@ -121,14 +121,12 @@ def _keep_better_quarter_turn(result: dict, ocr_worker: Worker, ocr_path: str) -
     """Read a page turned sideways once more, the other way up, and keep the better reading.
 
     detect_orientation sees that the lines run vertically, not which way the
-    text faces. The page image follows the reading kept: ``image_upside_down``
-    has it drawn turned 180 degrees, over the OCR boxes of that reading.
+    text faces. A standalone page image follows the reading kept:
+    ``image_upside_down`` has it drawn turned 180 degrees, over the OCR boxes
+    of that reading. An overlay page keeps its image and maps the text
+    through the turn found.
     """
-    if (
-        result["orientation_angle"] not in (90, 270)
-        or not result["standalone"]
-        or result.get("ocr_raw") is None
-    ):
+    if result["orientation_angle"] not in (90, 270) or result.get("ocr_raw") is None:
         return
     page_num = result["page_num"]
     image = cv2.imread(ocr_path, cv2.IMREAD_UNCHANGED)
@@ -148,7 +146,16 @@ def _keep_better_quarter_turn(result: dict, ocr_worker: Worker, ocr_path: str) -
         return
     result["ocr_raw"] = turned_raw
     result["orientation_angle"] = 360 - result["orientation_angle"]
-    result["image_upside_down"] = True
+    if result["standalone"]:
+        result["image_upside_down"] = True
+    elif result.get("crop_applied") and result.get("crop_original_size_px"):
+        # The crop sits at the opposite corner of the page turned the other way up.
+        offset_x, offset_y = result["crop_offset_px"]
+        full_width, full_height = result["crop_original_size_px"]
+        result["crop_offset_px"] = (
+            full_width - offset_x - result["proc_w"],
+            full_height - offset_y - result["proc_h"],
+        )
     logger.info(f"Page {page_num}: orientation {result['orientation_angle']}° CW reads better")
 
 
@@ -228,6 +235,9 @@ class ChunkedOCRMixin(OCRJobHost):
             and not result.get("geometry_applied")
         ):
             return ocr_path, None
+        # The worker read the page from a render and turned it as its text runs.
+        if result.get("rendered_source") and result.get("orientation_angle"):
+            return ocr_path, None
 
         rendered_ocr = render_page_for_ocr(
             input_pdf,
@@ -295,7 +305,12 @@ class ChunkedOCRMixin(OCRJobHost):
         processed image, or mapped into a smaller image rectangle, has another
         frame.
         """
-        if result["standalone"] or result.get("crop_applied") or page_info.get("rotation", 0):
+        if (
+            result["standalone"]
+            or result.get("crop_applied")
+            or result.get("orientation_angle")
+            or page_info.get("rotation", 0)
+        ):
             return False
         image_rect = page_info.get("image_rect")
         if image_rect is None:
@@ -683,11 +698,14 @@ class ChunkedOCRMixin(OCRJobHost):
             masked = page_num in masked_pages
 
             # DjVu-like pages with FG/BG/mask layer separation:
-            # - If user wants image modifications (geometry or format change),
-            #   render the composited page via pdftoppm and process normally.
+            # - If user wants image modifications (geometry or format change)
+            #   or the page turned upright for OCR, render the composited page
+            #   via pdftoppm and process normally.
             # - Otherwise, skip geometry to preserve the original composite
             #   via overlay mode.
-            use_rendered_source = masked and (format_changed or geometry_enabled)
+            use_rendered_source = masked and (
+                format_changed or geometry_enabled or self.config.enable_orientation_detection
+            )
             # A page read from a render because its image is too large keeps
             # that image, uncorrected, beside the OCR text, unless the user
             # asked for the images to be re-encoded.

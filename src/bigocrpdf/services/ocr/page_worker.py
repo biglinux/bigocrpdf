@@ -418,7 +418,8 @@ def _replace_with_rendered_source(
 
     rendered_img = cv2.imread(rendered_source_path, cv2.IMREAD_COLOR)
     if rendered_img is None:
-        return original_img, rendered_source_path
+        _cleanup_rendered_source(rendered_source_path)
+        return original_img, None
 
     logger.info(
         f"Page {page_num}: using pdftoppm-rendered source "
@@ -640,6 +641,7 @@ def process_page(args: dict[str, Any]) -> dict[str, Any]:
             processed_img,
             preprocessor,
         )
+        result["rendered_source"] = rendered_source_path is not None
 
         scratch_dir = args.get("scratch_dir")
         # An overlay page keeps its original image: only a standalone page is drawn.
