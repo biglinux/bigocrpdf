@@ -104,7 +104,7 @@ class EditorHelpController:
         shortcuts = [
             ("Ctrl+Z", _("Undo last action")),
             ("Ctrl+A", _("Select all pages")),
-            ("Ctrl+S", _("Save and close")),
+            ("Ctrl+S", _("Save")),
             ("Delete", _("Remove or restore selected pages")),
             ("Ctrl+L / Ctrl+R", _("Rotate left / right")),
             ("Ctrl+Up", _("Move up")),
@@ -139,7 +139,7 @@ class EditorHelpController:
             _("Drag and drop pages to reorder them"),
             _("Right-click a page to save it as image or PDF"),
             _("Drag external files onto the editor to add them"),
-            _("Use the menu to compress or split documents"),
+            _("Use the sidebar to compress or split documents"),
         ]
         for tip in tip_items:
             label = Gtk.Label(label=f"• {tip}")
@@ -162,7 +162,7 @@ class EditorHelpController:
         close_btn.set_size_request(140, 36)
         close_btn.set_halign(Gtk.Align.CENTER)
         set_a11y_label(close_btn, _("Got it"))
-        close_btn.connect("clicked", lambda _: dialog.close())
+        close_btn.connect("clicked", lambda button: button.get_ancestor(Adw.Dialog).close())
         dialog.set_default_widget(close_btn)
         bottom.append(close_btn)
         content.append(bottom)

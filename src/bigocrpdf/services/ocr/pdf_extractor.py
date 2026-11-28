@@ -280,9 +280,17 @@ class _PageFacts(NamedTuple):
     decoded_jpegs: set[int]
 
 
-def _page_facts(pdf_path: Path, start_page: int, end_page: int) -> _PageFacts:
+def _page_facts(
+    pdf_path: Path, start_page: int, end_page: int, image_objects: set[int]
+) -> _PageFacts:
+    """Page sizes, text-rich pages, and which of ``image_objects`` (those
+    pdfimages lists, forms included) are JPEGs drawn through a /Decode."""
     facts = _PageFacts({}, set(), set())
     with pikepdf.open(pdf_path) as pdf:
+        for number in image_objects:
+            image = pdf.get_object((number, 0))
+            if isinstance(image, pikepdf.Stream) and jpeg_decode_map(image):
+                facts.decoded_jpegs.add(number)
         for page_num, page in enumerate(pdf.pages, 1):
             if not start_page <= page_num <= end_page:
                 continue
@@ -290,12 +298,6 @@ def _page_facts(pdf_path: Path, start_page: int, end_page: int) -> _PageFacts:
                 facts.dimensions[page_num] = page_size_points(page)
             if _page_has_substantial_vector_text(page):
                 facts.text_rich_pages.add(page_num)
-            facts.decoded_jpegs.update(
-                xobject["obj"]
-                for name, xobject in _get_page_xobjects(page).items()
-                if isinstance(image := page.Resources.XObject[name], pikepdf.Stream)
-                and jpeg_decode_map(image)
-            )
     return facts
 
 
@@ -521,8 +523,14 @@ class PDFImageExtractor:
         self._run_pdfimages_extract(pdf_path, output_dir, start_page, end_page, page_range)
         _skip = skip_pages or set()
         fallback_pages: list[int] = []
+        image_objects = {
+            image.object_number
+            for images in image_mapping.values()
+            for image in images
+            if image.object_number is not None
+        }
         page_dimensions, text_rich_pages, decoded_jpegs = _page_facts(
-            pdf_path, start_page, end_page
+            pdf_path, start_page, end_page, image_objects
         )
 
         for i in range(num_pages_to_process):

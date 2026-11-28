@@ -54,7 +54,7 @@ MAX_PAGE_PIXELS = DEFAULT_MAX_IMAGE_MEGAPIXELS * 1_000_000
 
 # Exif orientations a page draws by turning the stored JPEG: the matrix that
 # puts the unit square holding the stored pixels upright on a width x height page.
-_TURNS: dict[int, Callable[[int, int], tuple[int, ...]]] = {
+_TURNS: dict[int, Callable[[float, float], tuple[float, ...]]] = {
     1: lambda width, height: (width, 0, 0, height, 0, 0),
     3: lambda width, height: (-width, 0, 0, -height, width, height),
     6: lambda width, height: (0, -height, width, 0, 0, height),
@@ -158,8 +158,9 @@ class ImageFile:
 
     def write_pdf_pages(self, folder: str, number: int) -> list[str]:
         """Write each page as a one-page PDF in ``folder``, named from
-        ``number`` on, and return their paths. A page is one point per pixel
-        of the page as decoded within ``MAX_PAGE_PIXELS``.
+        ``number`` on, and return their paths. A page takes the size the
+        resolution the file states gives it, or one point per pixel when it
+        states none, of the page as decoded within ``MAX_PAGE_PIXELS``.
 
         A JPEG that a PDF draws as stored, turned by the matrix, keeps the
         data a decoder reads, without its metadata. Other pages are stored
@@ -176,7 +177,8 @@ class ImageFile:
         for frame in self._frames("pages", MAX_PAGE_PIXELS, None, 0, -1):
             path = os.path.join(folder, f"{number + len(paths)}.pdf")
             with frame.image() as page:
-                _write_decoded_page(page, frame.header.get("lossy") is True, path)
+                points = _page_points(page.size, frame.header.get("dpi"), frame.header.get("scale"))
+                _write_decoded_page(page, frame.header.get("lossy") is True, path, points)
             paths.append(path)
         return paths
 
@@ -246,10 +248,30 @@ def _write_stored_jpeg(path: str, stored: Any, data: bytes, name: str) -> None:
     if mode == "CMYK" and adobe:
         # Adobe applications store CMYK JPEGs inverted.
         keys["/Decode"] = pikepdf.Array([1, 0] * 4)
-    _write_page_pdf(path, (page[0], page[1]), data, keys, turn(*page))
+    points = _page_points((page[0], page[1]), stored.get("dpi"), 1)
+    _write_page_pdf(path, points, data, keys, turn(*points))
 
 
-def _write_decoded_page(page: Image.Image, stored_lossily: bool, path: str) -> None:
+def _page_points(pixels: tuple[int, int], dpi: Any, scale: Any) -> tuple[float, float]:
+    """A page's size in points: its pixels at the resolution ``dpi`` the file
+    states, of an image decoded at 1/``scale``; one point a pixel when it
+    states no usable resolution."""
+    if not (
+        isinstance(dpi, list)
+        and len(dpi) == 2
+        # Writers that state no resolution often store 1 (Pillow's TIFF default).
+        and all(type(value) in (int, float) and 20 <= value <= 100_000 for value in dpi)
+    ):
+        return float(pixels[0]), float(pixels[1])
+    factor = 72 * (scale if type(scale) is int and scale > 0 else 1)
+    # PNG states pixels a metre: 300 dpi reads back as 299.9994.
+    (width, height), (across, down) = pixels, (round(value, 1) for value in dpi)
+    return round(width * factor / across, 3), round(height * factor / down, 3)
+
+
+def _write_decoded_page(
+    page: Image.Image, stored_lossily: bool, path: str, points: tuple[float, float]
+) -> None:
     if page.mode == "L" and not any(page.histogram()[1:255]):
         with page.convert("1", dither=Image.Dither.NONE) as bilevel:
             data, keys = _ccitt_g4(bilevel)
@@ -268,7 +290,7 @@ def _write_decoded_page(page: Image.Image, stored_lossily: bool, path: str) -> N
         data, keys = _flate_with_png_predictor(page)
     width, height = page.size
     keys |= {"/Width": width, "/Height": height}
-    _write_page_pdf(path, page.size, data, keys, (width, 0, 0, height, 0, 0))
+    _write_page_pdf(path, points, data, keys, (points[0], 0, 0, points[1], 0, 0))
 
 
 def _ccitt_g4(page: Image.Image) -> tuple[bytes, dict[str, Any]]:
@@ -316,10 +338,10 @@ def _flate_with_png_predictor(page: Image.Image) -> tuple[bytes, dict[str, Any]]
 
 def _write_page_pdf(
     path: str,
-    size: tuple[int, int],
+    size: tuple[float, float],
     data: bytes,
     image_keys: dict[str, Any],
-    placement: tuple[int, ...],
+    placement: tuple[float, ...],
 ) -> None:
     """A one-page PDF of ``size`` points drawing ``data``, an image stream
     already encoded as ``image_keys`` says, through ``placement``. The page

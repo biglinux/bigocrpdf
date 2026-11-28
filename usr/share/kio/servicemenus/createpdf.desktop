@@ -38,5 +38,5 @@ Name[uk]=Створити PDF
 Name[zh]=创建 PDF
 Name[zh_CN]=创建 PDF
 Name[zh_TW]=建立 PDF
-Icon=bigocrpdf
+Icon=bigocrpdf-editor
 Exec=bigocrpdf --edit %F

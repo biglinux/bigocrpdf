@@ -1232,3 +1232,19 @@ def test_cli_export_txt_falls_back_when_the_named_json_describes_another_pdf(
 
     assert exit_code == 0
     assert output_path.read_text(encoding="utf-8") == "text from the PDF layer"
+
+
+@pytest.mark.parametrize(
+    ("pixels", "points", "dpi"),
+    [
+        ((1654, 2339), (595.28, 841.89), 200),  # A4 scanned at 200 dpi
+        ((2339, 1654), (595.28, 841.89), 200),  # the same page drawn turned
+        ((2550, 3300), (612.0, 792.0), 300),  # Letter at 300 dpi
+        ((100, 100), (0.0, 0.0), 300),  # unknown drawn size
+    ],
+)
+def test_page_records_the_resolution_it_is_drawn_at(pixels, points, dpi) -> None:
+    """The ODT page size and layout thresholds come from this resolution."""
+    from bigocrpdf.services.ocr.ocr_document_pages import drawn_dpi
+
+    assert drawn_dpi(pixels, points, 300) == dpi

@@ -46,13 +46,6 @@ def _parse_page_ranges(text: str) -> list[tuple[int, int]]:
     )
 
 
-def _parse_page_list(text: str) -> list[int]:
-    """Parse a page specification string into sorted 1-indexed numbers."""
-    return sorted(
-        {page for start, end in _parse_page_ranges(text) for page in range(start, end + 1)}
-    )
-
-
 def _document_pages(spec: str, pdf_path: Path) -> list[int]:
     """The pages the page specification ``spec`` names in ``pdf_path``,
     refused before they are listed when a range ends past its last page."""

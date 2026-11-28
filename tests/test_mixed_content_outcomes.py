@@ -1616,3 +1616,29 @@ def test_typed_page_survives_refused_image(tmp_path: Path) -> None:
 
     assert stats.failed_pages == {1: "Unsupported or corrupted image file."}
     assert "The quarterly report lists every branch office." in _page_text(output)
+
+
+def test_stencil_scan_is_a_render_candidate(tmp_path: Path, monkeypatch) -> None:
+    """A 1-bit scan drawn as a stencil inside a form is no image the page
+    positions show: the page is rendered for OCR rather than copied unread."""
+    source = tmp_path / "stencil.pdf"
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page(page_size=(612, 792))
+        pdf.save(source)
+    stencil = ListedImage(1, 0, "stencil", 2550, 3300, "-", "ccitt", 300, 300, 7)
+    monkeypatch.setattr(
+        "bigocrpdf.services.ocr.pdf_image_analysis.list_pdf_images", lambda _path: [stencil]
+    )
+
+    mapping, _render_only = parse_pdfimages_list(source)
+
+    assert mapping == {1: [stencil]}
+    assert _mixed_render_candidates(None, {}, mapping, set(), 128.0) == {1}
+
+
+@pytest.mark.parametrize("kind", ["mask", "smask"])
+def test_layer_drawn_turned_covers_the_page(kind: str) -> None:
+    """A landscape mask drawn a quarter turned across a portrait page covers it."""
+    layer = ListedImage(1, 1, kind, 3300, 2550, "gray", "image", 300, 300, 8)
+
+    assert layer.covers_page((612.0, 792.0))

@@ -11,7 +11,7 @@ from bigocrpdf import set_process_environment
 from bigocrpdf.cli_editor_commands import _cmd_edit
 from bigocrpdf.cli_export_commands import _cmd_export_md, _cmd_export_odf, _cmd_export_txt
 from bigocrpdf.cli_ocr_commands import _cmd_ocr
-from bigocrpdf.cli_parser import _parse_page_list, _parse_ranges, build_parser, check_arguments
+from bigocrpdf.cli_parser import build_parser, check_arguments
 from bigocrpdf.cli_pdf_commands import (
     _cmd_compress,
     _cmd_delete,
@@ -27,7 +27,7 @@ from bigocrpdf.cli_terminal import TerminalSafeFormatter, terminal_safe
 from bigocrpdf.config import LOGGER_NAME
 from bigocrpdf.utils.i18n import _
 
-__all__ = ["_parse_page_list", "_parse_ranges", "build_parser", "main"]
+__all__ = ["build_parser", "main"]
 
 
 def _exit_on_termination(signum: int, _frame) -> None:

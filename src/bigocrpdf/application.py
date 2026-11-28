@@ -26,11 +26,12 @@ from bigocrpdf.config import (
 from bigocrpdf.ui.image_ocr_window import ImageOcrWindow
 from bigocrpdf.ui.image_ocr_window import shortcuts_dialog as image_shortcuts_dialog
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import shutdown_thumbnail_renderer
+from bigocrpdf.ui.shortcuts import build_shortcuts_dialog, keep_quit_over_dialogs
 from bigocrpdf.ui.widgets import load_css
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.icons import setup_icons
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_image_file
+from bigocrpdf.utils.pdf_utils import get_pdf_page_count, is_image_file
 from bigocrpdf.window import BigOcrPdfWindow
 
 if TYPE_CHECKING:
@@ -106,6 +107,7 @@ class BigOcrPdfApp(Adw.Application):
         self.connect("command-line", self.on_command_line)
         self.connect("handle-local-options", self.on_handle_local_options)
         self.connect("shutdown", self._on_shutdown)
+        keep_quit_over_dialogs(self)
 
         self._setup_actions()
 
@@ -275,6 +277,10 @@ class BigOcrPdfApp(Adw.Application):
             print(f"{APP_NAME} {APP_VERSION}")
             return 0  # Exit successfully
 
+        if options.contains("edit") and self._edit_in_place is None:
+            # Registration follows this signal: the editors of every --edit
+            # share one process of their own, named and grouped as the editor.
+            self.set_application_id(EDITOR_APP_ID)
         return -1  # Continue processing
 
     def on_command_line(
@@ -488,7 +494,7 @@ class BigOcrPdfApp(Adw.Application):
         if input_paths:
 
             def add_files_when_ready() -> bool:
-                win.file_manager.add_files(input_paths)
+                win.queue_opened_files(input_paths)
                 return False
 
             GLib.timeout_add(100, add_files_when_ready)
@@ -548,9 +554,11 @@ class BigOcrPdfApp(Adw.Application):
     def _open_images_in_editor(self, app: Adw.Application, image_paths: list[str]) -> None:
         """Open the images in a new editor, shown at once and busy while the
         first readable one becomes a temporary PDF off the main loop; the
-        images after it are added once it shows that PDF. The editor names
-        each image it could not open."""
+        images after it are added once it shows that PDF. Every page is an
+        image page, so what keys on a page's file sees the image. The editor
+        names each image it could not open."""
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+        from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
         from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
         from bigocrpdf.utils.image_pages import images_to_pdf
         from bigocrpdf.utils.temp_manager import remove_file
@@ -559,20 +567,22 @@ class BigOcrPdfApp(Adw.Application):
         editor.present()
         editor._set_saving(True, _("Adding pages…"))
 
-        def convert() -> tuple[int, str | None, list[tuple[str, Exception]]]:
-            """The index of the first image converted and its PDF, and the
-            images before it that failed, with why."""
+        def convert() -> tuple[int, str | None, int, list[tuple[str, Exception]]]:
+            """The index of the first image converted, its PDF and its pages,
+            and the images before it that failed, with why."""
             failures: list[tuple[str, Exception]] = []
             for index, path in enumerate(image_paths):
                 try:
-                    return index, images_to_pdf([path]), failures
+                    pdf_path = images_to_pdf([path])
                 except Exception as error:  # the editor reports it once the main loop has it
                     logger.exception("Failed to convert %s for the editor", path)
                     failures.append((path, error))
-            return len(image_paths), None, failures
+                    continue
+                return index, pdf_path, get_pdf_page_count(pdf_path), failures
+            return len(image_paths), None, 0, failures
 
-        def converted(result: tuple[int, str | None, list[tuple[str, Exception]]]) -> None:
-            index, pdf_path, failures = result
+        def converted(result: tuple[int, str | None, int, list[tuple[str, Exception]]]) -> None:
+            index, pdf_path, page_count, failures = result
             if editor._close_prepared:
                 # Closed by a quit while the image converted.
                 if pdf_path is not None:
@@ -597,6 +607,15 @@ class BigOcrPdfApp(Adw.Application):
                 )
             if pdf_path is None:
                 return
+            editor._initial_state = PDFDocument(
+                path=pdf_path,
+                pages=[
+                    PageState(
+                        page_number=number, position=number - 1, source_file=image_paths[index]
+                    )
+                    for number in range(1, page_count + 1)
+                ],
+            ).to_dict()
             if not editor.show_document(pdf_path, image_paths[index]):
                 remove_file(pdf_path)
             elif index + 1 < len(image_paths):
@@ -639,14 +658,7 @@ class BigOcrPdfApp(Adw.Application):
                 ),
             ),
         )
-
-        dialog = Adw.ShortcutsDialog()
-        for title, shortcuts in groups:
-            section = Adw.ShortcutsSection(title=title)
-            for shortcut_title, accelerator in shortcuts:
-                section.add(Adw.ShortcutsItem.new(shortcut_title, accelerator))
-            dialog.add(section)
-        return dialog
+        return build_shortcuts_dialog(groups)
 
     def on_about_action(self, _action: Gio.SimpleAction, _param: Any) -> None:
         """Show about dialog.

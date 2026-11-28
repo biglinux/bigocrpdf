@@ -681,3 +681,57 @@ def test_queue_takes_only_regular_files(
 
     assert added == 1
     assert settings.selected_files == [str(document)]
+
+
+def test_generated_pdf_keeps_its_images(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    tmp_path: Path,
+) -> None:
+    from bigocrpdf.utils import temp_manager
+
+    merged = tmp_path / "bigocr_images_merged.pdf"
+    merged.write_bytes(b"%PDF-1.4\n")
+    temp_manager.track_file(str(merged))
+    images = [str(tmp_path / f"page{number}.png") for number in (1, 2, 3)]
+    settings = OcrSettings()
+
+    assert settings._add_generated_file(str(merged), images[0], images)
+    assert settings.generated_sources == {str(merged): tuple(images)}
+
+    replacement = tmp_path / "edited.pdf"
+    replacement.write_bytes(b"%PDF-1.4\n")
+    assert settings._replace_file(str(merged), str(replacement))
+    assert settings.generated_sources == {str(replacement): tuple(images)}
+
+    assert settings._remove_file(str(replacement))
+    assert settings.generated_sources == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "kind", "images", "queued"),
+    (
+        ("scan.pdf", "file", False, True),
+        ("SCAN.PDF", "file", False, True),
+        ("photo.png", "file", True, True),
+        ("photo.png", "file", False, False),
+        ("notes.txt", "file", True, False),
+        ("folder.pdf", "directory", False, False),
+        ("pipe.png", "fifo", True, False),
+        ("missing.pdf", "missing", False, False),
+        ("", "missing", True, False),
+    ),
+)
+def test_queue_takes_regular_pdfs_and_images(
+    tmp_path: Path, name: str, kind: str, images: bool, queued: bool
+) -> None:
+    from bigocrpdf.services.settings import is_queueable_file
+
+    path = tmp_path / name if name else None
+    if path is not None and kind == "file":
+        path.write_bytes(b"content")
+    elif path is not None and kind == "directory":
+        path.mkdir()
+    elif path is not None and kind == "fifo":
+        os.mkfifo(path)
+
+    assert is_queueable_file(str(path) if path else "", images=images) is queued

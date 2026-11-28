@@ -12,6 +12,7 @@ import gi
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib
 
+from bigocrpdf.services.settings import is_queueable_file
 from bigocrpdf.ui.pdf_options_controller import PDFOptionsController
 from bigocrpdf.ui.text_viewer_controller import TextViewerController
 from bigocrpdf.utils.i18n import _, ngettext
@@ -157,23 +158,27 @@ class DialogsManager:
 
     def _split_queued_files(self, file_paths: list[str]) -> tuple[list[str], list[str]]:
         """The supported regular files the queue does not hold yet, and those it
-        holds already, as a queued PDF, as the image one was made from, or as
+        holds already, as a queued PDF, as an image one was made from, or as
         an image still on its way."""
+        settings = self._settings
         queued_identities = {
             os.path.realpath(path)
             for path in (
-                *self._settings.selected_files,
-                *self._settings.original_file_paths.values(),
+                *settings.selected_files,
+                *settings.original_file_paths.values(),
+                *(
+                    source
+                    for queued in settings.selected_files
+                    for source in settings.generated_sources.get(queued, ())
+                ),
             )
         } | self._pending_images
         new_files: list[str] = []
         already_queued: list[str] = []
         for file_path in file_paths:
-            if not (file_path.lower().endswith(".pdf") or is_image_file(file_path)):
-                logger.warning("Ignoring unsupported file: %s", file_path)
-            elif not os.path.isfile(file_path):
-                logger.warning("Ignoring missing or non-regular file: %s", file_path)
-            elif (identity := os.path.realpath(file_path)) in queued_identities:
+            if not is_queueable_file(file_path, images=True):
+                continue
+            if (identity := os.path.realpath(file_path)) in queued_identities:
                 logger.info("Ignoring file already in the queue: %s", file_path)
                 already_queued.append(file_path)
             else:
@@ -246,7 +251,7 @@ class DialogsManager:
                     self._worker = None
                     return
                 conversion = self._conversions.popleft()
-            converted: list[tuple[str, str]] = []
+            converted: list[tuple[str, list[str]]] = []
             unreadable: list[str] = []
             other_failure = False
             for image_files in conversion.groups:
@@ -254,7 +259,7 @@ class DialogsManager:
                     break
                 try:
                     pdf_path = images_to_pdf(image_files, cancel_event=self._cancel_conversions)
-                    converted.append((pdf_path, image_files[0]))
+                    converted.append((pdf_path, image_files))
                 except InterruptedError:
                     break
                 except UnreadableImagesError as error:
@@ -270,7 +275,7 @@ class DialogsManager:
     def _deliver(
         self,
         conversion: _Conversion,
-        converted: list[tuple[str, str]],
+        converted: list[tuple[str, list[str]]],
         unreadable: list[str],
         other_failure: bool,
     ) -> bool:
@@ -280,20 +285,20 @@ class DialogsManager:
             os.path.realpath(path) for group in conversion.groups for path in group
         )
         if self._closed:
-            for pdf_path, _original_path in converted:
+            for pdf_path, _image_files in converted:
                 remove_file(pdf_path)
             return GLib.SOURCE_REMOVE
         if not self._undelivered:
             self._show_converting(False)
         if not self._is_queue_page():
-            for pdf_path, _original_path in converted:
+            for pdf_path, _image_files in converted:
                 remove_file(pdf_path)
             self._show_not_queued([path for group in conversion.groups for path in group])
             return GLib.SOURCE_REMOVE
 
         queued = 0
-        for pdf_path, original_path in converted:
-            if self._settings._add_generated_file(pdf_path, original_path):
+        for pdf_path, image_files in converted:
+            if self._settings._add_generated_file(pdf_path, image_files[0], image_files):
                 queued += 1
             else:
                 other_failure = True

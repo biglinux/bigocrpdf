@@ -575,3 +575,24 @@ def test_png_bomb_refused_out_of_process(tmp_path: Path) -> None:
     )
 
     assert (peak - resident) * 1024 < 64 << 20
+
+
+@pytest.mark.parametrize(
+    ("name", "options", "points"),
+    [
+        ("scan.png", {"dpi": (300, 300)}, (408.0, 528.0)),
+        ("photo.jpg", {"dpi": (300, 300)}, (408.0, 528.0)),
+        ("fax.tif", {"dpi": (200, 200)}, (612.0, 792.0)),
+        ("unstated.png", {}, (1700.0, 2200.0)),
+    ],
+)
+def test_page_takes_the_size_its_resolution_gives(tmp_path: Path, name, options, points) -> None:
+    """A 300 dpi scan of 1700x2200 pixels is a 5.67 x 7.33 inch page, not a
+    23.6 x 30.6 inch one; an image stating no resolution keeps a point a pixel."""
+    image = tmp_path / name
+    Image.new("RGB", (1700, 2200), "white").save(image, **options)
+
+    with pikepdf.open(images_to_pdf([str(image)])) as pdf:
+        box = [float(value) for value in pdf.pages[0].MediaBox]
+
+    assert (box[2] - box[0], box[3] - box[1]) == points

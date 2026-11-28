@@ -18,7 +18,7 @@ from bigocrpdf.services.ocr.native_text_verification import (
     visible_native_text_spans,
     with_native_readings,
 )
-from bigocrpdf.services.ocr.ocr_document_pages import record_ocr_page
+from bigocrpdf.services.ocr.ocr_document_pages import drawn_dpi, record_ocr_page
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
@@ -616,7 +616,7 @@ class MixedContentMixin(OCRJobHost):
             page_num,
             ocr_results,
             (img_w, img_h),
-            self.config.dpi,
+            drawn_dpi((img_w, img_h), (frame.width, frame.height), self.config.dpi),
         )
         logger.info(f"Page {page_num}: rendered OCR — {len(ocr_results)} text regions")
 

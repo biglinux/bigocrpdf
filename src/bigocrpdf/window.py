@@ -110,6 +110,13 @@ class BigOcrPdfWindow(Adw.ApplicationWindow):
         self.actions.clear_file_queue()
         self.ui.main_stack.set_visible_child_name("main_view")
 
+    def queue_opened_files(self, file_paths: list[str]) -> None:
+        """Queue files opened from outside the window. The results page gives
+        way to the queue, as Back does; while processing they are refused."""
+        if self.ui.main_stack.get_visible_child_name() == "conclusion":
+            self._return_to_main_view()
+        self.file_manager.add_files(file_paths)
+
     def announce_status(self, message: str) -> None:
         """Ask assistive technology to announce a status message."""
         self.announce(message, Gtk.AccessibleAnnouncementPriority.MEDIUM)

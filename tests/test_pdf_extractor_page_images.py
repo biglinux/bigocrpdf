@@ -222,9 +222,11 @@ def _layered_pdf(path: Path) -> Path:
     return path
 
 
-def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path):
+@pytest.mark.parametrize("in_form", [False, True])
+def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool):
     """pdfimages writes a JPEG as stored, so a page drawing it through a
-    /Decode of [1 0] is read from a render, which shows 255 - 30."""
+    /Decode of [1 0], itself or from inside a form, is read from a render,
+    which shows 255 - 30."""
     source = tmp_path / "negative.pdf"
     buffer = io.BytesIO()
     Image.new("L", (612, 792), 30).save(buffer, "JPEG")
@@ -241,8 +243,20 @@ def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path):
             Filter=pikepdf.Name.DCTDecode,
             Decode=pikepdf.Array([1, 0]),
         )
-        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
-        page.Contents = pdf.make_stream(b"q 612 0 0 792 0 0 cm /Im0 Do Q")
+        drawing = b"q 612 0 0 792 0 0 cm /Im0 Do Q"
+        resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+        if in_form:
+            form = pdf.make_stream(
+                drawing,
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Form,
+                BBox=pikepdf.Array([0, 0, 612, 792]),
+                Resources=resources,
+            )
+            resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Fm0=form))
+            drawing = b"/Fm0 Do"
+        page.Resources = resources
+        page.Contents = pdf.make_stream(drawing)
         pdf.save(source)
 
     extraction = PDFImageExtractor().extract(source, tmp_path / "images")

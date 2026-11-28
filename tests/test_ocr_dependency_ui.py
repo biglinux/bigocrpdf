@@ -198,7 +198,7 @@ def test_pdf_application_uses_libadwaita_shortcuts_dialog() -> None:
         ShortcutsItem=FakeItem,
     )
 
-    with patch("bigocrpdf.application.Adw", fake_adw):
+    with patch("bigocrpdf.ui.shortcuts.Adw", fake_adw):
         dialog = BigOcrPdfApp._build_shortcuts_dialog(SimpleNamespace())
 
     assert [len(section.items) for section in dialog.sections] == [3, 3, 2]
@@ -366,6 +366,20 @@ def test_editor_shows_while_converting(tmp_path) -> None:
     assert pdf_path.endswith(".pdf")
     assert source_path == str(photo)
     editor._add_files_to_document.assert_called_once_with([str(second)])
+
+
+def test_first_image_opens_as_image_pages(tmp_path) -> None:
+    photo, second = tmp_path / "photo.png", tmp_path / "second.png"
+    for path in (photo, second):
+        Image.new("RGB", (8, 8)).save(path)
+
+    editor = _open_in_editor([str(photo), str(second)])
+
+    # The editor builds its document from this state when show_document loads it.
+    state = editor._initial_state
+    pdf_path, _source_path = editor.show_document.call_args.args
+    assert state["path"] == pdf_path
+    assert [page["source_file"] for page in state["pages"]] == [str(photo)]
 
 
 def test_unreadable_first_image_opens_an_editor_that_says_why(tmp_path) -> None:
@@ -544,12 +558,18 @@ def test_unavailable_dialog_contains_probe_cause_and_recovery_action(
 
 
 @pytest.mark.parametrize(
-    ("state", "expected_sensitive"),
-    ((_OCR_AVAILABLE, True), (_OCR_UNAVAILABLE, False)),
+    ("state", "tooltip"),
+    (
+        (_OCR_AVAILABLE, "Start OCR processing"),
+        (
+            _OCR_UNAVAILABLE,
+            "OCR is unavailable. Install the required engine and restart the application.",
+        ),
+    ),
 )
 def test_pdf_start_button_follows_resolved_ocr_state(
     state: OcrDependencyState,
-    expected_sensitive: bool,
+    tooltip: str,
 ) -> None:
     button = MagicMock()
     header = SimpleNamespace(window=SimpleNamespace(ocr_dependency=state))
@@ -557,7 +577,9 @@ def test_pdf_start_button_follows_resolved_ocr_state(
     with patch("bigocrpdf.ui.header_bar._", side_effect=lambda text: text):
         HeaderBar._apply_ocr_availability_to_button(header, button)
 
-    button.set_sensitive.assert_called_once_with(expected_sensitive)
+    # Without the engine a click presents the notice, so the button stays active.
+    button.set_sensitive.assert_called_once_with(True)
+    button.set_tooltip_text.assert_called_once_with(tooltip)
 
 
 @pytest.mark.parametrize(
