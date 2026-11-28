@@ -43,6 +43,7 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             _close_after_save=False,
             _close_prepared=False,
             _display_path=document.path,
+            get_visible_dialog=lambda: None,
         ),
     )
 
@@ -520,6 +521,23 @@ def test_busy_banner_outlasts_other_messages() -> None:
         window._show_busy("Compressing")
         window._end_busy()
         window._notification_revealer.set_reveal_child.assert_called_with(False)
+
+
+@pytest.mark.parametrize("keyval", [Gdk.KEY_Escape, Gdk.KEY_Delete, Gdk.KEY_minus])
+def test_an_open_dialog_keeps_its_keys(keyval) -> None:
+    """Escape or Delete in a dialog never closes the editor or edits pages behind it."""
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=2), selected={0})
+    owner.get_visible_dialog = lambda: object()
+    owner.close = MagicMock()
+    owner._page_grid.toggle_ocr_for_selected = MagicMock()
+    owner._zoom_step = MagicMock()
+
+    handled = EditorPageActionsMixin._on_key_pressed(owner, MagicMock(), keyval, 0, 0)
+
+    assert not handled
+    owner.close.assert_not_called()
+    owner._page_grid.toggle_ocr_for_selected.assert_not_called()
+    owner._zoom_step.assert_not_called()
 
 
 def test_edits_wait_for_running_save() -> None:

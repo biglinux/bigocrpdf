@@ -147,6 +147,10 @@ class EditorPageActionsMixin(EditorWindowHost):
         state: Gdk.ModifierType,
     ) -> bool:
         """Handle keyboard shortcuts."""
+        # The controller runs in the capture phase, ahead of an open dialog's
+        # own widgets: their keys belong to the dialog.
+        if self.get_visible_dialog() is not None:
+            return False
         ctrl = state & Gdk.ModifierType.CONTROL_MASK
 
         if ctrl:
