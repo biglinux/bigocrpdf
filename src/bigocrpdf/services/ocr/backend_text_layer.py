@@ -312,6 +312,12 @@ class BackendTextLayerMixin(OCRJobHost):
                     result, page_info, (proc_w, proc_h), page_num
                 )
                 page_image_rect = None if page_rendered else page_info.get("image_rect")
+                mediabox = page_info.get("mediabox")
+                if page_image_rect and mediabox:
+                    # The text layer page, and pdftotext's page, start at the
+                    # MediaBox's lower-left corner; the rectangle is in user space.
+                    ix, iy, iw, ih = page_image_rect
+                    page_image_rect = (ix - mediabox[0], iy - mediabox[1], iw, ih)
                 if "ocr_img_w" in result and "ocr_img_h" in result:
                     ocr_img_size = (result["ocr_img_w"], result["ocr_img_h"])
 

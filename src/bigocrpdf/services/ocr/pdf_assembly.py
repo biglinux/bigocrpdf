@@ -719,10 +719,13 @@ def merge_single_page(
             text_streams = [_rename_stream_fonts(s, renames, original_pdf) for s in text_streams]
 
     # The text layer goes underneath the original content; q/Q keeps the state
-    # it leaves (font, leading, matrix) from reaching that content.
+    # it leaves (font, leading, matrix) from reaching that content. Its page
+    # starts at (0, 0), the original's at its MediaBox's lower-left corner.
+    x0, y0 = float(orig_page.mediabox[0]), float(orig_page.mediabox[1])
+    origin = f"1 0 0 1 {x0:g} {y0:g} cm\n" if (x0, y0) != (0, 0) else ""
     orig_page["/Contents"] = pikepdf.Array(
         [
-            pikepdf.Stream(original_pdf, b"q\n"),
+            pikepdf.Stream(original_pdf, f"q\n{origin}".encode()),
             *text_streams,
             pikepdf.Stream(original_pdf, b"\nQ\n"),
             *orig_streams,
