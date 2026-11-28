@@ -723,3 +723,25 @@ def test_kept_image_text_on_ink(tmp_path: Path):
     left, top, right = (float(value) for value in word.groups())
     # The word's ink spans x 200..260 and y 150..170 pt from the top-left.
     assert (left, top, right) == pytest.approx((200, 150, 260), abs=6)
+
+
+def test_missing_image_is_reported():
+    """A drawn name the page's resources do not hold as an image is an image
+    not read, reported, so the page keeps an earlier OCR layer over it."""
+    pdf = pikepdf.Pdf.new()
+    page = _page_drawing(pdf, pikepdf.Dictionary())
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    stats = ProcessingStats()
+
+    commands = pipeline._ocr_image_in_page(
+        ImagePosition("/Im0", 1, 0, 0, 40, 20),
+        None,
+        page,
+        1,
+        DisplayFrame(0, pikepdf.Matrix(), 40, 20),
+        stats,
+        None,
+    )
+
+    assert commands == []
+    assert 1 in stats.failed_pages

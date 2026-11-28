@@ -253,6 +253,10 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             xobj = None
         if not isinstance(xobj, pikepdf.Stream):
             logger.warning(f"Page {page_num}: its resources hold no image {img_pos.name}")
+            # Unread, it keeps an earlier OCR layer over it as a refused image does.
+            record_image_failure(
+                stats, page_num, image_of, _("Unsupported or corrupted image file.")
+            )
             return []
         # An XObject several draws share is written back once, at the first
         # draw it gives text; the later ones read it as it was.
