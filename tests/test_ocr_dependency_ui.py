@@ -60,6 +60,7 @@ def _fake_gi_modules(
 def _bind_image_lifecycle(window: SimpleNamespace) -> None:
     """Attach the private lifecycle methods used by focused namespace tests."""
     window._alive = True
+    window.set_title = getattr(window, "set_title", MagicMock())
     window._active_request = getattr(window, "_active_request", None)
     window._processing_generation = getattr(window, "_processing_generation", 0)
     window._hidden_capture_generation = getattr(
@@ -1612,3 +1613,21 @@ def test_image_copy_reports_failure_when_clipboard_rejects_content() -> None:
     toast = window._toast_overlay.add_toast.call_args.args[0]
     assert toast.title == "Could not copy text to the clipboard"
     clipboard.set_content.assert_called_once()
+
+
+def test_image_window_is_titled_after_its_image() -> None:
+    window = SimpleNamespace(
+        _require_ocr_available=MagicMock(return_value=True),
+        _stack=MagicMock(),
+        _copy_button=MagicMock(),
+        _screen_capture_service=MagicMock(),
+        _settings=SimpleNamespace(
+            load_settings=MagicMock(), _snapshot_ocr_config=MagicMock(return_value=OCRConfig())
+        ),
+        _on_processing_complete=MagicMock(),
+    )
+    _bind_image_lifecycle(window)
+
+    assert ImageOcrWindow._start_processing(window, "/photos/receipt.png")
+
+    window.set_title.assert_called_once_with("Big Image OCR - receipt.png")

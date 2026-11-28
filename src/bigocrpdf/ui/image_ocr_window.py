@@ -766,6 +766,10 @@ class ImageOcrWindow(Adw.ApplicationWindow):
 
         self._stack.set_visible_child_name("loading")
         self._copy_button.set_sensitive(False)
+        # Each image has a window of its own: its title tells them apart. A
+        # pasted image's file is private, so its window keeps the app's name.
+        if cleanup_path is None:
+            self.set_title(f"Big Image OCR - {os.path.basename(image_path)}")
         self._set_cancel_enabled(True)
 
         request: ImageOcrRequest | None = None
