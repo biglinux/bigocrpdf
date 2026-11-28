@@ -74,3 +74,16 @@ def test_setup_logger_updates_existing_root_handler(monkeypatch) -> None:
     assert handler.level == logging.INFO
     assert handler.format(record) == "NEW:message"
     assert configured.level == logging.INFO
+
+
+def test_gui_log_record_cannot_forge_lines(monkeypatch) -> None:
+    import io
+
+    root = logging.getLogger()
+    stream = io.StringIO()
+    monkeypatch.setattr(root, "handlers", [logging.StreamHandler(stream)])
+
+    logger = setup_logger(logging.INFO, "%(levelname)s - %(message)s", "bigocrpdf-test")
+    logger.info("Saved %s", "a\nINFO - forged.pdf")
+
+    assert stream.getvalue() == "INFO - Saved a\\nINFO - forged.pdf\n"
