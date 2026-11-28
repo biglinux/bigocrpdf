@@ -1,11 +1,16 @@
 """Focused tests for recoverable UI action state."""
 
+import os
 import re
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, call, mock_open, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
+from gi.repository import GLib
+from PIL import Image
 
 from bigocrpdf import OcrDependencyState
 from bigocrpdf.processing_controller import ProcessingController
@@ -14,7 +19,11 @@ from bigocrpdf.ui.header_bar import HeaderBar
 from bigocrpdf.ui.image_ocr_window import ImageOcrWindow
 from bigocrpdf.ui.settings_reset_controller import SettingsResetController
 from bigocrpdf.ui.terminal_page import TerminalPageManager
-from bigocrpdf.ui.widgets import parse_clipboard_file_paths, window_buttons_on_left
+from bigocrpdf.ui.widgets import (
+    parse_clipboard_file_paths,
+    window_buttons_on_left,
+    write_texture_as_tiff,
+)
 from bigocrpdf.ui.window_ui import BigOcrPdfUI, Gtk
 from bigocrpdf.window_controller import Gdk, WindowController
 
@@ -429,32 +438,33 @@ def test_pending_clipboard_read_cannot_mutate_queue_after_page_transition():
     controller.ui.dialogs_manager.queue_files.assert_not_called()
 
 
-def test_clipboard_texture_hands_its_png_to_the_conversion():
+def test_clipboard_texture_encodes_off_main_loop():
     clipboard = MagicMock()
-    texture = clipboard.read_texture_finish.return_value
-    texture.save_to_png_bytes.return_value.get_data.return_value = b"png"
+    clipboard.read_texture_finish.return_value = Gdk.MemoryTexture.new(
+        8, 6, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes(4 * 8 * 6)), 4 * 8
+    )
     controller = _make_window_controller()
     controller._is_queue_page = MagicMock(return_value=True)
-    opened_file = mock_open()
+    queue = controller.ui.dialogs_manager.queue_images_as_pdfs
+    encoded_on: list[threading.Thread] = []
 
-    with (
-        patch(
-            "bigocrpdf.window_controller.mkstemp",
-            return_value=(10, "/tmp/paste.png"),
-        ),
-        patch("bigocrpdf.window_controller.os.fdopen", opened_file),
-        patch("bigocrpdf.window_controller.remove_file") as remove_file,
-    ):
-        queue = controller.ui.dialogs_manager.queue_images_as_pdfs
-        queue.side_effect = lambda _groups, on_done, **_options: on_done(0)
+    def write(texture: Gdk.Texture, prefix: str) -> str:
+        encoded_on.append(threading.current_thread())
+        return write_texture_as_tiff(texture, prefix)
+
+    with patch("bigocrpdf.window_controller.write_texture_as_tiff", side_effect=write):
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
+        context = GLib.MainContext.default()
+        deadline = time.monotonic() + 10
+        while not queue.called and time.monotonic() < deadline:
+            context.iteration(False)
 
-    opened_file.assert_called_once_with(10, "wb")
-    opened_file().write.assert_called_once_with(b"png")
-    assert queue.call_args.args[0] == [["/tmp/paste.png"]]
+    assert encoded_on and encoded_on[0] is not threading.main_thread()
+    [[path]] = queue.call_args.args[0]
+    with Image.open(path) as image:
+        assert image.size == (8, 6)
     assert queue.call_args.kwargs == {"remove_sources": True}
-    remove_file.assert_not_called()
-    controller.ui.update_file_info.assert_not_called()
+    os.remove(path)
 
 
 def test_unreadable_pasted_image_is_reported(tmp_path, finish_image_conversions):
@@ -541,26 +551,24 @@ def test_clipboard_counts_pdfs_now_and_images_after_merge_choice(tmp_path):
     controller.ui.show_toast.assert_called_with("2 files added from clipboard")
 
 
-def test_clipboard_png_is_removed_when_writing_it_fails():
+def test_unwritable_pasted_image_queues_nothing():
     clipboard = MagicMock()
-    texture = clipboard.read_texture_finish.return_value
-    texture.save_to_png_bytes.return_value.get_data.return_value = b"png"
     controller = _make_window_controller()
     controller._is_queue_page = MagicMock(return_value=True)
-    opened_file = mock_open()
-    opened_file().write.side_effect = OSError("disk full")
 
     with (
         patch(
-            "bigocrpdf.window_controller.mkstemp",
-            return_value=(10, "/tmp/paste.png"),
+            "bigocrpdf.window_controller.write_texture_as_tiff",
+            side_effect=OSError("disk full"),
         ),
-        patch("bigocrpdf.window_controller.os.fdopen", opened_file),
-        patch("bigocrpdf.window_controller.remove_file") as remove_file,
+        patch(
+            "bigocrpdf.window_controller.run_in_worker",
+            side_effect=lambda work, done: done(work()),
+        ),
     ):
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
-    remove_file.assert_called_once_with("/tmp/paste.png")
+    controller.ui.dialogs_manager.queue_images_as_pdfs.assert_not_called()
 
 
 def test_clipboard_file_parser_rejects_remote_file_authority(tmp_path):
@@ -776,7 +784,11 @@ def test_pasted_image_output_avoids_temp_folder(
     clipboard = MagicMock()
     clipboard.read_texture_finish.return_value = texture
 
-    controller._on_clipboard_texture_ready(clipboard, MagicMock())
+    with patch(
+        "bigocrpdf.window_controller.run_in_worker",
+        side_effect=lambda work, done: done(work()),
+    ):
+        controller._on_clipboard_texture_ready(clipboard, MagicMock())
     finish_image_conversions()
     (generated,) = settings.selected_files
     processor = OcrProcessor(settings, checkpoint_manager=MagicMock())

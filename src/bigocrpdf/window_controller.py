@@ -14,6 +14,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
+from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 from bigocrpdf.ui.session_recovery_controller import SessionRecoveryController
 from bigocrpdf.ui.settings_reset_controller import SettingsResetController
 from bigocrpdf.ui.welcome_dialog_controller import WelcomeDialogController
@@ -22,10 +23,10 @@ from bigocrpdf.ui.widgets import (
     offers_copied_files,
     paste_into_focused_text,
     read_copied_files,
+    write_texture_as_tiff,
 )
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 
 if TYPE_CHECKING:
     from bigocrpdf import OcrDependencyState
@@ -202,7 +203,7 @@ class WindowController:
     def _on_clipboard_texture_ready(
         self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult
     ) -> None:
-        """Handle clipboard image texture (e.g. screenshot)."""
+        """Queue a pasted image, such as a screenshot, written to a file off the main loop."""
         try:
             texture = clipboard.read_texture_finish(result)
         except GLib.Error as error:
@@ -214,19 +215,17 @@ class WindowController:
         if not self._is_queue_page():
             return
 
-        tmp_path: str | None = None
-        try:
-            png_bytes = texture.save_to_png_bytes()
-            png_data = png_bytes.get_data()
-            if png_data is None:
-                return
-            fd, tmp_path = mkstemp(suffix=".png", prefix="bigocrpdf_paste_")
-            with os.fdopen(fd, "wb") as image_file:
-                image_file.write(png_data)
-        except (GLib.Error, OSError) as error:
-            logger.error("Failed to save clipboard image: %s", error)
-            if tmp_path is not None:
-                remove_file(tmp_path)
+        def encode() -> str | OSError:
+            try:
+                return write_texture_as_tiff(texture, "bigocrpdf_paste_")
+            except OSError as error:
+                return error
+
+        run_in_worker(encode, self._queue_pasted_image)
+
+    def _queue_pasted_image(self, encoded: str | OSError) -> None:
+        if isinstance(encoded, OSError):
+            logger.error("Failed to save clipboard image: %s", encoded)
             return
 
         def on_queued(queued: int) -> None:
@@ -234,8 +233,8 @@ class WindowController:
                 self.ui.update_file_info()
                 self.ui.show_toast(_("Image from clipboard added"))
 
-        self.settings._name_pasted_image(tmp_path, self._pasted_image_path())
-        self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]], on_queued, remove_sources=True)
+        self.settings._name_pasted_image(encoded, self._pasted_image_path())
+        self.ui.dialogs_manager.queue_images_as_pdfs([[encoded]], on_queued, remove_sources=True)
 
     def _pasted_image_path(self) -> str:
         """The file a pasted image's output is named after: it has no folder of
