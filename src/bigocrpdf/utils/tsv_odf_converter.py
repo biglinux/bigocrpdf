@@ -23,6 +23,7 @@ from bigocrpdf.utils.column_detector import (
 from bigocrpdf.utils.line_spacing import paragraph_gap_threshold
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.odf_builder import create_odf, create_positioned_text_odf
+from bigocrpdf.utils.pdf_utils import open_pdf
 from bigocrpdf.utils.tsv_parser import (
     MIN_TABLE_ROWS,
     PARA_INDENT_MAX,
@@ -471,7 +472,7 @@ def _pdf_page_geometries(pdf_path: str) -> list[tuple[float, float, float, float
     import pikepdf
 
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             sizes = []
             for page in pdf.pages:
                 media_box = page.mediabox

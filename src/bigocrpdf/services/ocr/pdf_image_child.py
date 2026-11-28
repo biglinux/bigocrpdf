@@ -160,7 +160,7 @@ def decode_image(payload: bytes, max_pixels: int) -> Image.Image:
     """The samples of the image XObject that is the /Root /Image of the PDF
     ``payload``, within ``max_pixels``, this process's memory limited to
     what it declares."""
-    with pikepdf.open(BytesIO(payload)) as pdf:
+    with pikepdf.open(BytesIO(payload)) as pdf:  # noqa: TID251  # bytes the parent sent, no file name
         xobject = cast(pikepdf.Stream, pdf.Root.Image)
         width, height = int(xobject.Width), int(xobject.Height)
         bits = int(xobject.get("/BitsPerComponent", 8))

@@ -18,7 +18,7 @@ from bigocrpdf.utils.durable_writes import numbered_path
 from bigocrpdf.utils.history_manager import HistoryManager, get_history_manager
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import get_pdf_page_count
+from bigocrpdf.utils.pdf_utils import get_pdf_page_count, open_pdf
 from bigocrpdf.utils.temp_manager import staging_directory, track_file
 
 if TYPE_CHECKING:
@@ -36,12 +36,11 @@ def _pages_by_part[T](
     }
     if len(outputs) == 1:
         return {outputs[0]: pages}
-    import pikepdf
 
     parts = {}
     first = 1
     for output in outputs:
-        with pikepdf.open(output) as pdf:
+        with open_pdf(output) as pdf:
             count = len(pdf.pages)
         held = {
             page - first + 1: value

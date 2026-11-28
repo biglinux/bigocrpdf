@@ -8,6 +8,7 @@ import os
 import shutil
 from collections import Counter
 from collections.abc import Callable
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.durable_writes import write_file_atomically
 from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.pdf_utils import open_pdf
 from bigocrpdf.utils.temp_manager import staging_directory
 
 logger = logging.getLogger(__name__)
@@ -162,7 +164,7 @@ def get_pdf_info(pdf_path: str | Path) -> PDFInfo:
 
     file_size = os.path.getsize(pdf_path)
 
-    with pikepdf.open(pdf_path) as pdf:
+    with open_pdf(pdf_path) as pdf:
         page_count = len(pdf.pages)
         info = PDFInfo(
             path=pdf_path,
@@ -196,7 +198,7 @@ def pages_named(pdf_path: str | Path, ranges: list[tuple[int, int]]) -> list[int
         ValueError: naming the ranges outside the document, or why it cannot be read.
     """
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             total = len(pdf.pages)
     except (OSError, pikepdf.PdfError) as error:
         raise ValueError(_friendly_error(error, (pdf_path,))) from error
@@ -364,7 +366,7 @@ def _split_into_parts(pdf_path: Path, output_dir: Path, parts: _SplitParts) -> S
     hidden folder of ``output_dir`` that a later run sweeps if this one dies.
     """
     result = SplitResult()
-    with pikepdf.open(pdf_path) as src:
+    with open_pdf(pdf_path) as src:
         result.total_pages = len(src.pages)
         named_groups = parts(src, pdf_path.stem)
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -439,15 +441,14 @@ def merge_pdfs(
 
     dst = pikepdf.Pdf.new()
     total_pages = 0
-    open_sources: list[pikepdf.Pdf] = []
+    sources = ExitStack()
 
     try:
         # An input that cannot be read fails the merge: a document without it
         # would read as complete.
         for input_path in input_paths:
             path = Path(input_path)
-            src = pikepdf.open(path)
-            open_sources.append(src)
+            src = sources.enter_context(open_pdf(path))
             count = len(src.pages)
             for page in src.pages:
                 dst.pages.append(page)
@@ -471,8 +472,7 @@ def merge_pdfs(
         logger.error("Merge failed: %s", e)
         return _fail(e, *input_paths)
     finally:
-        for src in open_sources:
-            src.close()
+        sources.close()
         dst.close()
 
 
@@ -495,7 +495,7 @@ def extract_pages(
     output_path = Path(output_path)
 
     try:
-        with pikepdf.open(pdf_path) as src:
+        with open_pdf(pdf_path) as src:
             total = len(src.pages)
             if refusal := _refuse_pages_outside(pages, total):
                 return refusal
@@ -541,7 +541,7 @@ def delete_pages(
     output_path = Path(output_path)
 
     try:
-        with pikepdf.open(pdf_path) as src:
+        with open_pdf(pdf_path) as src:
             total = len(src.pages)
             if refusal := _refuse_pages_outside(pages, total):
                 return refusal
@@ -612,7 +612,7 @@ def insert_pages(
     output_path = Path(output_path)
 
     try:
-        with pikepdf.open(pdf_path) as target, pikepdf.open(insert_path) as source:
+        with open_pdf(pdf_path) as target, open_pdf(insert_path) as source:
             target_total = len(target.pages)
             source_total = len(source.pages)
 
@@ -707,7 +707,7 @@ def rotate_pages(
         return OperationResult(success=True, message=_("No rotation needed"), pages_affected=0)
 
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             total = len(pdf.pages)
             if refusal := _refuse_pages_outside(pages, total):
                 return refusal
@@ -764,7 +764,7 @@ def compress_pdf(
 
     try:
         original_size = os.path.getsize(pdf_path)
-        with pikepdf.open(pdf_path) as pdf, PdfImageDecoder() as decoder:
+        with open_pdf(pdf_path) as pdf, PdfImageDecoder() as decoder:
             images_compressed = 0
             seen_objgen: set = set()
 
@@ -989,7 +989,7 @@ def reorder_pages(
     output_path = Path(output_path)
 
     try:
-        with pikepdf.open(pdf_path) as src:
+        with open_pdf(pdf_path) as src:
             total = len(src.pages)
             if refusal := _refuse_pages_outside(new_order, total):
                 return refusal
@@ -1046,7 +1046,7 @@ def reverse_pages(
         OperationResult.
     """
     try:
-        with pikepdf.open(pdf_path) as src:
+        with open_pdf(pdf_path) as src:
             total = len(src.pages)
             order = list(range(total, 0, -1))
         return reorder_pages(pdf_path, output_path, order)

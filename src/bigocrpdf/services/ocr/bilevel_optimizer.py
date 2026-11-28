@@ -28,6 +28,7 @@ from bigocrpdf.services.ocr.jbig2_encoder import (
 )
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.decoding_child import as_page_mode
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,7 @@ def optimize_bilevel_images(
 
     try:
         with (
-            pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf,
+            open_pdf(pdf_path, allow_overwriting_input=True) as pdf,
             PdfImageDecoder(cancel_event) as decoder,
         ):
             for page_idx, page in enumerate(pdf.pages):

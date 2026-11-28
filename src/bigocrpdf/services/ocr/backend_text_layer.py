@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import pikepdf
 from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
@@ -22,6 +21,7 @@ from bigocrpdf.services.ocr.pdf_assembly import KEEP_PAGE, PageAction, PagePlan
 from bigocrpdf.services.ocr.ppocr_native import ocr_results as page_lines
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 
 class BackendTextLayerMixin(OCRJobHost):
@@ -195,7 +195,7 @@ class BackendTextLayerMixin(OCRJobHost):
             }
             return ocr_lines, None
 
-        with pikepdf.open(input_pdf) as source:
+        with open_pdf(input_pdf) as source:
             native_spans = visible_native_text_spans(
                 input_pdf,
                 source.pages[page_num - 1],
