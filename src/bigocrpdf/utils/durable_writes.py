@@ -79,11 +79,14 @@ def write_file_atomically(
     temp_path = _temp_beside(target, temp_mode)
     try:
         writer(temp_path)
-        if replaced_mode is not None:
-            os.chmod(temp_path, replaced_mode)
-        return publish_file_atomically(temp_path, target, overwrite=overwrite, durable=durable)
+        published = publish_file_atomically(temp_path, target, overwrite=overwrite, durable=durable)
     finally:
         temp_path.unlink(missing_ok=True)
+    # Last: a mode without owner read would forbid the sync and the copy
+    # across filesystems that publication may need.
+    if replaced_mode is not None:
+        os.chmod(published, replaced_mode)
+    return published
 
 
 def write_text_file_atomically(

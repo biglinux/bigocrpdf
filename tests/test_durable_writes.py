@@ -471,3 +471,17 @@ def test_longest_valid_name_is_published(tmp_path: Path, name: str) -> None:
 
     assert target.read_text(encoding="utf-8") == "text"
     assert [path.name for path in tmp_path.iterdir()] == [name]
+
+
+@pytest.mark.parametrize("existing_mode", (0o000, 0o200))
+def test_document_its_owner_cannot_read_is_replaced(tmp_path: Path, existing_mode: int) -> None:
+    target = tmp_path / "out.txt"
+    target.write_text("old", encoding="utf-8")
+    target.chmod(existing_mode)
+
+    assert write_text_atomically(target, "new") == target
+
+    assert stat.S_IMODE(target.stat().st_mode) == existing_mode
+    target.chmod(0o600)
+    assert target.read_text(encoding="utf-8") == "new"
+    assert [path.name for path in tmp_path.iterdir()] == ["out.txt"]
