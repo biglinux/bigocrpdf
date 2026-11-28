@@ -534,3 +534,34 @@ def test_menu_key_on_a_focused_page_opens_its_menu() -> None:
 
     assert handled
     page.popup_context_menu.assert_called_once_with()
+
+
+def test_cancelled_render_never_hangs_on_a_lingering_sandbox() -> None:
+    """A child that ignores SIGTERM and leaves a grandchild holding its output,
+    as bwrap's init can when killed during setup, is killed with it in bounded time."""
+    import subprocess
+    import time
+
+    from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRenderer
+
+    process = subprocess.Popen(
+        ["sh", "-c", 'trap "" TERM; sleep 300 & echo $!; wait'],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    assert process.stdout is not None
+    grandchild = int(process.stdout.readline())
+
+    started = time.monotonic()
+    ThumbnailRenderer._terminate_and_reap(process)
+
+    assert time.monotonic() - started < 5
+    assert process.returncode is not None
+    time.sleep(0.2)
+    try:
+        state = (
+            Path(f"/proc/{grandchild}/stat").read_text(encoding="ascii").split(")")[1].split()[0]
+        )
+    except FileNotFoundError:
+        state = "gone"
+    assert state in ("gone", "Z")

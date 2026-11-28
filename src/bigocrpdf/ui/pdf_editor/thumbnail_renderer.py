@@ -1,7 +1,9 @@
 """Editor thumbnails, rendered by pdftoppm or read through utils/image_pages.py in a
 thread pool, with an LRU cache."""
 
+import contextlib
 import os
+import signal
 import subprocess
 import threading
 import time
@@ -445,18 +447,32 @@ class ThumbnailRenderer:
 
     @classmethod
     def _terminate_and_reap(cls, process: subprocess.Popen[bytes]) -> None:
-        """Terminate and reap a pdftoppm child without leaving a zombie."""
+        """Terminate and reap a pdftoppm child without leaving a zombie.
+
+        The child is bwrap: killed while it sets up the sandbox, the sandbox's
+        own init can outlive it, blocked for good and holding the output pipes,
+        so its processes are killed with it and no wait here is unbounded.
+        """
+        sandbox = _descendants(process.pid)
         cls._request_process_termination(process)
         try:
             process.communicate(timeout=1.0)
+            return
         except subprocess.TimeoutExpired:
-            try:
-                process.kill()
-            except OSError:
-                pass
-            process.communicate()
-        except OSError:
             pass
+        except OSError:
+            return
+        for pid in (process.pid, *sandbox):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.kill(pid, signal.SIGKILL)
+        try:
+            process.communicate(timeout=1.0)
+        except subprocess.TimeoutExpired:
+            # Something still holds the pipes: stop reading them, reap bwrap.
+            for pipe in (process.stdout, process.stderr):
+                if pipe is not None:
+                    pipe.close()
+            process.wait()
 
     def _apply_rotation(self, pixbuf: GdkPixbuf.Pixbuf, rotation: int) -> GdkPixbuf.Pixbuf:
         """Apply rotation to pixbuf."""
@@ -592,3 +608,24 @@ def shutdown_thumbnail_renderer(*, wait: bool = True) -> None:
     _renderer = None
     if renderer is not None:
         renderer.shutdown(wait=wait)
+
+
+def _descendants(pid: int) -> list[int]:
+    """The processes below ``pid`` now, read from /proc."""
+    found: list[int] = []
+    pending = [pid]
+    while pending:
+        parent = pending.pop()
+        try:
+            tasks = os.listdir(f"/proc/{parent}/task")
+        except OSError:
+            continue
+        for task in tasks:
+            try:
+                with open(f"/proc/{parent}/task/{task}/children", encoding="ascii") as children:
+                    pids = [int(child) for child in children.read().split()]
+            except (OSError, ValueError):
+                continue
+            found += pids
+            pending += pids
+    return found
