@@ -31,15 +31,9 @@ def run_quitting_on_termination(app: "Gio.Application") -> int:
     import signal
 
     import gi
-    from gi.repository import GLib
 
-    try:
-        gi.require_version("GLibUnix", "2.0")
-        from gi.repository import GLibUnix
-
-        signal_add = GLibUnix.signal_add
-    except (ImportError, ValueError):  # GLib older than 2.80
-        signal_add = GLib.unix_signal_add
+    gi.require_version("GLibUnix", "2.0")
+    from gi.repository import GLib, GLibUnix
 
     def quit_app(*_args: object) -> bool:
         app.quit()
@@ -54,7 +48,7 @@ def run_quitting_on_termination(app: "Gio.Application") -> int:
 
     terminations = (signal.SIGTERM, signal.SIGHUP)
     for signum in terminations:
-        signal_add(GLib.PRIORITY_DEFAULT, signum, quit_app)
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signum, quit_app)
     try:
         return app.run(sys.argv)
     finally:
