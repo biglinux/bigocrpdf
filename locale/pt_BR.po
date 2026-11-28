@@ -35,7 +35,8 @@ msgstr "É necessário o GTK {required} ou mais recente (encontrado: {found})"
 #: src/bigocrpdf/__init__.py
 #, python-brace-format
 msgid "libadwaita {required} or newer is required (found {found})"
-msgstr "É necessária a libadwaita {required} ou mais recente (encontrada: {found})"
+msgstr ""
+"É necessária a libadwaita {required} ou mais recente (encontrada: {found})"
 
 #: src/bigocrpdf/__init__.py
 msgid "Error: Unsupported graphical runtime:"
@@ -53,7 +54,8 @@ msgstr "Erro: dependências ausentes: {error}"
 #: src/bigocrpdf/__init__.py
 #, python-brace-format
 msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
-msgstr "Instale o GTK {gtk} ou mais recente e a libadwaita {adw} ou mais recente"
+msgstr ""
+"Instale o GTK {gtk} ou mais recente e a libadwaita {adw} ou mais recente"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
@@ -889,7 +891,9 @@ msgstr "Selecione uma pasta de destino"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "The previous run is still stopping. Try again in a moment."
-msgstr "O processamento anterior ainda está sendo interrompido. Tente novamente em instantes."
+msgstr ""
+"O processamento anterior ainda está sendo interrompido. Tente novamente em "
+"instantes."
 
 #: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
 msgid "OCR can start once the images are PDFs"
