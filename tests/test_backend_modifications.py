@@ -591,6 +591,46 @@ def test_split_parts_keep_document_settings(tmp_path: Path) -> None:
             assert "/PageLabels" not in result.Root
 
 
+@pytest.mark.parametrize("key", ["/Outlines", "/AcroForm", "/StructTreeRoot"])
+def test_split_parts_drop_page_bound_entries(tmp_path: Path, key: str) -> None:
+    """Guards: regression: outlines, form fields and the structure tree point
+    at the source's pages; a part that kept them would hold references to
+    pages it lacks."""
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        _add_large_pages(pdf)
+        first = pdf.pages[0].obj
+        pdf.Root[key] = {
+            "/Outlines": pikepdf.Dictionary(
+                Type=pikepdf.Name.Outlines,
+                First=pdf.make_indirect(
+                    pikepdf.Dictionary(Title="Start", Dest=pikepdf.Array([first, pikepdf.Name.Fit]))
+                ),
+            ),
+            "/AcroForm": pikepdf.Dictionary(
+                Fields=pikepdf.Array(
+                    [pdf.make_indirect(pikepdf.Dictionary(FT=pikepdf.Name.Tx, P=first, T="Name"))]
+                )
+            ),
+            "/StructTreeRoot": pikepdf.Dictionary(
+                Type=pikepdf.Name.StructTreeRoot,
+                K=pdf.make_indirect(pikepdf.Dictionary(S=pikepdf.Name.P, Pg=first)),
+            ),
+        }[key]
+        pdf.save(merged)
+    config = OCRConfig()
+    config.max_file_size_mb = 1
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(
+        merged, tmp_path / "out.pdf", ProcessingStats(), None
+    )
+
+    assert len(parts) == 3
+    for part in parts:
+        with pikepdf.open(part) as result:
+            assert key not in result.Root
+
+
 @pytest.mark.parametrize(
     ("annotation_map", "keeps_link"), [(pikepdf.Matrix(), True), (None, False)]
 )
