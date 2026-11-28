@@ -566,6 +566,10 @@ class ConclusionExportMixin(ConclusionPageState):
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_("Choose destination folder"))
         dialog.set_modal(True)
+        # The folder the selected outputs share, as the single-file exports propose theirs.
+        dialog.set_initial_folder(
+            Gio.File.new_for_path(os.path.commonpath([os.path.dirname(path) for path in files]))
+        )
 
         def _on_folder_chosen(d: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
             try:
