@@ -24,8 +24,8 @@ def record_ocr_runtime_diagnostics(
         kernel_tier: What the worker reported in its ready line.
         ocr_worker: The job's worker. Its ``gpu_fallback`` is recorded as the
             same dict, so a fallback later in the job still shows.
-        ocr_workers: Preprocessing workers the pipeline actually started, so a
-            benchmark record reports the parallelism that ran.
+        ocr_workers: The most preprocessing workers the pool may run; it
+            starts them as pages arrive, so a short job may use fewer.
         resource: The tier and budget the pipeline computed, when the caller
             knows it. Without it a slow run cannot be told apart from a run
             that was correctly throttled for a small machine.
