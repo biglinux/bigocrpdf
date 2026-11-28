@@ -5,7 +5,7 @@ info. No GTK dependency: the CLI and the GUI both call it.
 import io
 import logging
 import os
-import tempfile
+import shutil
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -19,7 +19,8 @@ from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.durable_writes import write_file_atomically
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.temp_manager import staging_directory
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,11 @@ def _friendly_error(e: Exception, sources: tuple[str | Path, ...]) -> str:
     of them is about reading it, any other is about writing the output.
     """
     if isinstance(e, FileNotFoundError):
-        return _("Could not find the file. Was it moved or deleted?")
+        if e.filename is None:
+            return _("Could not find the file. Was it moved or deleted?")
+        return _("Could not find {name}. Was it moved or deleted?").format(
+            name=os.path.basename(e.filename)
+        )
     if isinstance(e, PermissionError):
         if e.filename is not None and os.fspath(e.filename) in {os.fspath(s) for s in sources}:
             return _("You do not have permission to read {name}.").format(
@@ -98,19 +103,35 @@ class OperationResult:
     pages_affected: int = 0
 
 
+def _pages_outside_message(total: int, labels: list[str]) -> str:
+    return ngettext(
+        "Pages outside the document ({total} page): {pages}",
+        "Pages outside the document ({total} pages): {pages}",
+        total,
+    ).format(total=total, pages=", ".join(labels))
+
+
 def _refuse_pages_outside(pages: list[int], total: int) -> OperationResult | None:
     """Refuse page numbers the document does not have, naming them."""
     outside = sorted({page for page in pages if not 1 <= page <= total})
     if not outside:
         return None
     return OperationResult(
-        success=False,
-        message=f"Pages outside the document ({total} pages): {', '.join(map(str, outside))}",
+        success=False, message=_pages_outside_message(total, [str(page) for page in outside])
     )
 
 
+def _page_count_text(count: int) -> str:
+    return ngettext("{count} page", "{count} pages", count).format(count=count)
+
+
 def _save_pdf_atomically(pdf: pikepdf.Pdf, output_path: Path, **save_options) -> None:
-    """Save a PDF beside its destination and publish it only when complete."""
+    """Save a PDF beside its destination and publish it only when complete.
+
+    The destination folder is created here, after every refusal, so a refused
+    operation leaves no folder behind.
+    """
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     write_file_atomically(output_path, lambda staged: pdf.save(str(staged), **save_options))
 
 
@@ -181,7 +202,7 @@ def pages_named(pdf_path: str | Path, ranges: list[tuple[int, int]]) -> list[int
         raise ValueError(_friendly_error(error, (pdf_path,))) from error
     outside = [_range_label(start, end) for start, end in ranges if end > total]
     if outside:
-        raise ValueError(f"Pages outside the document ({total} pages): {', '.join(outside)}")
+        raise ValueError(_pages_outside_message(total, outside))
     return sorted({page for start, end in ranges for page in range(start, end + 1)})
 
 
@@ -226,7 +247,7 @@ def split_by_pages(
             for start in range(0, total, pages_per_file)
         ]
 
-    return _split_into_parts(Path(pdf_path), Path(output_dir), prefix, page_groups)
+    return _split_into_parts(Path(pdf_path), Path(output_dir), _numbered_parts(prefix, page_groups))
 
 
 def page_groups_within_size(pdf: pikepdf.Pdf, max_bytes: int) -> list[list[int]]:
@@ -286,49 +307,8 @@ def split_by_size(
     return _split_into_parts(
         Path(pdf_path),
         Path(output_dir),
-        prefix,
-        lambda src: page_groups_within_size(src, max_bytes),
+        _numbered_parts(prefix, lambda src: page_groups_within_size(src, max_bytes)),
     )
-
-
-def _split_into_parts(
-    pdf_path: Path,
-    output_dir: Path,
-    prefix: str,
-    page_groups: Callable[[pikepdf.Pdf], list[list[int]]],
-) -> SplitResult:
-    """Publish one numbered PDF per page group, all of them or none."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = prefix or pdf_path.stem
-    result = SplitResult()
-
-    with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
-        staging_dir = Path(staging)
-        publications: list[tuple[Path, Path]] = []
-        with pikepdf.open(pdf_path) as src:
-            result.total_pages = len(src.pages)
-            for part_idx, pages in enumerate(page_groups(src), start=1):
-                dst = pikepdf.Pdf.new()
-                for page_num in pages:
-                    dst.pages.append(src.pages[page_num])
-
-                out_name = f"{prefix}_part{part_idx:03d}.pdf"
-                staged_path = staging_dir / out_name
-                _save_split_part(dst, staged_path)
-                publications.append((staged_path, output_dir / out_name))
-                logger.info(
-                    "Split part %d: pages %d-%d, %.2f MB → %s",
-                    part_idx,
-                    pages[0] + 1,
-                    pages[-1] + 1,
-                    staged_path.stat().st_size / (1024 * 1024),
-                    out_name,
-                )
-        published = publish_ocr_pdfs(publications, overwrite=False)
-        result.output_files = [str(path) for path in published]
-        result.parts = len(published)
-
-    return result
 
 
 def split_by_ranges(
@@ -353,31 +333,57 @@ def split_by_ranges(
         ValueError: when no range is given, or a range is outside the document
             or given twice; nothing is written then.
     """
-    pdf_path = Path(pdf_path)
-    output_dir = Path(output_dir)
-    if not prefix:
-        prefix = pdf_path.stem
 
+    def range_parts(src: pikepdf.Pdf, stem: str) -> list[tuple[str, list[int]]]:
+        _refuse_bad_ranges(ranges, len(src.pages))
+        return [
+            (f"{prefix or stem}_pages{start}-{end}.pdf", list(range(start - 1, end)))
+            for start, end in ranges
+        ]
+
+    return _split_into_parts(Path(pdf_path), Path(output_dir), range_parts)
+
+
+_SplitParts = Callable[[pikepdf.Pdf, str], list[tuple[str, list[int]]]]
+
+
+def _numbered_parts(
+    prefix: str, page_groups: Callable[[pikepdf.Pdf], list[list[int]]]
+) -> _SplitParts:
+    """Name each page group ``<prefix>_partNNN.pdf``, the prefix defaulting to the source stem."""
+    return lambda src, stem: [
+        (f"{prefix or stem}_part{index:03d}.pdf", pages)
+        for index, pages in enumerate(page_groups(src), start=1)
+    ]
+
+
+def _split_into_parts(pdf_path: Path, output_dir: Path, parts: _SplitParts) -> SplitResult:
+    """Stage one PDF per named page group, then publish them under one free suffix.
+
+    ``parts`` refuses before anything is written. The parts are staged in a
+    hidden folder of ``output_dir`` that a later run sweeps if this one dies.
+    """
     result = SplitResult()
     with pikepdf.open(pdf_path) as src:
-        total = len(src.pages)
-        result.total_pages = total
-        _refuse_bad_ranges(ranges, total)
-
+        result.total_pages = len(src.pages)
+        named_groups = parts(src, pdf_path.stem)
         output_dir.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
-            staging_dir = Path(staging)
+        with staging_directory(output_dir, ".bigocr_split_") as staging:
             publications: list[tuple[Path, Path]] = []
-            for start, end in ranges:
+            for name, pages in named_groups:
                 dst = pikepdf.Pdf.new()
-                for pn in range(start - 1, end):
-                    dst.pages.append(src.pages[pn])
-
-                out_name = f"{prefix}_pages{start}-{end}.pdf"
-                staged_path = staging_dir / out_name
+                for page_index in pages:
+                    dst.pages.append(src.pages[page_index])
+                staged_path = Path(staging) / name
                 _save_split_part(dst, staged_path)
-                publications.append((staged_path, output_dir / out_name))
-                logger.info("Prepared pages %d-%d → %s", start, end, out_name)
+                publications.append((staged_path, output_dir / name))
+                logger.info(
+                    "Split pages %d-%d, %.2f MB → %s",
+                    pages[0] + 1,
+                    pages[-1] + 1,
+                    staged_path.stat().st_size / (1024 * 1024),
+                    name,
+                )
             published = publish_ocr_pdfs(publications, overwrite=False)
     result.output_files = [str(path) for path in published]
     result.parts = len(published)
@@ -391,7 +397,7 @@ def _refuse_bad_ranges(ranges: list[tuple[int, int]], total: int) -> None:
     after the first was published.
     """
     if not ranges:
-        raise ValueError("No page ranges to split")
+        raise ValueError(_("No page ranges to split"))
     labels = [_range_label(start, end) for start, end in ranges]
     outside = [
         label
@@ -399,10 +405,18 @@ def _refuse_bad_ranges(ranges: list[tuple[int, int]], total: int) -> None:
         if not 1 <= start <= end <= total
     ]
     if outside:
-        raise ValueError(f"Ranges outside the document ({total} pages): {', '.join(outside)}")
+        raise ValueError(
+            ngettext(
+                "Ranges outside the document ({total} page): {ranges}",
+                "Ranges outside the document ({total} pages): {ranges}",
+                total,
+            ).format(total=total, ranges=", ".join(outside))
+        )
     repeated = sorted({label for label in labels if labels.count(label) > 1})
     if repeated:
-        raise ValueError(f"Ranges given more than once: {', '.join(repeated)}")
+        raise ValueError(
+            _("Ranges given more than once: {ranges}").format(ranges=", ".join(repeated))
+        )
 
 
 def merge_pdfs(
@@ -422,7 +436,6 @@ def merge_pdfs(
         return OperationResult(success=False, message=_("No input files provided."))
 
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     dst = pikepdf.Pdf.new()
     total_pages = 0
@@ -446,7 +459,11 @@ def merge_pdfs(
 
         return OperationResult(
             success=True,
-            message=f"Merged {len(input_paths)} files → {total_pages} pages",
+            message=ngettext(
+                "Merged {count} file into {pages}",
+                "Merged {count} files into {pages}",
+                len(input_paths),
+            ).format(count=len(input_paths), pages=_page_count_text(total_pages)),
             output_path=str(output_path),
             pages_affected=total_pages,
         )
@@ -476,7 +493,6 @@ def extract_pages(
     """
     pdf_path = Path(pdf_path)
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
         with pikepdf.open(pdf_path) as src:
@@ -484,7 +500,7 @@ def extract_pages(
             if refusal := _refuse_pages_outside(pages, total):
                 return refusal
             if not pages:
-                return OperationResult(success=False, message="No pages to extract")
+                return OperationResult(success=False, message=_("No pages to extract"))
 
             dst = pikepdf.Pdf.new()
             for p in pages:
@@ -495,7 +511,9 @@ def extract_pages(
             logger.info("Extracted pages %s → %s", pages, output_path)
             return OperationResult(
                 success=True,
-                message=f"Extracted {len(pages)} pages",
+                message=ngettext(
+                    "Extracted {count} page", "Extracted {count} pages", len(pages)
+                ).format(count=len(pages)),
                 output_path=str(output_path),
                 pages_affected=len(pages),
             )
@@ -521,7 +539,6 @@ def delete_pages(
     """
     pdf_path = Path(pdf_path)
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
         with pikepdf.open(pdf_path) as src:
@@ -531,12 +548,12 @@ def delete_pages(
             pages_to_delete = set(pages)
 
             if not pages_to_delete:
-                return OperationResult(success=False, message="No pages to delete")
+                return OperationResult(success=False, message=_("No pages to delete"))
 
             if len(pages_to_delete) >= total:
                 return OperationResult(
                     success=False,
-                    message="Cannot delete all pages from the document",
+                    message=_("Cannot delete all pages from the document"),
                 )
 
             dst = pikepdf.Pdf.new()
@@ -556,7 +573,11 @@ def delete_pages(
             )
             return OperationResult(
                 success=True,
-                message=f"Deleted {len(pages_to_delete)} pages, {kept} remaining",
+                message=ngettext(
+                    "Deleted {count} page, {remaining} left",
+                    "Deleted {count} pages, {remaining} left",
+                    len(pages_to_delete),
+                ).format(count=len(pages_to_delete), remaining=_page_count_text(kept)),
                 output_path=str(output_path),
                 pages_affected=len(pages_to_delete),
             )
@@ -589,7 +610,6 @@ def insert_pages(
     pdf_path = Path(pdf_path)
     insert_path = Path(insert_path)
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
         with pikepdf.open(pdf_path) as target, pikepdf.open(insert_path) as source:
@@ -607,16 +627,15 @@ def insert_pages(
             if not insert_indices:
                 return OperationResult(
                     success=False,
-                    message="No valid pages to insert",
+                    message=_("No pages to insert"),
                 )
 
             if not 0 <= at_page <= target_total + 1:
                 return OperationResult(
                     success=False,
-                    message=(
-                        f"Position {at_page} is outside the document "
-                        f"(1 to {target_total + 1}, or 0 to append)"
-                    ),
+                    message=_(
+                        "Position {position} is outside the document (1 to {last}, or 0 to append)"
+                    ).format(position=at_page, last=target_total + 1),
                 )
             # 0-indexed; 0 and the position after the last page append.
             insert_pos = at_page - 1 if at_page else target_total
@@ -644,7 +663,11 @@ def insert_pages(
             )
             return OperationResult(
                 success=True,
-                message=f"Inserted {len(insert_indices)} pages at position {insert_pos + 1}",
+                message=ngettext(
+                    "Inserted {count} page at position {position}",
+                    "Inserted {count} pages at position {position}",
+                    len(insert_indices),
+                ).format(count=len(insert_indices), position=insert_pos + 1),
                 output_path=str(output_path),
                 pages_affected=len(insert_indices),
             )
@@ -672,14 +695,16 @@ def rotate_pages(
     """
     pdf_path = Path(pdf_path)
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     angle = angle % 360
     if angle not in (0, 90, 180, 270):
-        return OperationResult(success=False, message=f"Invalid angle: {angle}")
+        return OperationResult(
+            success=False,
+            message=_("Pages turn by 90, 180 or 270 degrees, not {angle}").format(angle=angle),
+        )
 
     if angle == 0:
-        return OperationResult(success=True, message="No rotation needed", pages_affected=0)
+        return OperationResult(success=True, message=_("No rotation needed"), pages_affected=0)
 
     try:
         with pikepdf.open(pdf_path) as pdf:
@@ -689,7 +714,7 @@ def rotate_pages(
             pages_to_rotate = set(pages)
 
             if not pages_to_rotate:
-                return OperationResult(success=False, message="No pages to rotate")
+                return OperationResult(success=False, message=_("No pages to rotate"))
 
             for p in pages_to_rotate:
                 page = pdf.pages[p - 1]
@@ -702,7 +727,9 @@ def rotate_pages(
             logger.info("Rotated %d pages by %d° → %s", rotated, angle, output_path)
             return OperationResult(
                 success=True,
-                message=f"Rotated {rotated} pages by {angle}°",
+                message=ngettext(
+                    "Rotated {count} page by {angle}°", "Rotated {count} pages by {angle}°", rotated
+                ).format(count=rotated, angle=angle),
                 output_path=str(output_path),
                 pages_affected=rotated,
             )
@@ -734,18 +761,15 @@ def compress_pdf(
     """
     pdf_path = Path(pdf_path)
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    original_size = os.path.getsize(pdf_path)
 
     try:
+        original_size = os.path.getsize(pdf_path)
         with pikepdf.open(pdf_path) as pdf, PdfImageDecoder() as decoder:
             images_compressed = 0
             seen_objgen: set = set()
 
             for page in pdf.pages:
                 images_compressed += _compress_page_images(
-                    pdf,
                     page,
                     decoder,
                     image_quality,
@@ -753,30 +777,43 @@ def compress_pdf(
                     seen_objgen,
                 )
 
-            # Remove unreferenced objects and enable stream compression
             pdf.remove_unreferenced_resources()
-            _save_pdf_atomically(
-                pdf,
-                output_path,
-                compress_streams=True,
-                object_stream_mode=pikepdf.ObjectStreamMode.generate,
-            )
 
-        new_size = os.path.getsize(str(output_path))
-        ratio = (1 - new_size / original_size) * 100 if original_size > 0 else 0
+            def write(staged: Path) -> None:
+                pdf.save(
+                    str(staged),
+                    compress_streams=True,
+                    object_stream_mode=pikepdf.ObjectStreamMode.generate,
+                )
+                if staged.stat().st_size >= original_size:
+                    shutil.copyfile(pdf_path, staged)
 
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            write_file_atomically(output_path, write)
+
+        new_size = os.path.getsize(output_path)
         logger.info(
-            "Compressed: %.2f MB → %.2f MB (%.1f%% reduction, %d images re-encoded)",
-            original_size / 1048576,
-            new_size / 1048576,
-            ratio,
+            "Compressed: %d → %d bytes, %d images re-encoded",
+            original_size,
+            new_size,
             images_compressed,
         )
+        if new_size >= original_size:
+            return OperationResult(
+                success=True,
+                message=_("Already compact at {size:.2f} MB: saved an unchanged copy").format(
+                    size=original_size / 1048576
+                ),
+                output_path=str(output_path),
+            )
         return OperationResult(
             success=True,
-            message=(
-                f"Compressed {original_size / 1048576:.2f} MB → "
-                f"{new_size / 1048576:.2f} MB ({ratio:.1f}% reduction)"
+            message=_(
+                "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+            ).format(
+                before=original_size / 1048576,
+                after=new_size / 1048576,
+                percent=(1 - new_size / original_size) * 100,
             ),
             output_path=str(output_path),
             pages_affected=images_compressed,
@@ -787,7 +824,6 @@ def compress_pdf(
 
 
 def _compress_page_images(
-    pdf: pikepdf.Pdf,
     page: pikepdf.Page,
     decoder: PdfImageDecoder,
     quality: int,
@@ -819,7 +855,7 @@ def _compress_page_images(
             obj = xobjects[key]
             if not _should_compress_xobject(obj, seen_objgen):
                 continue
-            if _compress_xobject_image(pdf, page, decoder, xobjects, key, obj, quality, target_dpi):
+            if _compress_xobject_image(page, decoder, obj, quality, target_dpi):
                 count += 1
 
         # TypeError is a /Width or /Height that is not an integer.
@@ -846,11 +882,8 @@ def _should_compress_xobject(obj, seen_objgen: set) -> bool:
 
 
 def _compress_xobject_image(
-    pdf: pikepdf.Pdf,
     page: pikepdf.Page,
     decoder: PdfImageDecoder,
-    xobjects,
-    key,
     obj,
     quality: int,
     target_dpi: int,
@@ -869,7 +902,7 @@ def _compress_xobject_image(
     if len(jpeg_data) >= original_size * 0.90:
         return False
 
-    xobjects[key] = _new_jpeg_xobject(pdf, jpeg_data, pil_img)
+    _store_as_jpeg(obj, jpeg_data, pil_img)
     return True
 
 
@@ -910,19 +943,31 @@ def _encode_pdf_image_as_jpeg(pil_img: Image.Image, quality: int) -> bytes:
     return buf.getvalue()
 
 
-def _new_jpeg_xobject(pdf: pikepdf.Pdf, jpeg_data: bytes, pil_img: Image.Image) -> pikepdf.Stream:
-    new_img = pikepdf.Stream(pdf, jpeg_data)
-    new_img["/Type"] = pikepdf.Name.XObject
-    new_img["/Subtype"] = pikepdf.Name.Image
-    new_img["/Width"] = pil_img.width
-    new_img["/Height"] = pil_img.height
-    new_img["/ColorSpace"] = _JPEG_COLOR_SPACES[pil_img.mode]
+def _store_as_jpeg(image: pikepdf.Stream, jpeg_data: bytes, pil_img: Image.Image) -> None:
+    """Replace the image's own stream, so every page that draws it gets the JPEG."""
+    image.write(jpeg_data, filter=pikepdf.Name.DCTDecode)
+    image.Width = pil_img.width
+    image.Height = pil_img.height
+    image.BitsPerComponent = 8
+    image.ColorSpace = _jpeg_color_space(image.get("/ColorSpace"), pil_img.mode)
     if pil_img.mode == "CMYK":
         # PIL writes CMYK JPEGs inverted, as Adobe applications do.
-        new_img["/Decode"] = pikepdf.Array([1, 0] * 4)
-    new_img["/BitsPerComponent"] = 8
-    new_img["/Filter"] = pikepdf.Name.DCTDecode
-    return new_img
+        image.Decode = pikepdf.Array([1, 0] * 4)
+
+
+def _jpeg_color_space(stored, mode: str):
+    """The stored color space when it describes the decoded samples (keeping an
+    ICC or calibrated profile), else the device space of ``mode``."""
+    components = {"L": 1, "RGB": 3, "CMYK": 4}[mode]
+    if isinstance(stored, pikepdf.Array) and len(stored) == 2:
+        family = stored[0]
+        if family == pikepdf.Name.ICCBased and stored[1].get("/N") == components:
+            return stored
+        if family == pikepdf.Name.CalRGB and components == 3:
+            return stored
+        if family == pikepdf.Name.CalGray and components == 1:
+            return stored
+    return _JPEG_COLOR_SPACES[mode]
 
 
 def reorder_pages(
@@ -942,7 +987,6 @@ def reorder_pages(
     """
     pdf_path = Path(pdf_path)
     output_path = Path(output_path)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
         with pikepdf.open(pdf_path) as src:
@@ -954,14 +998,18 @@ def reorder_pages(
                 repeated = sorted(p for p, count in Counter(new_order).items() if count > 1)
                 problems = []
                 if missing:
-                    problems.append(f"missing {', '.join(map(str, missing))}")
+                    problems.append(_("missing {pages}").format(pages=", ".join(map(str, missing))))
                 if repeated:
-                    problems.append(f"repeated {', '.join(map(str, repeated))}")
+                    problems.append(
+                        _("repeated {pages}").format(pages=", ".join(map(str, repeated)))
+                    )
                 return OperationResult(
                     success=False,
-                    message=(
-                        f"The order must list each of the {total} pages once: {'; '.join(problems)}"
-                    ),
+                    message=ngettext(
+                        "The order must list the document's {total} page once: {problems}",
+                        "The order must list each of the {total} pages once: {problems}",
+                        total,
+                    ).format(total=total, problems="; ".join(problems)),
                 )
 
             dst = pikepdf.Pdf.new()
@@ -973,7 +1021,9 @@ def reorder_pages(
             logger.info("Reordered %d pages → %s", total, output_path)
             return OperationResult(
                 success=True,
-                message=f"Reordered {total} pages",
+                message=ngettext("Reordered {count} page", "Reordered {count} pages", total).format(
+                    count=total
+                ),
                 output_path=str(output_path),
                 pages_affected=total,
             )

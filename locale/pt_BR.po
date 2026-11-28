@@ -725,7 +725,8 @@ msgstr "Arquivo PDF para editar"
 msgid "Error: specify --pages, --size, or --ranges"
 msgstr "Erro: especifique --pages, --size ou --ranges"
 
-#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
@@ -1079,6 +1080,11 @@ msgstr "Não foi possível encontrar o arquivo. Ele foi movido ou excluído?"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Não foi possível encontrar {name}. Ele foi movido ou excluído?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
 msgid "You do not have permission to read {name}."
 msgstr "Você não tem permissão para ler {name}."
 
@@ -1096,8 +1102,140 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "O arquivo PDF parece estar danificado ou inválido: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Páginas fora do documento ({total} página): {pages}"
+msgstr[1] "Páginas fora do documento ({total} páginas): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Nenhum intervalo de páginas para dividir"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Intervalos fora do documento ({total} página): {ranges}"
+msgstr[1] "Intervalos fora do documento ({total} páginas): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Intervalos informados mais de uma vez: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Nenhum arquivo de entrada fornecido."
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "{count} arquivo mesclado em {pages}"
+msgstr[1] "{count} arquivos mesclados em {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Nenhuma página para extrair"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "{count} página extraída"
+msgstr[1] "{count} páginas extraídas"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Nenhuma página para excluir"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Não é possível excluir todas as páginas do documento"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "{count} página excluída; no documento: {remaining}"
+msgstr[1] "{count} páginas excluídas; no documento: {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Nenhuma página para inserir"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"A posição {position} está fora do documento (de 1 a {last}, ou 0 para "
+"acrescentar no fim)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "{count} página inserida na posição {position}"
+msgstr[1] "{count} páginas inseridas na posição {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "As páginas giram 90, 180 ou 270 graus, não {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Nenhuma rotação necessária"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Nenhuma página para girar"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "{count} página girada em {angle}°"
+msgstr[1] "{count} páginas giradas em {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr ""
+"Já está compacto, com {size:.2f} MB: foi salva uma cópia sem alterações"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr ""
+"Comprimido de {before:.2f} MB para {after:.2f} MB ({percent:.1f}% menor)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "faltam {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "repetidas {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] "A ordem deve listar a única página do documento uma vez: {problems}"
+msgstr[1] ""
+"A ordem deve listar cada uma das {total} páginas uma vez: {problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "{count} página reordenada"
+msgstr[1] "{count} páginas reordenadas"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
