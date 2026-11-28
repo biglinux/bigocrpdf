@@ -202,7 +202,7 @@ class PageThumbnailExporter:
                     self._remove_temp_image_dir(tmpdir)
                 return None
 
-            run_in_worker(publish, lambda error: self._report_saved(save_path, error))
+            self._write_in_worker(publish, lambda error: self._report_saved(save_path, error))
 
         file_dialog.save(window, None, _on_save)
 
@@ -229,6 +229,16 @@ class PageThumbnailExporter:
         window = self._editor_window()
         if window is not None:
             window._show_info(_("Saved: {}").format(name))
+
+    def _write_in_worker(
+        self, work: Callable[[], str | None], done: Callable[[str | None], None]
+    ) -> None:
+        """Write the page in a worker the editor counts, so quitting waits for it."""
+        window = self._editor_window()
+        if window is None:
+            run_in_worker(work, done)
+        else:
+            window._run_file_write(work, done)
 
     def _report_error(self, message: str) -> None:
         window = self._editor_window()
@@ -266,7 +276,7 @@ class PageThumbnailExporter:
             save_path = self._chosen_local_path(_dialog, result)
             if save_path is None:
                 return
-            run_in_worker(
+            self._write_in_worker(
                 lambda: self._extract_page_pdf(source, page_num, save_path, edited),
                 lambda error: self._report_saved(save_path, error),
             )

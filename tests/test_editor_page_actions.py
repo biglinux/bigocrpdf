@@ -23,6 +23,13 @@ from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.ui.pdf_editor.page_thumbnail import PageThumbnail
 
 
+def _write_in_worker(work, done) -> None:
+    """The editor's counted file write, through the worker the test patches."""
+    from bigocrpdf.ui.pdf_editor import page_thumbnail_export
+
+    page_thumbnail_export.run_in_worker(work, done)
+
+
 def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
     thumbnails = [SimpleNamespace(page_state=page) for page in document.pages]
     return cast(
@@ -45,6 +52,7 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             _close_prepared=False,
             _display_path=document.path,
             get_visible_dialog=lambda: None,
+            _run_file_write=_write_in_worker,
         ),
     )
 

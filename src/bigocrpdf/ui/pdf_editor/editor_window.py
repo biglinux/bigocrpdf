@@ -132,8 +132,13 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         # out once it succeeds.
         self._saving = False
         self._close_after_save = False
-        # A save to a file runs: quitting lets it end, unlike a read of files.
+        # The document's own save runs: its edits reach the file.
         self._writing = False
+        # Files being written (a save, split parts, an exported page): quitting
+        # or closing waits for them, unlike a read of files being added.
+        self._file_writes = 0
+        # Quit was confirmed: close, discarding edits, once the writes end.
+        self._quit_when_written = False
 
         # Window configuration
         if self._display_path:
@@ -384,7 +389,6 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
         On failure the edits stay in the editor and the error names the cause.
         """
-        from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 
         def work() -> Exception | None:
             try:
@@ -400,7 +404,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             if error is None:
                 on_written()
                 return
+            # A failed save keeps the window open with its edits, even on quit.
             self._close_after_save = False
+            self._quit_when_written = False
             self._show_error(
                 _("Could not save {name}: {error}").format(name=name, error=describe_error(error))
                 + "\n\n"
@@ -412,7 +418,37 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
         self._writing = True
         self._set_saving(True)
+        self._run_file_write(work, finish)
+
+    def _run_file_write[T](self, work: Callable[[], T], done: Callable[[T], None]) -> None:
+        """Run ``work``, which writes files, in a worker and ``done`` with its
+        result on the main loop; a close asked for meanwhile waits for it."""
+        from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
+
+        def finish(value: T) -> None:
+            self._file_writes -= 1
+            done(value)
+            self._close_when_written()
+
+        self._file_writes += 1
         run_in_worker(work, finish)
+
+    def writing_files(self) -> bool:
+        """Whether files are being written: quitting waits for them."""
+        return self._file_writes > 0
+
+    def _close_when_written(self) -> None:
+        """Carry out a quit or a close that waited for the last write."""
+        if self._file_writes or self._close_prepared or self._saving:
+            return
+        if self._quit_when_written:
+            if self._document is not None:
+                self._document.clear_modifications()
+            self._close_window()
+        elif self._close_after_save:
+            # Asked for while parts were written: it asks about the changes now.
+            self._close_after_save = False
+            self.close()
 
     def _set_saving(self, saving: bool, message: str | None = None) -> None:
         """Lock the controls that edit the document while a worker saves it,
@@ -698,7 +734,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
     def _on_close_request(self, window: Adw.Window) -> bool:
         """Handle window close request."""
-        if self._saving:
+        if self._saving or self._file_writes:
             self._close_after_save = True
             return True
         if self._document and self._document.modified:
