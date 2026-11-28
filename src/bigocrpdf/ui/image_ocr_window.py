@@ -73,6 +73,12 @@ class _ClipboardEncodeJob:
     cancellable: Gio.Cancellable | None
 
 
+def _labeled_button(icon_name: str, label: str) -> Gtk.Button:
+    """A button drawing ``icon_name`` beside ``label``: given both itself,
+    Gtk.Button shows only the label."""
+    return Gtk.Button(child=Adw.ButtonContent(icon_name=icon_name, label=label))
+
+
 class ImageOcrWindow(Adw.ApplicationWindow):
     """Standalone window that reads the text in an image or a screen capture."""
 
@@ -640,22 +646,14 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         btn_box.set_halign(Gtk.Align.CENTER)
 
-        open_content = Adw.ButtonContent()
-        open_content.set_icon_name("document-open-symbolic")
-        open_content.set_label(_("Open Image"))
-        open_btn = Gtk.Button()
-        open_btn.set_child(open_content)
+        open_btn = _labeled_button("document-open-symbolic", _("Open Image"))
         open_btn.add_css_class("pill")
         set_a11y_label(open_btn, _("Open Image"))
         open_btn.connect("clicked", self._on_open_image_clicked)
         self._apply_ocr_availability_to_button(open_btn)
         btn_box.append(open_btn)
 
-        capture_content = Adw.ButtonContent()
-        capture_content.set_icon_name("camera-photo-symbolic")
-        capture_content.set_label(_("Screen Capture"))
-        capture_btn = Gtk.Button()
-        capture_btn.set_child(capture_content)
+        capture_btn = _labeled_button("camera-photo-symbolic", _("Screen Capture"))
         capture_btn.add_css_class("pill")
         capture_btn.add_css_class("suggested-action")
         set_a11y_label(capture_btn, _("Screen Capture"))
@@ -743,10 +741,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         action_bar = Gtk.ActionBar()
 
         # Left: Copy button
-        self._copy_button = Gtk.Button(
-            icon_name="edit-copy-symbolic",
-            label=_("Copy"),
-        )
+        self._copy_button = _labeled_button("edit-copy-symbolic", _("Copy"))
         self._copy_button.set_tooltip_text(_("Copy text to clipboard"))
         self._copy_button.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("Copy text to clipboard")]
@@ -755,10 +750,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         action_bar.pack_start(self._copy_button)
 
         # Right: New Capture (primary action) and Open Image
-        capture_btn = Gtk.Button(
-            icon_name="camera-photo-symbolic",
-            label=_("New Capture"),
-        )
+        capture_btn = _labeled_button("camera-photo-symbolic", _("New Capture"))
         capture_btn.add_css_class("suggested-action")
         capture_btn.set_tooltip_text(_("Capture a screen region"))
         set_a11y_label(capture_btn, _("Capture a screen region"))
@@ -766,10 +758,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         self._apply_ocr_availability_to_button(capture_btn)
         action_bar.pack_end(capture_btn)
 
-        open_btn = Gtk.Button(
-            icon_name="document-open-symbolic",
-            label=_("Open Image"),
-        )
+        open_btn = _labeled_button("document-open-symbolic", _("Open Image"))
         open_btn.set_tooltip_text(_("Open an image file"))
         set_a11y_label(open_btn, _("Open an image file"))
         open_btn.connect("clicked", self._on_open_image_clicked)
