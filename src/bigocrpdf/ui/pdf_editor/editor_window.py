@@ -640,8 +640,10 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             dialog.set_heading(_("Unsaved Changes"))
             dialog.set_body(_("What would you like to do with your changes?"))
 
+            dialog.add_response("cancel", _("Cancel"))
             dialog.add_response("discard", _("Discard"))
             dialog.add_response("save", _("Save As") if self._standalone else _("Apply"))
+            dialog.set_close_response("cancel")
             dialog.set_response_appearance("discard", Adw.ResponseAppearance.DESTRUCTIVE)
             dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
             dialog.set_default_response("save")
