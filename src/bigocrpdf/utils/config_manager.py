@@ -243,6 +243,8 @@ class ConfigManager:
             )
         except (OSError, ValueError) as e:
             logger.error(f"Could not preserve invalid configuration: {e}")
+            # The file stays as it was, and every later save refuses to merge into it.
+            self.save_error = describe_error(e)
             return
 
         logger.warning(f"Invalid configuration preserved at: {published_backup}")

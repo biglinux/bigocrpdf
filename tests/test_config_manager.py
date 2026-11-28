@@ -417,3 +417,20 @@ def test_startup_removes_the_queue_earlier_versions_saved(tmp_path: Path, monkey
     assert not saved_queue.exists()
     config.init_config()
     assert sorted(path.name for path in tmp_path.iterdir()) == []
+
+
+def test_invalid_settings_that_cannot_be_set_aside_raise_the_banner(tmp_path: Path) -> None:
+    folder = tmp_path / "bigocrpdf"
+    folder.mkdir()
+    config_path = folder / "settings.json"
+    config_path.write_text('{"version": "one"}', encoding="utf-8")
+    folder.chmod(0o555)
+    try:
+        manager = ConfigManager(config_path=str(config_path))
+    finally:
+        folder.chmod(0o755)
+
+    assert manager.get("ocr.quality") == DEFAULT_CONFIG["ocr"]["quality"]
+    assert manager.save_error is not None
+    assert str(folder) in manager.save_error
+    assert config_path.read_text(encoding="utf-8") == '{"version": "one"}'
