@@ -375,7 +375,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             # PDF/A path sets /PageLayout inside convert_to_pdfa's careful save.
             not_pdfa = convert_to_pdfa(merged_pdf, output_pdf, self.config.page_layout)
             if not_pdfa is None:
-                return self._split_if_over_limit(output_pdf, progress_callback)
+                return self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=True)
             stats.output_notes.append(
                 OutputNote(
                     _("Saved as a regular PDF, not PDF/A: {reason}").format(reason=not_pdfa),
@@ -395,14 +395,20 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         else:
             shutil.move(str(merged_pdf), str(output_pdf))
 
-        return self._split_if_over_limit(output_pdf, progress_callback)
+        return self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=False)
 
     def _split_if_over_limit(
         self,
         output_pdf: Path,
         progress_callback: Callable[[int, int, str], None] | None,
+        *,
+        declared_pdfa: bool,
     ) -> list[Path]:
-        """Split *output_pdf* into numbered parts when it exceeds the configured size limit."""
+        """Split *output_pdf* into numbered parts when it exceeds the configured size limit.
+
+        A part keeps a PDF/A claim only when this run declared it: a claim
+        the input carried was not checked against the parts.
+        """
         max_mb = self.config.max_file_size_mb
         if max_mb <= 0 or output_pdf.stat().st_size <= max_mb * 1024 * 1024:
             return []
@@ -427,6 +433,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                 for idx in pages:
                     part_pdf.pages.append(source_pdf.pages[idx])
                 _copy_document_properties(source_pdf, part_pdf)
+                if not declared_pdfa:
+                    remove_pdfa_claim(part_pdf)
                 part_pdf.remove_unreferenced_resources()
                 part_pdf.save(str(part_path), min_version=source_pdf.pdf_version)
                 part_pdf.close()

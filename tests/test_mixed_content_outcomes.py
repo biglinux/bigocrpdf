@@ -605,6 +605,38 @@ def test_mixed_output_with_unembedded_font_is_not_pdfa(tmp_path: Path) -> None:
     assert not_pdfa in stats.output_notes
 
 
+def test_split_copy_drops_pdfa_claim(tmp_path: Path) -> None:
+    """Parts split from a PDF/A input published unchanged are files the app
+    made and did not check: none keeps the input's claim."""
+    source = tmp_path / "source.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        for _page in range(2):
+            page = pdf.add_blank_page()
+            # 600 KB of noise each, so a 1 MB limit puts every page in its own part.
+            noise = pdf.make_stream(
+                np.random.default_rng(0).bytes(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"] = "2"
+            meta["pdfaid:conformance"] = "A"
+        pdf.save(source)
+    output = tmp_path / "output.pdf"
+
+    stats = _run_mixed_pipeline(source, output, {}, [], convert_to_pdfa=False, max_file_size_mb=1)
+
+    assert stats.split_output_files
+    for part in stats.split_output_files:
+        with pikepdf.open(part) as result:
+            assert "pdfaid:part" not in result.open_metadata()
+
+
 @pytest.mark.parametrize("convert_to_pdfa", [False, True])
 @pytest.mark.parametrize(
     ("image_positions", "page_modifications", "page_layout", "claim"),
