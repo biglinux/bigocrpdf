@@ -69,7 +69,6 @@ Optional runtime components:
   `BIGOCRPDF_CJK_FONT` names another file), which keeps Chinese and Japanese text in the
   text layer; without it those lines are left out
 - An sRGB ICC profile from colord or Ghostscript for the PDF/A-2b option
-- `python-psutil` for accurate available-memory detection
 - XDG Desktop Portal, Spectacle, GNOME Screenshot, or Flameshot for region capture
 - `nautilus-python` or `nemo-python` for the GNOME Files and Nemo context-menu actions
 

@@ -79,12 +79,20 @@ class PipelineConfig:
     downscale_probmap: int
 
 
-def detect_resources() -> ResourceProfile:
-    """Detect current system resources.
+def _meminfo_mb() -> tuple[int, int]:
+    """MemTotal and MemAvailable in MiB; Linux reports both since 3.14."""
+    fields: dict[str, int] = {}
+    with open("/proc/meminfo", encoding="ascii") as meminfo:
+        for line in meminfo:
+            key, _, value = line.partition(":")
+            if key in ("MemTotal", "MemAvailable"):
+                fields[key] = int(value.split()[0]) // 1024
+    return fields["MemTotal"], fields["MemAvailable"]
 
-    Uses psutil if available for accurate measurement. Falls back to
-    os.sysconf for total RAM and assumes 50% available if psutil is
-    not installed.
+
+def detect_resources() -> ResourceProfile:
+    """Detect current system resources: memory from /proc/meminfo and the
+    cgroup limits, CPUs from the process's affinity.
 
     Returns:
         ResourceProfile with current system state.
@@ -92,37 +100,10 @@ def detect_resources() -> ResourceProfile:
     cpu_count = len(os.sched_getaffinity(0))
 
     try:
-        import psutil
-
-        mem = psutil.virtual_memory()
-        available_mb = int(mem.available / (1024 * 1024))
-        total_mb = int(mem.total / (1024 * 1024))
-    except ImportError:
-        # Fallback: read from /proc/meminfo (Linux)
-        try:
-            with open("/proc/meminfo") as f:
-                meminfo = {}
-                for line in f:
-                    parts = line.split()
-                    if len(parts) >= 2:
-                        key = parts[0].rstrip(":")
-                        meminfo[key] = int(parts[1])  # kB
-
-            total_mb = meminfo.get("MemTotal", 4 * 1024 * 1024) // 1024
-            # MemAvailable is the best metric (includes reclaimable cache)
-            available_mb = (
-                meminfo.get(
-                    "MemAvailable",
-                    meminfo.get("MemFree", total_mb // 2 * 1024)
-                    + meminfo.get("Buffers", 0)
-                    + meminfo.get("Cached", 0),
-                )
-                // 1024
-            )
-        except (OSError, ValueError):
-            # Last resort
-            total_mb = 8192
-            available_mb = total_mb // 2
+        total_mb, available_mb = _meminfo_mb()
+    except (OSError, KeyError, ValueError, IndexError) as error:
+        logger.warning(f"Cannot read /proc/meminfo ({error}); assuming 4 GB available of 8 GB")
+        total_mb, available_mb = 8192, 4096
 
     # Respect cgroup v2 memory limits (containers, Flatpak, systemd slices)
     for limit_mb, used_mb in _cgroup_memory_limits_mb():

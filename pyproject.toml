@@ -42,7 +42,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-memory = ["psutil>=7.2.2"]
 dev = ["pytest", "pytest-cov", "ruff"]
 
 [project.scripts]
