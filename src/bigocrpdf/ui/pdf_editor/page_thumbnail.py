@@ -237,11 +237,6 @@ class PageThumbnail(Gtk.Box):
         right_click.connect("released", self._on_right_clicked)
         self.add_controller(right_click)
 
-        # Keyboard context menu (Shift+F10 / Menu key)
-        key_ctrl = Gtk.EventControllerKey()
-        key_ctrl.connect("key-pressed", self._on_key_for_context_menu)
-        self.add_controller(key_ctrl)
-
         save_img_action = Gio.SimpleAction.new("save-image", None)
         save_img_action.connect("activate", lambda *_: self._save_page_as_image())
         action_group.add_action(save_img_action)
@@ -303,26 +298,15 @@ class PageThumbnail(Gtk.Box):
         """
         self.emit("thumbnail-clicked")
 
-    def _on_key_for_context_menu(
-        self,
-        _controller: Gtk.EventControllerKey,
-        keyval: int,
-        _keycode: int,
-        state: Gdk.ModifierType,
-    ) -> bool:
-        """Show context menu via Shift+F10 or Menu key."""
-        if keyval == Gdk.KEY_Menu or (
-            keyval == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK
-        ):
-            rect = Gdk.Rectangle()
-            rect.x = self.get_width() // 2
-            rect.y = self.get_height() // 2
-            rect.width = 1
-            rect.height = 1
-            self._ctx_popover.set_pointing_to(rect)
-            self._ctx_popover.popup()
-            return True
-        return False
+    def popup_context_menu(self) -> None:
+        """Open the page's menu at its middle, as Shift+F10 and the Menu key do."""
+        rect = Gdk.Rectangle()
+        rect.x = self.get_width() // 2
+        rect.y = self.get_height() // 2
+        rect.width = 1
+        rect.height = 1
+        self._ctx_popover.set_pointing_to(rect)
+        self._ctx_popover.popup()
 
     def _on_right_clicked(
         self, gesture: Gtk.GestureClick, _n_press: int, x: float, y: float

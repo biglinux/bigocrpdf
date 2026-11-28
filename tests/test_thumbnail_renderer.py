@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock
 
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
 from bigocrpdf.ui.pdf_editor import thumbnail_renderer
 from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
@@ -519,3 +519,18 @@ def test_the_list_item_holding_a_page_is_named_after_it_even_after_a_swap() -> N
 
     assert first.names[-1].endswith("4")
     assert second.names[-1] == first.names[-1]
+
+
+def test_menu_key_on_a_focused_page_opens_its_menu() -> None:
+    """Focus sits on the page's list item, so the grid listens for the menu keys."""
+    page = MagicMock(spec=PageThumbnail)
+    item = MagicMock(spec=Gtk.FlowBoxChild)
+    item.get_child.return_value = page
+    grid = PageGrid.__new__(PageGrid)
+    grid._flowbox = MagicMock()
+    grid._flowbox.get_focus_child.return_value = item
+
+    handled = grid._on_page_menu_key(MagicMock(), Gdk.KEY_F10, 0, Gdk.ModifierType.SHIFT_MASK)
+
+    assert handled
+    page.popup_context_menu.assert_called_once_with()

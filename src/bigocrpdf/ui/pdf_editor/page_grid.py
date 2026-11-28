@@ -129,6 +129,11 @@ class PageGrid(Gtk.ScrolledWindow):
         )
 
         self._main_box.append(self._flowbox)
+        # Here, not on each page: focus sits on the page's FlowBoxChild, which
+        # holds the page, and key events reach only the focus's ancestors.
+        menu_keys = Gtk.EventControllerKey()
+        menu_keys.connect("key-pressed", self._on_page_menu_key)
+        self._flowbox.add_controller(menu_keys)
 
         # Connect to scroll position changes for lazy loading
         vadj = self.get_vadjustment()
@@ -658,6 +663,24 @@ class PageGrid(Gtk.ScrolledWindow):
         if self._tearing_down:
             return False
         return self._load_visible_thumbnails()
+
+    def _on_page_menu_key(
+        self,
+        _controller: Gtk.EventControllerKey,
+        keyval: int,
+        _keycode: int,
+        state: Gdk.ModifierType,
+    ) -> bool:
+        """Open the focused page's menu with the Menu key or Shift+F10."""
+        shift_f10 = keyval == Gdk.KEY_F10 and bool(state & Gdk.ModifierType.SHIFT_MASK)
+        if keyval != Gdk.KEY_Menu and not shift_f10:
+            return False
+        item = self._flowbox.get_focus_child()
+        page = item.get_child() if isinstance(item, Gtk.FlowBoxChild) else None
+        if not isinstance(page, PageThumbnail):
+            return False
+        page.popup_context_menu()
+        return True
 
     def _on_scroll_changed(self, *_args) -> None:
         if self._tearing_down:
