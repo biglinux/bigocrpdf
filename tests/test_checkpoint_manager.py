@@ -415,3 +415,33 @@ def test_checkpoint_folder_follows_the_xdg_rule(
     ).stdout
 
     assert printed.strip() == str(tmp_path / folder)
+
+
+@pytest.mark.parametrize(
+    ("output_files", "completed", "failed"),
+    [
+        # An output is the only evidence that the completion came last.
+        ({"file.pdf": "output.pdf"}, 1, 0),
+        ({}, 0, 1),
+    ],
+)
+def test_file_listed_completed_and_failed_counts_once(
+    tmp_path: Path, output_files: dict[str, str], completed: int, failed: int
+) -> None:
+    (tmp_path / "checkpoint.json").write_text(
+        json.dumps(
+            {
+                "session_id": "session",
+                "files_to_process": ["file.pdf", "pending.pdf"],
+                "files_completed": ["file.pdf"],
+                "files_failed": ["file.pdf"],
+                "output_files": output_files,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    info = CheckpointManager(tmp_path).get_incomplete_session_info()
+
+    assert info is not None
+    assert (info["completed_files"], info["failed_files"]) == (completed, failed)
