@@ -182,6 +182,35 @@ def test_run_refused_for_unwritable_destination(tmp_path: Path):
     controller.ui.show_toast.assert_called_once()
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes to any folder")
+def test_run_refused_when_any_input_folder_is_unwritable(tmp_path: Path):
+    writable, read_only = tmp_path / "writable", tmp_path / "read-only"
+    for folder in (writable, read_only):
+        folder.mkdir()
+        (folder / "scan.pdf").write_bytes(b"%PDF-1.7\n")
+    read_only.chmod(0o500)
+    controller = SimpleNamespace(
+        ui=SimpleNamespace(show_toast=MagicMock()),
+        settings=SimpleNamespace(
+            selected_files=[str(writable / "scan.pdf"), str(read_only / "scan.pdf")],
+            original_file_paths={},
+            destination_folder="",
+        ),
+        get_save_in_same_folder=lambda: True,
+    )
+    controller._validate_output_destination = MethodType(
+        ProcessingController._validate_output_destination, controller
+    )
+    try:
+        accepted = ProcessingController._validate_ocr_settings(controller)
+    finally:
+        read_only.chmod(0o700)
+
+    assert accepted is False
+    (toast,) = controller.ui.show_toast.call_args.args
+    assert str(read_only) in toast
+
+
 def test_run_refused_without_room_for_its_output(tmp_path: Path):
     controller = SimpleNamespace(ui=SimpleNamespace(show_toast=MagicMock()))
     free = shutil.disk_usage(tmp_path).free

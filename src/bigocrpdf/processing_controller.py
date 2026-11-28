@@ -160,18 +160,20 @@ class ProcessingController:
             self.ui.show_toast(_("Please select a destination folder"))
             return False
 
-        needed_bytes = _estimate_output_bytes(self.settings.selected_files)
-
-        if save_in_same_folder:
-            first_file = self.settings.selected_files[0]
-            dest_dir = os.path.dirname(
-                self.settings.original_file_paths.get(first_file, first_file)
+        if not save_in_same_folder:
+            return self._validate_output_destination(
+                self.settings.destination_folder,
+                _estimate_output_bytes(self.settings.selected_files),
             )
-            return self._validate_output_destination(dest_dir, needed_bytes)
 
-        return self._validate_output_destination(
-            self.settings.destination_folder,
-            needed_bytes,
+        # Each output goes beside the person's file it is made from.
+        files_by_folder: dict[str, list[str]] = {}
+        for file_path in self.settings.selected_files:
+            original = self.settings.original_file_paths.get(file_path, file_path)
+            files_by_folder.setdefault(os.path.dirname(original), []).append(file_path)
+        return all(
+            self._validate_output_destination(folder, _estimate_output_bytes(files))
+            for folder, files in files_by_folder.items()
         )
 
     def _validate_output_destination(self, dest_dir: str, needed_bytes: int) -> bool:
