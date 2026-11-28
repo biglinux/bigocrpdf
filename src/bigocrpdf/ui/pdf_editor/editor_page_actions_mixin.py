@@ -134,10 +134,8 @@ class EditorPageActionsMixin(EditorWindowHost):
             logger.info(f"Added {added_count} {origin} pages. Total: {document.total_pages}")
         if on_added is not None:
             on_added(added_count)
-        if self._close_after_save:
-            # The close asked for while the files were read: it asks about the changes now.
-            self._close_after_save = False
-            self.close()
+        # A close or quit asked for while the files were read.
+        self._close_when_written()
 
     def _on_key_pressed(
         self,

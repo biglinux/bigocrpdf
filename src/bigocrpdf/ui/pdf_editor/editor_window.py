@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Callable
+from typing import cast
 
 import gi
 
@@ -400,13 +401,14 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
         def finish(error: Exception | None) -> None:
             self._writing = False
+            if error is not None:
+                # A failed save keeps the window open with its edits, even on quit.
+                self._close_after_save = False
+                self._quit_when_written = False
             self._set_saving(False)
             if error is None:
                 on_written()
                 return
-            # A failed save keeps the window open with its edits, even on quit.
-            self._close_after_save = False
-            self._quit_when_written = False
             self._show_error(
                 _("Could not save {name}: {error}").format(name=name, error=describe_error(error))
                 + "\n\n"
@@ -422,26 +424,55 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
     def _run_file_write[T](self, work: Callable[[], T], done: Callable[[T], None]) -> None:
         """Run ``work``, which writes files, in a worker and ``done`` with its
-        result on the main loop; a close asked for meanwhile waits for it."""
+        result on the main loop; a close asked for meanwhile waits for it.
+        Whatever ``work`` or ``done`` raises, the write is counted as ended."""
         from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 
-        def finish(value: T) -> None:
+        def guarded() -> tuple[bool, T | Exception]:
+            try:
+                return True, work()
+            except Exception as error:  # reported on the main loop, which also ends the count
+                logger.exception("A file write failed")
+                return False, error
+
+        def finish(outcome: tuple[bool, T | Exception]) -> None:
             self._file_writes -= 1
-            done(value)
-            self._close_when_written()
+            written, value = outcome
+            try:
+                if written:
+                    done(cast(T, value))
+                else:
+                    self._show_error(
+                        _("Could not write the file: {error}").format(
+                            error=describe_error(cast(Exception, value))
+                        )
+                    )
+            finally:
+                self._close_when_written()
 
         self._file_writes += 1
-        run_in_worker(work, finish)
+        run_in_worker(guarded, finish)
 
     def writing_files(self) -> bool:
         """Whether files are being written: quitting waits for them."""
         return self._file_writes > 0
 
+    def close_once_written(self) -> None:
+        """Close, discarding the edits, once the files being written are: a
+        quit was confirmed. Editing is locked meanwhile."""
+        self._quit_when_written = True
+        self._set_saving(self._saving)
+        self._show_busy(_("Closing…"))
+
     def _close_when_written(self) -> None:
-        """Carry out a quit or a close that waited for the last write."""
-        if self._file_writes or self._close_prepared or self._saving:
+        """Carry out a quit or a close that waited for the last write or read."""
+        if self._file_writes or self._saving:
             return
-        if self._quit_when_written:
+        if self._close_prepared:
+            # Closing was decided (Apply, a save that closes) while files were
+            # written, and the close request refused then.
+            self.close()
+        elif self._quit_when_written:
             if self._document is not None:
                 self._document.clear_modifications()
             self._close_window()
@@ -461,7 +492,8 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             self._add_button_header,
             self._apply_button,
         ):
-            widget.set_sensitive(not saving)
+            # An editor a confirmed quit closes once its files are written takes no edits.
+            widget.set_sensitive(not saving and not self._quit_when_written)
         if saving:
             self._show_busy(message or _("Saving…"))
         else:
@@ -646,6 +678,10 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
                 raise
 
         def written() -> None:
+            if self._quit_when_written:
+                # The window it would go to has closed with the quit.
+                remove_file(temp_path)
+                return
             merged = PDFDocument(path=temp_path, total_pages=page_count)
             if not self._deliver(merged):
                 remove_file(temp_path)

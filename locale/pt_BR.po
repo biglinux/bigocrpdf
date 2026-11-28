@@ -2467,6 +2467,15 @@ msgstr ""
 "ainda existem e se há espaço livre no disco e, em seguida, salve novamente."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Não foi possível gravar o arquivo: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Fechando…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Salvando…"
 
