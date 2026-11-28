@@ -740,6 +740,22 @@ class PageGrid(Gtk.ScrolledWindow):
         if self._document:
             self.load_document(self._document)
 
+    def show_pages_transformed(
+        self, pages: list[PageState], degrees: int = 0, flip_horizontal: bool | None = None
+    ) -> None:
+        """Redraw ``pages`` after their states were turned by ``degrees`` or
+        flipped, in place: rebuilding every page widget takes about 2 ms a
+        page on the main loop."""
+        changed = {id(page) for page in pages}
+        for thumbnail in self._thumbnails:
+            if id(thumbnail.page_state) not in changed:
+                continue
+            if degrees % 360:
+                thumbnail.rotate_thumbnail_in_place(degrees % 360)
+            if flip_horizontal is not None:
+                thumbnail.flip_thumbnail_in_place(horizontal=flip_horizontal)
+            thumbnail.update_from_state()
+
     def cancel_thumbnail_requests(self) -> None:
         """Cancel every request owned by this grid before its window closes."""
         if getattr(self, "_tearing_down", False):

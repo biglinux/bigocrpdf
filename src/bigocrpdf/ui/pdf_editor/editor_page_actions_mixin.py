@@ -348,7 +348,7 @@ class EditorPageActionsMixin(EditorWindowHost):
         for page in pages:
             page.rotate(degrees)
         self._document.mark_modified()
-        self._page_grid.refresh()
+        self._page_grid.show_pages_transformed(pages, degrees=degrees)
         self._update_status_bar()
         logger.info(f"Rotated {len(pages)} {target} page(s) by {degrees}°")
 
@@ -365,7 +365,7 @@ class EditorPageActionsMixin(EditorWindowHost):
             else:
                 page.toggle_flip_vertical()
         self._document.mark_modified()
-        self._page_grid.refresh()
+        self._page_grid.show_pages_transformed(pages, flip_horizontal=horizontal)
         self._update_status_bar()
         direction = "horizontally" if horizontal else "vertically"
         logger.info(f"Flipped {len(pages)} {target} page(s) {direction}")

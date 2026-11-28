@@ -33,6 +33,7 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
                 thumbnails=thumbnails,
                 selected_indices=selected or set(),
                 refresh=MagicMock(),
+                show_pages_transformed=MagicMock(),
                 swap_pages_in_grid=MagicMock(),
             ),
             _push_undo=MagicMock(),
