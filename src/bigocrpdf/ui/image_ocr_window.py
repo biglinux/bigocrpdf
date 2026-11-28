@@ -814,13 +814,19 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                 request.cancel()
             else:
                 self._active_request = request
-        except Exception:
+        except Exception as error:
+            logger.exception("Could not start reading the image")
             if cleanup_path is not None:
                 remove_file(cleanup_path)
             if self._is_current_operation(generation):
                 self._stack.set_visible_child_name(self._stable_page_name)
                 self._set_cancel_enabled(False)
-            raise
+                self._show_error(
+                    _("The image could not be read. Please try again."),
+                    str(error),
+                    heading=_("Could not read the image"),
+                )
+            return False
         return True
 
     def _on_processing_complete(self, outcome: ImageOcrOutcome) -> None:

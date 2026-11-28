@@ -2068,6 +2068,14 @@ msgid "Open an image file"
 msgstr "Abrir um arquivo de imagem"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Não foi possível ler a imagem. Tente novamente."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Não foi possível ler a imagem"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Abrir imagem para OCR"
 
