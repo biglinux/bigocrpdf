@@ -471,7 +471,9 @@ msgid "Remove dark borders"
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
@@ -1640,8 +1642,8 @@ msgstr ""
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
 
 #: src/bigocrpdf/ui/corrections_dialog.py

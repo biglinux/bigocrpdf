@@ -276,7 +276,11 @@ def _add_ocr_image_options(ocr_parser: argparse.ArgumentParser) -> None:
     image.add_argument("--auto-brightness", action="store_true", help=_("Enable auto brightness"))
     image.add_argument("--denoise", action="store_true", help=_("Enable denoising"))
     image.add_argument("--border-clean", action="store_true", help=_("Remove dark borders"))
-    image.add_argument("--vintage", action="store_true", help=_("Enable vintage look (sepia/BW)."))
+    image.add_argument(
+        "--vintage",
+        action="store_true",
+        help=_("Enable the vintage look: slightly softened, or black and white with --vintage-bw."),
+    )
     image.add_argument("--vintage-bw", action="store_true", help=_("Vintage in black & white"))
 
 
