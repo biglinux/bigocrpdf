@@ -21,7 +21,9 @@ def _manager(settings) -> Any:
     manager: Any = SettingsQueueMixin.__new__(SettingsQueueMixin)
     manager.window = SimpleNamespace(
         settings=settings,
-        ui=SimpleNamespace(custom_header_bar=MagicMock(), show_toast=MagicMock()),
+        ui=SimpleNamespace(
+            custom_header_bar=MagicMock(), show_toast=MagicMock(), update_file_info=MagicMock()
+        ),
         announce_status=MagicMock(),
     )
     manager.refresh_queue_status = MagicMock()
@@ -81,7 +83,8 @@ def test_drop_uses_gdk_file_list_and_ignores_remote_files(tmp_path: Path) -> Non
     assert manager._on_drop(MagicMock(), files, 0, 0) is True
 
     settings.add_files.assert_called_once_with([str(local_pdf)])
-    manager.refresh_queue_status.assert_called_once_with()
+    # update_file_info announces the queue count to screen readers and repaints.
+    manager.window.ui.update_file_info.assert_called_once_with()
 
 
 def test_unreadable_dropped_image_is_reported(tmp_path: Path, finish_image_conversions) -> None:

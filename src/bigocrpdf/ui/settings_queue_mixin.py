@@ -1228,8 +1228,15 @@ class SettingsQueueMixin:
             file_paths.append(file_path)
 
         return self.window.ui.dialogs_manager.queue_files(
-            file_paths, "dropped", lambda _queued: self.refresh_queue_status()
+            file_paths, "dropped", self._report_dropped
         )
+
+    def _report_dropped(self, queued: int) -> None:
+        """Announce the queue count when dropped files joined it, else only repaint."""
+        if queued:
+            self.window.ui.update_file_info()
+        else:
+            self.refresh_queue_status()
 
     def _remove_single_file(self, idx: int) -> None:
         """Remove a single file from the list."""
