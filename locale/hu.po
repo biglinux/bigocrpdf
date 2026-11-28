@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Hungarian\n"
@@ -27,6 +27,35 @@ msgstr ""
 "A(z) {worker} OCR-motor nincs telepítve, vagy a modellfájljai hiányoznak "
 "innen: {path}."
 
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "GTK {required} vagy újabb szükséges (jelenlegi: {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr "libadwaita {required} vagy újabb szükséges (jelenlegi: {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Hiba: nem támogatott grafikus környezet:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Hiba: nem érhető el grafikus megjelenítő"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Hiba: hiányzó függőségek: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr ""
+"Telepítse a GTK {gtk} vagy újabb és a libadwaita {adw} vagy újabb verzióját"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
@@ -45,6 +74,45 @@ msgstr "Hibakeresési mód engedélyezése"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Részletes kimenet engedélyezése"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Kilép, és elveti a módosításokat?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"A szerkesztő módosításai nincsenek mentve:\n"
+"{editors}"
+msgstr[1] ""
+"A szerkesztők módosításai nincsenek mentve:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Mégse"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Elvetés és kilépés"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (fájlok hozzáadása folyamatban)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -68,13 +136,6 @@ msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "Kombinált PDF ({count} fájl)"
 msgstr[1] "Kombinált PDF ({count} fájl)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "{count} fájl hozzáadva a parancssorból"
-msgstr[1] "{count} fájl hozzáadva a parancssorból"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -111,6 +172,16 @@ msgstr ""
 msgid "Close"
 msgstr "Bezárás"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Oldalak hozzáadása…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "A(z) {name} megnyitása nem sikerült: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Fájl"
@@ -128,7 +199,6 @@ msgstr "Beillesztés a vágólapról"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Kilépés"
 
@@ -160,7 +230,6 @@ msgstr "Billentyűparancsok"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Segítség"
 
@@ -192,6 +261,153 @@ msgstr "Fejlesztők"
 msgid "Powered by"
 msgstr "Működését biztosítja"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Hiba: {path} nem található"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Hiba: {path} nem fájl"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Hiba: a kimenet felülírná ezt: {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Hiba: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr ""
+"Hiba: {path} nem PDF; képeket a 'bigocrpdf --edit' paranccsal nyithat meg"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr ""
+"Nem sikerült megnyitni a PDF fájlt, vagy a fájl nem tartalmaz oldalakat."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+"{json} nem a(z) {pdf} fájlhoz tartozik; az exportálás helyette a PDF "
+"szövegrétegéből történik"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Mentve: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "Sikertelen {seconds:.1f} mp után: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"A --sidecar-json egyetlen kimeneti PDF-et igényel; a méretkorlát miatt "
+"{count} rész jött létre, és a strukturált OCR nem feleltethető meg neki"
+msgstr[1] ""
+"A --sidecar-json egyetlen kimeneti PDF-et igényel; a méretkorlát miatt "
+"{count} rész jött létre, és a strukturált OCR nem feleltethető meg nekik"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"A --sidecar-json nem hozott létre semmit: a strukturált OCR nem fedi le a "
+"kimenet minden oldalát"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "A --sidecar-json fájl nem lett kiírva: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Érvénytelen oldalmegadás: '{part}'. Használjon számokat és tartományokat, "
+"például '1-5' vagy '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Érvénytelen tartománymegadás: '{part}'. Használjon számokat és "
+"tartományokat, például '1-5' vagy '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+"Érvénytelen oldalsorrend: '{order}'. Sorolja fel az oldalszámokat, például "
+"'3,1,2'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "{option} értékének legalább {minimum} kell lennie"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "{option} értékének {minimum} és {maximum} között kell lennie"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} egyetlen oldalt sem jelöl ki"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "A --save-preprocessed csak a --dewarp-only kapcsolóval együtt működik"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "A --sidecar-json nem használható együtt a --dewarp-only kapcsolóval"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "A --size értékének 0-nál nagyobb véges számnak kell lennie"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "A --prefix a fájlnév eleje, ezért nem tartalmazhat '/' karaktert"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"A --preserve-text-layout a PDF szövegrétegét olvassa, ezért nem használható "
+"együtt a --from-json kapcsolóval"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - átfogó PDF-eszköztár."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Részletes naplózás (DEBUG)"
@@ -213,9 +429,12 @@ msgid "Output PDF file"
 msgstr "Kimeneti PDF fájl"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
 msgstr ""
-"Feldolgozandó oldalak (pl. '7', '3-10', '1,3,7'). Alapértelmezett: mind."
+"Feldolgozandó oldalak (pl. '7', '3-10', '1,3,7'); csak ezek az oldalak "
+"kerülnek a kimenetbe. Alapértelmezett: mind."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -239,8 +458,17 @@ msgstr ""
 "Minden oldal feldolgozása képként (szerkesztőben egyesített fájlokhoz)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "PDF szövegkezelési mód (alapértelmezett: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"A már szöveget tartalmazó oldalak kezelése: az 'auto' megtartja a megbízható "
+"szöveget, a többit beolvassa; az 'auto_verified' minden oldalt beolvas, és a "
+"meglévő szöveget használja minden olyan sorban, amelyet a beolvasás "
+"megerősít; az 'ocr' minden oldalt képként olvas be. A 'geometric' az 'auto' "
+"másik neve. Alapértelmezett: auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -311,8 +539,12 @@ msgid "Remove dark borders"
 msgstr "Sötét szegélyek eltávolítása"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Vintage megjelenés bekapcsolása (szépia/FF)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr ""
+"Vintage megjelenés bekapcsolása: enyhén lágyított, vagy a --vintage-bw "
+"kapcsolóval fekete-fehér."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -341,8 +573,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Képformátum a kimeneti PDF-ben. Alapértelmezett: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Képminőség JPEG/WebP esetén (1-95, alapértelmezett: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "JPEG-képminőség (1-95, alapértelmezett: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -533,6 +765,66 @@ msgstr "Interaktív grafikus szerkesztő megnyitása"
 msgid "PDF file to edit"
 msgstr "Szerkesztendő PDF fájl"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} oldal"
+msgstr[1] "{count} oldal"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "Felosztva {count} részre (összesen {pages})"
+msgstr[1] "Felosztva {count} részre (összesen {pages})"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Fájl:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Oldalak:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Méret:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} bájt)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Verzió:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Titkosított:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Igen"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Nem"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Cím:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Szerző:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Létrehozó:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "Tegye kereshetővé PDF-dokumentumait OCR segítségével"
@@ -565,7 +857,6 @@ msgid "Some files were not processed"
 msgstr "Néhány fájlt nem sikerült feldolgozni"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Mentve {ok}; {n} sikertelen"
@@ -596,12 +887,22 @@ msgid "Please select a destination folder"
 msgstr "Kérjük, válasszon egy célmappát."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "Az OCR feldolgozás elindítása nem sikerült."
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr ""
+"Az előző feldolgozás leállítása még folyamatban van. Próbálja újra egy kis "
+"idő múlva."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "Az OCR akkor indulhat, amikor a képek már PDF-ek"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Indítás…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "Az OCR feldolgozás elindítása nem sikerült."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -677,6 +978,29 @@ msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "A(z) {pages}. oldal nem olvasható: {cause}"
 msgstr[1] "Nem olvasható oldalak ({pages}): {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"A(z) {pages}. oldal már rendelkezik OCR-szövegréteggel, ezért változatlan "
+"maradt. Az újbóli beolvasáshoz kapcsolja be „A meglévő OCR cseréje” "
+"beállítást."
+msgstr[1] ""
+"Ezeken az oldalakon már van OCR-szövegréteg, ezért változatlanok maradtak: "
+"{pages}. Az újbóli beolvasásukhoz kapcsolja be „A meglévő OCR cseréje” "
+"beállítást."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Nem támogatott vagy sérült képfájl."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -712,6 +1036,13 @@ msgstr[0] "{count} oldal JBIG2-vel újrakódolva"
 msgstr[1] "{count} oldal JBIG2-vel újrakódolva"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} oldal újrakódolva CCITT G4 formátumban"
+msgstr[1] "{count} oldal újrakódolva CCITT G4 formátumban"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "PDF/A-ra konvertálás..."
 
@@ -721,17 +1052,43 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Normál PDF-ként mentve, nem PDF/A-ként: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Változatlanul hagyva, saját PDF/A-megfelelőségi jelöléssel; nem lett PDF/A-"
+"vá alakítva: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "PDF felosztása méretkorlátozás szerint..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Nem támogatott vagy sérült képfájl."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "a szövegréteget nem sikerült hozzáadni"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "CMYK színeket használ CMYK színprofil nélkül"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "nem beágyazott betűtípusokat használ"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "JavaScriptet tartalmaz"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "beágyazott fájlokat tartalmaz"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "titkosított"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "a színkimeneti profilja (output intent) nem RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -752,22 +1109,12 @@ msgid "image {number} of {count}: {cause}"
 msgstr "{number}. kép ({count} közül): {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"A(z) {page}. oldal már tartalmaz OCR-szövegréteget, ezért változatlan "
-"maradt. Az újbóli feldolgozáshoz kapcsolja be „A meglévő OCR cseréje” "
-"beállítást."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Képek kinyerése..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "PDF-struktúra elemzése…"
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr "Nem található beolvasható kép; a fájl megtartja a saját szövegét."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -788,6 +1135,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "A fájl nem található. Áthelyezték vagy törölték?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "A(z) {name} nem található. Áthelyezték vagy törölték?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Nincs jogosultsága a(z) {name} olvasásához."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Nem lehet írni ebbe a mappába. Válasszon másik helyet."
 
@@ -801,12 +1158,142 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "A PDF fájl sérültnek vagy érvénytelennek tűnik: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "A dokumentumon kívül eső oldalak ({total} oldal): {pages}"
+msgstr[1] "A dokumentumon kívül eső oldalak ({total} oldal): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Nincs felosztandó oldaltartomány"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "A dokumentumon kívül eső tartományok ({total} oldal): {ranges}"
+msgstr[1] "A dokumentumon kívül eső tartományok ({total} oldal): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Többször megadott tartományok: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Nem adtak meg bemeneti fájlokat."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Nem lett megadva olvasható bemeneti fájl."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "{count} fájl egyesítve, összesen {pages}"
+msgstr[1] "{count} fájl egyesítve, összesen {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Nincs kinyerendő oldal"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "{count} oldal kinyerve"
+msgstr[1] "{count} oldal kinyerve"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Nincs törlendő oldal"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "A dokumentum összes oldala nem törölhető"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "{count} oldal törölve, {remaining} maradt"
+msgstr[1] "{count} oldal törölve, {remaining} maradt"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Nincs beszúrandó oldal"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"A(z) {position}. pozíció a dokumentumon kívül esik (1–{last}, vagy 0 a "
+"végére fűzéshez)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "{count} oldal beszúrva a(z) {position}. pozícióba"
+msgstr[1] "{count} oldal beszúrva a(z) {position}. pozícióba"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Az oldalak 90, 180 vagy 270 fokkal forgathatók, {angle} fokkal nem"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Nincs szükség forgatásra"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Nincs forgatandó oldal"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "{count} oldal elforgatva ({angle}°)"
+msgstr[1] "{count} oldal elforgatva ({angle}°)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr "Már tömör ({size:.2f} MB): változatlan másolat mentve"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr ""
+"Tömörítve: {before:.2f} MB → {after:.2f} MB ({percent:.1f}%-kal kisebb)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "hiányzik: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "ismétlődik: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"A sorrendnek a dokumentum {total} oldalát pontosan egyszer kell "
+"tartalmaznia: {problems}"
+msgstr[1] ""
+"A sorrendnek mind a(z) {total} oldalt pontosan egyszer kell tartalmaznia: "
+"{problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "{count} oldal átrendezve"
+msgstr[1] "{count} oldal átrendezve"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -840,11 +1327,16 @@ msgstr "Memóriahiány a {0} feldolgozása során"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Mentve {path} néven, de a feldolgozás leállt: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "A felhasználó megszakította a feldolgozást a fájl feldolgozása közben: {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Egyetlen oldalt sem sikerült feldolgozni."
 
@@ -855,11 +1347,6 @@ msgstr "Hiba a(z) {0} feldolgozása során: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Hiba: A fájl nem található vagy érvénytelen: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Feldolgozva {filename}: Oldalak: {pages} · Szavak: {words}"
 
@@ -867,11 +1354,6 @@ msgstr "Feldolgozva {filename}: Oldalak: {pages} · Szavak: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Nem sikerült meghatározni a kimeneti könyvtárat a(z) {0} számára."
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Hiba az {0} kimeneti útvonal létrehozásakor: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -923,25 +1405,25 @@ msgid "Image file is too large to process safely."
 msgstr "A képfájl túl nagy a biztonságos feldolgozáshoz."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Nem érhető el támogatott képdekódoló."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "A kép méretei meghaladják a beállított biztonsági korlátot."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Nem támogatott képformátum."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Az animált vagy többoldalas képek nem támogatottak."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "A kép méretei meghaladják a beállított biztonsági korlátot."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "A képfájl olvasás közben megváltozott. Próbálja újra."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Üres fájlútvonal került megadásra"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Nem létező vagy nem normál fájl: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -962,15 +1444,6 @@ msgid "No valid files were found to add"
 msgstr "Nem található érvényes fájl a hozzáadáshoz."
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Üres fájlútvonal került megadásra"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "A fájl nem létezik: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "A fájl már a listában van: {0}"
@@ -979,23 +1452,6 @@ msgstr "A fájl már a listában van: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Érvényes fájl hozzáadása: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "{count} kiválasztott fájl mentve"
-msgstr[1] "{count} kiválasztott fájl mentve"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Hiba a kiválasztott fájlok mentésekor: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Hiba a kiválasztott fájlok betöltésekor: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1095,15 +1551,17 @@ msgid "Remote locations are not supported"
 msgstr "A távoli helyszínek nem támogatottak."
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Mégse"
+msgid "File Already Exists"
+msgstr "A fájl már létezik"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "A(z) „{0}” fájl már létezik. Mi történjen vele?"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Felülírás"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1174,8 +1632,17 @@ msgstr "Kiválasztott fájlok exportálása…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Megszakítva — {ok} mentve a(z) {total} közül"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Megszakítva: {ok} / {total} fájl mentve"
+msgstr[1] "Megszakítva: {ok} / {total} fájl mentve"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Mentve: {ok}; {n} fájl sikertelen"
+msgstr[1] "Mentve: {ok}; {n} fájl sikertelen"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1257,15 +1724,7 @@ msgstr "Kimeneti fájlok"
 msgid "Selected: {count}"
 msgstr "Kiválasztva: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} oldal"
-msgstr[1] "{count} oldal"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Nyissa meg a feldolgozott fájlt"
 
@@ -1324,11 +1783,11 @@ msgstr "Oldaltájolás javítása"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Felismeri és javítja a fejjel lefelé vagy oldalra fordított oldalakat, "
-"automatikusan elforgatva őket a helyes tájolásba."
+"Felismeri az oldalra fordult oldalakat, és álló helyzetbe fordítja őket; az "
+"irány megállapításához minden oldalt mindkét állásban beolvas."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1372,6 +1831,44 @@ msgstr ""
 "dokumentumokat. Mindegyik egy adott problémát orvosol."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Több kép beillesztve"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "{count} képet illesztett be. Hogyan szeretné hozzáadni?"
+msgstr[1] "{count} képet illesztett be. Hogyan szeretné hozzáadni őket?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Több kép behúzva"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Ide húzott {count} képet. Hogyan szeretné hozzáadni?"
+msgstr[1] "Ide húzott {count} képet. Hogyan szeretné hozzáadni?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Több kép ki van választva"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "{count} képet választott ki. Hogyan szeretné hozzáadni?"
+msgstr[1] "{count} képet választott ki. Hogyan szeretné hozzáadni őket?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Hiba a fájlok hozzáadásakor"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Külön PDF-ek létrehozása"
 
@@ -1381,14 +1878,27 @@ msgstr "Egyesítés egy PDF-be"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "{count} kép egy PDF-be egyesítve"
-msgstr[1] "{count} kép egy PDF-be egyesítve"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "A kép nem olvasható be: {files}"
+msgstr[1] "A képek nem olvashatók be: {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Hiba a képek egyesítésekor"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "A hozzáadáshoz lépjen vissza a fájlsorhoz: {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} és további {count}"
+msgstr[1] "{names} és további {count}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Már a fájlsorban: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1402,23 +1912,6 @@ msgstr "Szövegkinyerés"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Mentés sikertelen"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "A fájl már létezik"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "A(z) „{0}” fájl már létezik. Mi történjen vele?"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Felülírás"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Automatikus átnevezés"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1441,23 +1934,8 @@ msgid "PDFs and Images"
 msgstr "PDF-ek és képek"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Hiba a fájlok hozzáadásakor"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Nincsenek érvényes fájlok kiválasztva."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Több kép ki van választva"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "{count} képet választott ki. Hogyan szeretné hozzáadni?"
-msgstr[1] "{count} képet választott ki. Hogyan szeretné hozzáadni őket?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1470,6 +1948,23 @@ msgstr "Hiba a célmappa kiválasztásakor"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Célmappa kiválasztva"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Feldolgozási előzmények"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Beállítások visszaállítása"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Billentyűparancsok"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Névjegy"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1502,21 +1997,6 @@ msgstr "Listanézet (kattintson a rácshoz)"
 msgid "Menu"
 msgstr "Menü"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Beállítások visszaállítása"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Billentyűparancsok"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Névjegy"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Fájlsor törlése?"
@@ -1533,6 +2013,10 @@ msgid "Grid view (click for list)"
 msgstr "Rácsnézet (kattintson a listához)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Képek konvertálása…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "OCR-feldolgozás indítása"
 
@@ -1543,11 +2027,26 @@ msgstr ""
 "Az OCR nem érhető el. Telepítse a szükséges motort, és indítsa újra az "
 "alkalmazást."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Még nincs feldolgozott fájl"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Minden OCR-rel feldolgozott fájl itt jelenik meg."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Nincs kép a vágólapon."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"A beillesztett képek legfeljebb {limit} megapixelesek lehetnek; inkább a "
+"fájlt nyissa meg"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Nem sikerült beolvasni a képet a vágólapról"
 
@@ -1620,6 +2119,14 @@ msgid "Open an image file"
 msgstr "Nyisson meg egy képfájlt"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "A kép nem olvasható be. Próbálja újra."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "A kép nem olvasható be"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Kép megnyitása OCR-hez"
 
@@ -1637,7 +2144,8 @@ msgstr "Nem sikerült megnyitni a kiválasztott képet"
 msgid "Could not copy text to the clipboard"
 msgstr "Nem sikerült a szöveget a vágólapra másolni"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "A vágólapra másolva"
 
@@ -1772,8 +2280,9 @@ msgid "Select all pages"
 msgstr "Összes oldal kijelölése"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Mentés és bezárás"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Mentés"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1814,8 +2323,9 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Külső fájlok behúzása a szerkesztőbe a hozzáadásukhoz"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Használja a menüt dokumentumok tömörítéséhez vagy felosztásához"
+msgid "Use the sidebar to compress or split documents"
+msgstr ""
+"A dokumentumok tömörítéséhez vagy felosztásához használja az oldalsávot"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1829,6 +2339,17 @@ msgstr "Megjelenítés a szerkesztő megnyitásakor"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "A fájl hozzáadása nem sikerült {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "Nincs kép vagy PDF a vágólapon"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "A beillesztett kép nem olvasható be: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1946,23 +2467,22 @@ msgstr "A dokumentum előkészítése felosztáshoz sikertelen."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Felosztás sikertelen: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Létrehozott fájlok: {parts} · Oldalak: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Felosztás sikertelen: {}"
+msgid "Splitting…"
+msgstr "Felosztás…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF Szerkesztő - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr ""
-"Nem sikerült megnyitni a PDF fájlt, vagy a fájl nem tartalmaz oldalakat."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -2004,6 +2524,15 @@ msgstr ""
 "újra."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Nem sikerült a fájlt írni: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Bezárás…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Mentés…"
 
@@ -2020,6 +2549,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Mentve: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "A PDF mentéséhez legalább egy oldalt vegyen fel."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2169,10 +2702,6 @@ msgid "Save changes and go back"
 msgstr "Változtatások mentése és visszalépés"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Jelenlegi fájl"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Dokumentum állapota"
 
@@ -2275,27 +2804,12 @@ msgid "Include this page in the final document"
 msgstr "Tartalmazza ezt az oldalt a végső dokumentumban."
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Oldal {} felvétele a végleges dokumentumba"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Forgassa el ezt az oldalt balra."
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Oldal {} forgatása balra"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Forgassa el ezt az oldalt jobbra."
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Oldal {} forgatása jobbra"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2310,17 +2824,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Oldal tükrözése (vízszintes/függőleges)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Oldal {} tükrözése"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Oldal mentése képként"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Oldal mentése PDF-ként"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, {page}. oldal"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Oldal {} felvétele a végleges dokumentumba"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Oldal {} forgatása balra"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Oldal {} forgatása jobbra"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Oldal {} tükrözése"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2345,10 +2879,6 @@ msgstr "Válasszon egy mappát ezen a számítógépen az oldal mentéséhez."
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "PDF-kimeneti beállítások"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Mentés"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2376,11 +2906,12 @@ msgstr "Figyelmeztetés"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Az eredeti fájlok cseréjéhez engedélyezze alább a „Meglévő fájlok "
-"felülírása” lehetőséget, és mentse ugyanabba a mappába."
+"Ha a kimeneti mappában már van ilyen nevű fájl, az új név kiegészül a -1 "
+"utótaggal; a felülíráshoz lent kapcsolja be a „Meglévő fájlok felülírása” "
+"beállítást is"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2769,27 +3300,12 @@ msgstr "A PDF szerkesztő megnyitása nem sikerült."
 msgid "Changes saved"
 msgstr "Változtatások mentve"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Több kép behúzva"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Ide húzott {count} képet. Hogyan szeretné hozzáadni?"
-msgstr[1] "Ide húzott {count} képet. Hogyan szeretné hozzáadni?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "{count} fájl van a sorban"
 msgstr[1] "{count} fájl van a sorban"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Összes fájl eltávolítva a sorból"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2817,11 +3333,6 @@ msgid "Settings restored to defaults"
 msgstr "Beállítások visszaállítva az alapértelmezésekre"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "{active} / {total} bekapcsolva"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Eredeti megtartása"
 
@@ -2848,6 +3359,11 @@ msgstr "Maximális (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Fekete-fehér"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "{active} / {total} bekapcsolva"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2923,11 +3439,6 @@ msgstr "OCR feldolgozás előrehaladása"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Feldolgozás előkészítése..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3029,12 +3540,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"Az OCR feldolgozás befejeződött ehhez a fájlhoz, de a kinyert szöveg nem "
-"található."
+msgid "No Text Found"
+msgstr "Nem található szöveg"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "A fájl OCR-feldolgozása befejeződött, de nem található benne szöveg."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3186,11 +3697,6 @@ msgstr "Az OCR-motort nem lehetett betölteni."
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "A(z) {name} megnyitása nem sikerült: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "CSS fájl nem található: {0}"
 
@@ -3206,6 +3712,10 @@ msgstr "A testreszabott CSS-stílusok betöltődtek."
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Fő nézet"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Képek konvertálása PDF-be"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3225,6 +3735,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "A szabad hely nem állapítható meg: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3235,6 +3750,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Nincs írási jogosultság a mappához: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "A vágólapon lévő fájlok nem olvashatók be"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3248,19 +3767,13 @@ msgstr[0] "{count} fájl hozzáadva a vágólapról"
 msgstr[1] "{count} fájl hozzáadva a vágólapról"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Több kép beillesztve"
+msgid "Image from clipboard added"
+msgstr "A vágólapról származó kép hozzáadva"
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "{count} képet illesztett be. Hogyan szeretné hozzáadni?"
-msgstr[1] "{count} képet illesztett be. Hogyan szeretné hozzáadni őket?"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "A vágólapról származó kép hozzáadva"
+msgid "Pasted image {time}"
+msgstr "Beillesztett kép {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

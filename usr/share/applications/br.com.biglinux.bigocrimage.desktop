@@ -27,6 +27,7 @@ Name[sv]=Extrahera text från bild (OCR)
 Name[tr]=Görüntüden metin ayıkla (OCR)
 Name[uk]=Витягнути текст із зображення (OCR)
 Name[zh]=从图像中提取文本（OCR）
+Name[be]=Выняць тэкст з выявы (OCR)
 
 GenericName=Image text recognition tool (OCR)
 GenericName[pt]=Ferramenta de reconhecimento de texto em imagem (OCR)
@@ -56,6 +57,7 @@ GenericName[sv]=Verktyg för textigenkänning i bild (OCR)
 GenericName[tr]=Görüntü metin tanıma aracı (OCR)
 GenericName[uk]=Інструмент розпізнавання тексту в зображенні (OCR)
 GenericName[zh]=图像文本识别工具（OCR）
+GenericName[be]=Інструмент распазнавання тэксту на выяве (OCR)
 
 Comment=Extract text from images or screen captures using OCR
 Comment[pt]=Extraia texto de imagens ou capturas de tela usando OCR
@@ -85,6 +87,7 @@ Comment[sv]=Extrahera text från bilder eller skärmbilder med OCR
 Comment[tr]=OCR kullanarak görüntülerden veya ekran alıntılarından metin ayıklayın
 Comment[uk]=Витягування тексту із зображень або знімків екрана за допомогою OCR
 Comment[zh]=使用 OCR 从图像或屏幕截图中提取文本
+Comment[be]=Выманне тэксту з выяў або здымкаў экрана з дапамогай OCR
 
 Exec=bigocrimage %f
 Terminal=false
@@ -121,6 +124,7 @@ Keywords[sv]=bild;OCR;text;extrahera;skärmbild;fånga;känna igen;
 Keywords[tr]=görüntü;OCR;metin;ayıkla;ekran görüntüsü;yakala;tanı;
 Keywords[uk]=зображення;OCR;текст;витягування;знімок;екран;розпізнавання;
 Keywords[zh]=图像;OCR;文本;提取;截图;捕获;识别;
+Keywords[be]=выява;OCR;тэкст;выманне;здымак экрана;захоп;распазнаванне;
 
 StartupNotify=true
 StartupWMClass=bigocrimage

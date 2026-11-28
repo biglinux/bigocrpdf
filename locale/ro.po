@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Romanian\n"
@@ -28,6 +28,37 @@ msgstr ""
 "Motorul OCR {worker} nu este instalat sau fișierele sale de model lipsesc "
 "din {path}."
 
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "Este necesar GTK {required} sau o versiune mai nouă (găsit: {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr ""
+"Este necesară libadwaita {required} sau o versiune mai nouă (găsită: {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Eroare: mediu grafic neacceptat:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Eroare: niciun afișaj grafic disponibil"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Eroare: dependențe lipsă: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr ""
+"Instalează GTK {gtk} sau o versiune mai nouă și libadwaita {adw} sau o "
+"versiune mai nouă"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
@@ -46,6 +77,48 @@ msgstr "Activează modul de depanare"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Activează ieșirea detaliată"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Ieși și renunți la modificări?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"Modificările din acest editor nu sunt salvate:\n"
+"{editors}"
+msgstr[1] ""
+"Modificările din aceste editoare nu sunt salvate:\n"
+"{editors}"
+msgstr[2] ""
+"Modificările din aceste editoare nu sunt salvate:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Anulează"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Renunță și ieși"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (încă se adaugă fișiere)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -70,14 +143,6 @@ msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "PDF combinat ({count} fișier)"
 msgstr[1] "PDF combinat ({count} fișiere)"
 msgstr[2] "PDF combinat ({count} de fișiere)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "S-a adăugat {count} fișier din linia de comandă"
-msgstr[1] "S-au adăugat {count} fișiere din linia de comandă"
-msgstr[2] "S-au adăugat {count} de fișiere din linia de comandă"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -115,6 +180,16 @@ msgstr ""
 msgid "Close"
 msgstr "Închide"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Se adaugă pagini…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "Nu s-a putut deschide {name}: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Fișier"
@@ -132,7 +207,6 @@ msgstr "Lipește din clipboard"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Ieșire"
 
@@ -164,7 +238,6 @@ msgstr "Scurtături de tastatură"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Ajutor"
 
@@ -196,6 +269,154 @@ msgstr "Dezvoltatori"
 msgid "Powered by"
 msgstr "Bazat pe"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Eroare: {path} nu a fost găsit"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Eroare: {path} nu este un fișier"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Eroare: ieșirea ar înlocui {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Eroare: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr ""
+"Eroare: {path} nu este un PDF; deschide imaginile cu 'bigocrpdf --edit'"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "Nu s-a putut deschide fișierul PDF sau fișierul nu are pagini."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+"{json} nu descrie {pdf}; se exportă în schimb din stratul de text al PDF-ului"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Salvat: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "A eșuat după {seconds:.1f} s: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"--sidecar-json necesită un singur PDF de ieșire; limita de dimensiune a "
+"produs {count} parte, iar OCR-ul structurat nu îi corespunde"
+msgstr[1] ""
+"--sidecar-json necesită un singur PDF de ieșire; limita de dimensiune a "
+"produs {count} părți, iar OCR-ul structurat nu le corespunde"
+msgstr[2] ""
+"--sidecar-json necesită un singur PDF de ieșire; limita de dimensiune a "
+"produs {count} de părți, iar OCR-ul structurat nu le corespunde"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"--sidecar-json nu a produs nimic: OCR-ul structurat nu acoperă toate "
+"paginile ieșirii"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "--sidecar-json nu a fost scris: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Specificație de pagini nevalidă '{part}'. Folosește numere și intervale "
+"precum '1-5' sau '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Specificație de interval nevalidă '{part}'. Folosește numere și intervale "
+"precum '1-5' sau '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+"Ordine a paginilor nevalidă '{order}'. Enumeră numerele paginilor, de "
+"exemplu '3,1,2'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "{option} trebuie să fie cel puțin {minimum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "{option} trebuie să fie între {minimum} și {maximum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} nu indică nicio pagină"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "--save-preprocessed funcționează doar cu --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "--sidecar-json nu poate fi combinat cu --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "--size trebuie să fie un număr finit mai mare decât 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix este începutul unui nume de fișier și nu poate conține '/'"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"--preserve-text-layout citește stratul de text al PDF-ului, deci nu poate fi "
+"combinat cu --from-json"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - set complet de instrumente PDF."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Jurnal detaliat (DEBUG)"
@@ -217,8 +438,12 @@ msgid "Output PDF file"
 msgstr "Fișier PDF de ieșire"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
-msgstr "Pagini de procesat (ex. '7', '3-10', '1,3,7'). Implicit: toate."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
+msgstr ""
+"Paginile de procesat (ex. '7', '3-10', '1,3,7'); doar aceste pagini sunt "
+"scrise în ieșire. Implicit: toate."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -243,8 +468,17 @@ msgstr ""
 "editor)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "Mod de gestionare a textului PDF (implicit: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Cum sunt tratate paginile care au deja text: 'auto' păstrează textul de "
+"încredere și citește restul; 'auto_verified' citește toate paginile și "
+"folosește textul existent pentru fiecare rând confirmat de citire; 'ocr' "
+"citește toate paginile ca imagine. 'geometric' este un alt nume pentru "
+"'auto'. Implicit: auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -315,8 +549,11 @@ msgid "Remove dark borders"
 msgstr "Elimină marginile întunecate"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Activează aspect vintage (sepia/AN)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr ""
+"Activează aspectul vintage: ușor estompat sau alb-negru cu --vintage-bw."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -345,8 +582,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Format imagine în PDF-ul de ieșire. Implicit: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Calitate imagine JPEG/WebP (1-95, implicit: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "Calitatea imaginii pentru JPEG (1-95, implicit: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -535,6 +772,68 @@ msgstr "Deschide editorul GUI interactiv"
 msgid "PDF file to edit"
 msgstr "Fișier PDF de editat"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} pagină"
+msgstr[1] "{count} pagini"
+msgstr[2] "{count} de pagini"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "Împărțit în {count} parte ({pages} în total)"
+msgstr[1] "Împărțit în {count} părți ({pages} în total)"
+msgstr[2] "Împărțit în {count} de părți ({pages} în total)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Fișier:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Pagini:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Dimensiune:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} octeți)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Versiune:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Criptat:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Da"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Nu"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Titlu:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Autor:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Creator:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "Adaugă OCR în documentele PDF pentru a le face căutabile"
@@ -568,7 +867,6 @@ msgid "Some files were not processed"
 msgstr "Unele fișiere nu au fost procesate"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Salvate: {ok}; eșuate: {n}"
@@ -600,12 +898,21 @@ msgid "Please select a destination folder"
 msgstr "Alege un dosar de destinație"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "Eșec la pornirea procesării OCR"
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr ""
+"Procesarea anterioară încă se oprește. Încearcă din nou peste câteva momente."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "OCR-ul poate începe după ce imaginile devin PDF-uri"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Se pornește…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "Eșec la pornirea procesării OCR"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -684,6 +991,30 @@ msgstr[0] "Pagina {pages} nu a putut fi citită: {cause}"
 msgstr[1] "Paginile {pages} nu au putut fi citite: {cause}"
 msgstr[2] "Paginile {pages} nu au putut fi citite: {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"Pagina {pages} are deja un strat de text OCR și a fost lăsată neschimbată. "
+"Activează „Înlocuiește OCR-ul existent” pentru a o citi din nou."
+msgstr[1] ""
+"Paginile {pages} au deja un strat de text OCR și au fost lăsate neschimbate. "
+"Activează „Înlocuiește OCR-ul existent” pentru a le citi din nou."
+msgstr[2] ""
+"Paginile {pages} au deja un strat de text OCR și au fost lăsate neschimbate. "
+"Activează „Înlocuiește OCR-ul existent” pentru a le citi din nou."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Fișier imagine nesuportat sau corupt."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -720,6 +1051,14 @@ msgstr[1] "{count} pagini recodificate cu JBIG2"
 msgstr[2] "{count} de pagini recodificate cu JBIG2"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} pagină recodificată cu CCITT G4"
+msgstr[1] "{count} pagini recodificate cu CCITT G4"
+msgstr[2] "{count} de pagini recodificate cu CCITT G4"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "Se convertește în PDF/A..."
 
@@ -729,17 +1068,43 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Salvat ca PDF obișnuit, nu PDF/A: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Lăsat așa cum era, cu propria declarație PDF/A; nu a fost convertit în PDF/"
+"A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Se împarte PDF-ul după limita de dimensiune..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Fișier imagine nesuportat sau corupt."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "stratul de text nu a putut fi adăugat"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "folosește culori CMYK fără un profil de culoare CMYK"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "folosește fonturi neîncorporate"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "conține JavaScript"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "conține fișiere încorporate"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "este criptat"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "intenția de ieșire a culorilor (output intent) nu este RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -760,21 +1125,12 @@ msgid "image {number} of {count}: {cause}"
 msgstr "imaginea {number} din {count}: {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"Pagina {page} are deja un strat de text OCR și a rămas neschimbată. "
-"Activează „Înlocuiește OCR-ul existent” pentru a o procesa din nou."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Se extrag imaginile..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "Se analizează structura PDF-ului..."
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr "Nu s-au găsit imagini de citit; fișierul își păstrează propriul text."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -795,6 +1151,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Fișierul nu a fost găsit. A fost mutat sau șters?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Nu s-a găsit {name}. A fost mutat sau șters?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Nu ai permisiunea de a citi {name}."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Nu se poate scrie în acest dosar. Alege altă locație."
 
@@ -808,12 +1174,153 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "Fișierul PDF pare deteriorat sau invalid: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Pagini în afara documentului ({total} pagină): {pages}"
+msgstr[1] "Pagini în afara documentului ({total} pagini): {pages}"
+msgstr[2] "Pagini în afara documentului ({total} de pagini): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Niciun interval de pagini de împărțit"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Intervale în afara documentului ({total} pagină): {ranges}"
+msgstr[1] "Intervale în afara documentului ({total} pagini): {ranges}"
+msgstr[2] "Intervale în afara documentului ({total} de pagini): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Intervale specificate de mai multe ori: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Nu au fost furnizate fișiere de intrare."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Nu au fost furnizate fișiere de intrare lizibile."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "S-a combinat {count} fișier într-un PDF de {pages}"
+msgstr[1] "S-au combinat {count} fișiere într-un PDF de {pages}"
+msgstr[2] "S-au combinat {count} de fișiere într-un PDF de {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Nicio pagină de extras"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "S-a extras {count} pagină"
+msgstr[1] "S-au extras {count} pagini"
+msgstr[2] "S-au extras {count} de pagini"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Nicio pagină de șters"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Nu se pot șterge toate paginile din document"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "S-a șters {count} pagină; rămase: {remaining}"
+msgstr[1] "S-au șters {count} pagini; rămase: {remaining}"
+msgstr[2] "S-au șters {count} de pagini; rămase: {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Nicio pagină de inserat"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"Poziția {position} este în afara documentului (de la 1 la {last} sau 0 "
+"pentru adăugare la sfârșit)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "S-a inserat {count} pagină la poziția {position}"
+msgstr[1] "S-au inserat {count} pagini la poziția {position}"
+msgstr[2] "S-au inserat {count} de pagini la poziția {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Paginile se rotesc cu 90, 180 sau 270 de grade, nu cu {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Nu este necesară nicio rotire"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Nicio pagină de rotit"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "S-a rotit {count} pagină cu {angle}°"
+msgstr[1] "S-au rotit {count} pagini cu {angle}°"
+msgstr[2] "S-au rotit {count} de pagini cu {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr "Deja compact, la {size:.2f} MB: s-a salvat o copie neschimbată"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr ""
+"Comprimat: {before:.2f} MB → {after:.2f} MB (cu {percent:.1f}% mai mic)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "lipsă: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "repetate: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"Ordinea trebuie să enumere o singură dată fiecare pagină a documentului "
+"({total} pagină): {problems}"
+msgstr[1] ""
+"Ordinea trebuie să enumere o singură dată fiecare pagină a documentului "
+"({total} pagini): {problems}"
+msgstr[2] ""
+"Ordinea trebuie să enumere o singură dată fiecare pagină a documentului "
+"({total} de pagini): {problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "S-a reordonat {count} pagină"
+msgstr[1] "S-au reordonat {count} pagini"
+msgstr[2] "S-au reordonat {count} de pagini"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -848,11 +1355,16 @@ msgstr "Memorie insuficientă pentru procesarea {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Salvat ca {path}, dar procesarea s-a oprit: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "Procesarea a fost anulată de utilizator în timpul procesării fișierului {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Nicio pagină nu a putut fi procesată."
 
@@ -863,11 +1375,6 @@ msgstr "Eroare la procesarea {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Eroare: Fișierul nu a fost găsit sau este invalid: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Procesat {filename}: Pagini: {pages} · Cuvinte: {words}"
 
@@ -875,11 +1382,6 @@ msgstr "Procesat {filename}: Pagini: {pages} · Cuvinte: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Nu s-a putut determina directorul de ieșire pentru {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Eroare la crearea căii de ieșire pentru {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -931,25 +1433,25 @@ msgid "Image file is too large to process safely."
 msgstr "Fișierul imagine este prea mare pentru a fi procesat în siguranță."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Nu este disponibil niciun decodor de imagini compatibil."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "Dimensiunile imaginii depășesc limita de siguranță configurată."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Format de imagine nesuportat."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Imaginile animate sau cu mai multe pagini nu sunt suportate."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "Dimensiunile imaginii depășesc limita de siguranță configurată."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Fișierul imagine s-a modificat în timpul citirii. Încearcă din nou."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Calea fișierului este goală."
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Nu este un fișier obișnuit existent: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -972,15 +1474,6 @@ msgid "No valid files were found to add"
 msgstr "Nu au fost găsite fișiere valide de adăugat."
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Calea fișierului este goală."
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "Fișierul nu există: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Fișierul este deja în listă: {0}"
@@ -989,24 +1482,6 @@ msgstr "Fișierul este deja în listă: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Se adaugă fișierul valid: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "S-a salvat {count} fișier selectat"
-msgstr[1] "S-au salvat {count} fișiere selectate"
-msgstr[2] "S-au salvat {count} de fișiere selectate"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Eroare la salvarea fișierelor selectate: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Eroare la încărcarea fișierelor selectate: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1107,15 +1582,17 @@ msgid "Remote locations are not supported"
 msgstr "Locațiile la distanță nu sunt acceptate"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Anulează"
+msgid "File Already Exists"
+msgstr "Fișierul există deja"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "Fișierul '{0}' există deja. Ce dorești să faci?"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Suprascrie"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1186,8 +1663,19 @@ msgstr "Se exportă fișierele selectate…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Anulat — fișiere salvate: {ok} din {total}"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Anulat: s-au salvat {ok} din {total} fișier"
+msgstr[1] "Anulat: s-au salvat {ok} din {total} fișiere"
+msgstr[2] "Anulat: s-au salvat {ok} din {total} de fișiere"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Salvate: {ok}; {n} fișier a eșuat"
+msgstr[1] "Salvate: {ok}; {n} fișiere au eșuat"
+msgstr[2] "Salvate: {ok}; {n} de fișiere au eșuat"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1270,16 +1758,7 @@ msgstr "Fișiere de ieșire"
 msgid "Selected: {count}"
 msgstr "Selectate: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} pagină"
-msgstr[1] "{count} pagini"
-msgstr[2] "{count} de pagini"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Deschide fișierul procesat"
 
@@ -1338,11 +1817,11 @@ msgstr "Corectează orientarea paginii"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Detectează și corectează paginile inversate sau laterale, rotindu-le automat "
-"la orientarea corectă."
+"Detectează paginile întoarse lateral și le îndreaptă, citind fiecare pagină "
+"în ambele sensuri pentru a alege direcția."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1385,6 +1864,47 @@ msgstr ""
 "Fiecare corectează o problemă specifică."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Mai multe imagini lipite"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Ai lipit {count} imagine. Cum dorești să o adaugi?"
+msgstr[1] "Ai lipit {count} imagini. Cum dorești să le adaugi?"
+msgstr[2] "Ai lipit {count} de imagini. Cum dorești să le adaugi?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Mai multe imagini plasate"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Ai plasat {count} imagine. Cum dorești să o adaugi?"
+msgstr[1] "Ai plasat {count} imagini. Cum dorești să le adaugi?"
+msgstr[2] "Ai plasat {count} de imagini. Cum dorești să le adaugi?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Mai multe imagini selectate"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Ai selectat {count} imagine. Cum dorești să o adaugi?"
+msgstr[1] "Ai selectat {count} imagini. Cum dorești să le adaugi?"
+msgstr[2] "Ai selectat {count} de imagini. Cum dorești să le adaugi?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Eroare la adăugarea fișierelor"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Creează PDF-uri separate"
 
@@ -1394,15 +1914,29 @@ msgstr "Combină într-un singur PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "S-a îmbinat {count} imagine într-un singur PDF"
-msgstr[1] "S-au îmbinat {count} imagini într-un singur PDF"
-msgstr[2] "S-au îmbinat {count} de imagini într-un singur PDF"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Nu s-a putut citi imaginea {files}"
+msgstr[1] "Nu s-au putut citi imaginile {files}"
+msgstr[2] "Nu s-au putut citi imaginile {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Eroare la combinarea imaginilor"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Revino la coadă pentru a adăuga {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} și încă {count}"
+msgstr[1] "{names} și încă {count}"
+msgstr[2] "{names} și încă {count}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Deja în coadă: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1416,23 +1950,6 @@ msgstr "Extracție de text"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Salvarea a eșuat"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "Fișierul există deja"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "Fișierul '{0}' există deja. Ce dorești să faci?"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Suprascrie"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Redenumire automată"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1455,24 +1972,8 @@ msgid "PDFs and Images"
 msgstr "PDF-uri și imagini"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Eroare la adăugarea fișierelor"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Nu au fost selectate fișiere valide."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Mai multe imagini selectate"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Ai selectat {count} imagine. Cum dorești să o adaugi?"
-msgstr[1] "Ai selectat {count} imagini. Cum dorești să le adaugi?"
-msgstr[2] "Ai selectat {count} de imagini. Cum dorești să le adaugi?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1485,6 +1986,23 @@ msgstr "Eroare la selectarea dosarului de destinație"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Dosar de destinație selectat"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Istoricul procesărilor"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Resetează setările"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Scurtături de tastatură"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Despre"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1518,21 +2036,6 @@ msgstr "Vizualizare listă (clic pentru grilă)"
 msgid "Menu"
 msgstr "Meniu"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Resetează setările"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Scurtături de tastatură"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Despre"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Golești coada de fișiere?"
@@ -1550,6 +2053,10 @@ msgid "Grid view (click for list)"
 msgstr "Vizualizare grilă (clic pentru listă)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Se convertesc imaginile…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Pornește procesarea OCR"
 
@@ -1559,11 +2066,26 @@ msgid ""
 msgstr ""
 "OCR nu este disponibil. Instalează motorul necesar și repornește aplicația."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Niciun fișier procesat încă"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Fiecare fișier pe care îl procesezi cu OCR apare aici."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Nu s-a găsit nicio imagine în clipboard."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Imaginile lipite sunt limitate la {limit} megapixeli; deschide fișierul în "
+"schimb"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Nu s-a putut citi imaginea din clipboard"
 
@@ -1636,6 +2158,14 @@ msgid "Open an image file"
 msgstr "Deschide un fișier imagine"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Imaginea nu a putut fi citită. Încearcă din nou."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Imaginea nu a putut fi citită"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Deschide imaginea pentru OCR"
 
@@ -1653,7 +2183,8 @@ msgstr "Nu s-a putut deschide imaginea selectată"
 msgid "Could not copy text to the clipboard"
 msgstr "Nu s-a putut copia textul în clipboard"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Copiat în clipboard"
 
@@ -1788,8 +2319,9 @@ msgid "Select all pages"
 msgstr "Selectează toate paginile"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Salvează și închide"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Salvează"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1830,8 +2362,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Trage fișiere externe în editor pentru a le adăuga"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Folosește meniul pentru a comprima sau împărți documente"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Folosește bara laterală pentru a comprima sau împărți documente"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1845,6 +2377,17 @@ msgstr "Afișează la deschiderea editorului"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Eșec la adăugarea fișierului {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "Nicio imagine sau PDF în clipboard"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Imaginea lipită nu a putut fi citită: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1964,22 +2507,22 @@ msgstr "Pregătirea documentului pentru împărțire a eșuat."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Împărțirea a eșuat: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Fișiere rezultate: {parts} · Pagini: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Împărțirea a eșuat: {}"
+msgid "Splitting…"
+msgstr "Se împarte…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "Editor PDF - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "Nu s-a putut deschide fișierul PDF sau fișierul nu are pagini."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -2022,6 +2565,15 @@ msgstr ""
 "există și dacă discul are spațiu liber, apoi salvează din nou."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Fișierul nu a putut fi scris: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Se închide…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Se salvează…"
 
@@ -2038,6 +2590,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Salvat: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "Include cel puțin o pagină pentru a salva PDF-ul."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2189,10 +2745,6 @@ msgid "Save changes and go back"
 msgstr "Salvează modificările și revino"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Fișier curent"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Stare document"
 
@@ -2295,27 +2847,12 @@ msgid "Include this page in the final document"
 msgstr "Include această pagină în documentul final"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Include pagina {} în documentul final"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Rotește această pagină la stânga"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Rotește pagina {} la stânga"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Rotește această pagină la dreapta"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Rotește pagina {} la dreapta"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2330,17 +2867,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Oglindește această pagină (orizontal/vertical)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Oglindește pagina {}"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Salvează pagina ca imagine"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Salvează pagina ca PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, pagina {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Include pagina {} în documentul final"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Rotește pagina {} la stânga"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Rotește pagina {} la dreapta"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Oglindește pagina {}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2365,10 +2922,6 @@ msgstr "Alege un dosar de pe acest computer pentru a salva pagina."
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "Opțiuni de ieșire PDF"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Salvează"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2396,11 +2949,12 @@ msgstr "Avertizare"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Pentru a înlocui fișierele originale, activează și opțiunea „Suprascrie "
-"fișierele existente” de mai jos și salvează în același dosar"
+"Dacă în dosarul de ieșire există deja un fișier cu acest nume, noului nume i "
+"se adaugă -1; pentru a-l înlocui, activează și „Suprascrie fișierele "
+"existente” mai jos"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2793,18 +3347,6 @@ msgstr "Nu s-a reușit deschiderea editorului PDF."
 msgid "Changes saved"
 msgstr "Modificările au fost salvate"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Mai multe imagini plasate"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Ai plasat {count} imagine. Cum dorești să o adaugi?"
-msgstr[1] "Ai plasat {count} imagini. Cum dorești să le adaugi?"
-msgstr[2] "Ai plasat {count} de imagini. Cum dorești să le adaugi?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
@@ -2812,10 +3354,6 @@ msgid_plural "{count} files in queue"
 msgstr[0] "{count} fișier în coadă"
 msgstr[1] "{count} fișiere în coadă"
 msgstr[2] "{count} de fișiere în coadă"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Toate fișierele au fost eliminate din coadă"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2843,11 +3381,6 @@ msgid "Settings restored to defaults"
 msgstr "Setările au fost restabilite la valorile implicite"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "{active} din {total} activate"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Păstrează originalul"
 
@@ -2874,6 +3407,11 @@ msgstr "Maximă (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Alb-negru"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "{active} din {total} activate"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2950,11 +3488,6 @@ msgstr "Progres procesare OCR"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Se pregătește procesarea..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3061,12 +3594,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"Procesarea OCR a fost finalizată pentru acest fișier, dar textul extras nu a "
-"fost găsit."
+msgid "No Text Found"
+msgstr "Nu s-a găsit text"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "OCR-ul s-a încheiat pentru acest fișier, dar nu s-a găsit text în el."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3219,11 +3752,6 @@ msgstr "Motorul OCR nu a putut fi încărcat."
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "Nu s-a putut deschide {name}: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "Fișierul CSS nu a fost găsit: {0}"
 
@@ -3239,6 +3767,10 @@ msgstr "Stilurile CSS personalizate au fost încărcate"
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Vizualizare principală"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Se convertesc imaginile în PDF"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3258,6 +3790,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Nu se poate determina spațiul liber: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3268,6 +3805,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Nu există permisiune de scriere pentru dosarul: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Nu s-au putut citi fișierele din clipboard"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3282,20 +3823,13 @@ msgstr[1] "{count} fișiere adăugate din clipboard"
 msgstr[2] "{count} de fișiere adăugate din clipboard"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Mai multe imagini lipite"
+msgid "Image from clipboard added"
+msgstr "Imagine din clipboard adăugată"
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Ai lipit {count} imagine. Cum dorești să o adaugi?"
-msgstr[1] "Ai lipit {count} imagini. Cum dorești să le adaugi?"
-msgstr[2] "Ai lipit {count} de imagini. Cum dorești să le adaugi?"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "Imagine din clipboard adăugată"
+msgid "Pasted image {time}"
+msgstr "Imagine lipită {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"
