@@ -18,6 +18,7 @@ from bigocrpdf.utils.pdf_utils import is_image_file, is_regular_file, run_confin
 
 if TYPE_CHECKING:
     from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+    from bigocrpdf.ui.pdf_editor.page_model import PageState
     from bigocrpdf.ui.pdf_editor.page_thumbnail import PageThumbnail
 
 _PAGE_IMAGE_DPI = 300
@@ -54,9 +55,11 @@ class PageThumbnailExporter:
         """
         from bigocrpdf.utils.temp_manager import mkdtemp
 
-        source = self._thumbnail.page_state.source_file or self._thumbnail.pdf_path
-        page_num = self._thumbnail.page_state.page_number
+        state = self._thumbnail.page_state
+        source = state.source_file or self._thumbnail.pdf_path
+        page_num = state.page_number
         tmpdir = mkdtemp(prefix="bigocrpdf_save_")
+        edited = _edited_page(state, source)
 
         def on_ready(image: tuple[str | None, str]) -> None:
             extracted, ext = image
@@ -67,9 +70,21 @@ class PageThumbnailExporter:
             base = os.path.splitext(os.path.basename(source))[0]
             self._open_save_image_dialog(f"{base}_page{page_num}{ext}", extracted, tmpdir)
 
-        run_in_worker(
-            lambda: self._extract_or_render_page_image(source, page_num, tmpdir), on_ready
-        )
+        def image() -> tuple[str | None, str]:
+            if edited is None:
+                return self._extract_or_render_page_image(source, page_num, tmpdir)
+            return self._render_edited_page(edited, source, tmpdir), ".png"
+
+        run_in_worker(image, on_ready)
+
+    def _render_edited_page(self, page: "PageState", source: str, tmpdir: str) -> str | None:
+        """Draw a page turned or flipped as the editor shows it: written as the
+        editor saves it, then rendered; an image page at its own pixel size."""
+        pdf_path = os.path.join(tmpdir, "page.pdf")
+        if _write_edited_page(page, source, pdf_path) is not None:
+            return None
+        dpi = 72 if is_image_file(source) else _PAGE_IMAGE_DPI
+        return self._render_page_image(pdf_path, 1, tmpdir, dpi)
 
     def _extract_or_render_page_image(
         self,
@@ -141,7 +156,9 @@ class PageThumbnailExporter:
         return files[0], ext
 
     @staticmethod
-    def _render_page_image(source: str, page_num: int, tmpdir: str) -> str | None:
+    def _render_page_image(
+        source: str, page_num: int, tmpdir: str, dpi: int = _PAGE_IMAGE_DPI
+    ) -> str | None:
         import subprocess
 
         from bigocrpdf.services.ocr.config import DEFAULT_MAX_RENDER_MEGAPIXELS
@@ -152,9 +169,7 @@ class PageThumbnailExporter:
         prefix = os.path.join(os.path.abspath(tmpdir), "page")
         source = os.path.abspath(source)
         try:
-            dpi = select_pdf_page_render_dpi(
-                source, page_num, _PAGE_IMAGE_DPI, DEFAULT_MAX_RENDER_MEGAPIXELS
-            )
+            dpi = select_pdf_page_render_dpi(source, page_num, dpi, DEFAULT_MAX_RENDER_MEGAPIXELS)
             files = _page_tool_outputs(
                 ["pdftoppm", "-png", "-r", str(dpi)], source, page_num, prefix, tmpdir
             )
@@ -234,9 +249,12 @@ class PageThumbnailExporter:
         remove_dir(tmpdir)
 
     def _save_page_as_pdf(self) -> None:
-        """Save the current page as a single-page PDF (original, unmodified)."""
-        source = self._thumbnail.page_state.source_file or self._thumbnail.pdf_path
-        page_num = self._thumbnail.page_state.page_number
+        """Save the current page as a single-page PDF, turned and flipped as
+        the editor shows it."""
+        state = self._thumbnail.page_state
+        source = state.source_file or self._thumbnail.pdf_path
+        page_num = state.page_number
+        edited = _edited_page(state, source)
         base = os.path.splitext(os.path.basename(source))[0]
         default_name = f"{base}_page{page_num}.pdf"
 
@@ -249,42 +267,65 @@ class PageThumbnailExporter:
             if save_path is None:
                 return
             run_in_worker(
-                lambda: self._extract_page_pdf(source, page_num, save_path),
+                lambda: self._extract_page_pdf(source, page_num, save_path, edited),
                 lambda error: self._report_saved(save_path, error),
             )
 
         file_dialog.save(window, None, _on_save)
 
     @staticmethod
-    def _extract_page_pdf(source: str, page_num: int, save_path: str) -> str | None:
-        """Extract a single page into a new PDF; return the failure message, if any."""
-        if is_image_file(source):
-            import pikepdf
+    def _extract_page_pdf(
+        source: str, page_num: int, save_path: str, edited: "PageState | None"
+    ) -> str | None:
+        """Write one page into a new PDF; return the failure message, if any.
 
-            from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
-            from bigocrpdf.ui.pdf_editor.page_operations import publish_changes_to_pdf
+        A PDF page the editor leaves as stored is copied as it is."""
+        if edited is None and not is_image_file(source):
+            from bigocrpdf.services.pdf_operations import extract_pages
 
-            page = PageState(page_number=page_num, position=0, source_file=source)
-            try:
-                publish_changes_to_pdf(PDFDocument(path=source, pages=[page]), save_path)
-            except (
-                pikepdf.PikepdfError,
-                OSError,
-                ValueError,
-                IndexError,
-                RuntimeError,
-            ) as error:
-                logger.error("Failed to save the image page as PDF: %s", error)
-                return describe_error(error)
-            return None
+            result = extract_pages(source, save_path, [page_num])
+            if result.success:
+                return None
+            logger.error("Failed to extract page as PDF: %s", result.message)
+            return result.message
 
-        from bigocrpdf.services.pdf_operations import extract_pages
+        from bigocrpdf.ui.pdf_editor.page_model import PageState
 
-        result = extract_pages(source, save_path, [page_num])
-        if result.success:
-            return None
-        logger.error("Failed to extract page as PDF: %s", result.message)
-        return result.message
+        page = edited or PageState(page_number=page_num, position=0, source_file=source)
+        return _write_edited_page(page, source, save_path)
+
+
+def _edited_page(state: "PageState", source: str) -> "PageState | None":
+    """A one-page copy of ``state`` when the editor shows the page turned or
+    flipped, else None."""
+    from bigocrpdf.ui.pdf_editor.page_model import PageState
+
+    if not (state.rotation or state.flip_horizontal or state.flip_vertical):
+        return None
+    return PageState(
+        page_number=state.page_number,
+        rotation=state.rotation,
+        flip_horizontal=state.flip_horizontal,
+        flip_vertical=state.flip_vertical,
+        position=0,
+        source_file=source,
+    )
+
+
+def _write_edited_page(page: "PageState", source: str, save_path: str) -> str | None:
+    """Publish ``page`` as a one-page PDF the way the editor saves it; return
+    the failure message, if any."""
+    import pikepdf
+
+    from bigocrpdf.ui.pdf_editor.page_model import PDFDocument
+    from bigocrpdf.ui.pdf_editor.page_operations import publish_changes_to_pdf
+
+    try:
+        publish_changes_to_pdf(PDFDocument(path=source, pages=[page]), save_path)
+    except (pikepdf.PikepdfError, OSError, ValueError, IndexError, RuntimeError) as error:
+        logger.error("Failed to save the page as PDF: %s", error)
+        return describe_error(error)
+    return None
 
 
 def _shows_stored_image(source: str, page_num: int) -> bool:
