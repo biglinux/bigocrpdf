@@ -17,6 +17,7 @@ from bigocrpdf.services.ocr.backend_text_layer_geometry import (
 )
 from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.jbig2_encoder import jbig2enc_available
+from bigocrpdf.services.ocr.ocr_document_pages import average_confidence
 from bigocrpdf.services.ocr.pdf_assembly import (
     PageAction,
     PagePlan,
@@ -473,5 +474,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             start_time: Processing start time
         """
         stats.processing_time_seconds = time.time() - start_time
-        if stats.total_text_regions > 0:
-            stats.average_confidence = stats.average_confidence / stats.total_text_regions
+        # From the recorded pages, which every reading path records; a sum one
+        # path accumulates misses the regions another read.
+        stats.average_confidence = average_confidence(stats)

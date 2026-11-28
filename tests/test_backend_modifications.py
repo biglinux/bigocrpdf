@@ -475,6 +475,27 @@ def test_bilevel_note_counts_images_by_encoding(tmp_path: Path, jbig2: bool, enc
     assert [note.text for note in stats.output_notes] == [f"2 images re-encoded with {encoding}"]
 
 
+def test_confidence_averages_every_recorded_region() -> None:
+    """A scanned page read as 0.9 and 0.8 and a typed page's image read as
+    0.7 average 0.8, whichever path read each region."""
+    from bigocrpdf.services.ocr.config import OCRResult
+    from bigocrpdf.services.ocr.ocr_document_pages import record_ocr_page
+
+    def read(*confidences: float) -> list[OCRResult]:
+        return [OCRResult("word", [], confidence) for confidence in confidences]
+
+    backend: Any = ProfessionalPDFOCR(OCRConfig())
+    stats = ProcessingStats()
+    record_ocr_page(stats, 1, read(0.9, 0.8), (100, 100), 300)
+    # The chunked pages' sum of confidences, which their path accumulates.
+    stats.average_confidence = 1.7
+    record_ocr_page(stats, 2, read(0.7), (100, 100), 300)
+
+    backend._calculate_final_stats(stats, 0.0)
+
+    assert stats.average_confidence == pytest.approx(0.8)
+
+
 def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
     """The scanned page's text layer is already in the OCR text; only typed pages are added."""
     merged = tmp_path / "merged.pdf"

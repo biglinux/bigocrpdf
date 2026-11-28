@@ -18,10 +18,7 @@ from bigocrpdf.services.ocr.native_text_verification import (
     visible_native_text_spans,
     with_native_readings,
 )
-from bigocrpdf.services.ocr.ocr_document_pages import (
-    average_confidence,
-    record_ocr_page,
-)
+from bigocrpdf.services.ocr.ocr_document_pages import record_ocr_page
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
@@ -245,11 +242,6 @@ class MixedContentMixin(OCRJobHost):
         stats.split_output_files = [str(part) for part in split_parts]
 
         self._calculate_final_stats(stats, start_time)
-        # Set after the shared step, which divides an accumulated *sum* by the
-        # region count. This pipeline never accumulated that sum, so every
-        # mixed-content document reported a confidence of exactly zero; the
-        # value here is already a mean and must not be divided again.
-        stats.average_confidence = average_confidence(stats)
 
         if progress_callback:
             progress_callback(100, 100, _("Done!"))
