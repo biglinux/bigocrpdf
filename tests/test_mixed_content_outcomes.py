@@ -27,6 +27,7 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.services.ocr.pipeline_mixed_content import (
     MixedContentMixin,
+    _save_visible_text_page,
 )
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
@@ -839,17 +840,13 @@ def test_unread_page_keeps_its_ocr_layer(tmp_path: Path, rendered: bool) -> None
     assert stats.failed_pages == {1: cause}
 
 
-@requires_pdftotext
-@pytest.mark.parametrize("rendered", [False, True])
-def test_replaced_layer_is_no_native_text(tmp_path: Path, rendered: bool) -> None:
-    """Replacing OCR, the new reading is not swapped for the earlier
-    layer's, which pdftotext reads as if it were the page's own text."""
-    source = tmp_path / "scan.pdf"
-    _page_with_ocr_layer(source)
+def _read_layered_page(source: Path, tmp_path: Path, reading: str, rendered: bool) -> str:
+    """The text of ``source`` once its dark block, read as ``reading`` from
+    its image or its render, replaces its earlier OCR layer."""
 
     def read_again(image, *_args) -> list[OCRResult]:
         [block] = _read_dark_block(image)
-        return [OCRResult("ALPHABRAVQ", block.box, block.confidence)]
+        return [OCRResult(reading, block.box, block.confidence)]
 
     engine = _mixed_engine(
         OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True, fallback_render_dpi=72),
@@ -869,9 +866,73 @@ def test_replaced_layer_is_no_native_text(tmp_path: Path, rendered: bool) -> Non
             None,
         )
         pdf.save(output)
+    return _page_text(output)
 
-    text = _page_text(output)
+
+@requires_pdftotext
+@pytest.mark.parametrize("rendered", [False, True])
+def test_replaced_layer_is_no_native_text(tmp_path: Path, rendered: bool) -> None:
+    """Replacing OCR, the new reading is not swapped for the earlier
+    layer's, which pdftotext reads as if it were the page's own text."""
+    source = tmp_path / "scan.pdf"
+    _page_with_ocr_layer(source)
+
+    text = _read_layered_page(source, tmp_path, "ALPHABRAVQ", rendered)
+
     assert (text.count("ALPHABRAVQ"), text.count("ALPHABRAVO")) == (1, 0)
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("rendered", [False, True])
+def test_typed_text_corrects_layered_page(tmp_path: Path, rendered: bool) -> None:
+    """Replacing OCR, a reading still gives way to the typed text under it,
+    though the earlier layer lies there too."""
+    source = tmp_path / "scan.pdf"
+    _page_with_ocr_layer(source)
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        # White on the dark block, which keeps its bounds in a render.
+        typed = b"q 1 g BT /F1 16 Tf 45 155 Td (ZEBRAQUOTA) Tj ET Q"
+        pdf.pages[0].contents_add(pdf.make_stream(typed))
+        pdf.save(source)
+
+    text = _read_layered_page(source, tmp_path, "ZEBRAQU0TA", rendered)
+
+    assert ("ZEBRAQUOTA" in text, "ZEBRAQU0TA" in text, "ALPHABRAVO" in text) == (
+        True,
+        False,
+        False,
+    )
+
+
+@requires_pdftotext
+def test_visible_text_page_keeps_inherited_attributes(tmp_path: Path) -> None:
+    """The page compared shows what its document shows, turned and sized by
+    its page tree, with its visible text alone; the page itself is untouched."""
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(300, 200))
+        helvetica = pikepdf.Dictionary(
+            Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+        )
+        pdf.Root.Pages.Resources = pikepdf.Dictionary(
+            Font=pikepdf.Dictionary(F1=pdf.make_indirect(helvetica))
+        )
+        pdf.Root.Pages.MediaBox = pikepdf.Array([0, 0, 300, 200])
+        pdf.Root.Pages.Rotate = 90
+        del page.obj["/MediaBox"]
+        del page.obj["/Resources"]
+        page.Contents = pdf.make_stream(
+            b"BT /F1 9 Tf 3 Tr 10 10 Td (OLDLAYER) Tj ET BT /F1 9 Tf 10 50 Td (TYPEDWORD) Tj ET"
+        )
+        own_keys = sorted(page.obj.keys())
+        visible = tmp_path / "visible.pdf"
+
+        _save_visible_text_page(page, visible)
+
+        assert sorted(page.obj.keys()) == own_keys
+    with pikepdf.open(visible) as saved:
+        shown = saved.pages[0]
+        assert (int(shown.Rotate), list(shown.MediaBox)) == (90, [0, 0, 300, 200])
+    assert _page_text(visible).split() == ["TYPEDWORD"]
 
 
 @requires_pdftotext
