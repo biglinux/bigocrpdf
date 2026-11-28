@@ -483,8 +483,8 @@ def _checkpoint_from_document(document: object) -> CheckpointData:
         path: original for path, original in original_file_paths.items() if path in queued_files
     }
 
-    start_time = _number(document.get("start_time", 0.0), "start_time")
-    last_update = _number(document.get("last_update", 0.0), "last_update")
+    start_time = non_negative_number(document.get("start_time", 0.0), "checkpoint start_time")
+    last_update = non_negative_number(document.get("last_update", 0.0), "checkpoint last_update")
     is_complete = document.get("is_complete", False)
     if type(is_complete) is not bool:
         raise ValueError("checkpoint is_complete must be a boolean")
@@ -544,7 +544,9 @@ def _object(value: object, field_name: str) -> dict[str, Any]:
     return dict(value)
 
 
-def _number(value: object, field_name: str) -> float:
+def non_negative_number(value: object, field_name: str) -> float:
+    """*value* from a saved state file as a float; ValueError names *field_name*
+    unless it is a finite non-negative number."""
     number = math.nan
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         try:
@@ -552,7 +554,7 @@ def _number(value: object, field_name: str) -> float:
         except OverflowError:  # an integer too large for a float
             number = math.inf
     if not math.isfinite(number) or number < 0:
-        raise ValueError(f"checkpoint {field_name} must be a non-negative number")
+        raise ValueError(f"{field_name} must be a non-negative number")
     return number
 
 

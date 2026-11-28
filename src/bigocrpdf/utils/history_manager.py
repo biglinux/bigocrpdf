@@ -1,13 +1,13 @@
 """History of processed files: path, processing time, and sizes before and after."""
 
 import json
-import math
 import os
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from bigocrpdf.config import CONFIG_DIR
+from bigocrpdf.utils.checkpoint_manager import non_negative_number
 from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
@@ -61,12 +61,12 @@ class HistoryEntry:
         if not isinstance(input_path, str) or not isinstance(output_path, str):
             raise ValueError("history paths must be strings")  # noqa: TRY004  # the loader refuses a malformed file by ValueError
 
-        timestamp = _history_number(data.get("timestamp", time.time()), "timestamp")
+        timestamp = non_negative_number(data.get("timestamp", time.time()), "history timestamp")
         input_size = _history_integer(data.get("input_size_bytes", 0), "input_size_bytes")
         output_size = _history_integer(data.get("output_size_bytes", 0), "output_size_bytes")
         pages = _history_integer(data.get("pages_processed", 0), "pages_processed")
-        processing_time = _history_number(
-            data.get("processing_time_seconds", 0.0), "processing_time_seconds"
+        processing_time = non_negative_number(
+            data.get("processing_time_seconds", 0.0), "history processing_time_seconds"
         )
         language = data.get("language", "latin")
         success = data.get("success", True)
@@ -216,18 +216,6 @@ def _history_integer(value: object, field_name: str) -> int:
     if type(value) is not int or value < 0:
         raise ValueError(f"history {field_name} must be a non-negative integer")
     return value
-
-
-def _history_number(value: object, field_name: str) -> float:
-    number = math.nan
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        try:
-            number = float(value)
-        except OverflowError:  # an integer too large for a float
-            number = math.inf
-    if not math.isfinite(number) or number < 0:
-        raise ValueError(f"history {field_name} must be a non-negative number")
-    return number
 
 
 # Global history manager instance
