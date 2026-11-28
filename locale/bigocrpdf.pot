@@ -886,15 +886,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
-#, python-brace-format
-msgid "Processing page {0}/{1}..."
-msgstr ""
-
-#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/backend_text_layer.py
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
+msgstr ""
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
+#, python-brace-format
+msgid "Processing page {0}/{1}..."
 msgstr ""
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
