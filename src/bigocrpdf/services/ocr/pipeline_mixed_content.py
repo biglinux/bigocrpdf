@@ -14,8 +14,9 @@ from bigocrpdf.constants import MIN_IMAGE_BOX_SIZE_PX
 from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.native_text_verification import (
-    verify_ocr_results_with_native_spans,
+    native_readings,
     visible_native_text_spans,
+    with_native_readings,
 )
 from bigocrpdf.services.ocr.ocr_document_pages import (
     average_confidence,
@@ -142,8 +143,9 @@ def _prefer_native_text(
     ocr_results: list,
     image_size_px: tuple[int, int],
     source_rect_pts: tuple[float, float, float, float] | None = None,
-) -> list:
-    """Give each OCR region the native text underneath it, where they agree.
+) -> tuple[list, list[bool]]:
+    """Give each OCR region the native text underneath it, where they agree,
+    and say for each whether it did.
 
     A mixed-content page keeps its own text and gets its images OCR'd on top,
     so wherever an image carries words the page already states, the same text
@@ -162,19 +164,20 @@ def _prefer_native_text(
         spans = visible_native_text_spans(
             source_pdf, page, page_num, image_size_px, source_rect_pts=source_rect_pts
         )
-        if not spans:
-            return ocr_results
-        verified, accepted = verify_ocr_results_with_native_spans(ocr_results, spans)
-        if accepted:
-            logger.info(
-                f"Page {page_num}: {accepted}/{len(ocr_results)} OCR region(s) "
-                "replaced with the exact native text underneath"
-            )
-        return verified
+        readings = native_readings(ocr_results, spans) if spans else []
     except (pikepdf.PikepdfError, OSError, subprocess.SubprocessError, ValueError):
         # Reading the native layer is an improvement, never a requirement.
         logger.debug(f"Page {page_num}: native text comparison unavailable", exc_info=True)
-        return ocr_results
+        readings = []
+    if not readings:
+        return ocr_results, [False] * len(ocr_results)
+    stated = [reading is not None for reading in readings]
+    if any(stated):
+        logger.info(
+            f"Page {page_num}: {sum(stated)}/{len(ocr_results)} OCR region(s) "
+            "replaced with the exact native text underneath"
+        )
+    return with_native_readings(ocr_results, readings), stated
 
 
 class MixedContentMixin(OCRJobHost):
@@ -424,7 +427,7 @@ class MixedContentMixin(OCRJobHost):
             return len(read)
         if read:
             _draw_enhanced_images(page, {img_pos.name for img_pos in read}, self._original_images)
-        self._add_page_text(pdf, page, page_num, frame, text_commands)
+        self._add_page_text(pdf, page, page_num, frame, text_commands, read=bool(read))
         return len(read)
 
     def _should_read_page(self, page, page_num: int, what: str, stats: ProcessingStats) -> bool:
@@ -440,15 +443,16 @@ class MixedContentMixin(OCRJobHost):
 
     @staticmethod
     def _add_page_text(
-        pdf, page, page_num: int, frame: DisplayFrame, text_commands: list[str]
+        pdf, page, page_num: int, frame: DisplayFrame, text_commands: list[str], *, read: bool
     ) -> None:
         """Lay the page's new text over it, laid out in ``frame``, in place of
         its whole earlier OCR layer.
 
-        The layer goes only once the new text exists, so a page whose render
-        could not be read keeps it.
+        The layer goes only once the page was ``read``, so a page whose render
+        could not be read keeps it; a reading of text the page states itself
+        leaves no commands.
         """
-        if not text_commands:
+        if not read:
             return
         if page_has_ocr_text(page):
             stripped = strip_invisible_text(page, pdf)
@@ -585,10 +589,10 @@ class MixedContentMixin(OCRJobHost):
             logger.debug(f"Page {page_num}: rendered — no OCR text found")
             return
 
-        ocr_results = _prefer_native_text(
+        ocr_results, stated = _prefer_native_text(
             input_pdf, page, page_num, ocr_results, (img.shape[1], img.shape[0])
         )
-        self._append_rendered_page_ocr(pdf, page, page_num, img, ocr_results, stats)
+        self._append_rendered_page_ocr(pdf, page, page_num, img, ocr_results, stats, stated)
 
     def _append_rendered_page_ocr(
         self,
@@ -598,19 +602,23 @@ class MixedContentMixin(OCRJobHost):
         img,
         ocr_results,
         stats: ProcessingStats,
+        stated: list[bool],
     ) -> None:
+        """Lay the render's text over the page, but for the regions the page
+        already states (``stated``), which only the record keeps: the page's
+        own text would otherwise be found twice."""
         # pdftoppm renders the MediaBox as the page is shown, /Rotate included.
         frame = page_display_frame(page)
         img_h, img_w = img.shape[:2]
         text_commands = create_text_layer_commands(
-            ocr_results,
+            [result for result, own in zip(ocr_results, stated, strict=True) if not own],
             0.0,
             0.0,
             frame.height,
             frame.width / img_w,
             frame.height / img_h,
         )
-        self._add_page_text(pdf, page, page_num, frame, text_commands)
+        self._add_page_text(pdf, page, page_num, frame, text_commands, read=True)
         record_ocr_page(
             stats,
             page_num,

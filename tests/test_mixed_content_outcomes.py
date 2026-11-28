@@ -819,6 +819,39 @@ def test_text_lands_on_its_ink_as_shown(
     assert rows.start - 4 <= word.center[1] <= rows.stop + 4
 
 
+@requires_pdftotext
+def test_rendered_page_states_its_own_text_once(tmp_path: Path) -> None:
+    """A rendered page's OCR reads its typed words too: the text layer leaves
+    out what the page already states there, and the record keeps it."""
+    source = tmp_path / "scan.pdf"
+    _scan_page(source, 0, (0, 0))
+    rows, columns = _SHOWN_BLOCK
+    # "Typed" is drawn at (5, 5) in 12 pt Helvetica: 5-35 pt across, its
+    # glyphs 186-197 pt down the 200 pt page.
+    typed = OCRResult("Typed", [[5, 186], [35, 186], [35, 197], [5, 197]], 0.9)
+    block = [
+        [columns.start, rows.start],
+        [columns.stop, rows.start],
+        [columns.stop, rows.stop],
+        [columns.start, rows.stop],
+    ]
+    image_word = OCRResult("ZEBRAQUOTA", block, 0.9)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, fallback_render_dpi=72),
+        _ocr_via_persistent=lambda *_args: [typed, image_word],
+    )
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(source, pdf, str(tmp_path), {}, {1}, set(), stats, None, None)
+        pdf.save(output)
+
+    text = _page_text(output)
+    assert (text.count("Typed"), text.count("ZEBRAQUOTA")) == (1, 1)
+    [page] = stats.ocr_document.pages
+    assert [result.text for result in page.text_results] == ["Typed", "ZEBRAQUOTA"]
+
+
 def _page_with_ocr_layer(path: Path) -> None:
     """A typed page whose scanned figure carries an earlier OCR layer."""
     _scan_page(path, 0, (0, 0))

@@ -292,23 +292,35 @@ def verify_ocr_results_with_native_spans(
 
     Returns the results and how many were replaced.
     """
-    verified: list[OCRResult] = []
-    accepted = 0
+    readings = native_readings(ocr_results, native_spans)
+    verified = with_native_readings(ocr_results, readings)
+    return verified, sum(reading is not None for reading in readings)
+
+
+def with_native_readings(
+    ocr_results: list[OCRResult], readings: list[str | None]
+) -> list[OCRResult]:
+    """Each region with its native reading in place of the OCR text, where it has one."""
+    return [
+        result
+        if reading is None
+        else OCRResult(text=reading, box=result.box, confidence=result.confidence)
+        for result, reading in zip(ocr_results, readings, strict=True)
+    ]
+
+
+def native_readings(
+    ocr_results: list[OCRResult], native_spans: list[NativeTextSpan]
+) -> list[str | None]:
+    """For each region, the native text it sits on when the two agree, else None."""
+    readings: list[str | None] = []
     for result in ocr_results:
         bbox = _bbox_from_quad(result.box)
-        if bbox is None:
-            verified.append(result)
-            continue
-        candidates = _overlapping_spans(bbox, native_spans)
+        candidates = [] if bbox is None else _overlapping_spans(bbox, native_spans)
         candidate_text = _normalize_text(" ".join(span.text for span in candidates))
-        if _should_accept_native_text(result.text, candidate_text):
-            verified.append(
-                OCRResult(text=candidate_text, box=result.box, confidence=result.confidence)
-            )
-            accepted += 1
-        else:
-            verified.append(result)
-    return verified, accepted
+        agrees = bbox is not None and _should_accept_native_text(result.text, candidate_text)
+        readings.append(candidate_text if agrees else None)
+    return readings
 
 
 def _bbox_from_quad(box: object) -> list[float] | None:

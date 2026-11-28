@@ -281,7 +281,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
 
         source_path = getattr(pdf, "filename", None)
         if source_path:
-            image_results = _prefer_native_text(
+            image_results, _stated = _prefer_native_text(
                 Path(source_path),
                 page,
                 page_num,
