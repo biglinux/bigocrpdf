@@ -453,18 +453,25 @@ class ThumbnailRenderer:
         own init can outlive it, blocked for good and holding the output pipes,
         so its processes are killed with it and no wait here is unbounded.
         """
-        sandbox = _descendants(process.pid)
-        cls._request_process_termination(process)
+        # Held by pidfd: the pid of a sandbox process that exits meanwhile
+        # could name another process by the time it is signalled.
+        sandbox = _descendant_pidfds(process.pid)
         try:
-            process.communicate(timeout=1.0)
-            return
-        except subprocess.TimeoutExpired:
-            pass
-        except OSError:
-            return
-        for pid in (process.pid, *sandbox):
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.kill(pid, signal.SIGKILL)
+            cls._request_process_termination(process)
+            try:
+                process.communicate(timeout=1.0)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+            except OSError:
+                return
+            process.kill()
+            for pidfd in sandbox:
+                with contextlib.suppress(ProcessLookupError):
+                    signal.pidfd_send_signal(pidfd, signal.SIGKILL)
+        finally:
+            for pidfd in sandbox:
+                os.close(pidfd)
         try:
             process.communicate(timeout=1.0)
         except subprocess.TimeoutExpired:
@@ -610,8 +617,9 @@ def shutdown_thumbnail_renderer(*, wait: bool = True) -> None:
         renderer.shutdown(wait=wait)
 
 
-def _descendants(pid: int) -> list[int]:
-    """The processes below ``pid`` now, read from /proc."""
+def _descendant_pidfds(pid: int) -> list[int]:
+    """A pidfd of each process below ``pid`` now, read from /proc; one that
+    exits before it is opened is left out."""
     found: list[int] = []
     pending = [pid]
     while pending:
@@ -626,6 +634,10 @@ def _descendants(pid: int) -> list[int]:
                     pids = [int(child) for child in children.read().split()]
             except (OSError, ValueError):
                 continue
-            found += pids
-            pending += pids
+            for child in pids:
+                try:
+                    found.append(os.pidfd_open(child))
+                except ProcessLookupError:
+                    continue
+                pending.append(child)
     return found
