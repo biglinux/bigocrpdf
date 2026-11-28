@@ -2686,8 +2686,8 @@ msgstr ""
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_options_controller.py

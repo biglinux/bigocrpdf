@@ -2827,11 +2827,11 @@ msgstr "Aviso"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Para substituir os arquivos originais, ative também 'Sobrescrever arquivos "
-"existentes' abaixo e salve na mesma pasta."
+"Se já houver um arquivo com esse nome na pasta de saída, o novo nome ganha "
+"-1; para substituí-lo, ative também 'Sobrescrever arquivos existentes' abaixo"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
