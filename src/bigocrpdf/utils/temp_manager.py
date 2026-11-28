@@ -7,6 +7,7 @@ when the run that made them is gone.
 """
 
 import atexit
+import contextlib
 import fcntl
 import os
 import re
@@ -16,6 +17,7 @@ import stat
 import tempfile
 import time
 import weakref
+from collections.abc import Generator
 from pathlib import Path
 
 from bigocrpdf.utils.logger import logger
@@ -146,8 +148,9 @@ def staging_directory(directory: Path, prefix: str) -> tempfile.TemporaryDirecto
 
     The name records this process's PID and host, and the process holds a lock
     on it, so a later call can remove the ones a crashed or killed run left
-    behind: directories owned by this user, unchanged for a minute, whose
-    process on this host is gone and whose lock nobody holds.
+    behind, and the files ``held_temp_file`` made: entries owned by this user,
+    unchanged for a minute, whose process on this host is gone and whose lock
+    nobody holds.
     """
     host = socket.gethostname()
     # pid_max is at most 2**22, seven digits.
@@ -157,9 +160,32 @@ def staging_directory(directory: Path, prefix: str) -> tempfile.TemporaryDirecto
             match = stale.match(entry.name)
             if match is None or not _staging_owner_gone(entry, int(match[1])):
                 continue
-            logger.info(f"Removing staging directory left by an interrupted run: {entry.path}")
-            shutil.rmtree(entry.path, ignore_errors=True)
+            logger.info(f"Removing staging entry left by an interrupted run: {entry.path}")
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path, ignore_errors=True)
+            else:
+                Path(entry.path).unlink(missing_ok=True)
     return _HeldDirectory(prefix=f"{prefix}{os.getpid()}@{host}@", dir=directory)
+
+
+@contextlib.contextmanager
+def held_temp_file(prefix: str, suffix: str) -> Generator[str]:
+    """A private file in the temp directory, removed on exit.
+
+    Named and locked as ``staging_directory`` names its directories, so the
+    next job's sweep of the temp directory removes it after a SIGKILL.
+    """
+    fd, path = tempfile.mkstemp(
+        suffix=suffix, prefix=f"{prefix}{os.getpid()}@{socket.gethostname()}@"
+    )
+    try:
+        # NFS and SMB may refuse the lock; the PID check still guards the file.
+        with contextlib.suppress(OSError):
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        yield path
+    finally:
+        Path(path).unlink(missing_ok=True)
+        os.close(fd)
 
 
 def _staging_owner_gone(entry: os.DirEntry[str], pid: int) -> bool:
@@ -167,7 +193,8 @@ def _staging_owner_gone(entry: os.DirEntry[str], pid: int) -> bool:
         info = entry.stat(follow_symlinks=False)
     except OSError:
         return False
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
+    is_dir = stat.S_ISDIR(info.st_mode)
+    if not (is_dir or stat.S_ISREG(info.st_mode)) or info.st_uid != os.getuid():
         return False
     if time.time() - info.st_mtime < _STAGING_GRACE_SECONDS:
         return False
@@ -180,7 +207,7 @@ def _staging_owner_gone(entry: os.DirEntry[str], pid: int) -> bool:
     else:
         return False
     try:
-        held = os.open(entry.path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        held = os.open(entry.path, os.O_RDONLY | os.O_NOFOLLOW | (os.O_DIRECTORY if is_dir else 0))
     except OSError:
         return False
     try:

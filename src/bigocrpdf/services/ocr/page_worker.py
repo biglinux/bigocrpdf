@@ -8,8 +8,10 @@ worker, so the models are loaded once.
 
 import logging
 import os
+import select
 import signal
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -123,15 +125,28 @@ def _write_cv_image(
         raise OSError(f"OpenCV could not write image: {output_path}")
 
 
-def worker_init(log_level: int) -> None:
+def _exit_with(pid: int) -> None:
+    try:
+        pidfd = os.pidfd_open(pid)
+    except ProcessLookupError:
+        os._exit(1)
+    select.select([pidfd], [], [])
+    os._exit(1)
+
+
+def worker_init(log_level: int, parent_pid: int) -> None:
     """Initializer for ProcessPoolExecutor worker processes.
 
     Called once per worker process at startup. Performs:
+    - Exit when the process that started the pool dies; a forkserver worker
+      is not its child and otherwise blocks on its call queue forever
     - Ignore SIGINT so only the main process handles Ctrl+C
     - Set low CPU priority (nice 19) to avoid impacting the desktop
     - Configure logging at the parent's level; a forkserver child starts
       without the parent's handlers
     """
+    threading.Thread(target=_exit_with, args=(parent_pid,), daemon=True).start()
+
     # Let the main process handle keyboard interrupts
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
@@ -403,7 +418,8 @@ def _replace_with_rendered_source(
 
     rendered_img = cv2.imread(rendered_source_path, cv2.IMREAD_COLOR)
     if rendered_img is None:
-        return original_img, rendered_source_path
+        _cleanup_rendered_source(rendered_source_path)
+        return original_img, None
 
     logger.info(
         f"Page {page_num}: using pdftoppm-rendered source "
@@ -625,6 +641,7 @@ def process_page(args: dict[str, Any]) -> dict[str, Any]:
             processed_img,
             preprocessor,
         )
+        result["rendered_source"] = rendered_source_path is not None
 
         scratch_dir = args.get("scratch_dir")
         # An overlay page keeps its original image: only a standalone page is drawn.

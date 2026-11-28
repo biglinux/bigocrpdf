@@ -59,6 +59,97 @@ PHOTO_REALISTIC = (
     ("jpeg", 2),
 )
 
+# A whole page photographed with its geometry known: a pinhole camera of
+# ``focal`` canvas long sides, centered on the canvas, sees the page turned by
+# ``pitch`` (top edge away), ``yaw`` (right edge away) and ``roll`` (clockwise)
+# degrees, at the distance where it spans ``fill`` of the canvas height.
+GEOMETRY_CASES: dict[str, dict[str, Any]] = {
+    # A phone photo from below and to one side, the page on a dark desk: the
+    # photo-border detection and the photographed aspect.
+    "tilted_photo": {
+        "canvas": (3024, 4032),
+        "background": (40, 37, 34),
+        "pose": {"pitch": 25.0, "yaw": -15.0, "roll": 3.0, "focal": 0.8, "fill": 0.72},
+    },
+    # The page nearly filling the frame on a grey table, turned and slightly
+    # foreshortened: too little table for a photo, its edge is the document
+    # contour, with no ink outside it.
+    "framed_page": {
+        "canvas": (2600, 3600),
+        "background": (170, 170, 170),
+        "pose": {"pitch": 4.0, "yaw": 0.0, "roll": 2.0, "focal": 0.8, "fill": 0.93},
+    },
+    # The page fills the frame, photographed from its left: the text lines
+    # tilt down at the top and up at the bottom, which only the deskew's
+    # angular perspective straightens, in one pass and with a refinement.
+    "side_tilt": {
+        "canvas": (2480, 3508),
+        "background": (255, 255, 255),
+        "pose": {"pitch": 0.0, "yaw": 4.0, "roll": 1.0, "focal": 0.8, "fill": 1.0},
+    },
+    "side_tilt_strong": {
+        "canvas": (2480, 3508),
+        "background": (255, 255, 255),
+        "pose": {"pitch": 0.0, "yaw": 10.0, "roll": 0.0, "focal": 0.8, "fill": 1.0},
+    },
+}
+
+
+def _photographed_corners(
+    canvas: tuple[int, int], page_aspect: float, pose: dict[str, float]
+) -> list[tuple[float, float]]:
+    """The page corners, clockwise from the top left, in canvas pixels."""
+    pitch, yaw, roll = (np.radians(pose[key]) for key in ("pitch", "yaw", "roll"))
+    turn_x = np.array(
+        [[1, 0, 0], [0, np.cos(pitch), np.sin(pitch)], [0, -np.sin(pitch), np.cos(pitch)]]
+    )
+    turn_y = np.array([[np.cos(yaw), 0, -np.sin(yaw)], [0, 1, 0], [np.sin(yaw), 0, np.cos(yaw)]])
+    turn_z = np.array(
+        [[np.cos(roll), -np.sin(roll), 0], [np.sin(roll), np.cos(roll), 0], [0, 0, 1]]
+    )
+    half_height = page_aspect / 2
+    page = np.array(
+        [
+            [-0.5, -half_height, 0],
+            [0.5, -half_height, 0],
+            [0.5, half_height, 0],
+            [-0.5, half_height, 0],
+        ]
+    )
+    width, height = canvas
+    focal = pose["focal"] * max(width, height)
+    distance = focal * page_aspect / (pose["fill"] * height)
+    seen = page @ (turn_z @ turn_y @ turn_x).T + [0, 0, distance]
+    return [(width / 2 + focal * x / z, height / 2 + focal * y / z) for x, y, z in seen]
+
+
+def photograph_page(image: Image.Image, case: str) -> tuple[Image.Image, dict[str, Any]]:
+    """``image`` photographed as ``GEOMETRY_CASES[case]`` poses it.
+
+    The record holds the page corners in canvas pixels: the geometry a
+    correction should undo.
+    """
+    spec = GEOMETRY_CASES[case]
+    canvas_width, canvas_height = spec["canvas"]
+    width, height = image.size
+    corners = _photographed_corners(spec["canvas"], height / width, spec["pose"])
+    source = [(0.0, 0.0), (float(width), 0.0), (float(width), float(height)), (0.0, float(height))]
+    photographed = image.convert("RGB").transform(
+        (canvas_width, canvas_height),
+        Image.Transform.PERSPECTIVE,
+        _perspective_coefficients(corners, source),
+        resample=Image.Resampling.BICUBIC,
+        fillcolor=spec["background"],
+    )
+    return photographed, {
+        "axis": "geometry",
+        "case": case,
+        **spec["pose"],
+        "page_size": [width, height],
+        "canvas": [canvas_width, canvas_height],
+        "page_corners": [[round(x, 1), round(y, 1)] for x, y in corners],
+    }
+
 
 def derive_seed(sample_id: str, axis: str, level: int) -> int:
     """A stable seed for one (sample, axis, level).

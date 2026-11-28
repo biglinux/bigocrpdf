@@ -25,9 +25,11 @@ sys.path.insert(0, str(ROOT))
 
 from benchmarks.degradations import (
     AXES,
+    GEOMETRY_CASES,
     PHOTO_REALISTIC,
     apply_degradation,
     apply_recipe,
+    photograph_page,
 )
 from benchmarks.prepare_benchmark_datasets import (
     _publish_staged_rows,
@@ -93,6 +95,37 @@ COLUMN_SEGMENTS = [
     ("Coluna direita\ncom valores.", (650, 100)),
 ]
 TABLE_ROWS = [["Produto", "Quantidade", "Valor"], ["Livro", "2", "R$ 80,00"]]
+
+# A full A4 page at FIXTURE_DPI for the geometry cases: lines across the
+# measure, enough of them for the deskew to fit their angles, and a header and
+# footer apart from the body.
+PAGE_SIZE = (2480, 3508)
+PAGE_HEADER = "Secretaria Municipal de Planejamento"
+PAGE_BODY = [
+    "Ofício nº 245/2024, referente ao pedido de revisão do cadastro imobiliário.",
+    "Senhora Diretora, encaminhamos a análise técnica solicitada em março,",
+    "acompanhada das plantas e dos memoriais descritivos apresentados pelo",
+    "requerente, para que a comissão possa deliberar na próxima reunião.",
+    "O imóvel situado na Rua das Acácias, número 1.320, possui área de",
+    "quatrocentos e oitenta metros quadrados, segundo a certidão anexada.",
+    "A vistoria realizada em 12 de abril confirmou a existência de uma",
+    "edificação de dois pavimentos, construída sem o alvará correspondente.",
+    "Considerando o disposto no artigo 37 do Código de Obras, a regularização",
+    "depende da apresentação de projeto assinado por profissional habilitado,",
+    "do recolhimento das taxas devidas e da anuência dos vizinhos confrontantes.",
+    "O valor venal atualizado foi estimado em R$ 612.450,00, conforme a tabela",
+    "de referência publicada no Diário Oficial de 15 de janeiro deste ano.",
+    "Solicitamos que o requerente seja notificado no prazo de trinta dias, a",
+    "fim de complementar a documentação e evitar o arquivamento do processo.",
+    "Informamos ainda que a taxa de ocupação do lote excede em sete por cento",
+    "o limite previsto para a zona residencial, o que exige compensação.",
+    "A equipe técnica recomenda a aprovação condicionada às medidas acima,",
+    "com acompanhamento da fiscalização até a emissão do habite-se final.",
+    "Permanecemos à disposição para os esclarecimentos que forem necessários",
+    "e agradecemos a atenção dispensada a esta solicitação da comunidade.",
+    "Atenciosamente, Coordenação de Análise de Projetos e Licenciamento.",
+]
+PAGE_FOOTER = "Avenida Central, 500, Centro, telefone (61) 3201-4400"
 
 
 def sample_ground_truth(sample_id: str, declared_text: str) -> str:
@@ -182,6 +215,32 @@ def draw_sample(sample_id: str, language: str, text: str, out_path: Path) -> dic
     }
 
 
+def draw_page(out_path: Path) -> dict[str, object]:
+    """Draw the page the geometry cases photograph; its ground truth is
+    ``page_ground_truth()``."""
+    img = Image.new("RGB", PAGE_SIZE, "white")
+    draw = ImageDraw.Draw(img)
+    text = page_ground_truth()
+    font = load_font(50, "pt_BR", text)
+    missing_characters = _missing_font_characters(font, text)
+    if missing_characters:
+        raise RuntimeError(f"Font cannot render the page: {''.join(missing_characters)}")
+    draw.text((220, 230), PAGE_HEADER, fill="black", font=font)
+    for index, line in enumerate(PAGE_BODY):
+        draw.text((220, 520 + index * 118), line, fill="black", font=font)
+    draw.text((220, PAGE_SIZE[1] - 300), PAGE_FOOTER, fill="black", font=font)
+    img.save(out_path)
+    font_path = Path(str(getattr(font, "path", "")))
+    return {
+        "font_path": str(font_path) if font_path.is_file() else None,
+        "font_sha256": file_sha256(font_path) if font_path.is_file() else None,
+    }
+
+
+def page_ground_truth() -> str:
+    return "\n".join([PAGE_HEADER, *PAGE_BODY, PAGE_FOOTER])
+
+
 def _missing_font_characters(
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
     text: str,
@@ -244,6 +303,52 @@ def generate_rows(out_dir: Path) -> list[dict[str, object]]:
             }
         )
     return manifest_rows
+
+
+def generate_geometry_rows(out_dir: Path) -> list[dict[str, object]]:
+    """The flat page and each photograph of it in ``GEOMETRY_CASES``.
+
+    These reach the photo-border, photographed-aspect, contour and angular
+    perspective corrections, which the one-line samples are too small for.
+    """
+    image_rel = Path("images") / "synthetic_page.png"
+    pdf_rel = Path("pdfs") / "synthetic_page.pdf"
+    gt_rel = Path("ground_truth") / "synthetic_page.txt"
+    font_metadata = draw_page(out_dir / image_rel)
+    (out_dir / gt_rel).write_text(page_ground_truth(), encoding="utf-8")
+    page_row: dict[str, object] = {
+        "id": "synthetic_page",
+        "dataset": "synthetic",
+        "image": str(image_rel),
+        "pdf": str(pdf_rel),
+        "gt_text": str(gt_rel),
+        "language": "pt_BR",
+        "tags": ["pt_br", "page"],
+        "source": {
+            "kind": "synthetic",
+            "generator": "benchmarks/make_synthetic_ocr_fixtures.py",
+            "fixture_dpi": FIXTURE_DPI,
+            "pillow_version": pillow_version,
+            "raqm_available": features.check_feature("raqm"),
+            **font_metadata,
+        },
+    }
+    rows = [page_row]
+    with Image.open(out_dir / image_rel) as page:
+        save_deterministic_image_pdf(page, out_dir / pdf_rel, resolution=float(FIXTURE_DPI))
+        for case in GEOMETRY_CASES:
+            photographed, geometry = photograph_page(page, case)
+            rows.append(
+                _publish_variant(
+                    out_dir,
+                    page_row,
+                    case,
+                    photographed,
+                    geometry,
+                    ["photo_geometry", f"geometry:{case}"],
+                )
+            )
+    return rows
 
 
 def _publish_variant(
@@ -358,6 +463,7 @@ def main() -> int:
         manifest_rows = generate_rows(args.out)
         if args.tier != "none":
             manifest_rows += generate_degraded_rows(args.out, manifest_rows, args.tier)
+        manifest_rows += generate_geometry_rows(args.out)
     else:
         with tempfile.TemporaryDirectory(
             prefix=".synthetic-source-",
@@ -367,6 +473,7 @@ def main() -> int:
             staged_rows = generate_rows(stage_dir)
             if args.tier != "none":
                 staged_rows += generate_degraded_rows(stage_dir, staged_rows, args.tier)
+            staged_rows += generate_geometry_rows(stage_dir)
             manifest_rows = _publish_staged_rows(
                 stage_dir,
                 args.out,

@@ -179,12 +179,20 @@ def test_fresh_render_keeps_its_coordinates(tmp_path: Path, monkeypatch):
     assert (result["ocr_img_w"], result["ocr_img_h"]) == (8, 6)
 
 
-@pytest.mark.parametrize(("geometry_applied", "rendered"), [(True, False), (False, True)])
+@pytest.mark.parametrize(
+    ("geometry_applied", "rendered_source", "rendered"),
+    [(True, False, False), (False, False, True), (False, True, False)],
+)
 def test_masked_page_read_from_render_only_without_geometry(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, geometry_applied: bool, rendered: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    geometry_applied: bool,
+    rendered_source: bool,
+    rendered: bool,
 ):
     """A corrected page is drawn from its corrected image, so its text must
-    come from that image, never from a render of the original composite."""
+    come from that image, never from a render of the original composite. A
+    worker that read the page from a render already wrote that render."""
     render = str(tmp_path / "render.ppm")
     renders: list[tuple] = []
     monkeypatch.setattr(
@@ -195,6 +203,7 @@ def test_masked_page_read_from_render_only_without_geometry(
     result = {
         "temp_ocr_path": "processed.ppm",
         "geometry_applied": geometry_applied,
+        "rendered_source": rendered_source,
         "_render_page_size": (612.0, 792.0),
     }
 

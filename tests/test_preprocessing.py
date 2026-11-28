@@ -433,3 +433,81 @@ def test_fallback_deskew_turns_once_within_the_clamp(monkeypatch):
 
     assert np.median(_row_angles(result)) == pytest.approx(2.0, abs=0.3)
     assert turns == [5.0]
+
+
+def _warp_sources(monkeypatch) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Every resampling the deskew makes, as (source, result) pairs."""
+    made = []
+    for name in ("warpAffine", "warpPerspective"):
+        warp = getattr(cv2, name)
+
+        def recording(source, *args, warp=warp, **kwargs):
+            result = warp(source, *args, **kwargs)
+            made.append((source, result))
+            return result
+
+        monkeypatch.setattr(preprocess_deskew.cv2, name, recording)
+    return made
+
+
+def _resampled_from(result, source, made) -> bool:
+    return any(out is result and src is source for src, out in made)
+
+
+# Most rows half a degree above the fitted line, a few far below it: the
+# warp leaves a residual turn of about half a degree.
+_RESIDUALS = np.array([0.5, 0.5, -1.2, 0.5, 0.5, 0.5, -1.2, 0.5, 0.5, 0.5, -1.2, 0.5, 0.5, -0.6])
+
+
+def test_angular_perspective_and_turn_resample_once(monkeypatch):
+    page, rows, angles = _page_tilted_by_rows(1.0, 5.0)
+    monkeypatch.setattr(
+        preprocess_deskew,
+        "_probmap_measured_angles",
+        lambda *_args: (list(angles + _RESIDUALS), list(rows), [800.0] * len(rows)),
+    )
+    made = _warp_sources(monkeypatch)
+    trace = {}
+
+    result = probmap_angle_deskew(None, page, trace=trace)
+
+    assert trace["path"] == "angular_perspective"
+    assert abs(trace["residual_rotation"]) > 0.3
+    assert _resampled_from(result, page, made)
+
+
+def test_refined_perspective_resamples_once(monkeypatch):
+    page, rows, angles = _page_tilted_by_rows(0.0, 8.0)
+    # The page as measured, then after the first warp, then after the second.
+    replies = iter(
+        [
+            (list(angles), list(rows), [800.0] * len(rows)),
+            (list(np.linspace(0.0, 1.5, len(rows))), list(rows), [800.0] * len(rows)),
+            ([0.6] * len(rows), list(rows), [800.0] * len(rows)),
+        ]
+    )
+    monkeypatch.setattr(preprocess_deskew, "_probmap_measured_angles", lambda *_args: next(replies))
+    made = _warp_sources(monkeypatch)
+    trace = {}
+
+    result = probmap_angle_deskew(None, page, trace=trace)
+
+    assert trace["path"] == "refine_perspective"
+    assert next(replies, None) is None
+    assert _resampled_from(result, page, made)
+
+
+def test_ocr_box_warps_resample_once(monkeypatch):
+    page, rows, angles = _page_tilted_by_rows(1.0, 5.0)
+    height, width = page.shape[:2]
+    fit = preprocess_deskew._weighted_angle_fit(
+        angles + _RESIDUALS, rows, np.full(len(rows), 800.0), height
+    )
+    made = _warp_sources(monkeypatch)
+
+    result = preprocess_deskew._refine_ocr_box_perspective(
+        SimpleNamespace(boxes=lambda *_args: []), page, fit, width, height
+    )
+
+    assert abs(preprocess_deskew._weighted_median(fit.residuals, fit)) > 0.3
+    assert _resampled_from(result, page, made)

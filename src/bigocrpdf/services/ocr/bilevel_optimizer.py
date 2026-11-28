@@ -12,9 +12,11 @@ import subprocess
 import threading
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pikepdf
 from pikepdf import Dictionary, Name, Stream
+from PIL import Image
 
 from bigocrpdf.services.ocr.bilevel_analysis import (
     binarize,
@@ -28,6 +30,16 @@ from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.decoding_child import as_page_mode
 
 logger = logging.getLogger(__name__)
+
+# A redrawn fax page is gray: a pixel this far from gray is a colored mark,
+# and a few hundred of them on an A4 page are a stamp or a signature.
+_INK_CHROMA = 48
+_MAX_COLOR_SHARE = 0.00005
+# Tones between these are neither ink nor paper; past the edges of strokes,
+# an area of them as large as a small logo is a photo or a gray mark.
+_BLACK = 64
+_WHITE = 192
+_MAX_GRAY_SHARE = 0.0005
 
 
 def optimize_bilevel_images(
@@ -52,7 +64,7 @@ def optimize_bilevel_images(
             with InterruptedError; the file is left as it was.
 
     Returns:
-        Number of images optimized.
+        Number of pages with an image optimized.
     """
     if not pdf_path.exists():
         return 0
@@ -63,7 +75,7 @@ def optimize_bilevel_images(
             "jbig2enc not found — using CCITT G4 fallback (install jbig2enc for better compression)"
         )
 
-    optimized = 0
+    optimized_pages: set[int] = set()
 
     try:
         with (
@@ -90,15 +102,15 @@ def optimize_bilevel_images(
                         has_jbig2,
                     )
                     if result:
-                        optimized += 1
+                        optimized_pages.add(page_num)
 
-            if optimized > 0:
+            if optimized_pages:
                 pdf.save(
                     str(pdf_path),
                     compress_streams=True,
                     object_stream_mode=pikepdf.ObjectStreamMode.generate,
                 )
-                logger.info(f"Optimized {optimized} bilevel images in {pdf_path.name}")
+                logger.info(f"Optimized bilevel images on {len(optimized_pages)} pages")
 
     except InterruptedError:
         raise
@@ -106,7 +118,7 @@ def optimize_bilevel_images(
         logger.exception("Bilevel optimization failed")
         return 0
 
-    return optimized
+    return len(optimized_pages)
 
 
 def _get_page_xobjects(page: pikepdf.Page) -> pikepdf.Dictionary | None:
@@ -147,7 +159,7 @@ def _try_optimize_image(
         if not _should_optimize_image(obj, page_num, bilevel_pages, force_bilevel):
             return False
 
-        binary = _extract_binary_image(decoder, obj, max_pixels)
+        binary = _extract_binary_image(decoder, obj, max_pixels, force_bilevel)
         return _embed_best_bilevel_encoding(pdf, xobjects, key, page_num, binary, has_jbig2)
 
     except InterruptedError:
@@ -202,14 +214,33 @@ def _should_optimize_image(
 
 
 def _extract_binary_image(
-    decoder: PdfImageDecoder, obj: pikepdf.Stream, max_pixels: float
+    decoder: PdfImageDecoder, obj: pikepdf.Stream, max_pixels: float, force_bilevel: bool
 ) -> np.ndarray | None:
-    """Extract and binarize a PDF image stream."""
+    """Extract and binarize a PDF image stream; None for an image that is not
+    near-bilevel, unless ``force_bilevel``."""
     pil_img = decoder.open(obj, max_pixels)
     if pil_img is None:
         return None
     with pil_img, as_page_mode(pil_img) as page, page.convert("L") as gray:
-        return binarize(np.array(gray))
+        pixels = np.array(gray)
+        if not force_bilevel and not _near_bilevel(page, pixels):
+            logger.info("Keeping an image with color or gray areas as it is")
+            return None
+        return binarize(pixels)
+
+
+def _near_bilevel(page: Image.Image, gray: np.ndarray) -> bool:
+    """Whether a page image is black ink on white, as a fax page drawn again
+    is: no colored mark, and gray only on the edges of strokes."""
+    if page.mode == "RGB":
+        rgb = np.asarray(page)
+        chroma = rgb.max(axis=2) - rgb.min(axis=2)
+        if np.count_nonzero(chroma > _INK_CHROMA) > gray.size * _MAX_COLOR_SHARE:
+            return False
+    mid_tones = ((gray > _BLACK) & (gray < _WHITE)).astype(np.uint8)
+    # Antialiased edges are a pixel or two wide; a gray area outlasts the erosion.
+    areas = cv2.erode(mid_tones, np.ones((5, 5), np.uint8))
+    return bool(np.count_nonzero(areas) <= gray.size * _MAX_GRAY_SHARE)
 
 
 def _embed_best_bilevel_encoding(
