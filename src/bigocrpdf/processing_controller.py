@@ -383,11 +383,12 @@ class ProcessingController:
         """Write the TXT and ODF copies the settings ask for; return a note for
         each copy that could not be written."""
         notes = []
+        # A converter bug costs the copy, never the OCR result it is made from.
         if self.settings.save_txt:
             try:
                 txt_path = self.ocr_processor.claim_text_copy_path(output_file)
                 save_text_file(output_file, extracted_text, txt_path, boxes)
-            except OSError as error:
+            except Exception as error:
                 logger.exception("Could not save the text copy of %s", output_file)
                 notes.append(
                     _("The text copy (.txt) was not saved: {error}").format(
@@ -398,7 +399,6 @@ class ProcessingController:
             try:
                 save_odf_file(output_file, include_images=self.settings.odf_include_images)
             except Exception as error:
-                # A converter bug costs the copy, never the OCR result it is made from.
                 logger.exception("Could not save the ODF copy of %s", output_file)
                 notes.append(
                     _("The ODF copy (.odt) was not saved: {error}").format(

@@ -630,6 +630,8 @@ def test_partial_lists_incomplete_files_apart():
     ("failing_writer", "error", "note"),
     (
         ("save_text_file", OSError("disk full"), "The text copy (.txt) was not saved: disk full"),
+        # A converter bug costs the copy, never the OCR result it is made from.
+        ("save_text_file", IndexError("no box"), "The text copy (.txt) was not saved: no box"),
         ("save_odf_file", ValueError("bad table"), "The ODF copy (.odt) was not saved: bad table"),
     ),
 )
