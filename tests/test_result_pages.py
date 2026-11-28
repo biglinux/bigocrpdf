@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, call
 
 from gi.repository import GLib
 
@@ -152,18 +152,18 @@ def test_conclusion_collects_each_output_once(tmp_path) -> None:
             settings=SimpleNamespace(
                 processed_files=[str(first), str(second)],
                 comparison_results=[],
-            )
+            ),
+            processing=SimpleNamespace(
+                ocr_processor=SimpleNamespace(get_output_page_count=MagicMock(side_effect=[2, 5]))
+            ),
         ),
         _output_files=[],
         _update_statistics=MagicMock(),
         _update_file_list=MagicMock(),
     )
+    page_count = manager.window.processing.ocr_processor.get_output_page_count
 
-    with patch(
-        "bigocrpdf.ui.conclusion_ui_mixin.get_pdf_page_count",
-        side_effect=[2, 5],
-    ) as page_count:
-        ConclusionStatsFileListMixin.update_conclusion_page(manager)
+    ConclusionStatsFileListMixin.update_conclusion_page(manager)
 
     assert manager._output_files == [
         (str(first), 2, 10, None),
@@ -210,15 +210,17 @@ def test_conclusion_keeps_existing_output_after_long_processing(tmp_path) -> Non
             settings=SimpleNamespace(
                 processed_files=[str(output)],
                 comparison_results=[],
-            )
+            ),
+            processing=SimpleNamespace(
+                ocr_processor=SimpleNamespace(get_output_page_count=MagicMock(return_value=1))
+            ),
         ),
         _output_files=[],
         _update_statistics=MagicMock(),
         _update_file_list=MagicMock(),
     )
 
-    with patch("bigocrpdf.ui.conclusion_ui_mixin.get_pdf_page_count", return_value=1):
-        ConclusionStatsFileListMixin.update_conclusion_page(manager)
+    ConclusionStatsFileListMixin.update_conclusion_page(manager)
 
     assert manager._output_files == [(str(output), 1, 3, None)]
 

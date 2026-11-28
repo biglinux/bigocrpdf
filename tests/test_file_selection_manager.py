@@ -136,7 +136,9 @@ def test_single_converted_image_publishes_its_original_path(
         manager.add_files([str(image)])
         finish_image_conversions()
 
-    settings._add_generated_file.assert_called_once_with("/tmp/generated.pdf", str(image))
+    settings._add_generated_file.assert_called_once_with(
+        "/tmp/generated.pdf", str(image), [str(image)]
+    )
     _ui(manager).update_file_info.assert_called_once_with()
 
 

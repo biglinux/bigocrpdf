@@ -44,7 +44,9 @@ def test_image_still_converting_counts_as_queued(tmp_path: Path, finish_image_co
         release.set()
         finish_image_conversions()
 
-    settings._add_generated_file.assert_called_once_with(str(tmp_path / "scan.pdf"), str(image))
+    settings._add_generated_file.assert_called_once_with(
+        str(tmp_path / "scan.pdf"), str(image), [str(image)]
+    )
     manager._show_toast.assert_called_once_with("Already in the queue: scan.png")
 
 

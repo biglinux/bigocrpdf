@@ -465,6 +465,21 @@ def test_split_outputs_publish_as_one_complete_set(tmp_path: Path) -> None:
     assert outputs == parts
 
 
+def test_each_output_carries_its_page_count(tmp_path: Path) -> None:
+    processor = _processor(tmp_path / "out.pdf")
+
+    def succeed(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        first = staged.with_name("out-part-1.pdf")
+        second = staged.with_name("out-part-2.pdf")
+        _write_pdf(first, pages=3)
+        _write_pdf(second, pages=2)
+        return ProcessingStats(pages_processed=5, split_output_files=[str(first), str(second)])
+
+    _success, _text, _boxes, outputs = _run_with_engine(processor, succeed)
+
+    assert [processor.get_output_page_count(output) for output in outputs] == [3, 2]
+
+
 def test_overwrite_split_retires_the_prior_single_output(
     tmp_path: Path,
 ) -> None:

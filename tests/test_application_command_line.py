@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from bigocrpdf.application import BigOcrPdfApp
+from bigocrpdf.config import APP_ID, EDITOR_APP_ID
+from bigocrpdf.image_application import ImageOcrApp
+from bigocrpdf.window import BigOcrPdfWindow
 
 
 def _command_line(arguments: list[str], *, edit: bool) -> SimpleNamespace:
@@ -99,10 +105,16 @@ def test_edit_mode_sends_images_to_the_editor() -> None:
 class _MainWindow:
     """Stands in for BigOcrPdfWindow, which the application finds by type."""
 
-    def __init__(self) -> None:
+    queue_opened_files = BigOcrPdfWindow.queue_opened_files
+
+    def __init__(self, page: str = "main_view") -> None:
         self.present = MagicMock()
         self.file_manager = MagicMock()
         self.settings = MagicMock()
+        self.ui = SimpleNamespace(main_stack=SimpleNamespace(get_visible_child_name=lambda: page))
+        self._return_to_main_view = MagicMock(
+            side_effect=lambda: self.file_manager.add_files.assert_not_called()
+        )
 
 
 def _application_with_windows(*windows: object) -> SimpleNamespace:
@@ -159,6 +171,16 @@ def test_several_opened_images_are_all_queued() -> None:
     )
 
 
+@pytest.mark.parametrize(("page", "returns"), (("conclusion", True), ("terminal", False)))
+def test_opened_files_leave_results_page(page: str, returns: bool) -> None:
+    main_window = _MainWindow(page)
+
+    main_window.queue_opened_files(["/tmp/scan.pdf"])
+
+    assert main_window._return_to_main_view.called is returns
+    main_window.file_manager.add_files.assert_called_once_with(["/tmp/scan.pdf"])
+
+
 def test_one_opened_image_opens_its_image_ocr_window() -> None:
     application = _application_with_windows()
     image_window = MagicMock()
@@ -189,3 +211,82 @@ def test_activation_reuses_main_window_behind_another_window() -> None:
     # no second welcome or session check.
     assert main_window.present.call_count == 2
     timeout_add.assert_called_once()
+
+
+class _ImageWindow:
+    """Stands in for ImageOcrWindow; every one made is kept in ``made``."""
+
+    made: ClassVar[list[_ImageWindow]] = []
+
+    def __init__(self, _application=None, image_path=None, *, ocr_dependency=None, waiting=False):
+        self.image_path = image_path
+        self.waiting = waiting
+        self.present = MagicMock()
+        self.made.append(self)
+
+    def is_waiting_for_image(self) -> bool:
+        return self.waiting
+
+    def open_image(self, path: str) -> None:
+        self.image_path = path
+        self.waiting = False
+
+
+def _open_images(paths: list[str], *windows: _ImageWindow) -> None:
+    application = SimpleNamespace(
+        ocr_dependency=SimpleNamespace(is_available=True),
+        get_windows=MagicMock(return_value=list(windows)),
+        on_activate=MagicMock(),
+    )
+    files = [SimpleNamespace(get_path=lambda p=path: p, get_uri=MagicMock()) for path in paths]
+    with (
+        patch("bigocrpdf.image_application.load_css"),
+        patch("bigocrpdf.image_application.ImageOcrWindow", _ImageWindow),
+    ):
+        ImageOcrApp.on_open(application, application, files, len(files), "")
+    application.on_activate.assert_not_called()
+
+
+def test_image_app_opens_each_image() -> None:
+    _ImageWindow.made = []
+
+    _open_images(["/tmp/photo2.jpg", "/tmp/photo1.png"])
+
+    assert [window.image_path for window in _ImageWindow.made] == [
+        "/tmp/photo2.jpg",
+        "/tmp/photo1.png",
+    ]
+    assert all(window.present.called for window in _ImageWindow.made)
+
+
+def test_image_app_fills_waiting_window_first() -> None:
+    _ImageWindow.made = []
+    busy = _ImageWindow(image_path="/tmp/old.png")
+    waiting = _ImageWindow(waiting=True)
+
+    _open_images(["/tmp/a.png", "/tmp/b.png"], busy, waiting)
+
+    assert [window.image_path for window in _ImageWindow.made] == [
+        "/tmp/old.png",
+        "/tmp/a.png",
+        "/tmp/b.png",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "application_id"),
+    ((["--edit"], EDITOR_APP_ID), (["-e"], EDITOR_APP_ID), ([], APP_ID)),
+)
+def test_edit_runs_as_editor_app(arguments: list[str], application_id: str) -> None:
+    application = BigOcrPdfApp(ocr_dependency=SimpleNamespace(is_available=True))
+    parsed: list[str] = []
+
+    def stop_after_parsing(app: BigOcrPdfApp, _options: object) -> int:
+        parsed.append(app.get_application_id())
+        return 0
+
+    # Runs after the application's own handler, so registration never happens.
+    application.connect_after("handle-local-options", stop_after_parsing)
+
+    assert application.run(["bigocrpdf", *arguments]) == 0
+    assert parsed == [application_id]

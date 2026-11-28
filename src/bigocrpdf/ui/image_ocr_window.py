@@ -23,6 +23,7 @@ from bigocrpdf.services.screen_capture import (
     get_supported_image_extensions,
 )
 from bigocrpdf.services.settings import OcrSettings
+from bigocrpdf.ui.shortcuts import build_shortcuts_dialog
 from bigocrpdf.ui.widgets import (
     OcrUnavailableNotice,
     failure_details,
@@ -56,13 +57,7 @@ def shortcuts_dialog() -> Adw.ShortcutsDialog:
         ),
         (_("General"), ((_("Keyboard shortcuts"), "<Control>question"),)),
     )
-    dialog = Adw.ShortcutsDialog()
-    for title, shortcuts in groups:
-        section = Adw.ShortcutsSection(title=title)
-        for shortcut_title, accelerator in shortcuts:
-            section.add(Adw.ShortcutsItem.new(shortcut_title, accelerator))
-        dialog.add(section)
-    return dialog
+    return build_shortcuts_dialog(groups)
 
 
 @dataclass(frozen=True)
@@ -1093,6 +1088,10 @@ class ImageOcrWindow(Adw.ApplicationWindow):
     def show_ocr_unavailable_dialog(self) -> bool:
         """Explain why OCR is blocked and the action required to recover."""
         return self._ocr_unavailable_notice.present(self)
+
+    def is_waiting_for_image(self) -> bool:
+        """Whether the window shows its welcome page, with no image read or being read."""
+        return self.get_visible() and self._stack.get_visible_child_name() == "welcome"
 
     def open_image(self, file_path: str) -> None:
         """Open and process an image file.
