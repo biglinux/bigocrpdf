@@ -1,6 +1,5 @@
 """Queue processing: runs OCR on each queued file and publishes the results."""
 
-import atexit
 import errno
 import os
 import threading
@@ -139,9 +138,6 @@ class OcrProcessor:
         self._state_lock = threading.Lock()  # Protects progress/status fields
         self._run_lock = threading.Lock()  # Protects worker creation and ownership
         self._idle_callbacks: list[Callable[[], None]] = []
-
-        # Register cleanup for abnormal termination
-        atexit.register(self._atexit_cleanup)
 
     @property
     def checkpoint_manager(self) -> CheckpointManager:
@@ -789,16 +785,6 @@ class OcrProcessor:
         self.on_progress = None
 
         logger.info("OCR processor cleanup completed (non-blocking)")
-
-    def _atexit_cleanup(self) -> None:
-        """Cleanup handler for abnormal termination (atexit)."""
-        self._stop_requested = True
-        with self._engine_lock:
-            if self._current_engine is not None:
-                self._current_engine.cancel()
-        t = self._processing_thread
-        if t is not None and t.is_alive():
-            t.join(timeout=5)
 
     def is_processing(self) -> bool:
         """Check if processing is currently active."""
