@@ -12,10 +12,12 @@ overwrite retire the parts it replaced without guessing from file names.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import hmac
 import json
 import math
+import operator
 import os
 import re
 import stat
@@ -224,6 +226,9 @@ def publish_ocr_pdfs(
             raise ValueError("OCR output family must use the publication directory")
 
     source_mode = _mode_of_regular_file_in(source, directory) if source is not None else None
+    family_mode = None
+    if overwrite and canonical_family_root is not None:
+        family_mode = _narrowest_mode(_existing_family_files(canonical_family_root))
     for index, (staged_pdf, requested) in enumerate(items):
         _validated_pdf_page_count(staged_pdf)
         if canonical_family_root is not None and len(items) > 1:
@@ -237,7 +242,12 @@ def publish_ocr_pdfs(
             )
         # Last: the mode can forbid the rewrite above.
         replaced_mode = regular_file_mode(requested) if overwrite else None
-        mode = replaced_mode if replaced_mode is not None else source_mode
+        if family_mode is not None:
+            mode = family_mode
+        elif replaced_mode is not None:
+            mode = replaced_mode
+        else:
+            mode = source_mode
         if mode is not None:
             os.chmod(staged_pdf, mode)
 
@@ -271,24 +281,32 @@ def publish_ocr_pdfs(
         return targets
 
 
-def _retire_stale_family_parts(family_root: Path, active: set[Path]) -> None:
-    """Remove outputs of an earlier run that this overwrite replaced.
+def _existing_family_files(family_root: Path) -> list[Path]:
+    """The outputs an earlier run left for this family.
 
-    The plain output name is the user's chosen target; a numbered part is
-    removed only if its own metadata says it belongs to this family.
+    The plain output name is the user's chosen target; a numbered part counts
+    only if its own metadata says it belongs to this family.
     """
     numbered_pdf = re.compile(
         rf"^{re.escape(family_root.stem)}-([0-9]{{2,}}){re.escape(family_root.suffix)}$"
     )
-    stale = []
-    if family_root not in active and os.path.lexists(family_root):
-        stale.append(family_root)
+    files = [family_root] if os.path.lexists(family_root) else []
     for entry in family_root.parent.iterdir():
         match = numbered_pdf.fullmatch(entry.name)
-        if match is None or entry in active:
-            continue
-        if _is_split_family_part(entry, family_root, int(match.group(1))):
-            stale.append(entry)
+        if match is not None and _is_split_family_part(entry, family_root, int(match.group(1))):
+            files.append(entry)
+    return files
+
+
+def _narrowest_mode(paths: list[Path]) -> int | None:
+    """The access every one of the regular files among *paths* allows, or None without one."""
+    modes = [mode for path in paths if (mode := regular_file_mode(path)) is not None]
+    return functools.reduce(operator.and_, modes) if modes else None
+
+
+def _retire_stale_family_parts(family_root: Path, active: set[Path]) -> None:
+    """Remove outputs of an earlier run that this overwrite replaced."""
+    stale = [path for path in _existing_family_files(family_root) if path not in active]
     for path in stale:
         path.unlink(missing_ok=True)
     if stale:
