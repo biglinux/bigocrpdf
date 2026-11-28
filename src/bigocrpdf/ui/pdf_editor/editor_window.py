@@ -329,7 +329,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         logger.debug(f"Page {page_num} OCR toggled to {active}")
         self._update_status_bar()
 
-    def _show_notification(self, message: str, icon_name: str, timeout: int = 3) -> None:
+    def _show_notification(
+        self, message: str, icon_name: str, timeout: int = 3, *, announce: bool = True
+    ) -> None:
         """Show or update the inline notification banner.
 
         Args:
@@ -346,6 +348,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         self._notification_label.set_text(message)
         set_a11y_label(self._notification_box, message)
         self._notification_revealer.set_reveal_child(True)
+        # The banner is no live region: a screen reader hears only what is announced.
+        if announce:
+            self.announce(message, Gtk.AccessibleAnnouncementPriority.MEDIUM)
 
         if timeout > 0:
             self._notification_timer_id = GLib.timeout_add_seconds(
@@ -363,7 +368,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             GLib.source_remove(self._notification_timer_id)
             self._notification_timer_id = None
         if self._busy_message is not None:
-            self._show_notification(self._busy_message, "content-loading-symbolic", timeout=0)
+            self._show_notification(
+                self._busy_message, "content-loading-symbolic", timeout=0, announce=False
+            )
             return
         self._notification_revealer.set_reveal_child(False)
 
@@ -371,7 +378,6 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         """Show a banner that stays until ``_end_busy``."""
         self._busy_message = message
         self._show_notification(message, "content-loading-symbolic", timeout=0)
-        self.announce(message, Gtk.AccessibleAnnouncementPriority.MEDIUM)
 
     def _end_busy(self) -> None:
         """Drop the busy banner, leaving any other message to its own timer."""
