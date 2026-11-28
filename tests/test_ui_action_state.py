@@ -580,7 +580,7 @@ def test_unwritable_pasted_image_queues_nothing():
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     controller.ui.dialogs_manager.queue_images_as_pdfs.assert_not_called()
-    controller.ui.show_toast.assert_called_once_with("Could not read the pasted image: disk full")
+    controller.ui.show_toast.assert_called_once_with("Could not read the clipboard image")
 
 
 def _paste(controller: WindowController, step: str) -> None:
