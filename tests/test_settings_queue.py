@@ -55,19 +55,6 @@ def test_failed_remove_does_not_announce_success() -> None:
     manager.window.announce_status.assert_not_called()
 
 
-def test_failed_clear_does_not_announce_success() -> None:
-    settings = SimpleNamespace(
-        selected_files=["/tmp/input.pdf"],
-        _clear_files=MagicMock(return_value=False),
-    )
-    manager = _manager(settings)
-
-    manager._remove_all_files()
-
-    manager.refresh_queue_status.assert_not_called()
-    manager.window.announce_status.assert_not_called()
-
-
 def test_drop_uses_gdk_file_list_and_ignores_remote_files(tmp_path: Path) -> None:
     local_pdf = tmp_path / "local.pdf"
     local_pdf.write_bytes(b"%PDF-1.4\n")

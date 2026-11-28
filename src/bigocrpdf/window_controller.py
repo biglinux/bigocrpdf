@@ -144,7 +144,7 @@ class WindowController:
     def _on_remove_all_files_action(self, _action: Gio.SimpleAction, _param) -> None:
         """Handle remove all files shortcut (Ctrl+R)."""
         if self._is_queue_page():
-            self.ui.settings_page_manager._remove_all_files()
+            self.ui.custom_header_bar.ask_to_clear_queue()
 
     def _on_paste_clipboard_action(self, _action: Gio.SimpleAction, _param) -> None:
         """Handle paste from clipboard (Ctrl+V).

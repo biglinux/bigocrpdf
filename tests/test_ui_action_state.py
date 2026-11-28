@@ -301,10 +301,7 @@ def test_window_action_matrix_follows_main_stack(page_name, enabled_actions):
     (("main_view", True), ("terminal", False), ("conclusion", False)),
 )
 def test_queue_shortcuts_and_drop_follow_main_stack(page_name, is_queue_page):
-    settings_page_manager = SimpleNamespace(
-        _remove_all_files=MagicMock(),
-        _on_drop=MagicMock(return_value=True),
-    )
+    settings_page_manager = SimpleNamespace(_on_drop=MagicMock(return_value=True))
     controller = _make_window_controller(page_name)
     controller.ui.settings_page_manager = settings_page_manager
 
@@ -316,7 +313,7 @@ def test_queue_shortcuts_and_drop_follow_main_stack(page_name, is_queue_page):
 
     assert controller.file_manager.show_open_files_dialog.called is is_queue_page
     assert controller.processing.start.called is is_queue_page
-    assert settings_page_manager._remove_all_files.called is is_queue_page
+    assert controller.ui.custom_header_bar.ask_to_clear_queue.called is is_queue_page
     assert drop_handled is is_queue_page
     assert bool(drop_action & Gdk.DragAction.COPY) is is_queue_page
 
@@ -790,3 +787,27 @@ def test_pasted_image_output_avoids_temp_folder(
     assert output.parent == kept_folder
     assert re.fullmatch(r"Pasted image \d{4}-\d\d-\d\d \d\d-\d\d-\d\d-ocr\.pdf", output.name)
     assert settings.destination_folder == str(kept_folder)
+
+
+def test_clear_queue_waits_for_confirmation():
+    clear = MagicMock()
+    header = SimpleNamespace(
+        window=SimpleNamespace(
+            settings=SimpleNamespace(selected_files=["a.pdf", "b.pdf"]),
+            actions=SimpleNamespace(clear_file_queue=clear),
+        )
+    )
+    header._on_clear_queue_response = lambda dialog, response: HeaderBar._on_clear_queue_response(
+        header, dialog, response
+    )
+
+    with patch("bigocrpdf.ui.header_bar.Adw.AlertDialog") as alert_class:
+        HeaderBar.ask_to_clear_queue(header)
+        alert_class.return_value.present.assert_called_once_with(header.window)
+        clear.assert_not_called()
+        on_response = alert_class.return_value.connect.call_args.args[1]
+        on_response(alert_class.return_value, "cancel")
+        clear.assert_not_called()
+        on_response(alert_class.return_value, "clear")
+
+    clear.assert_called_once_with()

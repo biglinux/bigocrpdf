@@ -71,7 +71,7 @@ class HeaderBar(Gtk.Box):
         set_a11y_label(self.clear_queue_button, _("Remove all files from the list"))
         self.clear_queue_button.add_css_class("circular")
         self.clear_queue_button.add_css_class("destructive-action")
-        self.clear_queue_button.connect("clicked", self._on_clear_queue_clicked)
+        self.clear_queue_button.connect("clicked", lambda _button: self.ask_to_clear_queue())
         self.clear_queue_button.set_visible(False)
         left_controls.append(self.clear_queue_button)
 
@@ -149,8 +149,8 @@ class HeaderBar(Gtk.Box):
         """Handle Add Files button click."""
         self.window.file_manager.show_open_files_dialog()
 
-    def _on_clear_queue_clicked(self, button: Gtk.Button) -> None:
-        """Handle Clear Queue button click with confirmation dialog."""
+    def ask_to_clear_queue(self) -> None:
+        """Clear the queue once the person confirms it."""
         n_files = len(self.window.settings.selected_files)
         if n_files == 0:
             return

@@ -1251,17 +1251,6 @@ class SettingsQueueMixin:
             ).format(count=file_count)
         )
 
-    def _remove_all_files(self) -> None:
-        """Remove all files from the queue."""
-        if not self.window.settings.selected_files:
-            return
-
-        logger.info("Removing all %s files from queue", len(self.window.settings.selected_files))
-        if not self.window.settings._clear_files():
-            return
-        self.refresh_queue_status()
-        self.window.announce_status(_("All files removed from queue"))
-
     def _show_pdf_options_dialog(self) -> None:
         """Show PDF output options dialog."""
         self.window.ui.dialogs_manager.show_pdf_options_dialog(self.window.ui.report_settings_saved)
