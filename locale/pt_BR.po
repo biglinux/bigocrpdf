@@ -27,6 +27,36 @@ msgstr ""
 "O mecanismo de OCR, {worker}, não está instalado ou seus arquivos de modelo "
 "estão ausentes de {path}."
 
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "É necessário o GTK {required} ou mais recente (encontrado: {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr ""
+"É necessária a libadwaita {required} ou mais recente (encontrada: {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Erro: ambiente gráfico não suportado:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Erro: nenhum ambiente gráfico está disponível"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Erro: dependências ausentes: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr ""
+"Instale o GTK {gtk} ou mais recente e a libadwaita {adw} ou mais recente"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
@@ -170,7 +200,6 @@ msgstr "Colar da área de transferência"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Sair"
 
@@ -202,7 +231,6 @@ msgstr "Atalhos de teclado"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Ajuda"
 
@@ -739,7 +767,7 @@ msgid "PDF file to edit"
 msgstr "Arquivo PDF para editar"
 
 #: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
@@ -862,8 +890,10 @@ msgid "Please select a destination folder"
 msgstr "Selecione uma pasta de destino"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "Falha ao iniciar o processamento OCR"
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr ""
+"O processamento anterior ainda está sendo interrompido. Tente novamente em "
+"instantes."
 
 #: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
 msgid "OCR can start once the images are PDFs"
@@ -872,6 +902,10 @@ msgstr "O OCR pode começar quando as imagens forem PDFs"
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Iniciando…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "Falha ao iniciar o processamento OCR"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -1281,11 +1315,16 @@ msgstr "Memória insuficiente ao processar {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Salvo como {path}, mas o processamento parou: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "Processamento cancelado pelo usuário durante o processamento do arquivo: {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Nenhuma página pôde ser processada."
 
@@ -1296,11 +1335,6 @@ msgstr "Erro ao processar {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Erro: Arquivo não encontrado ou inválido: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Processado {filename}: Páginas: {pages} · Palavras: {words}"
 
@@ -1308,11 +1342,6 @@ msgstr "Processado {filename}: Páginas: {pages} · Palavras: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Não foi possível determinar o diretório de saída para {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Erro ao criar o caminho de saída para {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -1399,8 +1428,8 @@ msgstr "Caminho de arquivo vazio fornecido"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "O arquivo não existe: {0}"
+msgid "Not an existing regular file: {0}"
+msgstr "Não é um arquivo comum existente: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -1683,7 +1712,7 @@ msgstr "Arquivos de saída"
 msgid "Selected: {count}"
 msgstr "Selecionados: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Abrir o arquivo processado"
 
@@ -1907,6 +1936,23 @@ msgstr "Erro ao selecionar a pasta de destino"
 msgid "Destination folder selected"
 msgstr "Pasta de destino selecionada"
 
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Histórico de processamento"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Redefinir configurações"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Atalhos de teclado"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Sobre"
+
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
 msgstr "Alternar barra lateral"
@@ -1938,21 +1984,6 @@ msgstr "Visualização em lista (clique para exibir em grade)"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Redefinir configurações"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Atalhos de teclado"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Sobre"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Limpar fila de arquivos?"
@@ -1982,6 +2013,14 @@ msgid ""
 msgstr ""
 "OCR não está disponível. Instale o mecanismo necessário e reinicie o "
 "aplicativo."
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Nenhum arquivo processado ainda"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Cada arquivo que você processar com OCR aparece aqui."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
@@ -3716,6 +3755,11 @@ msgstr[1] "{count} arquivos adicionados da área de transferência"
 #: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"
 msgstr "Imagem da área de transferência adicionada"
+
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Pasted image {time}"
+msgstr "Imagem colada {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

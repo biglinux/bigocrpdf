@@ -28,6 +28,8 @@ _RENAME_NOREPLACE = 1
 # Filesystems without rename flags (FUSE, NFS) or without hard links (vfat).
 _UNSUPPORTED = {errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EPERM, errno.EOPNOTSUPP}
 _NOFOLLOW_READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+# What a temporary name keeps of its target's name: NAME_MAX is 255 bytes.
+_TEMP_NAME_BYTES = 255 - len("..00000000.tmp")
 
 
 def read_regular_file_bytes(path: str | Path) -> bytes:
@@ -61,11 +63,14 @@ def write_file_atomically(
     A file it replaces keeps its access mode, and its content is never readable
     by more people while it is written; a new document gets the mode the umask
     allows. ``durable=False`` is for program state: atomic but never synced,
-    private when new, and published at the target of a symbolic link *path*
-    names, so a linked dotfile stays linked.
+    private when new, readable and writable by its owner, who reads it back,
+    and published at the target of a symbolic link *path* names, so a linked
+    dotfile stays linked.
     """
     target = Path(path) if durable else Path(os.path.realpath(path))
     replaced_mode = regular_file_mode(target) if overwrite else None
+    if replaced_mode is not None and not durable:
+        replaced_mode |= 0o600
     if replaced_mode is not None:
         # The writer needs to write and may read back what it wrote.
         temp_mode = (replaced_mode & 0o666) | 0o600
@@ -74,9 +79,14 @@ def write_file_atomically(
     temp_path = _temp_beside(target, temp_mode)
     try:
         writer(temp_path)
+        # Synced first: the replaced mode may deny its owner the read the sync opens.
+        if durable:
+            _fsync_file(temp_path)
         if replaced_mode is not None:
             os.chmod(temp_path, replaced_mode)
-        return publish_file_atomically(temp_path, target, overwrite=overwrite, durable=durable)
+        return publish_file_atomically(
+            temp_path, target, overwrite=overwrite, durable=durable, synced=True
+        )
     finally:
         temp_path.unlink(missing_ok=True)
 
@@ -130,17 +140,19 @@ def publish_file_atomically(
     *,
     overwrite: bool,
     durable: bool = True,
+    synced: bool = False,
 ) -> Path:
     """Move a complete staged file onto its destination and return the path used.
 
     Without ``overwrite`` an existing name is never replaced: the file gets the
     first free ``name-N`` instead. A staged file on another filesystem is
-    copied beside the destination first.
+    copied beside the destination first. ``synced`` says the caller already
+    synced the staged file.
     """
     staged = Path(source)
     target = Path(requested_target)
     try:
-        return _publish(staged, target, overwrite=overwrite, durable=durable)
+        return _publish(staged, target, overwrite=overwrite, durable=durable, synced=synced)
     except OSError as error:
         if error.errno != errno.EXDEV:
             raise
@@ -154,12 +166,14 @@ def publish_file_atomically(
     return published
 
 
-def _publish(staged: Path, target: Path, *, overwrite: bool, durable: bool) -> Path:
+def _publish(
+    staged: Path, target: Path, *, overwrite: bool, durable: bool, synced: bool = False
+) -> Path:
     # A published document never carries set-user-ID, set-group-ID or sticky bits.
     mode = os.lstat(staged).st_mode
     if mode & 0o7000:
         os.chmod(staged, stat.S_IMODE(mode) & 0o777)
-    if durable:
+    if durable and not synced:
         _fsync_file(staged)
     if overwrite:
         os.replace(staged, target)  # noqa: TID251  # the owner of atomic publication
@@ -203,8 +217,9 @@ def _temp_beside(target: Path, mode: int = 0o600) -> Path:
     The kernel applies the umask and the directory's default ACL to *mode*.
     """
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+    kept = os.fsdecode(os.fsencode(target.name)[:_TEMP_NAME_BYTES])
     for _attempt in range(tempfile.TMP_MAX):
-        name = target.parent / f".{target.name}.{secrets.token_hex(4)}.tmp"
+        name = target.parent / f".{kept}.{secrets.token_hex(4)}.tmp"
         try:
             os.close(os.open(name, flags, mode))
         except FileExistsError:

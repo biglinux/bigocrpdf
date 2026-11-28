@@ -459,3 +459,29 @@ def test_a_staged_file_on_another_filesystem_is_copied_beside_the_target(
     assert target.read_text(encoding="utf-8") == "new"
     assert stat.S_IMODE(target.stat().st_mode) == 0o640
     assert sorted(path.name for path in tmp_path.iterdir()) == ["out.pdf"]
+
+
+@pytest.mark.parametrize("name", ("a" * 251 + ".txt", "é" * 125 + "a.txt"))
+def test_longest_valid_name_is_published(tmp_path: Path, name: str) -> None:
+    # NAME_MAX, 255 bytes, is the longest name a Linux filesystem takes.
+    assert len(os.fsencode(name)) == 255
+    target = tmp_path / name
+
+    assert write_text_atomically(target, "text") == target
+
+    assert target.read_text(encoding="utf-8") == "text"
+    assert [path.name for path in tmp_path.iterdir()] == [name]
+
+
+@pytest.mark.parametrize("existing_mode", (0o000, 0o200))
+def test_owner_unreadable_document_is_replaced(tmp_path: Path, existing_mode: int) -> None:
+    target = tmp_path / "out.txt"
+    target.write_text("old", encoding="utf-8")
+    target.chmod(existing_mode)
+
+    assert write_text_atomically(target, "new") == target
+
+    assert stat.S_IMODE(target.stat().st_mode) == existing_mode
+    target.chmod(0o600)
+    assert target.read_text(encoding="utf-8") == "new"
+    assert [path.name for path in tmp_path.iterdir()] == ["out.txt"]

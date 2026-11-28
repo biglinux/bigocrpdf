@@ -8,6 +8,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk
 
+from bigocrpdf.config import CONFIG_DIR
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_atomically
 from bigocrpdf.utils.i18n import _
@@ -17,7 +18,7 @@ from bigocrpdf.utils.logger import logger
 class EditorHelpController:
     """Own the editor help dialog and its startup preference."""
 
-    _EDITOR_HELP_CONFIG = Path.home() / ".config/bigocrpdf/show_editor_help"
+    _EDITOR_HELP_CONFIG = Path(CONFIG_DIR) / "show_editor_help"
 
     def __init__(self, owner: Gtk.Widget, config_path: str | Path | None = None) -> None:
         self._owner = owner

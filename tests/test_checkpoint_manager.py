@@ -2,6 +2,9 @@
 
 import json
 import math
+import os
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -36,7 +39,7 @@ class TestCheckpointManager:
         with tempfile.TemporaryDirectory() as d:
             cm = self._make_manager(d)
             cm.start_session(["file1.pdf"])
-            cm.mark_file_completed("file1.pdf", "output1.pdf")
+            cm.mark_file_completed("file1.pdf", ["output1.pdf"])
             cm.complete_session()
             assert cm.has_incomplete_session() is False
 
@@ -44,7 +47,7 @@ class TestCheckpointManager:
         with tempfile.TemporaryDirectory() as d:
             cm = self._make_manager(d)
             cm.start_session(["a.pdf", "b.pdf"])
-            cm.mark_file_completed("a.pdf", "a_out.pdf")
+            cm.mark_file_completed("a.pdf", ["a_out.pdf"])
             info = cm.get_incomplete_session_info()
             assert info is not None
             assert info.get("completed_files", 0) == 1
@@ -62,7 +65,7 @@ class TestCheckpointManager:
         with tempfile.TemporaryDirectory() as d:
             cm = self._make_manager(d)
             cm.start_session(["a.pdf", "b.pdf"])
-            cm.mark_file_completed("a.pdf", "a_out.pdf")
+            cm.mark_file_completed("a.pdf", ["a_out.pdf"])
             result = cm.resume_session()
             assert result is not None
             remaining, _ = result
@@ -137,18 +140,18 @@ class TestCheckpointManager:
         manager = self._make_manager(tmp_path)
         manager.start_session(["file.pdf", "other.pdf"])
         manager.mark_file_failed("file.pdf", "first failure")
-        manager.mark_file_completed("file.pdf", "output.pdf")
+        manager.mark_file_completed("file.pdf", ["output.pdf"])
 
         checkpoint = manager._current_checkpoint
         assert checkpoint is not None
         assert checkpoint.files_completed == ["file.pdf"]
         assert checkpoint.files_failed == []
-        assert checkpoint.output_files == {"file.pdf": "output.pdf"}
+        assert checkpoint.output_files == {"file.pdf": ["output.pdf"]}
         assert checkpoint.file_errors == {}
 
         checkpoint_path = tmp_path / "checkpoint.json"
         completed_state = checkpoint_path.read_text(encoding="utf-8")
-        manager.mark_file_completed("file.pdf", "output.pdf")
+        manager.mark_file_completed("file.pdf", ["output.pdf"])
         assert checkpoint_path.read_text(encoding="utf-8") == completed_state
 
         manager.mark_file_failed("file.pdf", "retry failed")
@@ -195,7 +198,7 @@ class TestCheckpointManager:
     def test_complete_session_refuses_to_hide_pending_files(self, tmp_path: Path):
         manager = self._make_manager(tmp_path)
         manager.start_session(["done.pdf", "pending.pdf"])
-        manager.mark_file_completed("done.pdf", "done-output.pdf")
+        manager.mark_file_completed("done.pdf", ["done-output.pdf"])
 
         manager.complete_session()
 
@@ -227,7 +230,7 @@ class TestCheckpointManager:
         checkpoint_path = tmp_path / "checkpoint.json"
         started_state = checkpoint_path.read_text(encoding="utf-8")
 
-        manager.mark_file_completed("other.pdf", "other-output.pdf")
+        manager.mark_file_completed("other.pdf", ["other-output.pdf"])
         manager.mark_file_failed("other.pdf", "failure")
 
         assert checkpoint_path.read_text(encoding="utf-8") == started_state
@@ -250,6 +253,7 @@ class TestCheckpointManager:
             {"session_id": "s", "files_to_process": ["file.pdf"], "start_time": -1},
             {"session_id": "s", "files_to_process": ["file.pdf"], "last_update": math.inf},
             {"session_id": "s", "files_to_process": ["file.pdf"], "last_update": math.nan},
+            {"session_id": "s", "files_to_process": ["file.pdf"], "start_time": 10**400},
         ],
     )
     def test_invalid_checkpoint_schema_is_never_restored(self, tmp_path: Path, payload):
@@ -323,3 +327,121 @@ class TestCheckpointManager:
         assert checkpoint_path.is_symlink()
         assert not target.exists()
         assert self._make_manager(tmp_path).has_incomplete_session() is False
+
+
+def test_resume_drops_removed_generated_inputs(tmp_path: Path) -> None:
+    scan = tmp_path / "scan.pdf"
+    scan.write_bytes(b"%PDF-1.7\n")
+    removed = tmp_path / "bigocrpdf_images_1.pdf"
+    not_mounted = tmp_path / "usb" / "letter.pdf"
+    manager = CheckpointManager(tmp_path / "state")
+    manager.start_session(
+        [str(removed), str(scan), str(not_mounted)],
+        original_file_paths={str(removed): str(tmp_path / "photo.png")},
+    )
+    restarted = CheckpointManager(tmp_path / "state")
+
+    info = restarted.get_incomplete_session_info()
+
+    assert info is not None
+    assert info["pending_file_list"] == [str(scan), str(not_mounted)]
+    assert restarted.resume_session() == ([str(scan), str(not_mounted)], {})
+
+
+def test_empty_resumed_session_is_discarded(tmp_path: Path) -> None:
+    removed = tmp_path / "bigocrpdf_images_1.pdf"
+    CheckpointManager(tmp_path / "state").start_session(
+        [str(removed)], original_file_paths={str(removed): str(tmp_path / "photo.png")}
+    )
+    restarted = CheckpointManager(tmp_path / "state")
+
+    assert restarted.has_incomplete_session() is False
+    assert not (tmp_path / "state" / "checkpoint.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("queue", "carried"),
+    [
+        (["b.pdf"], ["a.pdf"]),
+        # The person replaced the resumed queue: the old batch is over.
+        (["other.pdf"], []),
+    ],
+)
+def test_resume_continues_only_its_batch(
+    tmp_path: Path, queue: list[str], carried: list[str]
+) -> None:
+    interrupted = CheckpointManager(tmp_path)
+    interrupted.start_session(["a.pdf", "b.pdf"])
+    interrupted.mark_file_completed("a.pdf", ["a-ocr.pdf"])
+    resumed = CheckpointManager(tmp_path)
+    assert resumed.resume_session() == (["b.pdf"], {})
+
+    resumed.start_session(queue)
+
+    assert resumed.get_processed_files() == carried
+    assert list(resumed.get_output_files()) == carried
+
+
+@pytest.mark.parametrize(
+    ("state_home", "folder"),
+    [
+        # The XDG base directory specification: an empty or relative value is ignored.
+        ("", ".local/state/bigocrpdf"),
+        ("relative", ".local/state/bigocrpdf"),
+        ("{home}/state", "state/bigocrpdf"),
+    ],
+)
+def test_checkpoint_folder_follows_the_xdg_rule(
+    tmp_path: Path, state_home: str, folder: str
+) -> None:
+    environment = {
+        **os.environ,
+        "HOME": str(tmp_path),
+        "XDG_STATE_HOME": state_home.format(home=tmp_path),
+        "PYTHONPATH": os.pathsep.join(sys.path),
+    }
+    printed = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from bigocrpdf.utils.checkpoint_manager import CHECKPOINT_DIR; print(CHECKPOINT_DIR)",
+        ],
+        env=environment,
+        cwd=tmp_path,
+        capture_output=True,
+        check=True,
+        encoding="utf-8",
+        timeout=60,
+    ).stdout
+
+    assert printed.strip() == str(tmp_path / folder)
+
+
+@pytest.mark.parametrize(
+    ("output_files", "completed", "failed"),
+    [
+        # An output is the only evidence that the completion came last.
+        ({"file.pdf": "output.pdf"}, 1, 0),
+        ({}, 0, 1),
+    ],
+)
+def test_doubly_listed_file_counts_once(
+    tmp_path: Path, output_files: dict[str, str], completed: int, failed: int
+) -> None:
+    (tmp_path / "checkpoint.json").write_text(
+        json.dumps(
+            {
+                "session_id": "session",
+                "files_to_process": ["file.pdf", "pending.pdf"],
+                "files_completed": ["file.pdf"],
+                "files_failed": ["file.pdf"],
+                "output_files": output_files,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    info = CheckpointManager(tmp_path).get_incomplete_session_info()
+
+    assert info is not None
+    assert (info["completed_files"], info["failed_files"]) == (completed, failed)

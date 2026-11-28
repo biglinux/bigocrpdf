@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
+from bigocrpdf.config import CONFIG_DIR
 from bigocrpdf.utils.durable_writes import (
     read_program_state_bytes,
     write_file_atomically,
@@ -18,9 +19,6 @@ from bigocrpdf.utils.durable_writes import (
 )
 from bigocrpdf.utils.i18n import describe_error
 from bigocrpdf.utils.logger import logger
-
-# Configuration directory - defined locally to avoid circular imports
-CONFIG_DIR: Final[str] = os.path.expanduser("~/.config/bigocrpdf")
 
 # Configuration file path
 CONFIG_FILE_PATH: Final[str] = os.path.join(CONFIG_DIR, "settings.json")
@@ -142,7 +140,7 @@ class ConfigManager:
         self._base_config: dict[str, Any] = {}
         self._force_replace_digest: str | None = None
         # Why the file on disk lags behind memory, or is unknown to it: the last
-        # read, save or reset failed.
+        # read or save failed.
         self.save_error: str | None = None
 
         self._load_config()
@@ -245,6 +243,8 @@ class ConfigManager:
             )
         except (OSError, ValueError) as e:
             logger.error(f"Could not preserve invalid configuration: {e}")
+            # The file stays as it was, and every later save refuses to merge into it.
+            self.save_error = describe_error(e)
             return
 
         logger.warning(f"Invalid configuration preserved at: {published_backup}")
