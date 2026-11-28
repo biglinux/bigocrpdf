@@ -462,10 +462,21 @@ def test_split_refuses_no_ranges(tmp_path: Path) -> None:
 def test_extract_refuses_no_pages(tmp_path: Path) -> None:
     source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
 
-    result = pdf_operations.extract_pages(source, tmp_path / "out.pdf", [])
+    result = pdf_operations.extract_pages(source, tmp_path / "new" / "out.pdf", [])
 
     assert not result.success
-    assert not (tmp_path / "out.pdf").exists()
+    # A refused operation leaves no folder behind.
+    assert not (tmp_path / "new").exists()
+
+
+def test_extract_makes_the_output_folder(tmp_path: Path) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+
+    result = pdf_operations.extract_pages(source, tmp_path / "new" / "out.pdf", [2])
+
+    assert result.success
+    with pikepdf.open(tmp_path / "new" / "out.pdf") as pdf:
+        assert len(pdf.pages) == 1
 
 
 def test_merge_without_readable_input_is_refused(tmp_path: Path) -> None:

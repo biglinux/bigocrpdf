@@ -864,6 +864,38 @@ def test_same_name_inputs_spare_unrelated_files(
     assert (destination / "x-ocr-1.pdf").read_bytes() == b"unrelated"
 
 
+def test_numbered_output_spares_an_earlier_split_family(tmp_path: Path) -> None:
+    """Overwrite replaces only the name the settings produce: an output that
+    took a ``-N`` name leaves the parts of an earlier output of that name."""
+    destination = tmp_path / "out"
+    destination.mkdir()
+    for index in (1, 2):
+        _write_family_part(destination / f"x-ocr-1-0{index}.pdf", "x-ocr-1.pdf", index, 2)
+    inputs = [tmp_path / "first" / "x.pdf", tmp_path / "second" / "x.pdf"]
+    for source in inputs:
+        source.parent.mkdir()
+        _write_pdf(source)
+    settings = _batch_settings(destination, tmp_path / "txt")
+    settings.overwrite_existing = True
+    settings.display_name = lambda path: Path(path).name
+    processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
+    processor._record_processing_history = MagicMock()
+    processor._setup_processing()
+
+    def succeed(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged)
+        return ProcessingStats(pages_total=1, pages_processed=1)
+
+    engine = MagicMock()
+    engine.process.side_effect = succeed
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
+        published = [processor._process_single_file(str(source))[3] for source in inputs]
+
+    assert published == [[str(destination / "x-ocr.pdf")], [str(destination / "x-ocr-1.pdf")]]
+    assert (destination / "x-ocr-1-01.pdf").exists()
+    assert (destination / "x-ocr-1-02.pdf").exists()
+
+
 def _batch_settings(destination: Path, txt_folder: Path) -> SimpleNamespace:
     return SimpleNamespace(
         destination_folder=str(destination),
