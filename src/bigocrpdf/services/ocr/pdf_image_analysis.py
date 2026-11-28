@@ -28,6 +28,11 @@ class ImagePosition:
     # How the drawing shows the stored pixels (_image_turn_from_ctm).
     turn: ImageTurn = (False, 0)
 
+    @property
+    def drawn(self) -> pikepdf.Rectangle:
+        """Where the page draws the image, in its user space."""
+        return pikepdf.Rectangle(self.x, self.y, self.x + self.width, self.y + self.height)
+
 
 @dataclass(frozen=True)
 class PdfResourceMetrics:

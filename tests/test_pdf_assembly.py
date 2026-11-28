@@ -894,3 +894,76 @@ def test_grafted_ocr_form_is_stripped(tmp_path: Path) -> None:
         operators = [str(op) for _operands, op in pikepdf.parse_content_stream(page)]
     assert "f" in operators
     assert "Do" not in operators
+
+
+_OLD_LAYER = b"BT 3 Tr /F1 12 Tf 10 50 Td (OLDLAYER) Tj ET"
+_BLUE_SQUARE = b"q 0 0 1 rg 0 0 50 50 re f Q"
+
+
+@pytest.mark.parametrize(
+    ("outer", "inner"),
+    [
+        (_BLUE_SQUARE + b" /Fm1 Do", _OLD_LAYER),
+        (_BLUE_SQUARE + b" " + _OLD_LAYER, None),
+    ],
+    ids=["form-in-form", "wrapped-page"],
+)
+def test_nested_ocr_layer_is_stripped(tmp_path: Path, outer: bytes, inner: bytes | None) -> None:
+    """An OCR layer as deep in forms as the page's OCR text is read goes with
+    it; a second page drawing the same forms keeps its own."""
+    path = tmp_path / "nested.pdf"
+    stripped_path = tmp_path / "stripped.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        form_resources = _helvetica(pdf)
+        if inner is not None:
+            form_resources.XObject = pikepdf.Dictionary(
+                Fm1=pdf.make_stream(
+                    inner,
+                    Type=pikepdf.Name.XObject,
+                    Subtype=pikepdf.Name.Form,
+                    BBox=[0, 0, 200, 100],
+                )
+            )
+        outer_form = pdf.make_stream(
+            outer,
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Form,
+            BBox=[0, 0, 200, 100],
+            Resources=form_resources,
+        )
+        shared = pdf.make_indirect(pikepdf.Dictionary(XObject=pikepdf.Dictionary(Fm0=outer_form)))
+        for _number in range(2):
+            page = pdf.add_blank_page(page_size=(200, 100))
+            page.obj.Resources = shared
+            page.Contents = pdf.make_stream(b"q /Fm0 Do Q")
+        pdf.save(path)
+
+    with pikepdf.open(path) as pdf:
+        first, second = pdf.pages
+        assert page_has_ocr_text(first) is True
+        assert strip_invisible_text(first, pdf) == 1
+        assert page_has_ocr_text(first) is False
+        assert page_has_ocr_text(second) is True
+        pdf.save(stripped_path)
+
+    first_text, second_text = _pdftotext(stripped_path).split("\f")[:2]
+    assert "OLDLAYER" not in first_text
+    assert "OLDLAYER" in second_text
+    assert _blue_pixels(stripped_path, tmp_path) == [2500, 2500]
+
+
+def _blue_pixels(path: Path, tmp_path: Path) -> list[int]:
+    """The count of pure blue pixels on each page, rendered at 72 DPI."""
+    from PIL import Image
+
+    subprocess.run(
+        ["pdftoppm", "-r", "72", "-png", str(path), str(tmp_path / "page")],
+        check=True,
+        timeout=30,
+    )
+    counts = []
+    for rendered in sorted(tmp_path.glob("page*.png")):
+        with Image.open(rendered) as image:
+            colors = image.convert("RGB").getcolors(1 << 16) or []
+            counts.append(sum(count for count, color in colors if color == (0, 0, 255)))
+    return counts

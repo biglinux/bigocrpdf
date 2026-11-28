@@ -222,8 +222,9 @@ def test_image_text_lands_on_scaled_page(tmp_path: Path) -> None:
     commands = create_text_layer_commands([word], 100, 500, 40, 1, 1)
 
     class Engine(BackendEmbeddedImagePipelineMixin):
-        def _ocr_page_embedded_images(self, *_args) -> list[str]:
-            return [command for command in commands if command not in ("q", "Q")]
+        def _ocr_page_embedded_images(self, *_args) -> tuple[list[str], list]:
+            unwrapped = [command for command in commands if command not in ("q", "Q")]
+            return unwrapped, [pikepdf.Rectangle(100, 500, 300, 540)]
 
     output = tmp_path / "scaled.pdf"
     with pikepdf.Pdf.new() as pdf:
@@ -267,9 +268,9 @@ def test_oversized_embedded_jpeg_is_skipped() -> None:
         engine = _EmbeddedEngine(OCRConfig(max_image_megapixels=1.0))
 
         with engine.image_decoder:
-            assert engine._extract_xobj_image(image, "/Im0") is None
+            assert engine._decode_xobject(image, "/Im0") is None
             engine.config.max_image_megapixels = 2.0
-            pixels = engine._extract_xobj_image(image, "/Im0")
+            pixels = engine._decode_xobject(image, "/Im0")
         assert pixels.shape == (1000, 1200, 3)
 
 
@@ -296,7 +297,7 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
         )
         engine = _EmbeddedEngine(OCRConfig())
         with engine.image_decoder:
-            assert engine._extract_xobj_image(image, "/Im0") is None
+            assert engine._decode_xobject(image, "/Im0") is None
 
 
 def test_page_with_oversized_image_is_rendered() -> None:
@@ -318,16 +319,14 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
         ),
     )
     sizes = [(600, 400), (20, 20), (600, 400), (600, 400)]
-    positions = [
-        SimpleNamespace(name=f"/Im{i}", width=w, height=h) for i, (w, h) in enumerate(sizes)
-    ]
+    positions = [ImagePosition(f"/Im{i}", 4, 10 * i, 0, w, h) for i, (w, h) in enumerate(sizes)]
     stats = ProcessingStats()
 
-    read, commands = MixedContentMixin._ocr_positioned_images(
+    commands, read = MixedContentMixin._ocr_positioned_images(
         engine, None, None, 4, None, positions, stats, None
     )
 
-    assert (read, commands) == (1, ["Hello"])
+    assert (commands, read) == (["Hello"], [pikepdf.Rectangle(20, 0, 620, 400)])
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
 
@@ -795,8 +794,8 @@ def test_native_page_image_text_replaces_its_layer(tmp_path: Path) -> None:
     commands = create_text_layer_commands([word], 0, 0, _SHOWN[1], 1, 1)
 
     class Engine(BackendEmbeddedImagePipelineMixin):
-        def _ocr_page_embedded_images(self, *_args) -> list[str]:
-            return commands
+        def _ocr_page_embedded_images(self, *_args) -> tuple[list[str], list]:
+            return commands, [pikepdf.Rectangle(0, 0, *_SHOWN)]
 
     output = tmp_path / "out.pdf"
     with pikepdf.open(source) as pdf:
@@ -806,6 +805,98 @@ def test_native_page_image_text_replaces_its_layer(tmp_path: Path) -> None:
         pdf.save(output)
 
     assert _page_text(output).count("ALPHABRAVO") == 1
+
+
+def _two_figure_page(path: Path, layer: str) -> None:
+    """A typed 400x300 page drawing figure A, whose dark block reads, over
+    (20, 160)-(180, 260) and figure B, a corrupt Flate stream, over
+    (220, 160)-(380, 260), with an earlier OCR layer over each: OLDTEXTA
+    from x 30, OLDTEXTB from x 230."""
+    import zlib
+
+    from reportlab.pdfgen import canvas
+
+    document = canvas.Canvas(str(path), pagesize=(400, 300))
+    document.drawString(5, 5, "Typed")
+    document.save()
+    figure = np.full((100, 160), 255, np.uint8)
+    figure[30:50, 40:120] = 0
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[0]
+        stored = {"A": zlib.compress(figure.tobytes()), "B": b"not a zlib stream"}
+        page.Resources.XObject = pikepdf.Dictionary(
+            {
+                f"/Im{name}": pdf.make_stream(
+                    data,
+                    Type=pikepdf.Name.XObject,
+                    Subtype=pikepdf.Name.Image,
+                    Width=160,
+                    Height=100,
+                    BitsPerComponent=8,
+                    ColorSpace=pikepdf.Name.DeviceGray,
+                    Filter=pikepdf.Name.FlateDecode,
+                )
+                for name, data in stored.items()
+            }
+        )
+        page.contents_add(
+            pdf.make_stream(b"q 160 0 0 100 20 160 cm /ImA Do Q q 160 0 0 100 220 160 cm /ImB Do Q")
+        )
+        if layer == "foreign":
+            page.contents_add(
+                pdf.make_stream(
+                    b"q BT /F1 10 Tf 3 Tr 30 230 Td (OLDTEXTA) Tj ET"
+                    b" BT /F1 10 Tf 3 Tr 230 190 Td (OLDTEXTB) Tj ET Q"
+                )
+            )
+        else:
+            words = [
+                OCRResult("OLDTEXTA", [[30, 55], [110, 55], [110, 70], [30, 70]], 0.9),
+                OCRResult("OLDTEXTB", [[230, 100], [310, 100], [310, 115], [230, 115]], 0.9),
+            ]
+            append_text_to_page(pdf, page, create_text_layer_commands(words, 0, 0, 300, 1, 1))
+        pdf.save(path)
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("pipeline", ["full", "mixed"])
+@pytest.mark.parametrize("layer", ["foreign", "own"])
+def test_refused_figure_keeps_its_layer(tmp_path: Path, layer: str, pipeline: str) -> None:
+    """In a full OCR run, or a mixed one replacing OCR, the text read from
+    one figure replaces the earlier layer over it alone: the figure the
+    decoder refuses keeps its own, and the page says why."""
+    source = tmp_path / "typed.pdf"
+    _two_figure_page(source, layer)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        if pipeline == "full":
+            engine._ocr_native_text_page_image_overlays(
+                pdf, extract_image_positions(source), None, stats, None
+            )
+        else:
+            engine._run_mixed_ocr_pass(
+                source,
+                pdf,
+                str(tmp_path),
+                extract_image_positions(source),
+                set(),
+                set(),
+                stats,
+                None,
+                None,
+            )
+        pdf.save(output)
+
+    words = by_token(extract_words(output))
+    assert "OLDTEXTA" not in words
+    assert words["ZEBRAQUOTA"].x0 == pytest.approx(60, abs=2)
+    assert words["OLDTEXTB"].x0 == pytest.approx(230, abs=2)
+    assert stats.failed_pages == {1: "image 2 of 2: Unsupported or corrupted image file."}
 
 
 def test_image_box_measured_from_page_top() -> None:
