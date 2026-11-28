@@ -116,11 +116,7 @@ class WindowController:
         for action_name in _QUEUE_ACTION_NAMES:
             action = self.parent.lookup_action(action_name)
             if action is not None:
-                simple_action = cast(Gio.SimpleAction, action)
-                is_enabled = is_queue_page
-                if action_name == "start-processing":
-                    is_enabled = is_enabled and self.ocr_dependency.is_available
-                simple_action.set_enabled(is_enabled)
+                cast(Gio.SimpleAction, action).set_enabled(is_queue_page)
 
         cancel_action = self.parent.lookup_action("cancel-processing")
         if cancel_action is not None:

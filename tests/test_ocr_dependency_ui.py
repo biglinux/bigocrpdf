@@ -558,12 +558,18 @@ def test_unavailable_dialog_contains_probe_cause_and_recovery_action(
 
 
 @pytest.mark.parametrize(
-    ("state", "expected_sensitive"),
-    ((_OCR_AVAILABLE, True), (_OCR_UNAVAILABLE, False)),
+    ("state", "tooltip"),
+    (
+        (_OCR_AVAILABLE, "Start OCR processing"),
+        (
+            _OCR_UNAVAILABLE,
+            "OCR is unavailable. Install the required engine and restart the application.",
+        ),
+    ),
 )
 def test_pdf_start_button_follows_resolved_ocr_state(
     state: OcrDependencyState,
-    expected_sensitive: bool,
+    tooltip: str,
 ) -> None:
     button = MagicMock()
     header = SimpleNamespace(window=SimpleNamespace(ocr_dependency=state))
@@ -571,7 +577,9 @@ def test_pdf_start_button_follows_resolved_ocr_state(
     with patch("bigocrpdf.ui.header_bar._", side_effect=lambda text: text):
         HeaderBar._apply_ocr_availability_to_button(header, button)
 
-    button.set_sensitive.assert_called_once_with(expected_sensitive)
+    # Without the engine a click presents the notice, so the button stays active.
+    button.set_sensitive.assert_called_once_with(True)
+    button.set_tooltip_text.assert_called_once_with(tooltip)
 
 
 @pytest.mark.parametrize(

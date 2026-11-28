@@ -261,7 +261,7 @@ class ProcessingController:
             logger.error(_("Failed to start OCR processing"))
             self.ui.show_toast(_("Failed to start OCR processing"))
             start_btn.set_label(_("Start OCR"))
-            start_btn.set_sensitive(self.ocr_dependency.is_available)
+            start_btn.set_sensitive(True)
             return False
 
         # Switch to terminal page (in main_stack) and update UI
@@ -293,7 +293,7 @@ class ProcessingController:
         # Restore Start OCR button state
         start_btn = self.ui.custom_header_bar.start_button
         start_btn.set_label(_("Start OCR"))
-        start_btn.set_sensitive(self.ocr_dependency.is_available)
+        start_btn.set_sensitive(True)
 
         self.ui.update_file_info()
         logger.info("Application state reset - ready for new files")

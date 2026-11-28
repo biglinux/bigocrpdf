@@ -321,15 +321,15 @@ def test_queue_shortcuts_and_drop_follow_main_stack(page_name, is_queue_page):
     assert bool(drop_action & Gdk.DragAction.COPY) is is_queue_page
 
 
-def test_unavailable_window_action_disables_start_but_preserves_queue_actions():
+def test_unavailable_engine_keeps_start_action_enabled():
     actions = {name: MagicMock() for name in _WINDOW_ACTION_NAMES}
     controller = _make_window_controller(ocr_dependency=_OCR_UNAVAILABLE)
     controller.parent.lookup_action.side_effect = actions.get
 
     controller.sync_for_page()
 
-    actions["start-processing"].set_enabled.assert_called_once_with(False)
-    for action_name in ("add-files", "remove-all-files", "paste-clipboard"):
+    # Ctrl+Return then presents the unavailable notice, which the next test checks.
+    for action_name in ("start-processing", "add-files", "remove-all-files", "paste-clipboard"):
         actions[action_name].set_enabled.assert_called_once_with(True)
 
 
