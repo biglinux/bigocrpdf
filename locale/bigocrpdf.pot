@@ -375,7 +375,9 @@ msgid "Output PDF file"
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
@@ -399,7 +401,11 @@ msgid "Process all pages as image-only (for editor-merged files)."
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
@@ -672,10 +678,6 @@ msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
 msgid "PDF file to edit"
-msgstr ""
-
-#: src/bigocrpdf/cli_pdf_commands.py
-msgid "Error: specify --pages, --size, or --ranges"
 msgstr ""
 
 #: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
