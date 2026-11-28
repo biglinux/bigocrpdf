@@ -298,6 +298,43 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
             assert engine._decode_xobject(image, "/Im0") is None
 
 
+def test_flat_page_with_two_images_is_no_failure() -> None:
+    """Guards: regression: a malformed page of no area drawing two images is
+    not measured against its area, which would divide by zero."""
+    images = [ImagePosition(f"/Im{number}", 1, 0, 0, 600, 800) for number in range(2)]
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page(page_size=(612, 792))
+        pdf.pages[0].MediaBox = pikepdf.Array([0, 0, 0, 792])
+
+        assert _mixed_render_candidates(pdf, {1: images}, {}, set(), 128.0) == set()
+
+
+def test_image_too_small_for_text_is_not_decoded() -> None:
+    """Guards: regression: an image stored in fewer pixels than a line of text
+    needs is skipped whatever size the page draws it at."""
+    engine = BackendEmbeddedImagePipelineMixin()
+    engine.config = OCRConfig()
+    engine._decode_xobject = MagicMock(return_value=None)
+    with pikepdf.new() as pdf:
+        icon = pdf.make_stream(
+            bytes(40 * 20),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=40,
+            Height=20,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+        )
+        frame = DisplayFrame(0, pikepdf.Matrix(), 612, 792)
+        position = ImagePosition("/Im0", 1, 0, 0, 400, 200)
+        stats = ProcessingStats()
+
+        engine._ocr_page_embedded_images([position], {"/Im0": icon}, frame, None, stats, 1)
+
+    engine._decode_xobject.assert_not_called()
+    assert stats.failed_pages == {}
+
+
 def test_page_with_oversized_image_is_rendered() -> None:
     position = ImagePosition(name="/Im0", page_num=1, x=0, y=0, width=595, height=842)
     scan = ListedImage(1, 0, "image", 10_000, 15_000, "gray", "jpeg", 300, 300, 5)
