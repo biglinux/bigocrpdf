@@ -21,6 +21,7 @@ from bigocrpdf.services.ocr.dewarp_probmap import Baselines
 from bigocrpdf.services.ocr.geometry_trace import REASON_DISABLED
 from bigocrpdf.services.ocr.ppocr_native import Detector
 from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
+from tests.trace_steps import step_named
 
 
 @pytest.fixture
@@ -104,8 +105,8 @@ class TestDisabledStages:
 
         preprocessor.process(page)
 
-        assert preprocessor.trace.step_named(step).reason == REASON_DISABLED
-        assert preprocessor.trace.step_named(step).applied is False
+        assert step_named(preprocessor.trace, step).reason == REASON_DISABLED
+        assert step_named(preprocessor.trace, step).applied is False
 
     def test_border_trimming_has_no_switch(self, page):
         """It runs on every page."""
@@ -117,7 +118,7 @@ class TestDisabledStages:
 
         preprocessor.process(page)
 
-        assert preprocessor.trace.step_named("trim_dark_borders").reason != REASON_DISABLED
+        assert step_named(preprocessor.trace, "trim_dark_borders").reason != REASON_DISABLED
 
 
 class TestDewarpFallback:
@@ -139,7 +140,7 @@ class TestDewarpFallback:
         preprocessor.process(page)
 
         assert fallback_ran == [True]
-        assert preprocessor.trace.step_named("dewarp").reason == "exception:RuntimeError"
+        assert step_named(preprocessor.trace, "dewarp").reason == "exception:RuntimeError"
 
     @pytest.mark.parametrize("enable_baseline_dewarp", [True, False])
     def test_cancelled_detection_stops_the_page(self, page, monkeypatch, enable_baseline_dewarp):
@@ -178,7 +179,7 @@ class TestDewarpFallback:
         preprocessor.process(page)
 
         assert fallback_ran == []
-        assert preprocessor.trace.step_named("dewarp").method == "probmap"
+        assert step_named(preprocessor.trace, "dewarp").method == "probmap"
 
     def test_a_flat_page_is_measured_once(self, page):
         """Deskew reuses the dewarp step's reading when the image is unchanged."""
@@ -195,7 +196,7 @@ class TestDewarpFallback:
 
         preprocessor.process(page)
 
-        assert preprocessor.trace.step_named("trim_dark_borders").applied is True
+        assert step_named(preprocessor.trace, "trim_dark_borders").applied is True
         assert len(preprocessor.detector.maps) == 1
 
     def test_a_warped_page_is_measured_again(self, page, monkeypatch):
@@ -217,7 +218,7 @@ class TestDewarpFallback:
 
         preprocessor.process(page)
 
-        assert preprocessor.trace.step_named("trim_dark_borders").applied is True
+        assert step_named(preprocessor.trace, "trim_dark_borders").applied is True
         assert len(preprocessor.detector.maps) == 2
 
     def test_crop_keeps_baselines_on_text(self):
@@ -382,7 +383,7 @@ class TestDeskewDiagnostics:
 
         preprocessor.process(page)
 
-        step = preprocessor.trace.step_named("deskew")
+        step = step_named(preprocessor.trace, "deskew")
         assert step.method in {"mad_skip", "below_threshold"}
         assert step.applied is False
 
@@ -402,7 +403,7 @@ class TestDeskewDiagnostics:
 
         preprocessor.process(page)
 
-        params = preprocessor.trace.step_named("deskew").params
+        params = step_named(preprocessor.trace, "deskew").params
         assert params["n_baselines"] == 4
         assert params["angle_mean"] == pytest.approx(2.0, abs=0.2)
 
@@ -465,7 +466,7 @@ class TestBorderTrimming:
 
         processed = preprocessor.process(image)
 
-        step = preprocessor.trace.step_named("trim_dark_borders")
+        step = step_named(preprocessor.trace, "trim_dark_borders")
         assert step.applied is True
         assert processed.shape[0] < 200
         assert step.params["offset_y"] > 0
@@ -487,7 +488,7 @@ class TestBorderTrimming:
         processed = preprocessor.process(image)
 
         assert processed.shape[:2] == (200, 200)
-        assert preprocessor.trace.step_named("trim_dark_borders").applied is False
+        assert step_named(preprocessor.trace, "trim_dark_borders").applied is False
 
     def test_trim_leaving_a_sliver_keeps_the_page(self):
         """A strip 9 pixels tall cannot be trimmed in height, so trimming its
@@ -504,7 +505,7 @@ class TestBorderTrimming:
         processed = preprocessor.process(image)
 
         assert processed.shape[:2] == (9, 120)
-        assert preprocessor.trace.step_named("trim_dark_borders").applied is False
+        assert step_named(preprocessor.trace, "trim_dark_borders").applied is False
 
     def test_a_dark_border_on_a_bright_page_is_still_trimmed(self):
         """The guard is about contrast with the page, not absolute darkness."""
@@ -519,4 +520,4 @@ class TestBorderTrimming:
         processed = preprocessor.process(image)
 
         assert processed.shape[0] < 200
-        assert preprocessor.trace.step_named("trim_dark_borders").applied is True
+        assert step_named(preprocessor.trace, "trim_dark_borders").applied is True

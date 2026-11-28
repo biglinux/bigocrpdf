@@ -10,6 +10,7 @@ from bigocrpdf.constants import MIN_TEXT_BOX_HEIGHT_PX, MIN_TEXT_BOX_WIDTH_PX
 from bigocrpdf.services.ocr.config import OCRBoxData, OCRResult, ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.ocr_document_pages import record_ocr_page
+from bigocrpdf.services.ocr.ocr_document_structure import build_ocr_lines_from_results
 from bigocrpdf.services.ocr.ocr_postprocess import read_refined
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
@@ -71,8 +72,6 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     ) -> list[str]:
         """OCR all embedded images in one page; return text commands laid out in ``frame``."""
         text_commands: list[str] = []
-        page_results: list[OCRResult] = []
-        page_image_size = (0, 0)
         readable = [
             img_pos
             for img_pos in img_positions
@@ -106,22 +105,11 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 rect.width / img_w,
                 rect.height / img_h,
             )
-            page_results.extend(image_results)
-            page_image_size = (img_w, img_h)
+            _record_image_text(
+                stats, page_num, image_results, rect, (img_w, img_h), frame, self.config.dpi
+            )
             logger.debug(
                 f"Page {page_num}: OCR'd {img_pos.name} ({len(image_results)} text regions)"
-            )
-
-        if page_results:
-            # One record per page, not per image: several images on one page
-            # are one page of OCR, and duplicate page_index entries would break
-            # the structured OCR output and every per-page metric from it.
-            record_ocr_page(
-                stats,
-                page_num,
-                page_results,
-                page_image_size,
-                self.config.dpi,
             )
         return text_commands
 
@@ -258,10 +246,10 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 stats, page_num, image_of, _("Unsupported or corrupted image file.")
             )
             return []
-        # An XObject several draws share is written back once, at the first
-        # draw it gives text; the later ones read it as it was.
-        original = self._original_images.get(xobj.objgen)
-        img = self._decode_xobject(xobj if original is None else original, img_pos.name)
+        # An XObject several draws share is enhanced once, at the first draw
+        # it gives text; every draw reads it as stored.
+        enhanced = self._original_images.get(xobj.objgen)
+        img = self._decode_xobject(xobj, img_pos.name)
         if img is None:
             record_image_failure(
                 stats, page_num, image_of, _("Unsupported or corrupted image file.")
@@ -276,7 +264,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         geometry_kept = skip_preprocessing or not (
             self.preprocessor.geometry_applied or self.preprocessor.crop_applied
         )
-        if original is None and not geometry_kept and not _jpeg_can_replace(xobj, False):
+        if enhanced is None and not geometry_kept and not _jpeg_can_replace(xobj, False):
             # The page keeps drawing the stored pixels: read the text where they show it.
             processed_img = img
         image_results = self._ocr_via_persistent(
@@ -293,7 +281,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
 
         source_path = getattr(pdf, "filename", None)
         if source_path:
-            image_results = _prefer_native_text(
+            image_results, _stated = _prefer_native_text(
                 Path(source_path),
                 page,
                 page_num,
@@ -305,25 +293,22 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         text_commands = create_text_layer_commands(
             image_results, rect.llx, rect.lly, rect.height, scale_x, scale_y
         )
-        # An earlier OCR layer the page keeps stays over the pixels it was read from.
-        if text_commands and not skip_preprocessing and original is None:
-            stored = xobj.copy()
-            if self._replace_pdf_image(
-                page,
+        # An earlier OCR layer a page keeps stays over the pixels it was read
+        # from: the page draws the copy only once it takes the copy's text.
+        if text_commands and not skip_preprocessing and enhanced is None:
+            enhanced = self._enhanced_copy(
+                xobj,
                 img_pos.name,
                 turn_image(
                     apply_independent_effects(processed_img, self.config),
                     (mirrored, degrees if mirrored else -degrees),
                 ),
                 geometry_kept=geometry_kept,
-            ):
-                self._original_images[xobj.objgen] = stored
-        record_ocr_page(
-            stats,
-            page_num,
-            image_results,
-            (img_w, img_h),
-            self.config.dpi,
+            )
+            if enhanced is not None:
+                self._original_images[xobj.objgen] = enhanced
+        _record_image_text(
+            stats, page_num, image_results, rect, (img_w, img_h), frame, self.config.dpi
         )
         self._record_positioned_ocr_boxes(
             image_results, rect, scale_x, scale_y, frame, page_num, stats
@@ -359,27 +344,21 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             )
 
     @staticmethod
-    def _replace_pdf_image(
-        page, img_name: str, img_array: np.ndarray, *, geometry_kept: bool
-    ) -> bool:
-        """Replace a PDF image XObject with a preprocessed image, unless the
-        JPEG would not be drawn as the original was (``_jpeg_can_replace``);
-        whether it was replaced."""
+    def _enhanced_copy(
+        xobj: pikepdf.Stream, img_name: str, img_array: np.ndarray, *, geometry_kept: bool
+    ) -> pikepdf.Object | None:
+        """A new image XObject drawing ``img_array`` where ``xobj`` draws its
+        stored pixels, or None when the JPEG would not be drawn as the
+        original was (``_jpeg_can_replace``)."""
         import io
 
         from PIL import Image
-
-        try:
-            xobj = page.Resources.XObject[img_name]
-        except (AttributeError, KeyError):
-            logger.warning(f"Could not find image {img_name} to replace")
-            return False
 
         h, w = img_array.shape[:2]
         same_pixels = geometry_kept and (h, w) == (int(xobj.Height), int(xobj.Width))
         if not _jpeg_can_replace(xobj, same_pixels):
             logger.debug(f"Keeping {img_name}: its masks or decoding do not carry over")
-            return False
+            return None
         is_gray = len(img_array.shape) == 2
 
         if is_gray:
@@ -392,17 +371,56 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         buf = io.BytesIO()
         pil_img.save(buf, format="JPEG", quality=95)
 
-        xobj.write(buf.getvalue(), filter=pikepdf.Name.DCTDecode)
-        xobj[pikepdf.Name.Width] = w
-        xobj[pikepdf.Name.Height] = h
-        xobj[pikepdf.Name.ColorSpace] = colorspace
-        xobj[pikepdf.Name.BitsPerComponent] = 8
+        enhanced = xobj.copy()
+        enhanced.write(buf.getvalue(), filter=pikepdf.Name.DCTDecode)
+        enhanced[pikepdf.Name.Width] = w
+        enhanced[pikepdf.Name.Height] = h
+        enhanced[pikepdf.Name.ColorSpace] = colorspace
+        enhanced[pikepdf.Name.BitsPerComponent] = 8
         # The decoder applied /Decode to the samples it decoded, and a zero
         # /SMaskInData describes the JPEG 2000 data just replaced.
         for key in (pikepdf.Name.Decode, pikepdf.Name.SMaskInData):
-            if key in xobj:
-                del xobj[key]
-        return True
+            if key in enhanced:
+                del enhanced[key]
+        return enhanced
+
+
+def _record_image_text(
+    stats: ProcessingStats,
+    page_num: int,
+    image_results: list[OCRResult],
+    rect: pikepdf.Rectangle,
+    image_size: tuple[int, int],
+    frame: DisplayFrame,
+    dpi: int,
+) -> None:
+    """Record the text read from one image the page shows over ``rect`` in
+    the page's one OcrPage, each box where the page shows it, in pixels of
+    the page at ``dpi`` from its top-left corner.
+
+    Several images on one page are one page of OCR: duplicate page_index
+    entries would break the structured OCR output and every per-page metric.
+    """
+    px = dpi / 72
+    scale_x = rect.width / image_size[0] * px
+    scale_y = rect.height / image_size[1] * px
+    left, top = rect.llx * px, (frame.height - rect.ury) * px
+    in_page = [
+        OCRResult(
+            result.text,
+            [[left + x * scale_x, top + y * scale_y] for x, y in result.box],
+            result.confidence,
+        )
+        for result in image_results
+    ]
+    pages = stats.ocr_document.pages
+    if pages and pages[-1].page_index == page_num:
+        pages[-1].text_results += in_page
+        pages[-1].lines = build_ocr_lines_from_results(pages[-1].text_results)
+        stats.total_text_regions += len(in_page)
+        return
+    page_size = (round(frame.width * px), round(frame.height * px))
+    record_ocr_page(stats, page_num, in_page, page_size, dpi)
 
 
 def _displayed_turn(img_pos: ImagePosition, frame: DisplayFrame) -> tuple[bool, int]:
@@ -432,9 +450,9 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
     A stencil mask is painted in the fill color, a color key names colors the
     enhancement changes, a soft mask with /Matte holds colors premultiplied
     in the image's color space, and a JPEG 2000 with /SMaskInData carries its
-    transparency in the data a JPEG would replace. The decoder returns JPEG and JPEG 2000 streams
-    as stored, without their /Decode. A mask image covers the image's square, so
-    it stays aligned only over the same pixels.
+    transparency in the data a JPEG would replace. The decoder returns a CMYK
+    JPEG and a JPEG 2000 as stored, without their /Decode. A mask image covers
+    the image's square, so it stays aligned only over the same pixels.
     """
     soft_mask = xobj.get(pikepdf.Name.SMask)
     if (

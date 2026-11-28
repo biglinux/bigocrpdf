@@ -5,9 +5,11 @@ import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import pikepdf
 
+from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import run_confined
 
@@ -208,52 +210,138 @@ def extract_image_positions(pdf_path: Path) -> dict[int, list[ImagePosition]]:
         }
 
 
-@dataclass
-class PdfImageInfo:
-    """The pixel size of one image entry from ``pdfimages -list``."""
+# An image drawn across at least this much of the page is the page's scan, not
+# an illustration sitting on it.
+FULL_PAGE_COVERAGE = 0.9
 
+# pdfimages -list types that draw through another image: an explicit mask, a
+# soft mask or a stencil (/ImageMask) painting the fill color. An 8-bit soft
+# mask counts too: a mixed-raster scan can hold its text in one.
+_LAYER_IMAGE_TYPES = frozenset({"mask", "smask", "stencil"})
+
+
+class ListedImage(NamedTuple):
+    """One entry of ``pdfimages -list``, with where it lands on the page."""
+
+    page: int
+    index: int
+    kind: str  # image, mask, smask or stencil
     width: int
     height: int
+    color: str
+    encoding: str
+    x_ppi: float
+    y_ppi: float
+    object_number: int | None  # None for an inline image
+
+    def page_coverage(self, page_dim: tuple[float, float]) -> tuple[float, float] | None:
+        """Fraction of the page width and height this image occupies.
+
+        ``pdfimages`` reports the placement resolution, so dividing the pixel
+        count by it recovers the size the image is drawn at, in inches.
+        """
+        if self.x_ppi <= 0 or self.y_ppi <= 0 or page_dim[0] <= 0 or page_dim[1] <= 0:
+            return None
+        drawn_w_pts = self.width / self.x_ppi * 72.0
+        drawn_h_pts = self.height / self.y_ppi * 72.0
+        return drawn_w_pts / page_dim[0], drawn_h_pts / page_dim[1]
+
+    def covers_page(self, page_dim: tuple[float, float] | None) -> bool:
+        """Whether it is drawn across the page; an unknown placement or page
+        size counts as across."""
+        coverage = None if page_dim is None else self.page_coverage(page_dim)
+        return coverage is None or min(coverage) >= FULL_PAGE_COVERAGE
+
+
+def parse_pdfimages_line(line: str) -> ListedImage | None:
+    """One ``pdfimages -list`` entry, or None for a line that is not one."""
+    # Trailing fields are counted from the end because the "object" column
+    # holds two tokens for regular images but one for inline ones.
+    parts = line.split()
+    if len(parts) < 14:
+        return None
+    try:
+        return ListedImage(
+            page=int(parts[0]),
+            index=int(parts[1]),
+            kind=parts[2],
+            width=int(parts[3]),
+            height=int(parts[4]),
+            color=parts[5],
+            encoding=parts[8].lower(),
+            x_ppi=float(parts[-4]),
+            y_ppi=float(parts[-3]),
+            object_number=int(parts[10]) if parts[10].isdigit() else None,
+        )
+    except ValueError:
+        return None
+
+
+def list_pdf_images(pdf_path: Path, page_range: tuple[int, int] | None = None) -> list[ListedImage]:
+    """The entries ``pdfimages -list`` gives for the PDF, of the pages in
+    ``page_range`` when one is given; none when pdfimages fails."""
+    cmd = ["pdfimages", "-list"]
+    if page_range:
+        cmd.extend(["-f", str(page_range[0]), "-l", str(page_range[1])])
+    cmd.append(os.path.abspath(pdf_path))
+    try:
+        result = run_confined(cmd, read=[pdf_path], timeout=PDF_TOOL_TIMEOUT_SECS, check=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.warning(f"pdfimages -list failed: {exc}")
+        return []
+    entries = result.stdout.splitlines()[2:]  # a header line and a rule
+    return [image for line in entries if (image := parse_pdfimages_line(line)) is not None]
+
+
+def page_size_points(page: pikepdf.Page) -> tuple[float, float]:
+    """The page's MediaBox width and height in points, /UserUnit applied."""
+    user_unit = float(page.get("/UserUnit", 1))
+    if not math.isfinite(user_unit) or user_unit <= 0:
+        raise ValueError("PDF page has an invalid UserUnit")
+    return (
+        abs(float(page.mediabox[2]) - float(page.mediabox[0])) * user_unit,
+        abs(float(page.mediabox[3]) - float(page.mediabox[1])) * user_unit,
+    )
+
+
+def layered_pages(
+    images: list[ListedImage], page_sizes: dict[int, tuple[float, float]]
+) -> set[int]:
+    """Pages a mask, soft mask or stencil is drawn across.
+
+    Such a page is typically a mixed-raster scan whose background image lacks
+    the text the layer paints, so it is read from a render of the composite.
+    A small layer, such as a stamp or a logo's transparency, leaves the
+    page's images readable as stored.
+    """
+    return {
+        image.page
+        for image in images
+        if image.kind in _LAYER_IMAGE_TYPES and image.covers_page(page_sizes.get(image.page))
+    }
 
 
 def parse_pdfimages_list(
     pdf_path: Path,
-) -> tuple[dict[int, list[PdfImageInfo]], set[int]]:
-    """Parse ``pdfimages -list`` and return per-page image info.
+) -> tuple[dict[int, list[ListedImage]], set[int]]:
+    """Per-page images of ``pdfimages -list``, and the pages only a render shows.
 
     Returns:
         A tuple of (mapping, render_only_pages) where *mapping* is
-        ``{page_num: [PdfImageInfo, …]}`` (masks/smasks excluded)
-        and *render_only_pages* the pages whose images only a render
-        shows: those with mask entries (DjVu-like FG/BG layers) or a
-        Separation or DeviceN image, which the image decoder does not read.
+        ``{page_num: [ListedImage, …]}`` without masks, soft masks and
+        stencils, and *render_only_pages* the pages whose images only a
+        render shows: those a layer is drawn across (``layered_pages``) or
+        with a Separation or DeviceN image, which the image decoder does not
+        read.
     """
-    try:
-        result = run_confined(
-            ["pdfimages", "-list", os.path.abspath(pdf_path)], read=[pdf_path], timeout=60
-        )
-        if result.returncode != 0:
-            return {}, set()
-    except (OSError, subprocess.SubprocessError) as exc:
-        logger.warning(f"pdfimages -list failed: {exc}")
-        return {}, set()
-
-    mapping: dict[int, list[PdfImageInfo]] = {}
-    render_only_pages: set[int] = set()
-    for line in result.stdout.splitlines()[2:]:  # skip header lines
-        parts = line.split()
-        if len(parts) < 14:
-            continue
-        try:
-            # page num type width height color comp bpc enc interp object ID ...
-            page_num = int(parts[0])
-            img_type = parts[2]
-            width = int(parts[3])
-            height = int(parts[4])
-        except ValueError:
-            continue
-        if img_type in ("mask", "smask") or parts[5] in ("sep", "devn"):
-            render_only_pages.add(page_num)
-        if img_type not in ("mask", "smask"):
-            mapping.setdefault(page_num, []).append(PdfImageInfo(width, height))
-    return mapping, render_only_pages
+    images = list_pdf_images(pdf_path)
+    with pikepdf.open(pdf_path) as pdf:
+        page_sizes = {
+            page_num: page_size_points(page) for page_num, page in enumerate(pdf.pages, 1)
+        }
+    mapping: dict[int, list[ListedImage]] = {}
+    for image in images:
+        if image.kind == "image":
+            mapping.setdefault(image.page, []).append(image)
+    spot_color_pages = {image.page for image in images if image.color in ("sep", "devn")}
+    return mapping, layered_pages(images, page_sizes) | spot_color_pages

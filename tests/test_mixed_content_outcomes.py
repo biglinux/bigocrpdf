@@ -21,7 +21,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
 )
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     ImagePosition,
-    PdfImageInfo,
+    ListedImage,
     extract_image_positions,
     parse_pdfimages_list,
 )
@@ -298,9 +298,46 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
             assert engine._decode_xobject(image, "/Im0") is None
 
 
+def test_flat_page_no_division() -> None:
+    """Guards: regression: a malformed page of no area drawing two images is
+    not measured against its area, which would divide by zero."""
+    images = [ImagePosition(f"/Im{number}", 1, 0, 0, 600, 800) for number in range(2)]
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page(page_size=(612, 792))
+        pdf.pages[0].MediaBox = pikepdf.Array([0, 0, 0, 792])
+
+        assert _mixed_render_candidates(pdf, {1: images}, {}, set(), 128.0) == set()
+
+
+def test_tiny_image_skipped_unread() -> None:
+    """Guards: regression: an image stored in fewer pixels than a line of text
+    needs is skipped whatever size the page draws it at."""
+    engine = BackendEmbeddedImagePipelineMixin()
+    engine.config = OCRConfig()
+    engine._decode_xobject = MagicMock(return_value=None)
+    with pikepdf.new() as pdf:
+        icon = pdf.make_stream(
+            bytes(40 * 20),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=40,
+            Height=20,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+        )
+        frame = DisplayFrame(0, pikepdf.Matrix(), 612, 792)
+        position = ImagePosition("/Im0", 1, 0, 0, 400, 200)
+        stats = ProcessingStats()
+
+        engine._ocr_page_embedded_images([position], {"/Im0": icon}, frame, None, stats, 1)
+
+    engine._decode_xobject.assert_not_called()
+    assert stats.failed_pages == {}
+
+
 def test_page_with_oversized_image_is_rendered() -> None:
     position = ImagePosition(name="/Im0", page_num=1, x=0, y=0, width=595, height=842)
-    scan = PdfImageInfo(width=10_000, height=15_000)
+    scan = ListedImage(1, 0, "image", 10_000, 15_000, "gray", "jpeg", 300, 300, 5)
 
     candidates = _mixed_render_candidates(None, {1: [position]}, {1: [scan]}, set(), 128.0)
 
@@ -324,7 +361,7 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
         engine, None, None, 4, None, positions, stats, None
     )
 
-    assert (commands, read) == (["Hello"], 1)
+    assert (commands, read) == (["Hello"], [positions[2]])
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
 
@@ -656,7 +693,8 @@ def test_unchanged_copy_keeps_pdfa_claim(
 ) -> None:
     """A PDF/A input whose output is not declared PDF/A again, unasked or
     refused, keeps its claim only as the file it was: one the app changed,
-    and did not check, loses it."""
+    and did not check, loses it. A refusal is noted either way, and calls
+    the output a regular PDF only when it is one."""
     from reportlab.pdfgen import canvas
 
     source = tmp_path / "typed.pdf"
@@ -672,7 +710,7 @@ def test_unchanged_copy_keeps_pdfa_claim(
         pdf.save(source)
     output = tmp_path / "output.pdf"
 
-    _run_mixed_pipeline(
+    stats = _run_mixed_pipeline(
         source,
         output,
         image_positions,
@@ -687,6 +725,11 @@ def test_unchanged_copy_keeps_pdfa_claim(
             key for key in ("part", "conformance", "amd") if f"pdfaid:{key}" in metadata
         ] == claim
     assert (output.read_bytes() == source.read_bytes()) is bool(claim)
+    reason = "it uses fonts that are not embedded"
+    notes = [note.text for note in stats.output_notes]
+    regular = f"Saved as a regular PDF, not PDF/A: {reason}"
+    assert (regular in notes) is (convert_to_pdfa and not claim)
+    assert any(reason in note for note in notes) is convert_to_pdfa
 
 
 @requires_pdftotext
@@ -725,6 +768,31 @@ def test_mixed_text_keeps_page_order(tmp_path: Path) -> None:
     order = [text.find(word) for word in ("NATIVEALPHA", "ZEBRAQUOTA", "NATIVEGAMMA")]
     assert -1 not in order, text
     assert max(order[:2]) < order[2], text
+
+
+def test_excluded_page_leaves_mixed_output(tmp_path: Path) -> None:
+    """Guards: regression: a page the editor excludes from OCR is neither
+    published nor in the document's text."""
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "typed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    for word in ("NATIVEALPHA", "NATIVEGAMMA"):
+        document.drawString(72, 740, word)
+        document.showPage()
+    document.save()
+    engine = _mixed_engine(
+        OCRConfig(
+            convert_to_pdfa=False,
+            page_modifications=[{"page_number": 2, "included_for_ocr": False}],
+        )
+    )
+
+    stats = engine._process_mixed_content_pdf(source, tmp_path / "output.pdf")
+
+    with pikepdf.open(tmp_path / "output.pdf") as result:
+        assert len(result.pages) == 1
+    assert ("NATIVEALPHA" in stats.full_text, "NATIVEGAMMA" in stats.full_text) == (True, False)
 
 
 def _read_dark_block(image, *_args) -> list[OCRResult]:
@@ -811,6 +879,39 @@ def test_text_lands_on_its_ink_as_shown(
     rows, columns = _SHOWN_BLOCK
     assert (word.x0, word.x1) == pytest.approx((columns.start, columns.stop), abs=4)
     assert rows.start - 4 <= word.center[1] <= rows.stop + 4
+
+
+@requires_pdftotext
+def test_rendered_page_text_once(tmp_path: Path) -> None:
+    """A rendered page's OCR reads its typed words too: the text layer leaves
+    out what the page already states there, and the record keeps it."""
+    source = tmp_path / "scan.pdf"
+    _scan_page(source, 0, (0, 0))
+    rows, columns = _SHOWN_BLOCK
+    # "Typed" is drawn at (5, 5) in 12 pt Helvetica: 5-35 pt across, its
+    # glyphs 186-197 pt down the 200 pt page.
+    typed = OCRResult("Typed", [[5, 186], [35, 186], [35, 197], [5, 197]], 0.9)
+    block = [
+        [columns.start, rows.start],
+        [columns.stop, rows.start],
+        [columns.stop, rows.stop],
+        [columns.start, rows.stop],
+    ]
+    image_word = OCRResult("ZEBRAQUOTA", block, 0.9)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, fallback_render_dpi=72),
+        _ocr_via_persistent=lambda *_args: [typed, image_word],
+    )
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(source, pdf, str(tmp_path), {}, {1}, set(), stats, None, None)
+        pdf.save(output)
+
+    text = _page_text(output)
+    assert (text.count("Typed"), text.count("ZEBRAQUOTA")) == (1, 1)
+    [page] = stats.ocr_document.pages
+    assert [result.text for result in page.text_results] == ["Typed", "ZEBRAQUOTA"]
 
 
 def _page_with_ocr_layer(path: Path) -> None:
@@ -1112,6 +1213,90 @@ def test_layer_replaced_when_all_read(
     assert boxes == (["ZEBRAQUOTA"] * regions if pipeline == "mixed" else [])
 
 
+def _two_image_page(path: Path) -> None:
+    """A 400x300 pt page drawing a 160x100 px image one point a pixel from
+    (20, 40) down, and a 320x200 px one half a point a pixel from (220, 160)
+    down, each with a dark block."""
+    import zlib
+
+    small = np.full((100, 160), 255, np.uint8)
+    small[30:50, 40:120] = 0
+    large = np.full((200, 320), 255, np.uint8)
+    large[60:100, 80:240] = 0
+    with pikepdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(400, 300))
+        page.Resources = pikepdf.Dictionary(
+            XObject=pikepdf.Dictionary(
+                {
+                    name: pdf.make_stream(
+                        zlib.compress(pixels.tobytes()),
+                        Type=pikepdf.Name.XObject,
+                        Subtype=pikepdf.Name.Image,
+                        Width=pixels.shape[1],
+                        Height=pixels.shape[0],
+                        BitsPerComponent=8,
+                        ColorSpace=pikepdf.Name.DeviceGray,
+                        Filter=pikepdf.Name.FlateDecode,
+                    )
+                    for name, pixels in (("/ImA", small), ("/ImB", large))
+                }
+            )
+        )
+        page.Contents = pdf.make_stream(
+            b"q 160 0 0 100 20 160 cm /ImA Do Q q 160 0 0 100 220 40 cm /ImB Do Q"
+        )
+        pdf.save(path)
+
+
+@pytest.mark.parametrize("pipeline", ["full", "mixed"])
+def test_page_images_recorded_as_one_page(tmp_path: Path, pipeline: str) -> None:
+    """The text read from two images of one page is recorded as one page,
+    each word where the page shows it, in pixels of the page at the OCR
+    resolution."""
+    source = tmp_path / "figures.pdf"
+    _two_image_page(source)
+    config = OCRConfig(enhance_embedded_images=False)
+    engine = _mixed_engine(config, _ocr_via_persistent=_read_dark_block)
+    stats = ProcessingStats()
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        if pipeline == "full":
+            engine._ocr_native_text_page_image_overlays(
+                pdf, extract_image_positions(source), None, stats, None
+            )
+        else:
+            engine._run_mixed_ocr_pass(
+                source,
+                pdf,
+                str(tmp_path),
+                extract_image_positions(source),
+                set(),
+                set(),
+                stats,
+                None,
+                None,
+            )
+
+    [page] = stats.ocr_document.pages
+    px = config.dpi / 72
+    # Block A spans x 60-140 and y 70-90 pt from the page's top-left, block B
+    # x 260-340 and y 190-210 pt.
+    blocks = [(60, 70, 140, 90), (260, 190, 340, 210)]
+    expected = [
+        [
+            [left * px, top * px],
+            [right * px, top * px],
+            [right * px, bottom * px],
+            [left * px, bottom * px],
+        ]
+        for left, top, right, bottom in blocks
+    ]
+    assert (page.page_index, page.width_px, page.height_px) == (1, round(400 * px), round(300 * px))
+    assert [result.box for result in page.text_results] == [
+        [pytest.approx(point) for point in box] for box in expected
+    ]
+    assert stats.total_text_regions == 2
+
+
 @pytest.mark.parametrize("figure_b_reads", [True, False])
 def test_kept_layer_keeps_its_pixels(tmp_path: Path, figure_b_reads: bool) -> None:
     """A figure read on a page that keeps its earlier layer stays as stored,
@@ -1154,6 +1339,58 @@ def test_kept_layer_keeps_its_pixels(tmp_path: Path, figure_b_reads: bool) -> No
         assert kept == (stored, 160, pikepdf.Name.FlateDecode)
 
 
+@pytest.mark.parametrize("keeper", [1, 2])
+def test_shared_figure_kept_under_kept_layer(tmp_path: Path, keeper: int) -> None:
+    """A figure two pages draw stays as stored on the page that keeps its
+    earlier layer, before or after the page that reads it and draws it
+    enhanced."""
+    source = tmp_path / "shared.pdf"
+    _two_figure_page(source, "foreign", figure_b_reads=False)
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        figure = pdf.pages[0].Resources.XObject.ImA
+        stored = figure.read_raw_bytes()
+        reader = pdf.add_blank_page(page_size=(400, 300))
+        reader.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(ImA=figure))
+        reader.Contents = pdf.make_stream(b"q 160 0 0 100 20 160 cm /ImA Do Q")
+        if keeper == 2:
+            pdf.pages.reverse()
+        pdf.save(source)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=True, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    engine.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img[2:-2, 2:-2],
+        geometry_applied=False,
+        crop_applied=True,
+    )
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            set(),
+            set(),
+            stats,
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    with pikepdf.open(output) as result:
+        drawn = [
+            (page.Resources.XObject.ImA.read_raw_bytes(), int(page.Resources.XObject.ImA.Width))
+            for page in result.pages
+        ]
+    reader_figure = drawn[2 - keeper]
+    assert drawn[keeper - 1] == (stored, 160)
+    assert reader_figure[1] == 156
+    assert set(stats.failed_pages) == {keeper}
+
+
 def test_image_box_measured_from_page_top() -> None:
     """A word at the top of an image drawn 500-600 pt up a 792 pt page starts 192 pt down."""
     frame = DisplayFrame(0, pikepdf.Matrix(), 612, 792)
@@ -1167,6 +1404,132 @@ def test_image_box_measured_from_page_top() -> None:
     [box] = stats.ocr_boxes
     assert box.y_percent == pytest.approx(100 * 192 / 792)
     assert box.x_percent == pytest.approx(100 * 100 / 612)
+
+
+def _layered_text_pdf(path: Path) -> None:
+    """A typed PDF over scans: page 1 paints its body text in a page-wide
+    stencil over a blank scan, page 2 as the soft mask of a black scan; page
+    3 holds its text in the scan, with a 60 pt logo drawn through a soft mask
+    in a corner."""
+    import zlib
+
+    from PIL import Image, ImageDraw
+    from reportlab.pdfgen import canvas
+
+    def image(pdf, pixels, **extra):
+        return pdf.make_stream(
+            zlib.compress(pixels.tobytes()),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=pixels.width,
+            Height=pixels.height,
+            BitsPerComponent=1 if pixels.mode == "1" else 8,
+            Filter=pikepdf.Name.FlateDecode,
+            **extra,
+        )
+
+    document = canvas.Canvas(str(path), pagesize=(612, 792))
+    for _page in range(3):
+        document.drawString(5, 5, "Typed")
+        document.showPage()
+    document.save()
+    text_block = (100, 200, 300, 230)
+    stencil = Image.new("1", (612, 792), 1)
+    ImageDraw.Draw(stencil).rectangle(text_block, fill=0)
+    alpha = Image.new("L", (612, 792), 0)
+    ImageDraw.Draw(alpha).rectangle(text_block, fill=255)
+    scan = Image.new("L", (612, 792), 255)
+    ImageDraw.Draw(scan).rectangle(text_block, fill=0)
+    gray = pikepdf.Name.DeviceGray
+    full_page = b"q 612 0 0 792 0 0 cm /Bg Do Q "
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        drawings = (
+            (
+                full_page + b"q 0 g 612 0 0 792 0 0 cm /Fg Do Q",
+                {
+                    "/Bg": image(pdf, Image.new("L", (612, 792), 255), ColorSpace=gray),
+                    "/Fg": image(pdf, stencil, ImageMask=True),
+                },
+            ),
+            (
+                full_page,
+                {
+                    "/Bg": image(
+                        pdf,
+                        Image.new("L", (612, 792), 0),
+                        ColorSpace=gray,
+                        SMask=image(pdf, alpha, ColorSpace=gray),
+                    )
+                },
+            ),
+            (
+                full_page + b"q 60 0 0 60 500 40 cm /Logo Do Q",
+                {
+                    "/Bg": image(pdf, scan, ColorSpace=gray),
+                    "/Logo": image(
+                        pdf,
+                        Image.new("L", (60, 60), 200),
+                        ColorSpace=gray,
+                        SMask=image(pdf, Image.new("L", (60, 60), 255), ColorSpace=gray),
+                    ),
+                },
+            ),
+        )
+        for page, (content, drawn) in zip(pdf.pages, drawings, strict=True):
+            # The typed pages share one resource dictionary.
+            page.Resources = pikepdf.Dictionary(
+                {**dict(page.Resources.items()), "/XObject": pikepdf.Dictionary(drawn)}
+            )
+            page.contents_add(pdf.make_stream(content))
+        pdf.save(path)
+
+
+def _read_ink_block(image, *_args) -> list[OCRResult]:
+    """A recognizer reading dark ink on a light image as one word, where it lies."""
+    gray = image if image.ndim == 2 else image.mean(axis=2)
+    dark = gray < 128
+    if not 0 < dark.mean() < 0.5:
+        return []
+    ys, xs = np.nonzero(dark)
+    left, top, right, bottom = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    box = [[left, top], [right, top], [right, bottom], [left, bottom]]
+    return [OCRResult(text="ZEBRAQUOTA", box=box, confidence=0.9)]
+
+
+@requires_pdftotext
+def test_page_wide_layer_text_read(tmp_path: Path) -> None:
+    """Body text a page-wide stencil or soft mask paints is read from the
+    page as drawn, not from the blank or black scan under it; a logo's soft
+    mask leaves its page's scan to be read as it is stored."""
+    source = tmp_path / "layered.pdf"
+    _layered_text_pdf(source)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_ink_block,
+    )
+    image_positions = extract_image_positions(source)
+    pdfimages_map, render_only_pages = parse_pdfimages_list(source)
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        render_candidates = _mixed_render_candidates(
+            pdf, image_positions, pdfimages_map, render_only_pages, 128.0
+        )
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            image_positions,
+            render_candidates,
+            set(),
+            ProcessingStats(),
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    pages = _page_text(output).split("\f")
+    assert render_candidates == {1, 2}
+    assert ["ZEBRAQUOTA" in text for text in pages[:3]] == [True, True, True]
 
 
 def test_spot_color_image_pages_are_rendered(tmp_path: Path) -> None:

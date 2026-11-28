@@ -7,6 +7,7 @@ and plain-text formatting to:
   - odf_builder       (ODF document generation)
 """
 
+import functools
 import re
 import threading
 from collections.abc import Callable
@@ -134,7 +135,7 @@ def _build_paragraph_element(
     para_is_indented: bool,
 ) -> DocElement | None:
     """Build a DocElement from accumulated paragraph lines."""
-    text = re.sub(r"\s{2,}", " ", " ".join(para_buf)).strip()
+    text = re.sub(r"\s{2,}", " ", functools.reduce(_joined_lines, para_buf, "")).strip()
     if not text:
         return None
     ind = 0
@@ -356,6 +357,20 @@ def _flush_paragraph(
     return False
 
 
+# A line ending in a letter and a hyphen breaks a word the next line ends.
+_BROKEN_WORD_END = re.compile(r"[^\W\d_]-$")
+
+
+def _joined_lines(text: str, line: str) -> str:
+    """``line`` continuing ``text``: after a space, or after nothing where
+    ``text`` breaks a word; the hyphen stays, as the line showed it."""
+    text = text.rstrip()
+    if not text:
+        return line.strip()
+    separator = "" if _BROKEN_WORD_END.search(text) else " "
+    return text + separator + line.lstrip()
+
+
 def fix_cross_page_breaks(
     all_pages: list[list[DocElement]],
 ) -> list[list[DocElement]]:
@@ -373,7 +388,7 @@ def fix_cross_page_breaks(
             and last.text.rstrip()[-1:] in (",", "-", "\u2013", "\u2014")
             and first.text.lstrip()[:1].islower()
         ):
-            last.text = last.text.rstrip() + " " + first.text.lstrip()
+            last.text = _joined_lines(last.text, first.text)
             if last.raw_lines:
                 last.raw_lines.extend(first.raw_lines or [first.text.lstrip()])
             all_pages[i + 1].pop(0)

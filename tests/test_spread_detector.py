@@ -172,3 +172,35 @@ class TestSplitTextBySpreads:
         result = split_text_by_spreads("", boxes, split_map)
         assert "Left line 1" in result
         assert "Right line 1" in result
+
+
+def test_text_without_boxes_kept_whole():
+    """A spread on page 1 does not cost page 2, typed and so without OCR
+    boxes, its text: the export keeps the extracted text as it is."""
+    boxes = [
+        _make_box(5, 15, page_num=1, y=10, text="Left line 1"),
+        _make_box(8, 12, page_num=1, y=20, text="Left line 2"),
+        _make_box(55, 15, page_num=1, y=10, text="Right line 1"),
+        _make_box(60, 12, page_num=1, y=20, text="Right line 2"),
+        _make_box(10, 60, page_num=3, y=10, text="Closing line"),
+    ]
+    _boxes, split_map = detect_and_split_spreads(boxes)
+    text = "Left line 1 Right line 1\nLeft line 2 Right line 2\n\nTyped native page\n\nClosing line"
+
+    assert split_map == {1: (1, 2)}
+    assert split_text_by_spreads(text, boxes, split_map) == text
+
+
+def test_text_of_boxes_alone_is_split():
+    boxes = [
+        _make_box(5, 15, page_num=1, y=10, text="Left line 1"),
+        _make_box(8, 12, page_num=1, y=20, text="Left line 2"),
+        _make_box(55, 15, page_num=1, y=10, text="Right line 1"),
+        _make_box(60, 12, page_num=1, y=20, text="Right line 2"),
+    ]
+    _boxes, split_map = detect_and_split_spreads(boxes)
+    text = "Left line 1 Right line 1\nLeft line 2 Right line 2"
+
+    assert split_text_by_spreads(text, boxes, split_map) == (
+        "Left line 1\nLeft line 2\n\nRight line 1\nRight line 2"
+    )

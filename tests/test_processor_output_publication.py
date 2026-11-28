@@ -1167,6 +1167,39 @@ def test_reset_during_a_run_keeps_its_settings(
     assert processor._get_output_file_path(str(source)) == str(chosen / "scan-ocr.pdf")
 
 
+@pytest.mark.parametrize("now_split", [True, False])
+def test_rerun_keeps_the_family_mode(tmp_path: Path, now_split: bool) -> None:
+    """An overwrite that turns a single output into a split family, or back,
+    gives every new file the narrowest mode of the files it replaces."""
+    source = tmp_path / "scan.pdf"
+    _write_pdf(source)
+    source.chmod(0o644)
+    if now_split:
+        _write_pdf(tmp_path / "out.pdf")
+        (tmp_path / "out.pdf").chmod(0o600)
+        targets = [tmp_path / "out-01.pdf", tmp_path / "out-02.pdf"]
+    else:
+        for index in (1, 2):
+            _write_family_part(tmp_path / f"out-0{index}.pdf", "out.pdf", index, 2)
+        (tmp_path / "out-01.pdf").chmod(0o640)
+        (tmp_path / "out-02.pdf").chmod(0o604)
+        targets = [tmp_path / "out.pdf"]
+    staged = [tmp_path / f".staged-{number}" for number in range(len(targets))]
+    for path in staged:
+        _write_pdf(path)
+
+    published = publish_ocr_pdfs(
+        list(zip(staged, targets, strict=True)),
+        overwrite=True,
+        family_root=tmp_path / "out.pdf",
+        source=source,
+    )
+
+    assert published == targets
+    # 0o640 and 0o604 both allow only what 0o600 allows.
+    assert [path.stat().st_mode & 0o777 for path in published] == [0o600] * len(targets)
+
+
 class _CancelledOnSecondRead(OcrProcessor):
     """A cancel that clears ``on_file_complete`` right after its first read."""
 

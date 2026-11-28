@@ -71,6 +71,54 @@ def test_cross_page_merge_preserves_raw_lines_in_plain_text() -> None:
     assert text.index("continued here") < text.index("--- Page 2 ---")
 
 
+def test_structured_odt_keeps_each_page_size(tmp_path: Path) -> None:
+    """An A5 and a US Letter page scanned at 300 dpi keep their real sizes,
+    148 x 210 mm and 8.5 x 11 in; a page without a size takes the first
+    page's."""
+    document = OcrDocument(
+        pages=[
+            OcrPage(page_index=1, width_px=1748, height_px=2480, dpi=300),
+            OcrPage(page_index=2, width_px=2550, height_px=3300, dpi=300),
+            OcrPage(page_index=3, width_px=0, height_px=0, dpi=300),
+        ]
+    )
+
+    with patch("bigocrpdf.services.ocr.ocr_document_export.create_odf") as create:
+        convert_ocr_document_to_odf(document, str(tmp_path / "out.odt"))
+
+    sizes = create.call_args.kwargs["page_sizes_cm"]
+    expected = [(14.8, 21.0), (21.59, 27.94), (14.8, 21.0)]
+    assert [pytest.approx(size, abs=0.01) for size in expected] == sizes
+
+
+def test_word_hyphenated_across_pages_joins_whole() -> None:
+    """A paragraph ending in 'infor-' continues with 'mation' on the next
+    page as one word, as it does across two lines of a page."""
+    pages = [
+        [DocElement("paragraph", "Full infor-", raw_lines=["Full infor-"])],
+        [DocElement("paragraph", "mation follows", raw_lines=["mation follows"])],
+    ]
+
+    [[paragraph], []] = fix_cross_page_breaks(pages)
+
+    assert paragraph.text == "Full infor-mation follows"
+
+
+def test_word_hyphenated_across_lines_joins_whole() -> None:
+    from bigocrpdf.utils.tsv_odf_converter import process_page
+
+    [paragraph] = process_page(
+        [
+            Word("Full", 72, 100, 30, 11),
+            Word("infor-", 106, 100, 40, 11),
+            Word("mation", 72, 114, 45, 11),
+            Word("follows", 121, 114, 45, 11),
+        ]
+    )
+
+    assert paragraph.text == "Full infor-mation follows"
+
+
 def test_ocr_document_text_preserves_page_order() -> None:
     document = OcrDocument(
         pages=[
@@ -148,7 +196,8 @@ def test_ocr_document_markdown_uses_structured_table_rows(tmp_path: Path) -> Non
                 page_index=1,
                 width_px=800,
                 height_px=1000,
-                dpi=300,
+                # Laid out in points, the units the layout analysis takes.
+                dpi=72,
                 text_results=[
                     OCRResult("Name", _box(20, 20, 40), 0.99),
                     OCRResult("Age", _box(180, 20, 30), 0.99),
@@ -177,7 +226,8 @@ def test_ocr_document_splits_form_separators_into_table_columns() -> None:
                 page_index=1,
                 width_px=800,
                 height_px=1000,
-                dpi=300,
+                # Laid out in points, the units the layout analysis takes.
+                dpi=72,
                 text_results=[
                     OCRResult("Name:Alice", _box(20, 20, 260), 0.99),
                     OCRResult("Date:2026", _box(20, 42, 260), 0.99),
@@ -254,8 +304,8 @@ def test_ocr_document_odt_export_writes_content_xml(tmp_path: Path) -> None:
         pages=[
             OcrPage(
                 page_index=1,
-                width_px=600,
-                height_px=800,
+                width_px=2480,
+                height_px=3508,
                 dpi=300,
                 text_results=[OCRResult("Contract heading", _box(20, 20, 120), 0.97)],
             )
@@ -270,7 +320,8 @@ def test_ocr_document_odt_export_writes_content_xml(tmp_path: Path) -> None:
         content = odt.read("content.xml").decode("utf-8")
         styles = odt.read("styles.xml").decode("utf-8")
     assert "Contract heading" in content
-    assert 'fo:page-width="22.27cm"' in styles
+    # A4 scanned at 300 dpi keeps its 210 x 297 mm.
+    assert 'fo:page-width="21.00cm"' in styles
     assert 'fo:page-height="29.70cm"' in styles
 
 
@@ -284,7 +335,7 @@ def test_ocr_document_odt_sizes_each_page(tmp_path: Path) -> None:
                 dpi=300,
                 text_results=[OCRResult(f"Page {page_index} text", _box(20, 20, 120), 0.97)],
             )
-            for page_index, width_px, height_px in ((1, 600, 800), (2, 1200, 800))
+            for page_index, width_px, height_px in ((1, 2480, 3508), (2, 3508, 2480))
         ]
     )
     output_path = tmp_path / "out.odt"
@@ -294,8 +345,8 @@ def test_ocr_document_odt_sizes_each_page(tmp_path: Path) -> None:
     with zipfile.ZipFile(output_path) as odt:
         content = odt.read("content.xml").decode("utf-8")
         styles = odt.read("styles.xml").decode("utf-8")
-    assert 'fo:page-width="22.27cm" fo:page-height="29.70cm"' in styles
-    assert 'fo:page-width="29.70cm" fo:page-height="19.80cm"' in styles
+    assert 'fo:page-width="21.00cm" fo:page-height="29.70cm"' in styles
+    assert 'fo:page-width="29.70cm" fo:page-height="21.00cm"' in styles
     assert 'style:master-page-name="SourceMaster2"' in content
 
 
@@ -807,7 +858,8 @@ def test_write_ocr_document_json_enriches_layout_blocks(tmp_path: Path) -> None:
                 page_index=1,
                 width_px=800,
                 height_px=1000,
-                dpi=300,
+                # Laid out in points, the units the layout analysis takes.
+                dpi=72,
                 text_results=[
                     OCRResult("Name", _box(20, 20, 40), 0.99),
                     OCRResult("Age", _box(180, 20, 30), 0.99),
@@ -1016,6 +1068,66 @@ def test_ocr_document_sidecar_invalid_document_shape_fails_clearly(tmp_path: Pat
         assert "Invalid OCR JSON" in str(exc)
     else:
         raise AssertionError("Structurally invalid OCR sidecar was accepted")
+
+
+_ONE_PAGE = {"page_index": 1, "width_px": 100, "height_px": 100, "dpi": 300}
+
+
+@pytest.mark.parametrize(
+    ("page", "field"),
+    [
+        ({"text_results": ["Alpha"]}, "pages[0].text_results[0]"),
+        ({"text_results": [{"text": "Alpha", "box": [[0, 0], [1]]}]}, "box"),
+        ({"lines": [{"text": "Alpha", "bbox": [1, 2]}]}, "pages[0].lines[0].bbox"),
+        (
+            {"lines": [{"text": "Alpha", "words": [{"text": "Alpha", "bbox": [1, 2]}]}]},
+            "pages[0].lines[0].words[0].bbox",
+        ),
+        ({"lines": [{"text": "Alpha", "bbox": [0, 0, 1, "nan"]}]}, "pages[0].lines[0].bbox"),
+        ({"layout_blocks": [{"kind": "table", "rows": [[]]}]}, "rows"),
+        ({"layout_blocks": [{"kind": "table", "rows": ["Alpha"]}]}, "rows"),
+    ],
+    ids=[
+        "string result",
+        "short point",
+        "short bbox",
+        "short word bbox",
+        "nan",
+        "empty row",
+        "text row",
+    ],
+)
+def test_sidecar_of_wrong_shape_refused(tmp_path: Path, page: dict, field: str) -> None:
+    """A sidecar whose entries the exports cannot read is refused when
+    loaded, naming the field, rather than failing an export later."""
+    pdf_path = tmp_path / "out.pdf"
+    document = {"diagnostics": {}, "pages": [{**_ONE_PAGE, **page}]}
+    ocr_document_json_path(pdf_path).write_text(
+        json.dumps({"version": 1, "document": document}), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match=re.escape(field)):
+        _load_json(pdf_path, allow_unverified_legacy=True)
+
+
+def test_sidecar_of_contract_shape_loads(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "out.pdf"
+    page = {
+        **_ONE_PAGE,
+        "text_results": [{"text": "Alpha", "box": [[0, 0], [9, 0], [9, 4], [0, 4]]}],
+        "lines": [
+            {"text": "Alpha", "bbox": [0, 0, 9, 4], "words": [{"text": "Alpha", "bbox": []}]}
+        ],
+        "layout_blocks": [{"kind": "table", "rows": [["Alpha", "1"]]}],
+    }
+    ocr_document_json_path(pdf_path).write_text(
+        json.dumps({"version": 1, "document": {"pages": [page]}}), encoding="utf-8"
+    )
+
+    document = _load_json(pdf_path, allow_unverified_legacy=True)
+
+    assert document is not None
+    assert document.pages[0].layout_blocks[0].rows == [["Alpha", "1"]]
 
 
 def test_ocr_document_sidecar_invalid_version_fails_clearly(tmp_path: Path) -> None:
