@@ -30,7 +30,7 @@ class CheckpointData:
         files_to_process: Original list of files queued for processing
         files_completed: List of files that have been successfully processed
         files_failed: List of files that failed processing
-        output_files: Mapping of input files to their output files
+        output_files: Published outputs of each completed input, in page order
         file_errors: Mapping of failed input files to their last error
         file_modifications: Serialized editor state keyed by input file
         original_file_paths: Person's file behind each generated input
@@ -44,7 +44,7 @@ class CheckpointData:
     files_to_process: list[str] = field(default_factory=list)
     files_completed: list[str] = field(default_factory=list)
     files_failed: list[str] = field(default_factory=list)
-    output_files: dict[str, str] = field(default_factory=dict)
+    output_files: dict[str, list[str]] = field(default_factory=dict)
     file_errors: dict[str, str] = field(default_factory=dict)
     file_modifications: dict[str, Any] = field(default_factory=dict)
     original_file_paths: dict[str, str] = field(default_factory=dict)
@@ -131,12 +131,12 @@ class CheckpointManager:
 
         return session_id
 
-    def mark_file_completed(self, input_file: str, output_file: str) -> None:
+    def mark_file_completed(self, input_file: str, output_files: list[str]) -> None:
         """Mark a file as successfully processed.
 
         Args:
             input_file: Path to the input file
-            output_file: Path to the generated output file
+            output_files: Every file published for it, in page order
         """
         if not self._current_checkpoint:
             logger.warning("No active checkpoint session")
@@ -152,7 +152,7 @@ class CheckpointManager:
         if (
             input_file in checkpoint.files_completed
             and input_file not in checkpoint.files_failed
-            and checkpoint.output_files.get(input_file) == output_file
+            and checkpoint.output_files.get(input_file) == output_files
             and input_file not in checkpoint.file_errors
         ):
             return
@@ -161,7 +161,7 @@ class CheckpointManager:
         checkpoint.file_errors.pop(input_file, None)
         if input_file not in checkpoint.files_completed:
             checkpoint.files_completed.append(input_file)
-        checkpoint.output_files[input_file] = output_file
+        checkpoint.output_files[input_file] = list(output_files)
         checkpoint.last_update = time.time()
 
         self._save_checkpoint()
@@ -309,11 +309,11 @@ class CheckpointManager:
         processed = set(checkpoint.files_completed) | set(checkpoint.files_failed)
         return [path for path in checkpoint.files_to_process if path in processed]
 
-    def get_output_files(self) -> dict[str, str]:
-        """Return the output of each completed file of the active checkpoint."""
+    def get_output_files(self) -> dict[str, list[str]]:
+        """Return the outputs of each completed file of the active checkpoint."""
         if not self._current_checkpoint:
             return {}
-        return dict(self._current_checkpoint.output_files)
+        return copy.deepcopy(self._current_checkpoint.output_files)
 
     def get_original_file_paths(self) -> dict[str, str]:
         """Return the person's file behind each generated input of the active checkpoint."""
@@ -411,7 +411,7 @@ def _keep_finished_files(earlier: CheckpointData, checkpoint: CheckpointData) ->
     checkpoint.files_completed = [path for path in earlier.files_completed if path in finished]
     checkpoint.files_failed = [path for path in earlier.files_failed if path in finished]
     checkpoint.output_files = {
-        path: output for path, output in earlier.output_files.items() if path in finished
+        path: outputs for path, outputs in earlier.output_files.items() if path in finished
     }
     checkpoint.file_errors = {
         path: error for path, error in earlier.file_errors.items() if path in finished
@@ -439,7 +439,7 @@ def _checkpoint_from_document(document: object) -> CheckpointData:
     if not set(files_failed).issubset(queued_files):
         raise ValueError("failed checkpoint files must belong to the queue")
 
-    output_files = _string_mapping(document.get("output_files", {}), "output_files")
+    output_files = _output_mapping(document.get("output_files", {}))
     file_errors = _string_mapping(document.get("file_errors", {}), "file_errors")
     file_modifications = _object_mapping(
         document.get("file_modifications", {}), "file_modifications"
@@ -460,7 +460,9 @@ def _checkpoint_from_document(document: object) -> CheckpointData:
     ]
     completed_set = set(files_completed)
     failed_set = set(files_failed)
-    output_files = {path: output for path, output in output_files.items() if path in completed_set}
+    output_files = {
+        path: outputs for path, outputs in output_files.items() if path in completed_set
+    }
     file_errors = {path: error for path, error in file_errors.items() if path in failed_set}
     file_modifications = {
         path: modifications
@@ -508,6 +510,16 @@ def _string_mapping(value: object, field_name: str) -> dict[str, str]:
     ):
         raise ValueError(f"checkpoint {field_name} must map strings to strings")
     return dict(value)
+
+
+def _output_mapping(value: object) -> dict[str, list[str]]:
+    """Each input's outputs; earlier versions recorded only the first, as a string."""
+    if not isinstance(value, dict) or any(not isinstance(key, str) for key in value):
+        raise ValueError("checkpoint output_files must be an object with string keys")
+    return {
+        path: [outputs] if isinstance(outputs, str) else _string_list(outputs, "output_files")
+        for path, outputs in value.items()
+    }
 
 
 def _object_mapping(value: object, field_name: str) -> dict[str, Any]:

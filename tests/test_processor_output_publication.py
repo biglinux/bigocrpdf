@@ -565,7 +565,7 @@ def test_success_marks_checkpoint_without_ui_callback(tmp_path: Path) -> None:
 
     checkpoint.mark_file_completed.assert_called_once_with(
         "input.pdf",
-        str(tmp_path / "out.pdf"),
+        [str(tmp_path / "out.pdf")],
     )
 
 
@@ -600,7 +600,7 @@ def test_split_uses_first_part_as_primary_and_counts_one_input(
     second_output = str(tmp_path / "out-part-2.pdf")
     assert should_continue is True
     assert processor.settings.processed_files == [first_output, second_output]
-    checkpoint.mark_file_completed.assert_called_once_with(__file__, first_output)
+    checkpoint.mark_file_completed.assert_called_once_with(__file__, [first_output, second_output])
     callback.assert_called_once_with(__file__, [first_output, second_output], "", [])
     assert processor._record_processing_history.call_args.args[1] == first_output
     assert processor.get_completed_input_count() == 1
@@ -826,7 +826,7 @@ def test_resumed_batch_never_reuses_a_name_its_finished_files_took(tmp_path: Pat
     interrupted._setup_processing()
     first_output = interrupted._get_output_file_path(str(first))
     assert first_output == str(destination / "scan-ocr.pdf")
-    interrupted.checkpoint_manager.mark_file_completed(str(first), first_output)
+    interrupted.checkpoint_manager.mark_file_completed(str(first), [first_output])
 
     # The second run is interrupted too before it finishes the batch.
     for _run in range(2):
@@ -857,7 +857,7 @@ def test_resumed_batch_keeps_the_text_copy_names_its_finished_files_took(
     interrupted._setup_processing()
     first_output = interrupted._get_output_file_path(str(first))
     assert interrupted.claim_text_copy_path(first_output) == txt / "scan-ocr.txt"
-    interrupted.checkpoint_manager.mark_file_completed(str(first), first_output)
+    interrupted.checkpoint_manager.mark_file_completed(str(first), [first_output])
     resumed = OcrProcessor(
         _batch_settings(Path(), txt),  # type: ignore[arg-type]
         checkpoint_manager=CheckpointManager(tmp_path / "state"),
@@ -869,6 +869,41 @@ def test_resumed_batch_keeps_the_text_copy_names_its_finished_files_took(
 
     assert second_output == str(second.parent / "scan-ocr.pdf")
     assert resumed.claim_text_copy_path(second_output) == txt / "scan-ocr-1.txt"
+
+
+def test_resumed_batch_keeps_the_text_copy_names_of_every_split_part(tmp_path: Path) -> None:
+    from bigocrpdf.utils.checkpoint_manager import CheckpointManager
+
+    txt = tmp_path / "txt"
+    first, second = tmp_path / "a" / "scan.pdf", tmp_path / "b" / "scan.pdf"
+    settings = _batch_settings(Path(), txt)
+    settings.selected_files = [str(first), str(second)]
+    interrupted = OcrProcessor(
+        settings,  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+    interrupted.on_file_complete = None
+    interrupted._setup_processing()
+    parts = [str(first.parent / "scan-ocr-01.pdf"), str(first.parent / "scan-ocr-02.pdf")]
+    for part in parts:
+        interrupted.claim_text_copy_path(part)
+    interrupted._record_file_processing_result(
+        str(first), parts, True, "", [], interrupted.checkpoint_manager
+    )
+    resumed = OcrProcessor(
+        _batch_settings(Path(), txt),  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+
+    assert resumed.resume_previous_session() is True
+    resumed._setup_processing()
+
+    assert resumed.claim_text_copy_path(str(second.parent / "scan-ocr-01.pdf")) == (
+        txt / "scan-ocr-01-1.txt"
+    )
+    assert resumed.claim_text_copy_path(str(second.parent / "scan-ocr-02.pdf")) == (
+        txt / "scan-ocr-02-1.txt"
+    )
 
 
 # The split family's XMP namespace: a format stored inside every split part.

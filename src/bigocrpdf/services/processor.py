@@ -251,8 +251,9 @@ class OcrProcessor:
         originals = checkpoint.get_original_file_paths()
         for path in checkpoint.get_processed_files():
             self._claim_output_path_for(originals.get(path, path))
-        for output in checkpoint.get_output_files().values():
-            self.claim_text_copy_path(output)
+        for outputs in checkpoint.get_output_files().values():
+            for output in outputs:
+                self.claim_text_copy_path(output)
 
     def _process_all_files(self) -> None:
         """Process all selected files in sequence."""
@@ -369,7 +370,7 @@ class OcrProcessor:
         checkpoint,
     ) -> None:
         if success:
-            checkpoint.mark_file_completed(file_path, output_files[0])
+            checkpoint.mark_file_completed(file_path, output_files)
             if self.on_file_complete:
                 self.on_file_complete(file_path, output_files, extracted_text, ocr_boxes)
         else:

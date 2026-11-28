@@ -36,7 +36,7 @@ class TestCheckpointManager:
         with tempfile.TemporaryDirectory() as d:
             cm = self._make_manager(d)
             cm.start_session(["file1.pdf"])
-            cm.mark_file_completed("file1.pdf", "output1.pdf")
+            cm.mark_file_completed("file1.pdf", ["output1.pdf"])
             cm.complete_session()
             assert cm.has_incomplete_session() is False
 
@@ -44,7 +44,7 @@ class TestCheckpointManager:
         with tempfile.TemporaryDirectory() as d:
             cm = self._make_manager(d)
             cm.start_session(["a.pdf", "b.pdf"])
-            cm.mark_file_completed("a.pdf", "a_out.pdf")
+            cm.mark_file_completed("a.pdf", ["a_out.pdf"])
             info = cm.get_incomplete_session_info()
             assert info is not None
             assert info.get("completed_files", 0) == 1
@@ -62,7 +62,7 @@ class TestCheckpointManager:
         with tempfile.TemporaryDirectory() as d:
             cm = self._make_manager(d)
             cm.start_session(["a.pdf", "b.pdf"])
-            cm.mark_file_completed("a.pdf", "a_out.pdf")
+            cm.mark_file_completed("a.pdf", ["a_out.pdf"])
             result = cm.resume_session()
             assert result is not None
             remaining, _ = result
@@ -137,18 +137,18 @@ class TestCheckpointManager:
         manager = self._make_manager(tmp_path)
         manager.start_session(["file.pdf", "other.pdf"])
         manager.mark_file_failed("file.pdf", "first failure")
-        manager.mark_file_completed("file.pdf", "output.pdf")
+        manager.mark_file_completed("file.pdf", ["output.pdf"])
 
         checkpoint = manager._current_checkpoint
         assert checkpoint is not None
         assert checkpoint.files_completed == ["file.pdf"]
         assert checkpoint.files_failed == []
-        assert checkpoint.output_files == {"file.pdf": "output.pdf"}
+        assert checkpoint.output_files == {"file.pdf": ["output.pdf"]}
         assert checkpoint.file_errors == {}
 
         checkpoint_path = tmp_path / "checkpoint.json"
         completed_state = checkpoint_path.read_text(encoding="utf-8")
-        manager.mark_file_completed("file.pdf", "output.pdf")
+        manager.mark_file_completed("file.pdf", ["output.pdf"])
         assert checkpoint_path.read_text(encoding="utf-8") == completed_state
 
         manager.mark_file_failed("file.pdf", "retry failed")
@@ -195,7 +195,7 @@ class TestCheckpointManager:
     def test_complete_session_refuses_to_hide_pending_files(self, tmp_path: Path):
         manager = self._make_manager(tmp_path)
         manager.start_session(["done.pdf", "pending.pdf"])
-        manager.mark_file_completed("done.pdf", "done-output.pdf")
+        manager.mark_file_completed("done.pdf", ["done-output.pdf"])
 
         manager.complete_session()
 
@@ -227,7 +227,7 @@ class TestCheckpointManager:
         checkpoint_path = tmp_path / "checkpoint.json"
         started_state = checkpoint_path.read_text(encoding="utf-8")
 
-        manager.mark_file_completed("other.pdf", "other-output.pdf")
+        manager.mark_file_completed("other.pdf", ["other-output.pdf"])
         manager.mark_file_failed("other.pdf", "failure")
 
         assert checkpoint_path.read_text(encoding="utf-8") == started_state
