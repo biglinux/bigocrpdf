@@ -6,6 +6,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import pikepdf
 
@@ -72,14 +73,38 @@ def record_image_failure(
     stats.failed_pages[page_num] = f"{earlier}; {cause}" if earlier else str(cause)
 
 
-def keeps_ocr_layer(page, page_num: int, stats: ProcessingStats, failure: str | None) -> bool:
+class PageReadStart(NamedTuple):
+    """The stats of a job as they stood before one page's images were read."""
+
+    failure: str | None
+    ocr_pages: int
+    ocr_boxes: int
+    text_regions: int
+
+    @classmethod
+    def of(cls, stats: ProcessingStats, page_num: int) -> "PageReadStart":
+        return cls(
+            stats.failed_pages.get(page_num),
+            len(stats.ocr_document.pages),
+            len(stats.ocr_boxes),
+            stats.total_text_regions,
+        )
+
+
+def keeps_ocr_layer(page, page_num: int, stats: ProcessingStats, start: PageReadStart) -> bool:
     """Whether the page keeps its earlier OCR layer whole and takes no new
-    text from its images: it has one, and an image failed since the page's
-    failure was ``failure``. A layer is replaced only by the reading of
-    every image under it."""
-    if stats.failed_pages.get(page_num) == failure or not page_has_ocr_text(page):
+    text from its images: it has one, and an image failed since ``start``.
+    A layer is replaced only by the reading of every image under it.
+
+    A page that keeps it drops the records of its images' reading, so the
+    stats hold the text the PDF holds.
+    """
+    if stats.failed_pages.get(page_num) == start.failure or not page_has_ocr_text(page):
         return False
     logger.info(f"Page {page_num}: an image could not be read; its OCR layer stays")
+    del stats.ocr_document.pages[start.ocr_pages :]
+    del stats.ocr_boxes[start.ocr_boxes :]
+    stats.total_text_regions = start.text_regions
     return True
 
 
@@ -434,12 +459,12 @@ class MixedContentMixin(OCRJobHost):
             )
 
         frame = page_display_frame(page)
-        failure = stats.failed_pages.get(page_num)
+        start = PageReadStart.of(stats, page_num)
         written_back = set(self._original_images)
         text_commands, read = self._ocr_positioned_images(
             pdf, page, page_num, frame, page_imgs, stats, ocr_worker
         )
-        if keeps_ocr_layer(page, page_num, stats, failure):
+        if keeps_ocr_layer(page, page_num, stats, start):
             for objgen in set(self._original_images) - written_back:
                 _restore_image(pdf.get_object(objgen), self._original_images.pop(objgen))
             return read

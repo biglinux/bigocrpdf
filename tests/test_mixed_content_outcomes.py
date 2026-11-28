@@ -1056,13 +1056,17 @@ def test_layer_replaced_when_all_read(
     text = _page_text(output)
     old_words = ("OLDTEXTA", "OLDTEXTB", "OLDCAPTION")
     keeps_layer = layer != "none" and not figure_b_reads
+    # Each figure read gives one region, ZEBRAQUOTA, on a page that takes it.
+    regions = 0 if keeps_layer else (2 if figure_b_reads else 1)
     assert [text.count(word) for word in old_words] == [int(keeps_layer)] * 3
-    if keeps_layer:
-        assert "ZEBRAQUOTA" not in text
-    else:
-        assert text.count("ZEBRAQUOTA") == (2 if figure_b_reads else 1)
+    assert text.count("ZEBRAQUOTA") == regions
     refused = {1: "image 2 of 2: Unsupported or corrupted image file."}
     assert stats.failed_pages == ({} if figure_b_reads else refused)
+    # The records exports and the text viewer read hold what the PDF holds.
+    recorded = [result.text for page in stats.ocr_document.pages for result in page.text_results]
+    assert (recorded, stats.total_text_regions) == (["ZEBRAQUOTA"] * regions, regions)
+    boxes = [box.text for box in stats.ocr_boxes]
+    assert boxes == (["ZEBRAQUOTA"] * regions if pipeline == "mixed" else [])
 
 
 @pytest.mark.parametrize("figure_b_reads", [True, False])
