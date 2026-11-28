@@ -122,6 +122,9 @@ class OcrProcessor:
         # Resolved path of each output and TXT copy this run has named, so two
         # inputs with one name never write the same file.
         self._run_output_paths: set[str] = set()
+        # The ``-N`` names among them: overwrite applies only to the name the
+        # settings produce, so these are published without replacing a file.
+        self._numbered_output_paths: set[str] = set()
 
         # Progress tracking (simplified)
         self._file_progress = 0.0  # Progress within current file (0.0-1.0)
@@ -227,6 +230,7 @@ class OcrProcessor:
             self._failures = []
             self._output_notes = {}
         self._run_output_paths = set()
+        self._numbered_output_paths = set()
         self._run_config = self.settings._snapshot_ocr_config()
         self._run_output = _RunOutput.of(self.settings)
         # Store original file count before processing removes files from queue
@@ -249,11 +253,14 @@ class OcrProcessor:
         # A resumed batch names its remaining outputs as one uninterrupted run
         # would have: the names its finished files took stay taken.
         originals = checkpoint.get_original_file_paths()
-        for path in checkpoint.get_processed_files():
-            self._claim_output_path_for(originals.get(path, path))
+        taken = [
+            self._requested_output_path(originals.get(path, path))
+            for path in checkpoint.get_processed_files()
+        ]
         for outputs in checkpoint.get_output_files().values():
             for output in outputs:
-                self.claim_text_copy_path(output)
+                taken += [Path(output), text_copy_path(output, self._run_output.text_folder)]
+        self._run_output_paths.update(os.path.realpath(path) for path in taken if path)
 
     def _process_all_files(self) -> None:
         """Process all selected files in sequence."""
@@ -469,7 +476,10 @@ class OcrProcessor:
         if not success:
             return []
 
-        overwrite = self._run_output.overwrite
+        overwrite = (
+            self._run_output.overwrite
+            and os.path.realpath(requested_output) not in self._numbered_output_paths
+        )
         if stats.split_output_files:
             published_parts = publish_ocr_pdfs(
                 [
@@ -603,6 +613,11 @@ class OcrProcessor:
 
     def _claim_output_path_for(self, original_path: str) -> str | None:
         """Take the output path of the person's file *original_path* for this run."""
+        requested = self._requested_output_path(original_path)
+        return str(self._claim_output_path(requested)) if requested else None
+
+    def _requested_output_path(self, original_path: str) -> Path | None:
+        """The output path the settings name for *original_path*."""
         try:
             base_name = os.path.splitext(os.path.basename(original_path))[0]
             output_dir = self._get_output_directory(original_path)
@@ -611,8 +626,7 @@ class OcrProcessor:
                     _("Could not determine output directory for {0}").format(original_path)
                 )
                 return None
-            requested = Path(self._create_output_file_path(output_dir, base_name))
-            return str(self._claim_output_path(requested))
+            return Path(self._create_output_file_path(output_dir, base_name))
         except OSError as e:
             logger.exception(_("Error creating output path for {0}: {1}").format(original_path, e))  # noqa: TRY401  # the translated message names the error
             return None
@@ -622,12 +636,21 @@ class OcrProcessor:
         return self._claim_output_path(text_copy_path(output_file, self._run_output.text_folder))
 
     def _claim_output_path(self, requested: Path) -> Path:
-        """Take *requested*, or its first ``-N`` when an earlier file of this run took it."""
+        """Take *requested*, or its first free ``-N`` when an earlier file of this
+        run took it or, without overwrite, a file has it."""
         counter = 0
-        while os.path.realpath(numbered_path(requested, counter)) in self._run_output_paths:
+        while True:
+            claimed = numbered_path(requested, counter)
+            resolved = os.path.realpath(claimed)
+            replaceable = counter == 0 and self._run_output.overwrite
+            if resolved not in self._run_output_paths and (
+                replaceable or not os.path.lexists(claimed)
+            ):
+                break
             counter += 1
-        claimed = numbered_path(requested, counter)
-        self._run_output_paths.add(os.path.realpath(claimed))
+        self._run_output_paths.add(resolved)
+        if counter:
+            self._numbered_output_paths.add(resolved)
         return claimed
 
     def _get_output_directory(self, file_path: str) -> str | None:

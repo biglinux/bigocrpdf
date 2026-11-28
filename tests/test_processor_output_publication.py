@@ -794,6 +794,47 @@ def test_outputs_are_numbered_only_when_two_inputs_of_a_run_share_a_name(
     assert processor._get_output_file_path(str(second)) == str(destination / "x-1.pdf")
 
 
+@pytest.mark.parametrize(
+    ("overwrite", "outputs"),
+    [
+        # The name the settings produce is replaced only with overwrite on; a
+        # numbered name is always one no file had.
+        (False, ["x-ocr-2.pdf", "x-ocr-3.pdf"]),
+        (True, ["x-ocr.pdf", "x-ocr-2.pdf"]),
+    ],
+)
+def test_same_name_inputs_never_replace_an_unrelated_file(
+    tmp_path: Path, overwrite: bool, outputs: list[str]
+) -> None:
+    destination = tmp_path / "out"
+    destination.mkdir()
+    (destination / "x-ocr.pdf").write_bytes(b"earlier output")
+    (destination / "x-ocr-1.pdf").write_bytes(b"unrelated")
+    inputs = [tmp_path / "first" / "x.pdf", tmp_path / "second" / "x.pdf"]
+    for source in inputs:
+        source.parent.mkdir()
+        _write_pdf(source)
+    settings = _batch_settings(destination, tmp_path / "txt")
+    settings.overwrite_existing = overwrite
+    settings.display_name = lambda path: Path(path).name
+    settings.page_ranges = {}
+    processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
+    processor._record_processing_history = MagicMock()
+    processor._setup_processing()
+
+    def succeed(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged)
+        return ProcessingStats(pages_total=1, pages_processed=1)
+
+    engine = MagicMock()
+    engine.process.side_effect = succeed
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
+        published = [processor._process_single_file(str(source))[3] for source in inputs]
+
+    assert published == [[str(destination / name)] for name in outputs]
+    assert (destination / "x-ocr-1.pdf").read_bytes() == b"unrelated"
+
+
 def _batch_settings(destination: Path, txt_folder: Path) -> SimpleNamespace:
     return SimpleNamespace(
         destination_folder=str(destination),
