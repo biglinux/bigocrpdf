@@ -29,16 +29,7 @@ def get_app_description() -> str:
     return _(APP_DESCRIPTION_KEY)
 
 
-IS_DEVELOPMENT: Final[bool] = not getattr(sys, "frozen", False)
-
-
-if IS_DEVELOPMENT:
-    BASE_DIR: str = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    RESOURCES_DIR: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
-else:
-    # When running as installed application
-    BASE_DIR = os.path.join(sys.prefix, "share", "bigocrpdf")
-    RESOURCES_DIR = os.path.join(BASE_DIR, "resources")
+RESOURCES_DIR: Final[str] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
 
 
 CONFIG_DIR: Final[str] = os.path.expanduser("~/.config/bigocrpdf")
