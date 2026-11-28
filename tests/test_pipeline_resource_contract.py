@@ -146,6 +146,7 @@ class TestConstrainedTier:
             [sys.executable, "-c", _POOL_PARENT],
             stdout=subprocess.PIPE,
             encoding="utf-8",
+            env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
         )
         worker_pid = int(parent.stdout.readline())
         worker = os.pidfd_open(worker_pid)
