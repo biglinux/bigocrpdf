@@ -1015,7 +1015,8 @@ msgstr "PDF/A가 아닌 일반 PDF로 저장됨: {reason}"
 #, python-brace-format
 msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
 msgstr ""
-"자체 PDF/A 선언이 있어 원래대로 두었으며 PDF/A로 만들지 않았습니다: {reason}"
+"자체 PDF/A 선언을 유지한 채 원래대로 두었으며 PDF/A로 만들지 않았습니다: "
+"{reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."

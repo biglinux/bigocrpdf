@@ -1258,7 +1258,7 @@ msgstr[1] "Περιστράφηκαν {count} σελίδες κατά {angle}°"
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
 msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
-msgstr "Ήδη συμπαγές στα {size:.2f} MB: αποθηκεύτηκε αμετάβλητο αντίγραφο"
+msgstr "Ήδη αρκετά μικρό ({size:.2f} MB): αποθηκεύτηκε αμετάβλητο αντίγραφο"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format

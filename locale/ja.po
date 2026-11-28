@@ -1027,7 +1027,7 @@ msgstr "PDF/Aではなく通常のPDFとして保存しました: {reason}"
 #, python-brace-format
 msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
 msgstr ""
-"独自の PDF/A 準拠の宣言があるため元のまま残し、PDF/A 化は行いませんでした: "
+"独自の PDF/A 準拠の宣言を含めて元のまま残し、PDF/A 化は行いませんでした: "
 "{reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
@@ -2767,7 +2767,7 @@ msgstr "ページをPDFとして保存"
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "{file}, page {page}"
-msgstr "{file}、{page} ページ"
+msgstr "{file}、ページ {page}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format

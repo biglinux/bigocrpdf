@@ -2417,7 +2417,7 @@ msgstr "已保存：{}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Include at least one page to save the PDF."
-msgstr "请至少包含一页才能保存 PDF。"
+msgstr "要保存 PDF，请至少包含一页。"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."

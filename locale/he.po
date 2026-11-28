@@ -1227,10 +1227,10 @@ msgstr "לא ניתן למחוק את כל העמודים מהמסמך"
 #, python-brace-format
 msgid "Deleted {count} page, {remaining} left"
 msgid_plural "Deleted {count} pages, {remaining} left"
-msgstr[0] "{count} עמוד נמחק, נותרו {remaining}"
-msgstr[1] "{count} עמודים נמחקו, נותרו {remaining}"
-msgstr[2] "{count} עמודים נמחקו, נותרו {remaining}"
-msgstr[3] "{count} עמודים נמחקו, נותרו {remaining}"
+msgstr[0] "{count} עמוד נמחק; כעת במסמך {remaining}"
+msgstr[1] "{count} עמודים נמחקו; כעת במסמך {remaining}"
+msgstr[2] "{count} עמודים נמחקו; כעת במסמך {remaining}"
+msgstr[3] "{count} עמודים נמחקו; כעת במסמך {remaining}"
 
 #: src/bigocrpdf/services/pdf_operations.py
 msgid "No pages to insert"
