@@ -1040,3 +1040,45 @@ def test_spot_color_image_pages_are_rendered(tmp_path: Path) -> None:
 
     assert set(image_positions) == {1, 2, 3}
     assert render_candidates == {1, 2}
+
+
+@requires_pdftotext
+def test_typed_page_survives_refused_image(tmp_path: Path) -> None:
+    """A page that keeps its own text is no failed document: the refused
+    image is reported, and the file goes out with the page's text."""
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "typed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    document.drawString(72, 740, "The quarterly report lists every branch office.")
+    document.save()
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[0]
+        page.Resources.XObject = pikepdf.Dictionary(
+            Im0=pdf.make_stream(
+                b"not a zlib stream",
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=400,
+                Height=300,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+                Filter=pikepdf.Name.FlateDecode,
+            )
+        )
+        page.contents_add(pdf.make_stream(b"q 400 0 0 300 72 300 cm /Im0 Do Q"))
+        pdf.save(source)
+    worker = SimpleNamespace(
+        threads=1, wait_ready=MagicMock(return_value=0), close=MagicMock(), gpu_fallback={}
+    )
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, convert_to_pdfa=False),
+        _start_ocr_worker=MagicMock(return_value=worker),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    output = tmp_path / "out.pdf"
+
+    stats = engine.process(source, output)
+
+    assert stats.failed_pages == {1: "Unsupported or corrupted image file."}
+    assert "The quarterly report lists every branch office." in _page_text(output)
