@@ -183,7 +183,8 @@ def _gpu_crashing_worker(tmp_path: Path, crash: str) -> str:
     ``before_ready``, ``after_ready``, ``on_request``, or a moment after its
     ready line with its input already closed (``input_closed``). It reads
     normally without it, and adds its arguments to ``starts`` each time."""
-    kill = "kill -SEGV $$"
+    # No core: each run would leave one in the system's crash store.
+    kill = "{ ulimit -c 0; kill -SEGV $$; }"
     script = (
         "#!/bin/sh\n"
         f"echo \"$*\" >> '{tmp_path / 'starts'}'\n"
