@@ -832,7 +832,6 @@ def test_same_name_inputs_never_replace_an_unrelated_file(
     settings = _batch_settings(destination, tmp_path / "txt")
     settings.overwrite_existing = overwrite
     settings.display_name = lambda path: Path(path).name
-    settings.page_ranges = {}
     processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
     processor._record_processing_history = MagicMock()
     processor._setup_processing()

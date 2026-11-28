@@ -374,22 +374,18 @@ def test_queue_mutations_drop_the_state_of_removed_entries(
         path.write_bytes(b"%PDF-1.4\n")
     settings = OcrSettings()
     assert settings.add_files([str(first), str(second)]) == 2
-    settings.page_ranges = {str(first): (1, 2), str(second): (2, 3)}
     settings.file_modifications = {str(first): {"pages": []}, str(second): {"pages": []}}
     settings.original_file_paths = {str(first): "first.png", str(second): "second.png"}
 
     assert settings._remove_file(str(first)) is True
-    assert str(first) not in settings.page_ranges
     assert str(first) not in settings.file_modifications
     assert str(first) not in settings.original_file_paths
     assert settings._replace_file(str(second), str(replacement)) is True
     assert settings.selected_files == [str(replacement)]
-    assert str(second) not in settings.page_ranges
     assert str(second) not in settings.file_modifications
     assert settings.original_file_paths == {str(replacement): "second.png"}
 
     assert settings._clear_files() is True
-    assert settings.page_ranges == {}
     assert settings.file_modifications == {}
     assert settings.original_file_paths == {}
     assert settings.selected_files == []
@@ -417,14 +413,12 @@ def test_full_processing_reset_clears_all_queue_state(
     source.write_bytes(b"%PDF-1.4\n")
     settings = OcrSettings()
     assert settings.add_files([str(source)]) == 1
-    settings.page_ranges[str(source)] = (1, 1)
     settings.file_modifications[str(source)] = {"pages": []}
     settings.original_file_paths[str(source)] = "source.png"
 
     settings.reset_processing_state(full=True)
 
     assert settings.selected_files == []
-    assert settings.page_ranges == {}
     assert settings.file_modifications == {}
     assert settings.original_file_paths == {}
 

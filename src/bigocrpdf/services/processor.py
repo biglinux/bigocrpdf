@@ -574,12 +574,8 @@ class OcrProcessor:
         """Create OCR configuration from settings.
 
         Args:
-            file_path: Optional file path to look up file-specific settings (e.g., page range)
+            file_path: Optional file path to look up file-specific settings (the editor's pages)
         """
-        page_range = None
-        if file_path:
-            page_range = self.settings.page_ranges.get(file_path)
-
         page_modifications = None
         if file_path:
             resolved = os.path.realpath(file_path)
@@ -605,7 +601,6 @@ class OcrProcessor:
 
         return replace(
             self._run_config,
-            page_range=page_range,
             page_modifications=page_modifications,
             force_full_ocr=bool(file_path and file_path in self.settings.original_file_paths),
         )

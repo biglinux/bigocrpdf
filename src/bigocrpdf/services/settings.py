@@ -189,7 +189,6 @@ class OcrSettings:
 
     def __init__(self) -> None:
         self.selected_files: list[str] = []
-        self.page_ranges: dict[str, tuple[int, int] | None] = {}
         self.processed_files: list[str] = []
         self.original_file_paths: dict[str, str] = {}
         # The temporary PNG of each pasted image, and the file its output is named after.
@@ -341,7 +340,6 @@ class OcrSettings:
             self.selected_files.remove(file_path)
         except ValueError:
             return False
-        self.page_ranges.pop(file_path, None)
         self.file_modifications.pop(file_path, None)
         self.original_file_paths.pop(file_path, None)
         if was_generated:
@@ -360,7 +358,6 @@ class OcrSettings:
         self.selected_files[index] = replacement_path
         original_path = self.original_file_paths.pop(file_path, file_path)
         self.original_file_paths[replacement_path] = original_path
-        self.page_ranges.pop(file_path, None)
         self.file_modifications.pop(file_path, None)
         if was_generated and replacement_path != file_path:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
@@ -385,16 +382,12 @@ class OcrSettings:
     def _clear_files(self) -> bool:
         """Clear the queue and all state owned by its entries."""
         had_queue_state = bool(
-            self.selected_files
-            or self.page_ranges
-            or self.file_modifications
-            or self.original_file_paths
+            self.selected_files or self.file_modifications or self.original_file_paths
         )
         if not had_queue_state:
             return False
         generated_files = tuple(self.original_file_paths)
         self.selected_files.clear()
-        self.page_ranges.clear()
         self.file_modifications.clear()
         self.original_file_paths.clear()
         if generated_files:
@@ -466,8 +459,6 @@ class OcrSettings:
             if value != self._persisted_values[attribute]:
                 self._config.set(key, value, save_immediately=False)
                 self._persisted_values[attribute] = deepcopy(value)
-        if self.page_ranges:
-            self._config.set("editor.page_ranges", self.page_ranges, save_immediately=False)
         if not self._config.save():
             return False
         if self._loaded_before_sync:
