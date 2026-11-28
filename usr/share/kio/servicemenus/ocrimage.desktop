@@ -1,7 +1,7 @@
 [Desktop Entry]
 Actions=OCR;
 Type=Service
-MimeType=image/apng;image/avif;image/gif;image/jpeg;image/png;image/bmp;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/tiff;image/webp;
+MimeType=image/avif;image/gif;image/jpeg;image/png;image/bmp;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/tiff;image/webp;
 X-KDE-Priority=TopLevel
 X-KDE-Protocols=file
 X-KDE-RequiredNumberOfUrls=1

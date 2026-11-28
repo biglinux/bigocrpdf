@@ -18,7 +18,6 @@ NEMO_ACTIONS = ROOT / "usr/share/nemo/actions"
 NAUTILUS_EXTENSION = ROOT / "usr/share/nautilus-python/extensions/bigocrpdf-actions.py"
 
 IMAGE_OCR_MIME_TYPES = {
-    "image/apng",
     "image/avif",
     "image/bmp",
     "image/gif",

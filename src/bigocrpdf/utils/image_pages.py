@@ -32,7 +32,6 @@ _FORMATS = {
     ".jpe": "JPEG",
     ".jfif": "JPEG",
     ".png": "PNG",
-    ".apng": "PNG",
     ".webp": "WEBP",
     ".gif": "GIF",
     ".bmp": "BMP",

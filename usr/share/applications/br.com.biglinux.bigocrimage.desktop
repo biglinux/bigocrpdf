@@ -91,7 +91,7 @@ Terminal=false
 Icon=bigocrimage
 Type=Application
 Categories=Graphics;
-MimeType=image/apng;image/avif;image/gif;image/jpeg;image/png;image/bmp;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/tiff;image/webp;
+MimeType=image/avif;image/gif;image/jpeg;image/png;image/bmp;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/tiff;image/webp;
 
 Keywords=image;OCR;text;extract;screenshot;capture;recognize;
 Keywords[pt]=imagem;OCR;texto;extrair;captura;tela;reconhecer;
