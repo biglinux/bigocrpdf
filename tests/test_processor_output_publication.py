@@ -1166,3 +1166,32 @@ def test_reset_during_a_run_keeps_its_settings(
     config = processor._create_ocr_config(str(source))
     assert (config.dpi, config.convert_to_pdfa) == (450, False)
     assert processor._get_output_file_path(str(source)) == str(chosen / "scan-ocr.pdf")
+
+
+class _CancelledOnSecondRead(OcrProcessor):
+    """A cancel that clears ``on_file_complete`` right after its first read."""
+
+    _callback = None
+    _reads = 0
+
+    @property
+    def on_file_complete(self):
+        self._reads += 1
+        return self._callback if self._reads == 1 else None
+
+    @on_file_complete.setter
+    def on_file_complete(self, callback) -> None:
+        self._callback = callback
+        self._reads = 0
+
+
+def test_cancel_during_the_completion_callback_never_raises(tmp_path: Path) -> None:
+    processor = _CancelledOnSecondRead(SimpleNamespace(processed_files=[]))  # type: ignore[arg-type]
+    callback = MagicMock()
+    processor.on_file_complete = callback
+
+    processor._record_file_processing_result(
+        "in.pdf", [str(tmp_path / "out.pdf")], True, "", [], MagicMock()
+    )
+
+    callback.assert_called_once_with("in.pdf", [str(tmp_path / "out.pdf")], "", [])

@@ -286,8 +286,8 @@ class OcrProcessor:
                 logger.exception(_("Processing thread error: {0}").format(error))  # noqa: TRY401  # the translated message names the error
                 self._fail_unfinished_inputs(files_to_process, error)
                 self._is_processing = False
-                if self.on_all_complete:
-                    self.on_all_complete()
+                if on_all_complete := self.on_all_complete:
+                    on_all_complete()
             else:
                 self._finish_processing_run(checkpoint)
 
@@ -390,9 +390,9 @@ class OcrProcessor:
     ) -> None:
         if success:
             checkpoint.mark_file_completed(file_path, output_files)
-            if self.on_file_complete:
+            if on_file_complete := self.on_file_complete:
                 self._reporting_outputs = output_files
-                self.on_file_complete(file_path, output_files, extracted_text, ocr_boxes)
+                on_file_complete(file_path, output_files, extracted_text, ocr_boxes)
                 self._reporting_outputs = []
         else:
             checkpoint.mark_file_failed(file_path, "Processing failed")
@@ -400,8 +400,8 @@ class OcrProcessor:
     def _record_file_processing_error(self, file_path: str, checkpoint, error: Exception) -> None:
         logger.error(_("Error processing {0}: {1}").format(file_path, error), exc_info=error)
         checkpoint.mark_file_failed(file_path, str(error))
-        if self.on_file_complete:
-            self.on_file_complete(file_path, [], f"error: {error}", [])
+        if on_file_complete := self.on_file_complete:
+            on_file_complete(file_path, [], f"error: {error}", [])
 
     def _finish_processing_run(self, checkpoint) -> None:
         self._is_processing = False
@@ -409,8 +409,8 @@ class OcrProcessor:
         if not self._stop_requested:
             checkpoint.complete_session()
 
-        if self.on_all_complete:
-            self.on_all_complete()
+        if on_all_complete := self.on_all_complete:
+            on_all_complete()
 
     def _process_single_file(self, file_path: str) -> tuple[bool, str, list, list[str]]:
         """Process a single file with OCR.
@@ -549,8 +549,8 @@ class OcrProcessor:
             with self._state_lock:
                 self._file_progress = current / 100.0 if total > 0 else 0.0
                 self._current_status = message
-            if self.on_progress:
-                self.on_progress(current, total, message)
+            if on_progress := self.on_progress:
+                on_progress(current, total, message)
 
         return progress_callback
 
