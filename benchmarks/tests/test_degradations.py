@@ -14,11 +14,15 @@ from PIL import Image, ImageDraw
 
 from benchmarks.degradations import (
     AXES,
+    GEOMETRY_CASES,
     PHOTO_REALISTIC,
+    _photographed_corners,
     apply_degradation,
     apply_recipe,
     derive_seed,
+    photograph_page,
 )
+from bigocrpdf.services.perspective_document import _photographed_aspect
 
 RANDOM_AXES = ("gaussian_noise", "salt_pepper", "broken_glyphs")
 GEOMETRY_AXES = ("rotate", "skew", "perspective")
@@ -197,3 +201,41 @@ class TestPhotoRealisticRecipe:
 
         ink_fraction = float((np.asarray(result.convert("L")) < 128).mean())
         assert 0.005 < ink_fraction < 0.5
+
+
+class TestGeometryCases:
+    """Each photograph is a true pinhole view of the page, its text on the canvas."""
+
+    def test_frontal_pose_is_centered_rectangle(self):
+        pose = {"pitch": 0.0, "yaw": 0.0, "roll": 0.0, "focal": 0.8, "fill": 0.5}
+
+        corners = _photographed_corners((1000, 2000), 1.5, pose)
+
+        # Half the 2000 px height is 1000 px; a 1.5 aspect makes it 666.7 wide.
+        expected = [(166.7, 500.0), (833.3, 500.0), (833.3, 1500.0), (166.7, 1500.0)]
+        assert np.allclose(corners, expected, atol=0.1)
+
+    def test_tilted_photo_aspect_recoverable(self):
+        """The photographed-aspect estimate has a right answer: A4's."""
+        spec = GEOMETRY_CASES["tilted_photo"]
+        corners = np.array(_photographed_corners(spec["canvas"], 297 / 210, spec["pose"]))
+        width, height = spec["canvas"]
+
+        assert _photographed_aspect(corners, (height, width)) == pytest.approx(297 / 210, rel=0.01)
+
+    @pytest.mark.parametrize("case", GEOMETRY_CASES)
+    def test_text_stays_on_canvas(self, case):
+        page = Image.new("RGB", (2480, 3508), "white")
+        # The text block of the generated page, in a colour no background has.
+        ImageDraw.Draw(page).rectangle([220, 230, 2300, 3260], fill=(255, 0, 0))
+
+        photographed, record = photograph_page(page, case)
+
+        assert photographed.size == tuple(GEOMETRY_CASES[case]["canvas"])
+        assert json.loads(json.dumps(record)) == record
+        pixels = np.asarray(photographed).astype(np.int16)
+        text = (pixels[..., 0] > 200) & (pixels[..., 1] < 60)
+        rows = np.flatnonzero(text.any(axis=1))
+        cols = np.flatnonzero(text.any(axis=0))
+        assert rows[0] > 0 and cols[0] > 0
+        assert rows[-1] < photographed.size[1] - 1 and cols[-1] < photographed.size[0] - 1
