@@ -26,6 +26,7 @@ from bigocrpdf.config import (
 from bigocrpdf.ui.image_ocr_window import ImageOcrWindow
 from bigocrpdf.ui.image_ocr_window import shortcuts_dialog as image_shortcuts_dialog
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import shutdown_thumbnail_renderer
+from bigocrpdf.ui.shortcuts import keep_quit_over_dialogs
 from bigocrpdf.ui.widgets import load_css
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.icons import setup_icons
@@ -106,6 +107,7 @@ class BigOcrPdfApp(Adw.Application):
         self.connect("command-line", self.on_command_line)
         self.connect("handle-local-options", self.on_handle_local_options)
         self.connect("shutdown", self._on_shutdown)
+        keep_quit_over_dialogs(self)
 
         self._setup_actions()
 
