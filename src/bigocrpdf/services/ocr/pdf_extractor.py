@@ -108,18 +108,31 @@ def _scan_drawing_text(
 ) -> None:
     """Scan a page or form, and each form it draws once per page, as drawn
     inside q/Q with the graphics state at the Do."""
-    xobjects = resources.get("/XObject") if isinstance(resources, pikepdf.Dictionary) else None
     for instruction in pikepdf.parse_content_stream(drawing):
         operands, op = list(instruction.operands), str(instruction.operator)
-        form = _drawn_form(xobjects, operands) if op == "Do" else None
-        if form is None:
+        drawn = form_to_read(resources, operands, read_forms, depth) if op == "Do" else None
+        if drawn is None:
             _update_page_text_scan_state(state, operands, op)
-        elif form.objgen not in read_forms and depth < _MAX_FORM_DEPTH:
-            read_forms.add(form.objgen)
+        else:
+            form, form_resources = drawn
             _update_page_text_scan_state(state, [], "q")
-            form_resources = form.get("/Resources", resources)
             _scan_drawing_text(form, form_resources, state, read_forms, depth + 1)
             _update_page_text_scan_state(state, [], "Q")
+
+
+def form_to_read(
+    resources: object, operands: list, read_forms: set[tuple[int, int]], depth: int
+) -> tuple[pikepdf.Stream, object] | None:
+    """The form a Do with ``operands`` draws, and the resources it draws with,
+    when a walk of one page reads it: once, at most _MAX_FORM_DEPTH forms
+    deep. ``depth`` counts the forms around the Do; ``read_forms`` records it."""
+    xobjects = resources.get("/XObject") if isinstance(resources, pikepdf.Dictionary) else None
+    form = _drawn_form(xobjects, operands)
+    if form is None or form.objgen in read_forms or depth >= _MAX_FORM_DEPTH:
+        return None
+    read_forms.add(form.objgen)
+    # A form without its own resources uses those of what draws it.
+    return form, form.get("/Resources", resources)
 
 
 def _drawn_form(xobjects: object, operands: list) -> pikepdf.Stream | None:
