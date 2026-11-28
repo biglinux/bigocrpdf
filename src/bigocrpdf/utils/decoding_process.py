@@ -262,6 +262,8 @@ def _body_length(
             and size[0] * size[1] <= max_pixels
         ):
             raise ValueError(f"an image of size {size!r}")
+        if (palette is None) is (mode == "P"):
+            raise ValueError(f"an image in mode {mode!r} with palette {palette is not None}")
         if palette is not None and not (
             isinstance(palette, list)
             and len(palette) <= 768
