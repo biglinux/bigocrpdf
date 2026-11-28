@@ -348,7 +348,7 @@ def test_shared_image_written_back_once():
     )
     pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
-    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
+    page = _page_drawing(pdf, image)
 
     with pipeline.image_decoder:
         for page_num in (1, 2, 3):

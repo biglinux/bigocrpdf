@@ -165,6 +165,44 @@ def test_no_page_read_fails_the_job(tmp_path: Path) -> None:
         backend.process(source, tmp_path / "out.pdf")
 
 
+@pytest.mark.parametrize(
+    ("content", "refused"),
+    [(b"", True), (b"BT /F1 12 Tf 3 Tr 72 700 Td (KEPTWORDS) Tj ET", False)],
+    ids=["blank", "earlier OCR"],
+)
+def test_unread_document_refused_without_text(
+    tmp_path: Path, content: bytes, refused: bool
+) -> None:
+    """Every page failing refuses the document only when none holds text."""
+    source = tmp_path / "in.pdf"
+    output = tmp_path / "out.pdf"
+    pdf = pikepdf.Pdf.new()
+    page = pdf.add_blank_page()
+    page.Resources = pikepdf.Dictionary(
+        Font=pikepdf.Dictionary(
+            F1=pikepdf.Dictionary(
+                Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+            )
+        )
+    )
+    page.Contents = pdf.make_stream(content)
+    pdf.save(source)
+    backend = _backend_reporting({1: "worker crashed"}, pages_total=1)
+    stats = backend._process_image_only_pdf.return_value
+
+    def process_pages(_source: Path, written: Path, *_args) -> ProcessingStats:
+        written.write_bytes(source.read_bytes())
+        return stats
+
+    backend._process_image_only_pdf.side_effect = process_pages
+
+    if refused:
+        with pytest.raises(RuntimeError, match="Page 1 could not be read"):
+            backend.process(source, output)
+    else:
+        assert backend.process(source, output).failed_pages == {1: "worker crashed"}
+
+
 def test_excluded_pages_leave_failures_fatal(tmp_path: Path) -> None:
     source = tmp_path / "in.pdf"
     pdf = pikepdf.Pdf.new()

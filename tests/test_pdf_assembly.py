@@ -564,6 +564,24 @@ def test_kept_page_keeps_earlier_ocr(tmp_path: Path) -> None:
     assert "EARLIEROCR" in _pdftotext(out)
 
 
+def test_merged_output_drops_pdfa_claim(tmp_path: Path) -> None:
+    """The merged file is the app's, unchecked: an input's PDF/A claim goes."""
+    original = _text_layer_pdf(tmp_path / "original.pdf", None)
+    with pikepdf.open(original, allow_overwriting_input=True) as pdf:
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"] = "2"
+            meta["pdfaid:conformance"] = "B"
+        pdf.save(original)
+    layer = _text_layer_pdf(tmp_path / "layer.pdf", "NEWOCR")
+    out = tmp_path / "out.pdf"
+
+    pdf_assembly.merge_text_layer(original, layer, out, [PagePlan(PageAction.OVERLAY)])
+
+    with pikepdf.open(out) as merged:
+        metadata = merged.open_metadata()
+        assert [key for key in ("part", "conformance") if f"pdfaid:{key}" in metadata] == []
+
+
 def test_text_layer_state_stays_out_of_page_content(tmp_path: Path) -> None:
     """The page's own T* keeps the default leading of zero under a merged text layer."""
     original = tmp_path / "original.pdf"
