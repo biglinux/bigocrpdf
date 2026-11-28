@@ -1291,7 +1291,6 @@ msgid "Animated or multi-page images are not supported."
 msgstr ""
 
 #: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image dimensions exceed the configured safety limit."
 msgstr ""
 
@@ -1875,6 +1874,11 @@ msgstr ""
 
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
+msgstr ""
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr ""
 
 #: src/bigocrpdf/ui/image_ocr_window.py

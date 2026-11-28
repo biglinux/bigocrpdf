@@ -437,7 +437,11 @@ class ImageOcrWindow(Adw.ApplicationWindow):
             hard_pixel_limit = int(DIRECT_IMAGE_HARD_MAX_MEGAPIXELS * 1_000_000)
             if width <= 0 or height <= 0 or width * height > hard_pixel_limit:
                 self._toast_overlay.add_toast(
-                    Adw.Toast(title=_("Image dimensions exceed the configured safety limit."))
+                    Adw.Toast(
+                        title=_(
+                            "Pasted images are limited to {limit} megapixels; open the file instead"
+                        ).format(limit=f"{DIRECT_IMAGE_HARD_MAX_MEGAPIXELS:g}")
+                    )
                 )
                 return
             worker_started = ImageOcrWindow._queue_clipboard_texture(
