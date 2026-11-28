@@ -1,9 +1,11 @@
 """Geometry helpers for rendering OCR text layers."""
 
+import contextlib
 from pathlib import Path
 
 import pikepdf
 
+from bigocrpdf.services.ocr.pdf_extractor import form_to_read
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     ImageTurn,
     _image_bounds_from_ctm,
@@ -49,7 +51,7 @@ def _extract_image_placements_from_pdf(
                     continue
                 try:
                     placements.append(_extract_image_placement(pdf.pages[page_index], page_num))
-                except (pikepdf.PikepdfError, ValueError):
+                except (pikepdf.PikepdfError, ValueError, TypeError):
                     logger.debug(
                         f"Failed to extract image placement for page {page_num}", exc_info=True
                     )
@@ -64,7 +66,7 @@ def _extract_image_placement(page: pikepdf.Page, page_num: int) -> ImagePlacemen
     """Use the image with the most pixels, as the extractor does, at the
     largest rectangle it is drawn into."""
     draws: list[_ImageDraw] = []
-    _collect_image_draws(page, page.get("/Resources"), _IDENTITY, draws, set())
+    _collect_image_draws(page, page.get("/Resources"), _IDENTITY, draws, set(), 0)
     if not draws:
         return None
 
@@ -83,41 +85,52 @@ def _extract_image_placement(page: pikepdf.Page, page_num: int) -> ImagePlacemen
 
 def _collect_image_draws(
     content: pikepdf.Page | pikepdf.Object,
-    resources: pikepdf.Object | None,
+    resources: object,
     ctm: list[float],
     draws: list[_ImageDraw],
     read_forms: set[tuple[int, int]],
+    depth: int,
 ) -> None:
     """Record every image drawn by ``content`` and the forms it draws.
 
-    Each form is read once per page: that ends self-drawing forms and bounds
-    the work a crafted PDF can demand.
+    Each form is read once per page and at most ``form_to_read``'s depth
+    deep: that ends self-drawing forms and bounds the work a crafted PDF can
+    demand. A cm, form matrix or image size that is no number is skipped, as
+    the mixed pipeline's walker skips it.
     """
-    xobjects = resources.get("/XObject") if resources is not None else None
+    xobjects = resources.get("/XObject") if isinstance(resources, pikepdf.Dictionary) else None
     ctm_stack: list[list[float]] = []
-    for operands, operator in pikepdf.parse_content_stream(content):
-        op = str(operator)
+    for instruction in pikepdf.parse_content_stream(content):
+        operands, op = list(instruction.operands), str(instruction.operator)
         if op == "q":
             ctm_stack.append(ctm)
         elif op == "Q" and ctm_stack:
             ctm = ctm_stack.pop()
         elif op == "cm" and len(operands) >= 6:
-            ctm = _multiply_ctm([float(operands[i]) for i in range(6)], ctm)
-        elif op == "Do" and operands and xobjects is not None:
-            xobject = xobjects.get(str(operands[0]))
-            if not isinstance(xobject, pikepdf.Stream):
-                continue
-            subtype = str(xobject.get("/Subtype", ""))
-            if subtype == "/Image":
-                pixels = int(xobject.get("/Width", 0)) * int(xobject.get("/Height", 0))
-                draws.append((pixels, xobject.objgen, ctm))
-            elif subtype == "/Form" and xobject.objgen not in read_forms:
-                read_forms.add(xobject.objgen)
-                matrix = [float(value) for value in xobject.get("/Matrix", _IDENTITY)]
-                form_resources = xobject.get("/Resources", resources)
+            with contextlib.suppress(TypeError, ValueError):
+                ctm = _multiply_ctm([float(operands[i]) for i in range(6)], ctm)
+        elif op == "Do" and operands:
+            drawn = form_to_read(resources, operands, read_forms, depth)
+            if drawn is not None:
+                form, form_resources = drawn
+                try:
+                    matrix = [float(value) for value in form.get("/Matrix", _IDENTITY)]
+                except (TypeError, ValueError):
+                    continue
                 _collect_image_draws(
-                    xobject, form_resources, _multiply_ctm(matrix, ctm), draws, read_forms
+                    form, form_resources, _multiply_ctm(matrix, ctm), draws, read_forms, depth + 1
                 )
+                continue
+            image = (
+                xobjects.get(str(operands[0])) if isinstance(xobjects, pikepdf.Dictionary) else None
+            )
+            if not isinstance(image, pikepdf.Stream) or image.get("/Subtype") != "/Image":
+                continue
+            try:
+                pixels = int(image.get("/Width", 0)) * int(image.get("/Height", 0))
+            except (TypeError, ValueError):
+                continue
+            draws.append((pixels, image.objgen, ctm))
 
 
 def _image_rect_from_ctm(

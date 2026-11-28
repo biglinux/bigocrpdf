@@ -172,6 +172,53 @@ def test_self_drawing_form_is_read_once(tmp_path: Path) -> None:
     ]
 
 
+def _nest_in_forms(pdf: pikepdf.Pdf, depth: int) -> None:
+    """Draw the first page's image through ``depth`` forms, each drawing the next."""
+    page = pdf.pages[0]
+    resources = page["/Resources"]
+    for _level in range(depth):
+        form = pdf.make_stream(b"/Fm0 Do")
+        form["/Type"] = pikepdf.Name.XObject
+        form["/Subtype"] = pikepdf.Name.Form
+        form["/BBox"] = [0, 0, 200, 100]
+        form["/Resources"] = resources
+        resources = pikepdf.Dictionary({"/XObject": pikepdf.Dictionary({"/Fm0": form})})
+    page["/Resources"] = resources
+    page["/Contents"] = pdf.make_stream(b"/Fm0 Do")
+
+
+@pytest.mark.parametrize(
+    "malformed",
+    ["cm operand", "image width", "form matrix", "nested forms"],
+)
+def test_malformed_page_has_no_placement(tmp_path: Path, malformed: str) -> None:
+    """A page whose drawing holds what no reader can place gets none; the
+    other pages keep theirs."""
+    pdf_path = tmp_path / "malformed.pdf"
+    pdf = pikepdf.Pdf.new()
+    _add_image_page(pdf, (0, 0, 200, 100))
+    _add_image_page(pdf, (10, 10, 180, 80))
+    page = pdf.pages[0]
+    if malformed == "cm operand":
+        page["/Contents"] = pdf.make_stream(b"q /A 0 0 100 0 0 cm /Im0 Do Q")
+    elif malformed == "image width":
+        page["/Resources"]["/XObject"]["/Im0"]["/Width"] = pikepdf.Name("/Wide")
+    elif malformed == "form matrix":
+        _wrap_in_form(pdf, "q /Fm0 Do Q", "1 0 0 1 0 0", "q 200 0 0 100 0 0 cm /Im0 Do Q")
+        page["/Resources"]["/XObject"]["/Fm0"]["/Matrix"] = pikepdf.Array(
+            [pikepdf.Name("/A"), 0, 0, 1, 0, 0]
+        )
+    else:
+        page["/Contents"] = pdf.make_stream(b"q 200 0 0 100 0 0 cm /Im0 Do Q")
+        _nest_in_forms(pdf, 3000)
+    pdf.save(pdf_path)
+
+    assert geometry._extract_image_placements_from_pdf(pdf_path) == [
+        None,
+        ((10.0, 10.0, 180.0, 80.0), (False, 0)),
+    ]
+
+
 def test_shared_page_renderer_produces_uncompressed_ppm(tmp_path: Path) -> None:
     pdf_path = tmp_path / "page.pdf"
     pdf = pikepdf.Pdf.new()
