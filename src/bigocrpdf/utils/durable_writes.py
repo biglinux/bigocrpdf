@@ -79,14 +79,15 @@ def write_file_atomically(
     temp_path = _temp_beside(target, temp_mode)
     try:
         writer(temp_path)
-        published = publish_file_atomically(temp_path, target, overwrite=overwrite, durable=durable)
+        # Synced first: the replaced mode may deny its owner the read the sync opens.
+        if durable:
+            _fsync_file(temp_path)
+        if replaced_mode is not None:
+            os.chmod(temp_path, replaced_mode)
+        # Beside the target, so publication never copies it across filesystems.
+        return _publish(temp_path, target, overwrite=overwrite, durable=durable, synced=True)
     finally:
         temp_path.unlink(missing_ok=True)
-    # Last: a mode without owner read would forbid the sync and the copy
-    # across filesystems that publication may need.
-    if replaced_mode is not None:
-        os.chmod(published, replaced_mode)
-    return published
 
 
 def write_text_file_atomically(
@@ -162,12 +163,14 @@ def publish_file_atomically(
     return published
 
 
-def _publish(staged: Path, target: Path, *, overwrite: bool, durable: bool) -> Path:
+def _publish(
+    staged: Path, target: Path, *, overwrite: bool, durable: bool, synced: bool = False
+) -> Path:
     # A published document never carries set-user-ID, set-group-ID or sticky bits.
     mode = os.lstat(staged).st_mode
     if mode & 0o7000:
         os.chmod(staged, stat.S_IMODE(mode) & 0o777)
-    if durable:
+    if durable and not synced:
         _fsync_file(staged)
     if overwrite:
         os.replace(staged, target)  # noqa: TID251  # the owner of atomic publication
