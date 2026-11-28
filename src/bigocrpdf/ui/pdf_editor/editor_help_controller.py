@@ -162,7 +162,7 @@ class EditorHelpController:
         close_btn.set_size_request(140, 36)
         close_btn.set_halign(Gtk.Align.CENTER)
         set_a11y_label(close_btn, _("Got it"))
-        close_btn.connect("clicked", lambda _: dialog.close())
+        close_btn.connect("clicked", lambda button: button.get_ancestor(Adw.Dialog).close())
         dialog.set_default_widget(close_btn)
         bottom.append(close_btn)
         content.append(bottom)
