@@ -456,6 +456,25 @@ def test_kept_page_comes_from_original(tmp_path: Path) -> None:
         assert list(result.pages[0].Resources.XObject.keys()) == ["/Page"]
 
 
+@pytest.mark.parametrize(("jbig2", "encoding"), [(False, "CCITT G4"), (True, "JBIG2")])
+def test_bilevel_note_counts_images_by_encoding(tmp_path: Path, jbig2: bool, encoding: str) -> None:
+    """The note counts the images re-encoded, two on one page here, and names
+    the encoding they got."""
+    merged = tmp_path / "merged.pdf"
+    _merged_pdf(merged, [{"A": lambda pdf: _jpeg(pdf, True), "B": lambda pdf: _jpeg(pdf, True)}])
+    backend: Any = ProfessionalPDFOCR(OCRConfig(force_bilevel_compression=True))
+    stats = ProcessingStats()
+
+    with (
+        patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=jbig2),
+        patch("bigocrpdf.services.ocr.backend_pipeline.jbig2enc_available", return_value=jbig2),
+        patch("bigocrpdf.services.ocr.bilevel_optimizer.encode_jbig2", return_value=b"\0" * 16),
+    ):
+        backend._optimize_bilevel_pages(merged, {}, [PagePlan(PageAction.OVERLAY)], stats, None)
+
+    assert [note.text for note in stats.output_notes] == [f"2 images re-encoded with {encoding}"]
+
+
 def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
     """The scanned page's text layer is already in the OCR text; only typed pages are added."""
     merged = tmp_path / "merged.pdf"

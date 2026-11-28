@@ -16,6 +16,7 @@ from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _extract_image_placements_from_pdf,
 )
 from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
+from bigocrpdf.services.ocr.jbig2_encoder import jbig2enc_available
 from bigocrpdf.services.ocr.pdf_assembly import (
     PageAction,
     PagePlan,
@@ -333,17 +334,20 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             force_bilevel=force_bilevel,
             cancel_event=self.cancel_event,
         )
-        if n_opt:
-            stats.output_notes.append(
-                OutputNote(
-                    ngettext(
-                        "{count} page re-encoded with JBIG2",
-                        "{count} pages re-encoded with JBIG2",
-                        n_opt,
-                    ).format(count=n_opt),
-                    missing=False,
-                )
+        if not n_opt:
+            return
+        # optimize_bilevel_images encodes CCITT G4 wherever jbig2enc is missing.
+        if jbig2enc_available():
+            note = ngettext(
+                "{count} image re-encoded with JBIG2", "{count} images re-encoded with JBIG2", n_opt
             )
+        else:
+            note = ngettext(
+                "{count} image re-encoded with CCITT G4",
+                "{count} images re-encoded with CCITT G4",
+                n_opt,
+            )
+        stats.output_notes.append(OutputNote(note.format(count=n_opt), missing=False))
 
     def _finalize_output(
         self,
