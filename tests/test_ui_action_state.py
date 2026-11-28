@@ -141,7 +141,9 @@ def test_processing_start_rejects_worker_that_is_still_stopping():
     assert ProcessingController.start(processing) is False
 
     processor.process_with_api.assert_not_called()
-    processing.ui.show_toast.assert_called_once()
+    processing.ui.show_toast.assert_called_once_with(
+        "The previous run is still stopping. Try again in a moment."
+    )
 
 
 def test_unavailable_processing_stops_before_validation_or_processor_io():

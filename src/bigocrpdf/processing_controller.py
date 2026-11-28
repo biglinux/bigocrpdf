@@ -228,7 +228,8 @@ class ProcessingController:
             return False
 
         if self.ocr_processor.has_active_worker():
-            self.ui.show_toast(_("Failed to start OCR processing"))
+            # A cancelled run ends once its current page does.
+            self.ui.show_toast(_("The previous run is still stopping. Try again in a moment."))
             return False
 
         if self.ui.dialogs_manager.is_converting:
