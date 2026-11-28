@@ -385,7 +385,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         xobj[pikepdf.Name.Height] = h
         xobj[pikepdf.Name.ColorSpace] = colorspace
         xobj[pikepdf.Name.BitsPerComponent] = 8
-        # The decoder applied /Decode to the samples it decoded, and
+        # The decoder applied /Decode to the samples it decoded, and a zero
         # /SMaskInData describes the JPEG 2000 data just replaced.
         for key in (pikepdf.Name.Decode, pikepdf.Name.SMaskInData):
             if key in xobj:
@@ -417,8 +417,9 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
     """Whether an 8-bit JPEG of the extracted image draws like ``xobj``.
 
     A stencil mask is painted in the fill color, a color key names colors the
-    enhancement changes, and a soft mask with /Matte holds colors premultiplied
-    in the image's color space. The decoder returns JPEG and JPEG 2000 streams
+    enhancement changes, a soft mask with /Matte holds colors premultiplied
+    in the image's color space, and a JPEG 2000 with /SMaskInData carries its
+    transparency in the data a JPEG would replace. The decoder returns JPEG and JPEG 2000 streams
     as stored, without their /Decode. A mask image covers the image's square, so
     it stays aligned only over the same pixels.
     """
@@ -427,6 +428,7 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
         xobj.get(pikepdf.Name.ImageMask, False)
         or isinstance(xobj.get(pikepdf.Name.Mask), pikepdf.Array)
         or (isinstance(soft_mask, pikepdf.Stream) and pikepdf.Name.Matte in soft_mask)
+        or xobj.get(pikepdf.Name.SMaskInData, 0) != 0
     ):
         return False
     filters = xobj.get(pikepdf.Name.Filter)

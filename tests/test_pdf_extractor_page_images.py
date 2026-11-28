@@ -459,8 +459,17 @@ def test_replaced_image_draws_as_extracted():
         ({"SMask": "matte"}, (20, 40), True),
         ({"SMask": "plain"}, (20, 40), False),
         ({"SMask": "plain"}, (10, 20), True),
+        ({"Filter": pikepdf.Name.JPXDecode, "SMaskInData": 1}, (20, 40), True),
     ],
-    ids=["stencil", "color key", "jpeg with decode", "matte", "moved pixels", "resized"],
+    ids=[
+        "stencil",
+        "color key",
+        "jpeg with decode",
+        "matte",
+        "moved pixels",
+        "resized",
+        "jpeg 2000 alpha",
+    ],
 )
 def test_image_kept_when_jpeg_draws_differently(keys, extracted_size, geometry_kept):
     pdf = pikepdf.Pdf.new()
