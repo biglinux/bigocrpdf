@@ -2048,7 +2048,9 @@ msgstr ""
 "Las imágenes pegadas están limitadas a {limit} megapíxeles; abra el archivo "
 "en su lugar"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "No se pudo leer la imagen del portapapeles"
 
@@ -2344,12 +2346,6 @@ msgstr "Error al añadir el archivo {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "No hay ninguna imagen ni PDF en el portapapeles"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "No se pudo leer la imagen pegada: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

@@ -2009,7 +2009,9 @@ msgstr "No image found in clipboard"
 msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr "Pasted images are limited to {limit} megapixels; open the file instead"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Could not read the clipboard image"
 
@@ -2305,12 +2307,6 @@ msgstr "Failed to add file {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "No image or PDF in the clipboard"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Could not read the pasted image: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

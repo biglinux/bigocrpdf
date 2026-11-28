@@ -2064,7 +2064,9 @@ msgstr ""
 "Les images collées sont limitées à {limit} mégapixels ; ouvrez plutôt le "
 "fichier"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Impossible de lire l’image du presse-papiers"
 
@@ -2363,12 +2365,6 @@ msgstr "Échec de l’ajout du fichier {} : {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Aucune image ni aucun PDF dans le presse-papiers"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Impossible de lire l’image collée : {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

@@ -2039,7 +2039,9 @@ msgstr ""
 "Kleebitud pildid tohivad olla kuni {limit} megapikslit; avage selle asemel "
 "fail"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Lõikelaualt ei õnnestunud pilti lugeda"
 
@@ -2335,12 +2337,6 @@ msgstr "Faili lisamine ebaõnnestus {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Lõikelaual pole pilti ega PDF-i"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Kleebitud pilti ei õnnestunud lugeda: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

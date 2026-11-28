@@ -222,7 +222,7 @@ class WindowController:
     def _queue_pasted_image(self, encoded: str | OSError) -> None:
         if isinstance(encoded, OSError):
             logger.error("Failed to save clipboard image: %s", encoded)
-            self.ui.show_toast(_("Could not read the pasted image: {error}").format(error=encoded))
+            self.ui.show_toast(_("Could not read the clipboard image"))
             return
 
         def on_queued(queued: int) -> None:

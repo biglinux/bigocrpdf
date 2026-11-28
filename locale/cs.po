@@ -2068,7 +2068,9 @@ msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr ""
 "Vložené obrázky mohou mít nejvýše {limit} Mpx; místo toho soubor otevřete"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Obrázek ze schránky se nepodařilo přečíst"
 
@@ -2364,12 +2366,6 @@ msgstr "Nepodařilo se přidat soubor {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Ve schránce není obrázek ani PDF"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Vložený obrázek nelze přečíst: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

@@ -1991,7 +1991,9 @@ msgstr ""
 "貼り付けられる画像は {limit} メガピクセルまでです。代わりにファイルを開いてく"
 "ださい"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "クリップボードの画像を読み取れませんでした"
 
@@ -2285,12 +2287,6 @@ msgstr "ファイル {} を追加できませんでした: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "クリップボードに画像または PDF がありません"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "貼り付けた画像を読み取れませんでした: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

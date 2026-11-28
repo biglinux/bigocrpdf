@@ -2063,7 +2063,9 @@ msgstr ""
 "Eingefügte Bilder sind auf {limit} Megapixel begrenzt; öffnen Sie "
 "stattdessen die Datei"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Das Bild aus der Zwischenablage konnte nicht gelesen werden"
 
@@ -2362,12 +2364,6 @@ msgstr "Fehler beim Hinzufügen der Datei {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Kein Bild oder PDF in der Zwischenablage"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Das eingefügte Bild konnte nicht gelesen werden: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

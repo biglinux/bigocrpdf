@@ -2048,7 +2048,9 @@ msgstr ""
 "Geplakte afbeeldingen zijn beperkt tot {limit} megapixels; open in plaats "
 "daarvan het bestand"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Kon de afbeelding van het klembord niet lezen"
 
@@ -2343,12 +2345,6 @@ msgstr "Kon het bestand {} niet toevoegen: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Geen afbeelding of PDF op het klembord"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Kan de geplakte afbeelding niet lezen: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

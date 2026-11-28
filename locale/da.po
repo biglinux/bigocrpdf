@@ -2023,7 +2023,9 @@ msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr ""
 "Indsatte billeder er begrænset til {limit} megapixel; åbn filen i stedet"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Billedet fra udklipsholderen kunne ikke læses"
 
@@ -2318,12 +2320,6 @@ msgstr "Mislykkedes med at tilføje fil {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Intet billede eller PDF i udklipsholderen"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Det indsatte billede kunne ikke læses: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py

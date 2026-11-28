@@ -270,7 +270,7 @@ class EditorPageActionsMixin(EditorWindowHost):
     def _add_pasted_image(self, encoded: str | OSError) -> None:
         if isinstance(encoded, OSError):
             logger.error(f"Editor: failed to save clipboard image: {encoded}")
-            self._show_error(_("Could not read the pasted image: {error}").format(error=encoded))
+            self._show_error(_("Could not read the clipboard image"))
             return
 
         def added(page_count: int) -> None:
