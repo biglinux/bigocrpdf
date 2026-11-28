@@ -249,8 +249,14 @@ class ListedImage(NamedTuple):
     def covers_page(self, page_dim: tuple[float, float] | None) -> bool:
         """Whether it is drawn across the page; an unknown placement or page
         size counts as across."""
-        coverage = None if page_dim is None else self.page_coverage(page_dim)
-        return coverage is None or min(coverage) >= FULL_PAGE_COVERAGE
+        if page_dim is None:
+            return True
+        coverage = self.page_coverage(page_dim)
+        if coverage is None:
+            return True
+        # Drawn turned a quarter, its width spans the page's height.
+        turned = self.page_coverage((page_dim[1], page_dim[0]))
+        return max(min(coverage), min(turned or coverage)) >= FULL_PAGE_COVERAGE
 
 
 def parse_pdfimages_line(line: str) -> ListedImage | None:
@@ -328,8 +334,9 @@ def parse_pdfimages_list(
 
     Returns:
         A tuple of (mapping, render_only_pages) where *mapping* is
-        ``{page_num: [ListedImage, …]}`` without masks, soft masks and
-        stencils, and *render_only_pages* the pages whose images only a
+        ``{page_num: [ListedImage, …]}`` of the images and stencils a page
+        draws (a 1-bit scan can be a stencil inside a form), without masks and
+        soft masks, and *render_only_pages* the pages whose images only a
         render shows: those a layer is drawn across (``layered_pages``) or
         with a Separation or DeviceN image, which the image decoder does not
         read.
@@ -341,7 +348,7 @@ def parse_pdfimages_list(
         }
     mapping: dict[int, list[ListedImage]] = {}
     for image in images:
-        if image.kind == "image":
+        if image.kind in ("image", "stencil"):
             mapping.setdefault(image.page, []).append(image)
     spot_color_pages = {image.page for image in images if image.color in ("sep", "devn")}
     return mapping, layered_pages(images, page_sizes) | spot_color_pages
