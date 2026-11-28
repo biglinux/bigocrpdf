@@ -228,15 +228,15 @@ class ChunkedOCRMixin(OCRJobHost):
         scratch_dir: Path | str,
     ) -> tuple[str, str | None]:
         ocr_path = result["temp_ocr_path"]
+        # A worker that read the page from a render wrote that render, turned
+        # as its text runs, as the OCR input.
         if not (
             masked_pages
             and page_num in masked_pages
             and input_pdf is not None
             and not result.get("geometry_applied")
+            and not result.get("rendered_source")
         ):
-            return ocr_path, None
-        # The worker read the page from a render and turned it as its text runs.
-        if result.get("rendered_source") and result.get("orientation_angle"):
             return ocr_path, None
 
         rendered_ocr = render_page_for_ocr(
