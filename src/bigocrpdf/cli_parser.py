@@ -121,6 +121,9 @@ def check_arguments(args: argparse.Namespace) -> None:
         _check_between("--image-quality", args.image_quality, 1, 95)
         if args.save_preprocessed is not None and not args.dewarp_only:
             raise ValueError(_("--save-preprocessed works only with --dewarp-only"))
+        # --dewarp-only reads no text, so there would be nothing to write.
+        if args.sidecar_json is not None and args.dewarp_only:
+            raise ValueError(_("--sidecar-json cannot be combined with --dewarp-only"))
     elif command == "split":
         if args.pages is not None:
             _check_at_least("--pages", args.pages, 1)

@@ -50,6 +50,10 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["ocr", "-o", "out.pdf", "--image-quality", "96"], "--image-quality must be between"),
         (["ocr", "-o", "out.pdf", "--pages", "1,x"], "Invalid page specification 'x'"),
         (["ocr", "-o", "out.pdf", "--save-preprocessed", "dir"], "only with --dewarp-only"),
+        (
+            ["ocr", "-o", "out.pdf", "--dewarp-only", "--sidecar-json", "out.json"],
+            "--sidecar-json cannot be combined with --dewarp-only",
+        ),
         (["split", "-o", "parts", "--pages", "1", "--prefix", "../out"], "--prefix"),
         (
             ["export-odf", "--preserve-text-layout", "--from-json", "{source}"],

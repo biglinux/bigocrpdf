@@ -333,6 +333,10 @@ msgid "--save-preprocessed works only with --dewarp-only"
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
 msgid "--size must be a finite number greater than 0"
 msgstr ""
 
