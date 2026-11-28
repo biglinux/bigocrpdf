@@ -6,8 +6,11 @@ from types import SimpleNamespace
 from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from bigocrpdf.application import BigOcrPdfApp
 from bigocrpdf.image_application import ImageOcrApp
+from bigocrpdf.window import BigOcrPdfWindow
 
 
 def _command_line(arguments: list[str], *, edit: bool) -> SimpleNamespace:
@@ -101,10 +104,16 @@ def test_edit_mode_sends_images_to_the_editor() -> None:
 class _MainWindow:
     """Stands in for BigOcrPdfWindow, which the application finds by type."""
 
-    def __init__(self) -> None:
+    queue_opened_files = BigOcrPdfWindow.queue_opened_files
+
+    def __init__(self, page: str = "main_view") -> None:
         self.present = MagicMock()
         self.file_manager = MagicMock()
         self.settings = MagicMock()
+        self.ui = SimpleNamespace(main_stack=SimpleNamespace(get_visible_child_name=lambda: page))
+        self._return_to_main_view = MagicMock(
+            side_effect=lambda: self.file_manager.add_files.assert_not_called()
+        )
 
 
 def _application_with_windows(*windows: object) -> SimpleNamespace:
@@ -159,6 +168,16 @@ def test_several_opened_images_are_all_queued() -> None:
     main_window.file_manager.add_files.assert_called_once_with(
         ["/tmp/photo1.png", "/tmp/photo2.jpg"]
     )
+
+
+@pytest.mark.parametrize(("page", "returns"), (("conclusion", True), ("terminal", False)))
+def test_opened_files_leave_results_page(page: str, returns: bool) -> None:
+    main_window = _MainWindow(page)
+
+    main_window.queue_opened_files(["/tmp/scan.pdf"])
+
+    assert main_window._return_to_main_view.called is returns
+    main_window.file_manager.add_files.assert_called_once_with(["/tmp/scan.pdf"])
 
 
 def test_one_opened_image_opens_its_image_ocr_window() -> None:

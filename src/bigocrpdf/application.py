@@ -488,7 +488,7 @@ class BigOcrPdfApp(Adw.Application):
         if input_paths:
 
             def add_files_when_ready() -> bool:
-                win.file_manager.add_files(input_paths)
+                win.queue_opened_files(input_paths)
                 return False
 
             GLib.timeout_add(100, add_files_when_ready)
