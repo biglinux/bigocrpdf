@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import stat
@@ -598,12 +599,50 @@ def _document_to_dict(document: OcrDocument) -> dict[str, Any]:
 
 def _document_from_dict(payload: dict[str, Any]) -> OcrDocument:
     document = OcrDocument(diagnostics=dict(payload.get("diagnostics") or {}))
-    for page_payload in payload.get("pages") or []:
-        document.append_page(_page_from_dict(page_payload))
+    for number, page_payload in enumerate(payload.get("pages") or []):
+        field = f"pages[{number}]"
+        document.append_page(_page_from_dict(_entry(page_payload, field), field))
     return document
 
 
-def _page_from_dict(payload: dict[str, Any]) -> OcrPage:
+def _entry(value: Any, field: str) -> dict[str, Any]:
+    """``value`` as the object the contract has at ``field``."""
+    if not isinstance(value, dict):
+        raise ValueError(f"{field} is not an object")  # noqa: TRY004  # the loader refuses a malformed sidecar by ValueError
+    return value
+
+
+def _entries(payload: dict[str, Any], key: str, field: str) -> list[tuple[dict[str, Any], str]]:
+    """The objects listed under ``key`` of the object at ``field``, each with its own field."""
+    return [
+        (_entry(value, f"{field}.{key}[{number}]"), f"{field}.{key}[{number}]")
+        for number, value in enumerate(payload.get(key) or [])
+    ]
+
+
+def _numbers(values: Any, field: str) -> list[float]:
+    numbers = [float(value) for value in values or []]
+    if not all(math.isfinite(number) for number in numbers):
+        raise ValueError(f"{field} holds a number that is not finite")
+    return numbers
+
+
+def _bbox(values: Any, field: str) -> list[float]:
+    """A box of four edges, or none."""
+    bbox = _numbers(values, field)
+    if len(bbox) not in (0, 4):
+        raise ValueError(f"{field} holds {len(bbox)} numbers, not 0 or 4")
+    return bbox
+
+
+def _points(values: Any, field: str) -> list[list[float]]:
+    points = [_numbers(point, f"{field}[{number}]") for number, point in enumerate(values or [])]
+    if any(len(point) != 2 for point in points):
+        raise ValueError(f"{field} holds a point that is not x and y")
+    return points
+
+
+def _page_from_dict(payload: dict[str, Any], field: str) -> OcrPage:
     return OcrPage(
         page_index=int(payload["page_index"]),
         width_px=int(payload["width_px"]),
@@ -612,14 +651,15 @@ def _page_from_dict(payload: dict[str, Any]) -> OcrPage:
         text_results=[
             OCRResult(
                 text=str(result.get("text") or ""),
-                box=result.get("box") or [],
+                box=_points(result.get("box"), f"{where}.box"),
                 confidence=float(result.get("confidence") or 0.0),
             )
-            for result in payload.get("text_results") or []
+            for result, where in _entries(payload, "text_results", field)
         ],
-        lines=[_line_from_dict(line) for line in payload.get("lines") or []],
+        lines=[_line_from_dict(line, where) for line, where in _entries(payload, "lines", field)],
         layout_blocks=[
-            _layout_block_from_dict(block) for block in payload.get("layout_blocks") or []
+            _layout_block_from_dict(block, where)
+            for block, where in _entries(payload, "layout_blocks", field)
         ],
         native_text=str(payload.get("native_text") or ""),
         text_layer_quality=str(payload.get("text_layer_quality") or "absent"),
@@ -628,33 +668,31 @@ def _page_from_dict(payload: dict[str, Any]) -> OcrPage:
     )
 
 
-def _line_from_dict(payload: dict[str, Any]) -> OcrLine:
+def _line_from_dict(payload: dict[str, Any], field: str) -> OcrLine:
     return OcrLine(
         text=str(payload.get("text") or ""),
-        bbox=[float(value) for value in payload.get("bbox") or []],
-        words=[_word_from_dict(word) for word in payload.get("words") or []],
+        bbox=_bbox(payload.get("bbox"), f"{field}.bbox"),
+        words=[
+            OcrWord(
+                text=str(word.get("text") or ""),
+                bbox=_bbox(word.get("bbox"), f"{where}.bbox"),
+                confidence=float(word.get("confidence") or 0.0),
+            )
+            for word, where in _entries(payload, "words", field)
+        ],
         reading_order=int(payload.get("reading_order") or 0),
         source=str(payload.get("source") or "ocr"),
     )
 
 
-def _word_from_dict(payload: dict[str, Any]) -> OcrWord:
-    return OcrWord(
-        text=str(payload.get("text") or ""),
-        bbox=[float(value) for value in payload.get("bbox") or []],
-        confidence=float(payload.get("confidence") or 0.0),
-    )
-
-
-def _layout_block_from_dict(payload: dict[str, Any]) -> OcrLayoutBlock:
+def _layout_block_from_dict(payload: dict[str, Any], field: str) -> OcrLayoutBlock:
+    rows = payload.get("rows") or []
+    if not all(isinstance(row, list | tuple) and row for row in rows):
+        raise ValueError(f"{field}.rows holds a row that is not a list of cells")
     return OcrLayoutBlock(
         kind=str(payload.get("kind") or "paragraph"),
         text=str(payload.get("text") or ""),
-        rows=[
-            [str(cell) for cell in row]
-            for row in payload.get("rows") or []
-            if isinstance(row, (list, tuple))
-        ],
+        rows=[[str(cell) for cell in row] for row in rows],
         raw_lines=[str(line) for line in payload.get("raw_lines") or []],
         indent_chars=int(payload.get("indent_chars") or 0),
         y_top=float(payload.get("y_top") or 0.0),

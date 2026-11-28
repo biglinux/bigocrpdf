@@ -1018,6 +1018,66 @@ def test_ocr_document_sidecar_invalid_document_shape_fails_clearly(tmp_path: Pat
         raise AssertionError("Structurally invalid OCR sidecar was accepted")
 
 
+_ONE_PAGE = {"page_index": 1, "width_px": 100, "height_px": 100, "dpi": 300}
+
+
+@pytest.mark.parametrize(
+    ("page", "field"),
+    [
+        ({"text_results": ["Alpha"]}, "pages[0].text_results[0]"),
+        ({"text_results": [{"text": "Alpha", "box": [[0, 0], [1]]}]}, "box"),
+        ({"lines": [{"text": "Alpha", "bbox": [1, 2]}]}, "pages[0].lines[0].bbox"),
+        (
+            {"lines": [{"text": "Alpha", "words": [{"text": "Alpha", "bbox": [1, 2]}]}]},
+            "pages[0].lines[0].words[0].bbox",
+        ),
+        ({"lines": [{"text": "Alpha", "bbox": [0, 0, 1, "nan"]}]}, "pages[0].lines[0].bbox"),
+        ({"layout_blocks": [{"kind": "table", "rows": [[]]}]}, "rows"),
+        ({"layout_blocks": [{"kind": "table", "rows": ["Alpha"]}]}, "rows"),
+    ],
+    ids=[
+        "string result",
+        "short point",
+        "short bbox",
+        "short word bbox",
+        "nan",
+        "empty row",
+        "text row",
+    ],
+)
+def test_sidecar_of_wrong_shape_refused(tmp_path: Path, page: dict, field: str) -> None:
+    """A sidecar whose entries the exports cannot read is refused when
+    loaded, naming the field, rather than failing an export later."""
+    pdf_path = tmp_path / "out.pdf"
+    document = {"diagnostics": {}, "pages": [{**_ONE_PAGE, **page}]}
+    ocr_document_json_path(pdf_path).write_text(
+        json.dumps({"version": 1, "document": document}), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match=re.escape(field)):
+        _load_json(pdf_path, allow_unverified_legacy=True)
+
+
+def test_sidecar_of_contract_shape_loads(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "out.pdf"
+    page = {
+        **_ONE_PAGE,
+        "text_results": [{"text": "Alpha", "box": [[0, 0], [9, 0], [9, 4], [0, 4]]}],
+        "lines": [
+            {"text": "Alpha", "bbox": [0, 0, 9, 4], "words": [{"text": "Alpha", "bbox": []}]}
+        ],
+        "layout_blocks": [{"kind": "table", "rows": [["Alpha", "1"]]}],
+    }
+    ocr_document_json_path(pdf_path).write_text(
+        json.dumps({"version": 1, "document": {"pages": [page]}}), encoding="utf-8"
+    )
+
+    document = _load_json(pdf_path, allow_unverified_legacy=True)
+
+    assert document is not None
+    assert document.pages[0].layout_blocks[0].rows == [["Alpha", "1"]]
+
+
 def test_ocr_document_sidecar_invalid_version_fails_clearly(tmp_path: Path) -> None:
     pdf_path = tmp_path / "out.pdf"
     ocr_document_json_path(pdf_path).write_text(
