@@ -761,7 +761,8 @@ def merge_text_layer(
     output_pdf_path: Path,
     plans: list[PagePlan],
 ) -> dict[int, str]:
-    """Write the original PDF with each page merged as its plan says.
+    """Write the original PDF with each page merged as its plan says, and
+    without a PDF/A claim it carried.
 
     Args:
         original_pdf_path: Path to original PDF
@@ -792,6 +793,7 @@ def merge_text_layer(
 
         counts = Counter(plan.action.name.lower() for plan in plans)
         logger.info(f"Merged text layer, pages by action: {dict(counts)}")
+        remove_pdfa_claim(original)
         original.save(
             output_pdf_path,
             object_stream_mode=pikepdf.ObjectStreamMode.preserve,

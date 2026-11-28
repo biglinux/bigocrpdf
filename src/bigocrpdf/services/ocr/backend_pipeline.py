@@ -382,16 +382,15 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                     missing=False,
                 )
             )
-        from bigocrpdf.utils.pdf_utils import set_root_page_layout
+        # A regular PDF is saved again only for a non-default /PageLayout;
+        # otherwise it is an instant rename, which keeps a copied input whole.
+        if self.config.page_layout != "default":
+            from bigocrpdf.utils.pdf_utils import set_root_page_layout
 
-        # A regular PDF is saved again only for a non-default /PageLayout or to
-        # drop a PDF/A claim the input carried; otherwise it is an instant rename.
-        with pikepdf.open(merged_pdf) as pdf:
-            resave = remove_pdfa_claim(pdf) or self.config.page_layout != "default"
-            if resave:
+            with pikepdf.open(merged_pdf) as pdf:
+                remove_pdfa_claim(pdf)
                 set_root_page_layout(pdf, self.config.page_layout)
                 pdf.save(output_pdf)
-        if resave:
             merged_pdf.unlink(missing_ok=True)
         else:
             shutil.move(str(merged_pdf), str(output_pdf))

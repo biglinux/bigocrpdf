@@ -29,6 +29,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
     create_text_layer_commands,
     in_display_frame,
     page_display_frame,
+    remove_pdfa_claim,
     strip_invisible_text,
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
@@ -245,6 +246,7 @@ class MixedContentMixin(OCRJobHost):
                 stats.pages_total = len(source_pdf.pages)
                 if page_modifications:
                     _apply_page_modifications(source_pdf, page_modifications)
+                    remove_pdfa_claim(source_pdf)
                     source_pdf.save(assembled_pdf)
                 stats.pages_processed = len(source_pdf.pages)
             if not page_modifications:
@@ -308,6 +310,7 @@ class MixedContentMixin(OCRJobHost):
                     if progress_callback:
                         progress_callback(90, 100, _("Saving PDF..."))
                     stats.pages_processed = len(pdf.pages)
+                    remove_pdfa_claim(pdf)
                     pdf.save(assembled_pdf)
             finally:
                 ocr_worker.close()

@@ -605,9 +605,27 @@ def test_mixed_output_with_unembedded_font_is_not_pdfa(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("convert_to_pdfa", [False, True])
-def test_regular_output_drops_inherited_pdfa_claim(tmp_path: Path, convert_to_pdfa: bool) -> None:
+@pytest.mark.parametrize(
+    ("image_positions", "page_modifications", "page_layout", "claim"),
+    [
+        ({}, [], "default", ["part", "conformance", "amd"]),
+        ({}, [{"page_number": 1, "rotation": 90}], "default", []),
+        (_image_on(1), [], "default", []),
+        ({}, [], "two_page", []),
+    ],
+    ids=["copied", "edited", "read", "laid out"],
+)
+def test_unchanged_copy_keeps_pdfa_claim(
+    tmp_path: Path,
+    image_positions: dict,
+    page_modifications: list[dict],
+    page_layout: str,
+    claim: list[str],
+    convert_to_pdfa: bool,
+) -> None:
     """A PDF/A input whose output is not declared PDF/A again, unasked or
-    refused, loses its claim: the app changed the file and did not check it."""
+    refused, keeps its claim only as the file it was: one the app changed,
+    and did not check, loses it."""
     from reportlab.pdfgen import canvas
 
     source = tmp_path / "typed.pdf"
@@ -623,11 +641,21 @@ def test_regular_output_drops_inherited_pdfa_claim(tmp_path: Path, convert_to_pd
         pdf.save(source)
     output = tmp_path / "output.pdf"
 
-    _run_mixed_pipeline(source, output, {}, [], convert_to_pdfa=convert_to_pdfa)
+    _run_mixed_pipeline(
+        source,
+        output,
+        image_positions,
+        page_modifications,
+        convert_to_pdfa=convert_to_pdfa,
+        page_layout=page_layout,
+    )
 
     with pikepdf.open(output) as result:
         metadata = result.open_metadata()
-        assert [key for key in ("part", "conformance", "amd") if f"pdfaid:{key}" in metadata] == []
+        assert [
+            key for key in ("part", "conformance", "amd") if f"pdfaid:{key}" in metadata
+        ] == claim
+    assert (output.read_bytes() == source.read_bytes()) is bool(claim)
 
 
 @requires_pdftotext
