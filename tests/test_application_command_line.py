@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import MagicMock, patch
 
 from bigocrpdf.application import BigOcrPdfApp
+from bigocrpdf.image_application import ImageOcrApp
 
 
 def _command_line(arguments: list[str], *, edit: bool) -> SimpleNamespace:
@@ -189,3 +191,63 @@ def test_activation_reuses_main_window_behind_another_window() -> None:
     # no second welcome or session check.
     assert main_window.present.call_count == 2
     timeout_add.assert_called_once()
+
+
+class _ImageWindow:
+    """Stands in for ImageOcrWindow; every one made is kept in ``made``."""
+
+    made: ClassVar[list[_ImageWindow]] = []
+
+    def __init__(self, _application=None, image_path=None, *, ocr_dependency=None, waiting=False):
+        self.image_path = image_path
+        self.waiting = waiting
+        self.present = MagicMock()
+        self.made.append(self)
+
+    def is_waiting_for_image(self) -> bool:
+        return self.waiting
+
+    def open_image(self, path: str) -> None:
+        self.image_path = path
+        self.waiting = False
+
+
+def _open_images(paths: list[str], *windows: _ImageWindow) -> None:
+    application = SimpleNamespace(
+        ocr_dependency=SimpleNamespace(is_available=True),
+        get_windows=MagicMock(return_value=list(windows)),
+        on_activate=MagicMock(),
+    )
+    files = [SimpleNamespace(get_path=lambda p=path: p, get_uri=MagicMock()) for path in paths]
+    with (
+        patch("bigocrpdf.image_application.load_css"),
+        patch("bigocrpdf.image_application.ImageOcrWindow", _ImageWindow),
+    ):
+        ImageOcrApp.on_open(application, application, files, len(files), "")
+    application.on_activate.assert_not_called()
+
+
+def test_image_app_opens_each_image() -> None:
+    _ImageWindow.made = []
+
+    _open_images(["/tmp/photo2.jpg", "/tmp/photo1.png"])
+
+    assert [window.image_path for window in _ImageWindow.made] == [
+        "/tmp/photo2.jpg",
+        "/tmp/photo1.png",
+    ]
+    assert all(window.present.called for window in _ImageWindow.made)
+
+
+def test_image_app_fills_waiting_window_first() -> None:
+    _ImageWindow.made = []
+    busy = _ImageWindow(image_path="/tmp/old.png")
+    waiting = _ImageWindow(waiting=True)
+
+    _open_images(["/tmp/a.png", "/tmp/b.png"], busy, waiting)
+
+    assert [window.image_path for window in _ImageWindow.made] == [
+        "/tmp/old.png",
+        "/tmp/a.png",
+        "/tmp/b.png",
+    ]

@@ -148,21 +148,36 @@ class ImageOcrApp(Adw.Application):
         n_files: int,
         _hint: str,
     ) -> None:
-        """Handle opening files."""
+        """Open each image in a window of its own; a window still showing its
+        welcome page takes the first one."""
         logger.debug(f"on_open called with {n_files} files")
-        self.on_activate(app)
-        win = self.get_active_window()
-
-        if isinstance(win, ImageOcrWindow) and files:
-            file_path = files[0].get_path()
-            logger.debug(f"on_open: file_path={file_path}, uri={files[0].get_uri()}")
-            if file_path:
-                win.open_image(file_path)
-                logger.debug(f"Opened image: {file_path}")
-            else:
-                logger.warning(f"Could not open image URI: {files[0].get_uri()}")
-        else:
-            logger.warning(f"on_open: win={win}, files={files}")
+        load_css()
+        unused = next(
+            (
+                window
+                for window in self.get_windows()
+                if isinstance(window, ImageOcrWindow) and window.is_waiting_for_image()
+            ),
+            None,
+        )
+        opened = False
+        for gfile in files:
+            path = gfile.get_path()
+            if not path:
+                logger.warning(f"Could not open image URI: {gfile.get_uri()}")
+                continue
+            opened = True
+            if unused is not None:
+                unused.present()
+                unused.open_image(path)
+                unused = None
+                continue
+            window = ImageOcrWindow(app, image_path=path, ocr_dependency=self.ocr_dependency)
+            window.present()
+            if not self.ocr_dependency.is_available:
+                GLib.idle_add(window.show_ocr_unavailable_dialog)
+        if not opened:
+            self.on_activate(app)
 
     def _on_shortcuts_action(self, _action: Gio.SimpleAction, _param: None) -> None:
         """Show the keyboard shortcuts dialog."""

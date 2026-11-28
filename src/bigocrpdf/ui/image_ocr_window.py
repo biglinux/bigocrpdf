@@ -1094,6 +1094,10 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         """Explain why OCR is blocked and the action required to recover."""
         return self._ocr_unavailable_notice.present(self)
 
+    def is_waiting_for_image(self) -> bool:
+        """Whether the window shows its welcome page, with no image read or being read."""
+        return self.get_visible() and self._stack.get_visible_child_name() == "welcome"
+
     def open_image(self, file_path: str) -> None:
         """Open and process an image file.
 
