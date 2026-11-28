@@ -92,9 +92,10 @@ class CheckpointManager:
             original_file_paths: Person's file behind each generated input,
                 which names its output
 
-        A session started after resume_session continues the resumed batch:
-        the files it finished stay recorded with their outputs, so the names
-        they took stay known through a second interruption.
+        A session started after resume_session over files the resumed batch
+        left continues that batch: the files it finished stay recorded with
+        their outputs, so the names they took stay known through a second
+        interruption.
 
         Returns:
             Session ID for tracking
@@ -121,9 +122,9 @@ class CheckpointManager:
             last_update=time.time(),
             is_complete=False,
         )
-        if self._resumed is not None:
-            _keep_finished_files(self._resumed, checkpoint)
-            self._resumed = None
+        resumed, self._resumed = self._resumed, None
+        if resumed is not None and set(unique_files) <= set(self._get_pending_files(resumed)):
+            _keep_finished_files(resumed, checkpoint)
         self._current_checkpoint = checkpoint
 
         self._save_checkpoint()

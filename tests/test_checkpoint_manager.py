@@ -353,3 +353,26 @@ def test_session_with_only_removed_generated_inputs_is_discarded(tmp_path: Path)
 
     assert restarted.has_incomplete_session() is False
     assert not (tmp_path / "state" / "checkpoint.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("queue", "carried"),
+    [
+        (["b.pdf"], ["a.pdf"]),
+        # The person replaced the resumed queue: the old batch is over.
+        (["other.pdf"], []),
+    ],
+)
+def test_resumed_batch_is_continued_only_by_its_own_files(
+    tmp_path: Path, queue: list[str], carried: list[str]
+) -> None:
+    interrupted = CheckpointManager(tmp_path)
+    interrupted.start_session(["a.pdf", "b.pdf"])
+    interrupted.mark_file_completed("a.pdf", ["a-ocr.pdf"])
+    resumed = CheckpointManager(tmp_path)
+    assert resumed.resume_session() == (["b.pdf"], {})
+
+    resumed.start_session(queue)
+
+    assert resumed.get_processed_files() == carried
+    assert list(resumed.get_output_files()) == carried
