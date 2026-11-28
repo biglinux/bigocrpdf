@@ -10,6 +10,7 @@ from bigocrpdf.constants import MIN_TEXT_BOX_HEIGHT_PX, MIN_TEXT_BOX_WIDTH_PX
 from bigocrpdf.services.ocr.config import OCRBoxData, OCRResult, ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.ocr_document_pages import record_ocr_page
+from bigocrpdf.services.ocr.ocr_document_structure import build_ocr_lines_from_results
 from bigocrpdf.services.ocr.ocr_postprocess import read_refined
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
@@ -71,8 +72,6 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     ) -> list[str]:
         """OCR all embedded images in one page; return text commands laid out in ``frame``."""
         text_commands: list[str] = []
-        page_results: list[OCRResult] = []
-        page_image_size = (0, 0)
         readable = [
             img_pos
             for img_pos in img_positions
@@ -106,22 +105,11 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 rect.width / img_w,
                 rect.height / img_h,
             )
-            page_results.extend(image_results)
-            page_image_size = (img_w, img_h)
+            _record_image_text(
+                stats, page_num, image_results, rect, (img_w, img_h), frame, self.config.dpi
+            )
             logger.debug(
                 f"Page {page_num}: OCR'd {img_pos.name} ({len(image_results)} text regions)"
-            )
-
-        if page_results:
-            # One record per page, not per image: several images on one page
-            # are one page of OCR, and duplicate page_index entries would break
-            # the structured OCR output and every per-page metric from it.
-            record_ocr_page(
-                stats,
-                page_num,
-                page_results,
-                page_image_size,
-                self.config.dpi,
             )
         return text_commands
 
@@ -319,12 +307,8 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             )
             if enhanced is not None:
                 self._original_images[xobj.objgen] = enhanced
-        record_ocr_page(
-            stats,
-            page_num,
-            image_results,
-            (img_w, img_h),
-            self.config.dpi,
+        _record_image_text(
+            stats, page_num, image_results, rect, (img_w, img_h), frame, self.config.dpi
         )
         self._record_positioned_ocr_boxes(
             image_results, rect, scale_x, scale_y, frame, page_num, stats
@@ -399,6 +383,44 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             if key in enhanced:
                 del enhanced[key]
         return enhanced
+
+
+def _record_image_text(
+    stats: ProcessingStats,
+    page_num: int,
+    image_results: list[OCRResult],
+    rect: pikepdf.Rectangle,
+    image_size: tuple[int, int],
+    frame: DisplayFrame,
+    dpi: int,
+) -> None:
+    """Record the text read from one image the page shows over ``rect`` in
+    the page's one OcrPage, each box where the page shows it, in pixels of
+    the page at ``dpi`` from its top-left corner.
+
+    Several images on one page are one page of OCR: duplicate page_index
+    entries would break the structured OCR output and every per-page metric.
+    """
+    px = dpi / 72
+    scale_x = rect.width / image_size[0] * px
+    scale_y = rect.height / image_size[1] * px
+    left, top = rect.llx * px, (frame.height - rect.ury) * px
+    in_page = [
+        OCRResult(
+            result.text,
+            [[left + x * scale_x, top + y * scale_y] for x, y in result.box],
+            result.confidence,
+        )
+        for result in image_results
+    ]
+    pages = stats.ocr_document.pages
+    if pages and pages[-1].page_index == page_num:
+        pages[-1].text_results += in_page
+        pages[-1].lines = build_ocr_lines_from_results(pages[-1].text_results)
+        stats.total_text_regions += len(in_page)
+        return
+    page_size = (round(frame.width * px), round(frame.height * px))
+    record_ocr_page(stats, page_num, in_page, page_size, dpi)
 
 
 def _displayed_turn(img_pos: ImagePosition, frame: DisplayFrame) -> tuple[bool, int]:

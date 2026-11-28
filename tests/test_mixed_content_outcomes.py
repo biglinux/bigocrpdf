@@ -1118,6 +1118,84 @@ def test_layer_replaced_when_all_read(
     assert boxes == (["ZEBRAQUOTA"] * regions if pipeline == "mixed" else [])
 
 
+@pytest.mark.parametrize("pipeline", ["full", "mixed"])
+def test_page_images_recorded_as_one_page(tmp_path: Path, pipeline: str) -> None:
+    """The text read from two images of one page is recorded as one page,
+    each word where the page shows it, in pixels of the page at the OCR
+    resolution."""
+    import zlib
+
+    source = tmp_path / "figures.pdf"
+    small = np.full((100, 160), 255, np.uint8)
+    small[30:50, 40:120] = 0
+    large = np.full((200, 320), 255, np.uint8)
+    large[60:100, 80:240] = 0
+    with pikepdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(400, 300))
+        page.Resources = pikepdf.Dictionary(
+            XObject=pikepdf.Dictionary(
+                {
+                    name: pdf.make_stream(
+                        zlib.compress(pixels.tobytes()),
+                        Type=pikepdf.Name.XObject,
+                        Subtype=pikepdf.Name.Image,
+                        Width=pixels.shape[1],
+                        Height=pixels.shape[0],
+                        BitsPerComponent=8,
+                        ColorSpace=pikepdf.Name.DeviceGray,
+                        Filter=pikepdf.Name.FlateDecode,
+                    )
+                    for name, pixels in (("/ImA", small), ("/ImB", large))
+                }
+            )
+        )
+        page.Contents = pdf.make_stream(
+            b"q 160 0 0 100 20 160 cm /ImA Do Q q 160 0 0 100 220 40 cm /ImB Do Q"
+        )
+        pdf.save(source)
+    config = OCRConfig(enhance_embedded_images=False)
+    engine = _mixed_engine(config, _ocr_via_persistent=_read_dark_block)
+    stats = ProcessingStats()
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        if pipeline == "full":
+            engine._ocr_native_text_page_image_overlays(
+                pdf, extract_image_positions(source), None, stats, None
+            )
+        else:
+            engine._run_mixed_ocr_pass(
+                source,
+                pdf,
+                str(tmp_path),
+                extract_image_positions(source),
+                set(),
+                set(),
+                stats,
+                None,
+                None,
+            )
+
+    [page] = stats.ocr_document.pages
+    px = config.dpi / 72
+    # Block A spans x 60-140 and y 70-90 pt from the page's top-left, block B
+    # x 260-340 and y 190-210 pt: image A is drawn one point a pixel from
+    # (20, 40) down, image B half a point a pixel from (220, 160) down.
+    blocks = [(60, 70, 140, 90), (260, 190, 340, 210)]
+    expected = [
+        [
+            [left * px, top * px],
+            [right * px, top * px],
+            [right * px, bottom * px],
+            [left * px, bottom * px],
+        ]
+        for left, top, right, bottom in blocks
+    ]
+    assert (page.page_index, page.width_px, page.height_px) == (1, round(400 * px), round(300 * px))
+    assert [result.box for result in page.text_results] == [
+        [pytest.approx(point) for point in box] for box in expected
+    ]
+    assert stats.total_text_regions == 2
+
+
 @pytest.mark.parametrize("figure_b_reads", [True, False])
 def test_kept_layer_keeps_its_pixels(tmp_path: Path, figure_b_reads: bool) -> None:
     """A figure read on a page that keeps its earlier layer stays as stored,
