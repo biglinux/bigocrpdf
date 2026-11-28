@@ -220,7 +220,7 @@ class EditorPageActionsMixin(EditorWindowHost):
             clipboard.read_texture_async(None, self._on_editor_clipboard_texture_ready)
         else:
             self._show_notification(
-                _("No image or PDF in the clipboard"), "dialog-information-symbolic"
+                _("No image or PDF in the clipboard"), "dialog-warning-symbolic"
             )
 
     def _on_editor_clipboard_files_ready(
@@ -235,7 +235,7 @@ class EditorPageActionsMixin(EditorWindowHost):
             self._add_files_to_document(valid, "pasted")
         elif file_paths is not None:
             self._show_notification(
-                _("No image or PDF in the clipboard"), "dialog-information-symbolic"
+                _("No image or PDF in the clipboard"), "dialog-warning-symbolic"
             )
 
     def _on_editor_clipboard_texture_ready(
