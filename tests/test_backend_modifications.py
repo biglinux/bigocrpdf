@@ -406,6 +406,23 @@ def test_deleted_page_leaves_later_photo_alone(tmp_path: Path) -> None:
     assert _filters(merged) == [{"/Im0": "/CCITTFaxDecode"}, {"/Im0": "/DCTDecode"}]
 
 
+def test_page_excluded_from_ocr_leaves_the_output(tmp_path: Path) -> None:
+    """Guards: regression: a page the editor excludes from OCR is not
+    published, as a deleted one is not."""
+    _typed_pdf(tmp_path / "merged.pdf", ["KEPTWORD", "EXCLUDEDWORD", "LASTWORD"])
+    config = OCRConfig()
+    config.page_modifications = [{"page_number": 2, "included_for_ocr": False}]
+
+    merged = _post_process(tmp_path, config, [False, False, False], {})
+
+    with pikepdf.open(merged) as result:
+        assert len(result.pages) == 2
+    assert ["KEPTWORD" in _page_text(merged, 1), "LASTWORD" in _page_text(merged, 2)] == [
+        True,
+        True,
+    ]
+
+
 def _typed_pdf(path: Path, words: list[str]) -> None:
     """Write a PDF with one page of visible Helvetica text per word."""
     with pikepdf.Pdf.new() as pdf:

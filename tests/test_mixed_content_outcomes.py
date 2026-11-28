@@ -733,6 +733,31 @@ def test_mixed_text_keeps_page_order(tmp_path: Path) -> None:
     assert max(order[:2]) < order[2], text
 
 
+def test_page_excluded_from_ocr_leaves_mixed_output(tmp_path: Path) -> None:
+    """Guards: regression: a page the editor excludes from OCR is neither
+    published nor in the document's text."""
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "typed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    for word in ("NATIVEALPHA", "NATIVEGAMMA"):
+        document.drawString(72, 740, word)
+        document.showPage()
+    document.save()
+    engine = _mixed_engine(
+        OCRConfig(
+            convert_to_pdfa=False,
+            page_modifications=[{"page_number": 2, "included_for_ocr": False}],
+        )
+    )
+
+    stats = engine._process_mixed_content_pdf(source, tmp_path / "output.pdf")
+
+    with pikepdf.open(tmp_path / "output.pdf") as result:
+        assert len(result.pages) == 1
+    assert ("NATIVEALPHA" in stats.full_text, "NATIVEGAMMA" in stats.full_text) == (True, False)
+
+
 def _read_dark_block(image, *_args) -> list[OCRResult]:
     """A recognizer reading the image's dark block as one word, where it lies."""
     gray = image if image.ndim == 2 else image.mean(axis=2)
