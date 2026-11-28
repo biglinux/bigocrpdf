@@ -133,16 +133,10 @@ class DialogsManager:
             self._show_not_queued(file_paths)
             return False
         new_files, already_queued = self._split_queued_files(file_paths)
+        if already_queued:
+            self._show_toast(_already_queued_message(already_queued))
         if not new_files:
-            if already_queued:
-                self._show_toast(
-                    ngettext(
-                        "{files} is already in the queue",
-                        "{files} are already in the queue",
-                        len(already_queued),
-                    ).format(files=", ".join(os.path.basename(path) for path in already_queued))
-                )
-            elif on_nothing_new is not None:
+            if not already_queued and on_nothing_new is not None:
                 on_nothing_new()
             return False
 
@@ -201,20 +195,11 @@ class DialogsManager:
         dialog.set_response_appearance("merge", Adw.ResponseAppearance.SUGGESTED)
         dialog.set_default_response("merge")
 
-        def on_merged(queued: int) -> None:
-            if queued:
-                self._show_toast(
-                    ngettext(
-                        "Merged {count} image into one PDF",
-                        "Merged {count} images into one PDF",
-                        len(image_files),
-                    ).format(count=len(image_files))
-                )
-            on_done(queued)
-
         def on_response(_dialog: Adw.AlertDialog, response: str) -> None:
+            # The caller's count of queued files is the one notice; the person
+            # chose the merge.
             if response == "merge":
-                self.queue_images_as_pdfs([image_files], on_merged)
+                self.queue_images_as_pdfs([image_files], on_done)
             elif response == "separate":
                 self.queue_images_as_pdfs([[image_path] for image_path in image_files], on_done)
             else:
@@ -331,3 +316,15 @@ class DialogsManager:
         names = ", ".join(os.path.basename(path) for path in file_paths)
         logger.warning("Not queued while the queue is not shown: %s", names)
         self._show_toast(_("Go back to the queue to add {files}").format(files=names))
+
+
+def _already_queued_message(paths: list[str]) -> str:
+    """Name up to three files already queued, and count the rest, reason first:
+    a toast cuts what does not fit."""
+    names = ", ".join(os.path.basename(path) for path in paths[:3])
+    if len(paths) > 3:
+        rest = len(paths) - 3
+        names = ngettext("{names} and {count} more", "{names} and {count} more", rest).format(
+            names=names, count=rest
+        )
+    return _("Already in the queue: {files}").format(files=names)

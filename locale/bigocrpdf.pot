@@ -1720,13 +1720,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-#, python-brace-format
-msgid "{files} is already in the queue"
-msgid_plural "{files} are already in the queue"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/bigocrpdf/ui/dialogs_manager.py
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Error adding files"
 msgstr ""
@@ -1741,13 +1734,6 @@ msgstr ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/bigocrpdf/ui/dialogs_manager.py
-#, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
 msgstr[0] ""
@@ -1756,6 +1742,18 @@ msgstr[1] ""
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
 msgid "Go back to the queue to add {files}"
+msgstr ""
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
 msgstr ""
 
 #: src/bigocrpdf/ui/file_save_controller.py

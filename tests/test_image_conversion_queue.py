@@ -45,7 +45,7 @@ def test_image_still_converting_counts_as_queued(tmp_path: Path, finish_image_co
         finish_image_conversions()
 
     settings._add_generated_file.assert_called_once_with(str(tmp_path / "scan.pdf"), str(image))
-    manager._show_toast.assert_called_once_with("scan.png is already in the queue")
+    manager._show_toast.assert_called_once_with("Already in the queue: scan.png")
 
 
 def test_conversions_land_in_the_order_asked(tmp_path: Path, finish_image_conversions) -> None:
@@ -158,3 +158,27 @@ def test_any_conversion_failure_is_reported(tmp_path: Path, finish_image_convers
     done.assert_called_once_with(0)
     assert not pasted.exists()
     assert not manager.is_converting
+
+
+def test_many_queued_files_are_named_reason_first(tmp_path: Path) -> None:
+    from bigocrpdf.ui.dialogs_manager import _already_queued_message
+
+    paths = [str(tmp_path / f"receipt_{index}.png") for index in range(5)]
+
+    assert _already_queued_message(paths) == (
+        "Already in the queue: receipt_0.png, receipt_1.png, receipt_2.png and 2 more"
+    )
+
+
+def test_unsupported_file_alone_is_nothing_new(tmp_path: Path) -> None:
+    """Guards: refusal: an unsupported file never reaches the queue owner."""
+    notes = tmp_path / "notes.txt"
+    notes.write_text("text", encoding="utf-8")
+    settings = _settings()
+    manager = _manager(settings)
+    nothing_new = MagicMock()
+
+    assert not manager.queue_files([str(notes)], "dropped", MagicMock(), nothing_new)
+
+    nothing_new.assert_called_once_with()
+    settings.add_files.assert_not_called()
