@@ -251,8 +251,8 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         except (AttributeError, KeyError):
             logger.warning(f"Page {page_num}: its resources hold no image {img_pos.name}")
             return []
-        # An XObject several draws share is written back once, at its first
-        # draw; the later ones read it as it was.
+        # An XObject several draws share is written back once, at the first
+        # draw it gives text; the later ones read it as it was.
         original = self._original_images.get(xobj.objgen)
         img = self._decode_xobject(xobj if original is None else original, img_pos.name)
         if img is None:
@@ -266,20 +266,6 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             processed_img = img
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
-        if not skip_preprocessing and original is None:
-            self._original_images[xobj.objgen] = xobj.copy()
-            self._replace_pdf_image(
-                page,
-                img_pos.name,
-                turn_image(
-                    apply_independent_effects(processed_img, self.config),
-                    (mirrored, degrees if mirrored else -degrees),
-                ),
-                geometry_kept=not (
-                    self.preprocessor.geometry_applied or self.preprocessor.crop_applied
-                ),
-            )
-
         image_results = self._ocr_via_persistent(
             processed_img, ocr_worker, stats, page_num, image_of
         )
@@ -305,6 +291,20 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         text_commands = create_text_layer_commands(
             image_results, rect.llx, rect.lly, rect.height, scale_x, scale_y
         )
+        # An earlier OCR layer the page keeps stays over the pixels it was read from.
+        if text_commands and not skip_preprocessing and original is None:
+            self._original_images[xobj.objgen] = xobj.copy()
+            self._replace_pdf_image(
+                page,
+                img_pos.name,
+                turn_image(
+                    apply_independent_effects(processed_img, self.config),
+                    (mirrored, degrees if mirrored else -degrees),
+                ),
+                geometry_kept=not (
+                    self.preprocessor.geometry_applied or self.preprocessor.crop_applied
+                ),
+            )
         record_ocr_page(
             stats,
             page_num,
