@@ -78,6 +78,20 @@ def test_inspection_accounts_for_page_user_unit(tmp_path: Path) -> None:
     assert metrics.page_dimensions == ((6120.0, 7920.0),)
 
 
+@pytest.mark.parametrize("media_box", [[0, 0, 0, 792], [0, 0, 612, 0]])
+def test_inspection_refuses_page_without_area(tmp_path: Path, media_box: list[int]) -> None:
+    """Guards: security refusal: a page of no width or height has no size to
+    budget its render by."""
+    pdf_path = tmp_path / "flat.pdf"
+    _write_metadata_only_pdf(pdf_path)
+    with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+        pdf.pages[0]["/MediaBox"] = pikepdf.Array(media_box)
+        pdf.save(pdf_path)
+
+    with pytest.raises(ValueError, match="invalid dimensions"):
+        inspect_pdf_resource_metrics(pdf_path)
+
+
 def test_image_only_fallback_budget_accounts_for_user_unit(tmp_path: Path) -> None:
     pdf_path = tmp_path / "large-user-unit.pdf"
     _write_metadata_only_pdf(pdf_path)
