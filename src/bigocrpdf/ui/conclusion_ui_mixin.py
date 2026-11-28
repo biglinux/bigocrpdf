@@ -16,7 +16,6 @@ from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.comparison import PDFComparisonResult, get_batch_statistics
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import get_pdf_page_count
 
 
 def _icon_button(icon_name: str, tooltip: str, on_click: Callable[[], None]) -> Gtk.Button:
@@ -37,6 +36,7 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
         comparisons = {
             result.output_path: result for result in self.window.settings.comparison_results
         }
+        processor = self.window.processing.ocr_processor
         self._output_files = []
         for output_file in self.window.settings.processed_files:
             try:
@@ -47,7 +47,7 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
             self._output_files.append(
                 (
                     output_file,
-                    get_pdf_page_count(output_file),
+                    processor.get_output_page_count(output_file),
                     file_size,
                     comparisons.get(output_file),
                 )

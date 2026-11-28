@@ -18,6 +18,7 @@ from bigocrpdf.utils.durable_writes import numbered_path
 from bigocrpdf.utils.history_manager import HistoryManager, get_history_manager
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import get_pdf_page_count
 from bigocrpdf.utils.temp_manager import staging_directory, track_file
 
 if TYPE_CHECKING:
@@ -119,6 +120,8 @@ class OcrProcessor:
         # Published outputs and what the person should know about each: pages
         # left without their text, a PDF/A request that produced a regular PDF.
         self._output_notes: dict[str, list[OutputNote]] = {}
+        # The pages of each output this run published, counted off the main loop.
+        self._output_pages: dict[str, int] = {}
         # The outputs of the input whose completion callback is running: they
         # are published even when the callback fails.
         self._reporting_outputs: list[str] = []
@@ -229,6 +232,7 @@ class OcrProcessor:
             self._successful_input_count = 0
             self._failures = []
             self._output_notes = {}
+            self._output_pages = {}
         self._reporting_outputs = []
         self._run_output_paths = set()
         self._numbered_output_paths = set()
@@ -552,6 +556,9 @@ class OcrProcessor:
 
     def _track_successful_outputs(self, output_files: list[str]) -> None:
         for output_file in output_files:
+            pages = get_pdf_page_count(output_file)
+            with self._state_lock:
+                self._output_pages[output_file] = pages
             if output_file not in self.settings.processed_files:
                 self.settings.processed_files.append(output_file)
 
@@ -730,6 +737,11 @@ class OcrProcessor:
         if self._total_files_at_start > 0:
             return self._total_files_at_start
         return len(self.settings.selected_files) if self.settings.selected_files else 0
+
+    def get_output_page_count(self, output_file: str) -> int:
+        """The pages of an output this run published; 0 when they could not be counted."""
+        with self._state_lock:
+            return self._output_pages[output_file]
 
     def get_total_pages(self) -> int:
         """Get the total number of pages processed."""
