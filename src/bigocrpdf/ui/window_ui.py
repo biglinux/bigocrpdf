@@ -11,11 +11,13 @@ from gi.repository import Adw, Gio, Gtk
 from bigocrpdf.config import APP_ICON_NAME
 from bigocrpdf.ui.conclusion_page import ConclusionPageManager
 from bigocrpdf.ui.dialogs_manager import DialogsManager
-from bigocrpdf.ui.header_bar import HeaderBar
+from bigocrpdf.ui.header_bar import HeaderBar, primary_menu
+from bigocrpdf.ui.history_dialog import present_history
 from bigocrpdf.ui.settings_page import SettingsPageManager
 from bigocrpdf.ui.terminal_page import TerminalPageManager
 from bigocrpdf.ui.widgets import window_buttons_on_left
 from bigocrpdf.utils.a11y import set_a11y_label
+from bigocrpdf.utils.history_manager import get_history_manager
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 
@@ -194,6 +196,13 @@ class BigOcrPdfUI:
         help_action.connect("activate", lambda *_: self.window.actions.welcome.show())
         self.window.add_action(help_action)
 
+        history_action = Gio.SimpleAction.new("history", None)
+        history_action.connect(
+            "activate",
+            lambda *_: present_history(self.window, get_history_manager().entries),
+        )
+        self.window.add_action(history_action)
+
         reset_action = Gio.SimpleAction.new("reset_settings", None)
         reset_action.connect("activate", lambda *_: self.window.actions.reset.confirm())
         self.window.add_action(reset_action)
@@ -277,13 +286,7 @@ class BigOcrPdfUI:
         menu_button.set_icon_name("open-menu-symbolic")
         menu_button.set_tooltip_text(_("Menu"))
         set_a11y_label(menu_button, _("Menu"))
-        menu = Gio.Menu.new()
-        menu.append(_("Reset Settings"), "win.reset_settings")
-        menu.append(_("Keyboard Shortcuts"), "app.shortcuts")
-        menu.append(_("Help"), "win.help")
-        menu.append(_("About"), "app.about")
-        menu.append(_("Quit"), "app.quit")
-        menu_button.set_menu_model(menu)
+        menu_button.set_menu_model(primary_menu())
         header.pack_end(menu_button)
 
         toolbar_view.add_top_bar(header)

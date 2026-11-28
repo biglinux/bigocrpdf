@@ -206,6 +206,11 @@ class HistoryManager:
         """Get the number of entries in history."""
         return len(self._entries)
 
+    @property
+    def entries(self) -> list[HistoryEntry]:
+        """The recorded entries, most recent first."""
+        return list(self._entries)
+
 
 def _history_integer(value: object, field_name: str) -> int:
     if type(value) is not int or value < 0:

@@ -10,6 +10,18 @@ from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.i18n import _, ngettext
 
 
+def primary_menu() -> Gio.Menu:
+    """The main window's primary menu, the same on each of its pages."""
+    menu = Gio.Menu.new()
+    menu.append(_("Processing History"), "win.history")
+    menu.append(_("Reset Settings"), "win.reset_settings")
+    menu.append(_("Keyboard Shortcuts"), "app.shortcuts")
+    menu.append(_("Help"), "win.help")
+    menu.append(_("About"), "app.about")
+    menu.append(_("Quit"), "app.quit")
+    return menu
+
+
 class HeaderBar(Gtk.Box):
     """Custom header bar wrapping Adw.HeaderBar with OCR action buttons."""
 
@@ -114,13 +126,7 @@ class HeaderBar(Gtk.Box):
         self.menu_button.set_tooltip_text(_("Menu"))
         set_a11y_label(self.menu_button, _("Menu"))
 
-        menu = Gio.Menu.new()
-        menu.append(_("Reset Settings"), "win.reset_settings")
-        menu.append(_("Keyboard Shortcuts"), "app.shortcuts")
-        menu.append(_("Help"), "win.help")
-        menu.append(_("About"), "app.about")
-        menu.append(_("Quit"), "app.quit")
-        self.menu_button.set_menu_model(menu)
+        self.menu_button.set_menu_model(primary_menu())
 
         if self.window_buttons_left:
             icon_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)

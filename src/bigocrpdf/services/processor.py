@@ -553,7 +553,7 @@ class OcrProcessor:
         success: bool,
     ) -> None:
         self.history_manager.add_entry(
-            input_path=file_path,
+            input_path=self.settings.original_file_paths.get(file_path, file_path),
             output_path=output_file,
             pages_processed=stats.pages_processed,
             processing_time_seconds=stats.processing_time_seconds,
