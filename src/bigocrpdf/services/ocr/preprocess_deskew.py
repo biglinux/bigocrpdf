@@ -79,48 +79,37 @@ def _rotate_skew(img: np.ndarray, angle: float) -> np.ndarray:
     return rotate_image(img, _clamp_skew(angle))
 
 
-def correct_angular_perspective(
-    img: np.ndarray,
+def _angular_perspective_matrix(
+    shape: tuple[int, ...],
     angle_top: float,
     angle_bot: float,
 ) -> np.ndarray:
-    """Apply projective warp to correct angular perspective gradient.
+    """The projective warp that removes an angular perspective gradient.
 
     When a page is photographed at an angle, text lines near the camera
     (e.g. top of page) appear more tilted than lines farther away
     (bottom).  This creates a linear gradient in text-line angles that
     cannot be corrected by a single rotation.
 
-    The correction applies ``cv2.warpPerspective`` that rotates the top
-    edge by ``-angle_top`` and the bottom edge by ``-angle_bot``,
-    effectively removing the differential rotation while preserving
-    the overall page geometry.
-
-    The warp is constructed by shifting the top corners vertically by
-    ``±tan(angle_top) * w/2`` and bottom corners by ``±tan(angle_bot) * w/2``,
-    mapping to a rectangle where all corners have zero angular offset.
+    The warp rotates the top edge by ``-angle_top`` and the bottom edge by
+    ``-angle_bot``, removing the differential rotation while preserving the
+    overall page geometry: it shifts the top corners vertically by
+    ``±tan(angle_top) * w/2`` and the bottom corners by
+    ``±tan(angle_bot) * w/2``, mapping to a rectangle where all corners have
+    zero angular offset.
 
     Args:
-        img: Input BGR image.
+        shape: Shape of the image the warp applies to.
         angle_top: Measured text-line angle at page top (degrees).
         angle_bot: Measured text-line angle at page bottom (degrees).
-
-    Returns:
-        Image with angular perspective gradient removed.
     """
-    h, w = img.shape[:2]
-
-    # Compute vertical shifts at each corner from the angular gradient.
+    h, w = shape[:2]
     half_w = w / 2.0
-
     dy_top = np.tan(np.radians(angle_top)) * half_w
     dy_bot = np.tan(np.radians(angle_bot)) * half_w
 
-    # Source corners: current positions (identity)
     # Order: TL, TR, BR, BL
     src = np.array([[0, 0], [w, 0], [w, h], [0, h]], dtype=np.float32)
-
-    # Destination corners: shifted to remove angular tilt
     dst = np.array(
         [
             [0, 0 + dy_top],
@@ -130,22 +119,31 @@ def correct_angular_perspective(
         ],
         dtype=np.float32,
     )
-
-    M = cv2.getPerspectiveTransform(src, dst)
-    result = cv2.warpPerspective(
-        img,
-        M,
-        (w, h),
-        flags=cv2.INTER_CUBIC,
-        borderMode=cv2.BORDER_REPLICATE,
-    )
-
     logger.info(
         f"Angular perspective correction: "
         f"top={angle_top:+.2f}° → bot={angle_bot:+.2f}° "
         f"(dy_top={dy_top:+.1f}px, dy_bot={dy_bot:+.1f}px)"
     )
-    return result
+    return cv2.getPerspectiveTransform(src, dst)
+
+
+def _skew_turn_matrix(shape: tuple[int, ...], angle: float) -> np.ndarray:
+    """``_rotate_skew``'s turn as a 3x3 matrix, to follow a warp in one resampling."""
+    h, w = shape[:2]
+    turn = cv2.getRotationMatrix2D((w // 2, h // 2), _clamp_skew(angle), 1.0)
+    return np.vstack([turn, [0.0, 0.0, 1.0]])
+
+
+def _warp_page(img: np.ndarray, matrix: np.ndarray) -> np.ndarray:
+    """``img`` resampled once through ``matrix``, at its own size."""
+    h, w = img.shape[:2]
+    return cv2.warpPerspective(
+        img,
+        matrix,
+        (w, h),
+        flags=cv2.INTER_CUBIC,
+        borderMode=cv2.BORDER_REPLICATE,
+    )
 
 
 def detect_text_boxes(detector: Detector, image: np.ndarray) -> list[np.ndarray]:
@@ -463,8 +461,8 @@ def ocr_box_deskew(detector: Detector, img: np.ndarray) -> np.ndarray:
         Text-line angles vary linearly from top to bottom, indicating
         residual perspective distortion.  A projective warp is applied
         that rotates the top and bottom of the page by different amounts,
-        eliminating the gradient.  Any residual uniform skew is then
-        corrected by a simple rotation.
+        eliminating the gradient.  Any residual uniform skew joins the
+        warp as a rotation, so the page is resampled once.
 
     **Uniform skew** (otherwise, when the mean angle passes 0.5°):
         A simple affine rotation by the weighted median angle is applied.
@@ -519,13 +517,16 @@ def _refine_ocr_box_perspective(
     w: int,
     h: int,
 ) -> np.ndarray:
-    result = correct_angular_perspective(img, fit.angle_top, fit.angle_bottom)
+    warp = _angular_perspective_matrix(img.shape, fit.angle_top, fit.angle_bottom)
+    result = _warp_page(img, warp)
     boxes2 = detect_text_boxes(detector, result)
     a2, y2, _ = measure_box_angles(boxes2, w)
     if len(a2) < 5:
         # The warp leveled the whole fitted line, so only the residuals remain.
         residual = _weighted_median(fit.residuals, fit)
-        return _rotate_skew(result, residual) if abs(residual) > 0.3 else result
+        if abs(residual) > 0.3:
+            return _warp_page(img, _skew_turn_matrix(img.shape, residual) @ warp)
+        return result
 
     coeffs2 = np.polyfit(y2, a2, 1)
     at2 = float(np.polyval(coeffs2, 0))
@@ -533,25 +534,19 @@ def _refine_ocr_box_perspective(
     span2 = abs(ab2 - at2)
     mean2 = float(np.mean(a2))
 
+    residual = mean2
     if span2 > 1.5:
         logger.debug(f"OCR box deskew: refinement pass span={span2:.2f}° mean={mean2:.2f}°")
-        result = correct_angular_perspective(result, at2, ab2)
-        return _apply_ocr_box_residual_rotation(detector, result, w)
-    if abs(mean2) > 0.3:
-        logger.debug(f"OCR box deskew: uniform residual {mean2:.2f}°")
-        return _rotate_skew(result, mean2)
-    return result
-
-
-def _apply_ocr_box_residual_rotation(detector: Detector, result: np.ndarray, w: int) -> np.ndarray:
-    boxes3 = detect_text_boxes(detector, result)
-    a3, _, _ = measure_box_angles(boxes3, w)
-    if len(a3) < 3:
-        return result
-    mean3 = float(np.median(a3))
-    if abs(mean3) > 0.3:
-        logger.debug(f"OCR box deskew: uniform residual {mean3:.2f}°")
-        return _rotate_skew(result, mean3)
+        warp = _angular_perspective_matrix(img.shape, at2, ab2) @ warp
+        result = _warp_page(img, warp)
+        boxes3 = detect_text_boxes(detector, result)
+        a3, _, _ = measure_box_angles(boxes3, w)
+        if len(a3) < 3:
+            return result
+        residual = float(np.median(a3))
+    if abs(residual) > 0.3:
+        logger.debug(f"OCR box deskew: uniform residual {residual:.2f}°")
+        return _warp_page(img, _skew_turn_matrix(img.shape, residual) @ warp)
     return result
 
 
@@ -581,12 +576,17 @@ def _measure_baseline_angles(
 
 def _refine_perspective(
     detector: Detector,
-    result: np.ndarray,
-    h: int,
+    img: np.ndarray,
+    warp: np.ndarray,
     min_width: float,
     probmap_max_side: int,
 ) -> np.ndarray:
-    """Re-measure baselines after initial perspective correction and refine."""
+    """Re-measure baselines on ``img`` warped by ``warp`` and refine the warp.
+
+    Each refinement joins ``warp``, so the page is resampled once.
+    """
+    h = img.shape[0]
+    result = _warp_page(img, warp)
     measured = _probmap_measured_angles(detector, result, min_width, probmap_max_side)
     if measured is None or len(measured[0]) < 3:
         return result
@@ -598,20 +598,19 @@ def _refine_perspective(
     span2 = abs(ab2 - at2)
     mean2 = float(np.median(a2))
 
+    residual = mean2
     if span2 > 1.5:
         logger.debug(f"Probmap deskew: refinement pass span={span2:.2f}° mean={mean2:.2f}°")
-        result = correct_angular_perspective(result, at2, ab2)
+        warp = _angular_perspective_matrix(img.shape, at2, ab2) @ warp
+        result = _warp_page(img, warp)
         # Final uniform residual check
         measured = _probmap_measured_angles(detector, result, min_width, probmap_max_side)
-        if measured is not None and len(measured[0]) >= 3:
-            mean3 = float(np.median(measured[0]))
-            if abs(mean3) > 0.3:
-                logger.debug(f"Probmap deskew: uniform residual {mean3:.2f}°")
-                result = _rotate_skew(result, mean3)
-    elif abs(mean2) > 0.3:
-        logger.debug(f"Probmap deskew: uniform residual {mean2:.2f}°")
-        result = _rotate_skew(result, mean2)
-
+        if measured is None or len(measured[0]) < 3:
+            return result
+        residual = float(np.median(measured[0]))
+    if abs(residual) > 0.3:
+        logger.debug(f"Probmap deskew: uniform residual {residual:.2f}°")
+        return _warp_page(img, _skew_turn_matrix(img.shape, residual) @ warp)
     return result
 
 
@@ -716,26 +715,24 @@ def _apply_probmap_angle_fit(
         f"span={fit.angle_span:.2f}°, R²={fit.r_squared:.3f}"
     )
 
-    h = img.shape[0]
     if fit.angle_span > 3.0 and fit.r_squared > 0.4 and len(fit.angles) >= 10:
-        result = correct_angular_perspective(img, fit.angle_top, fit.angle_bottom)
-        if fit.angle_span < 5.0:
-            # The warp leveled every row of the fitted line, its mean tilt
-            # included: only the baselines' departure from the line is left.
-            # The weighted median, as on the uniform path: it is dominated by
-            # the long baselines, where the angle is measured reliably.
-            residual = _clamp_skew(_weighted_median(fit.residuals, fit))
-            if abs(residual) > 0.3:
-                result = _rotate_skew(result, residual)
-                if trace is not None:
-                    trace["residual_rotation"] = residual
-            if trace is not None:
-                trace["path"] = "angular_perspective"
-        else:
-            result = _refine_perspective(detector, result, h, min_width, probmap_max_side)
+        warp = _angular_perspective_matrix(img.shape, fit.angle_top, fit.angle_bottom)
+        if fit.angle_span >= 5.0:
             if trace is not None:
                 trace["path"] = "refine_perspective"
-        return result
+            return _refine_perspective(detector, img, warp, min_width, probmap_max_side)
+        # The warp leveled every row of the fitted line, its mean tilt
+        # included: only the baselines' departure from the line is left.
+        # The weighted median, as on the uniform path: it is dominated by
+        # the long baselines, where the angle is measured reliably.
+        residual = _clamp_skew(_weighted_median(fit.residuals, fit))
+        if abs(residual) > 0.3:
+            warp = _skew_turn_matrix(img.shape, residual) @ warp
+            if trace is not None:
+                trace["residual_rotation"] = residual
+        if trace is not None:
+            trace["path"] = "angular_perspective"
+        return _warp_page(img, warp)
 
     if abs(fit.angle_mean) > 0.5:
         return _apply_probmap_uniform_rotation(img, fit, trace)
