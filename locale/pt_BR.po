@@ -3466,12 +3466,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"O processamento de OCR foi concluído para este arquivo, mas não foi possível "
-"localizar o texto extraído."
+msgid "No Text Found"
+msgstr "Nenhum texto encontrado"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "O OCR deste arquivo terminou, mas nenhum texto foi encontrado nele."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format

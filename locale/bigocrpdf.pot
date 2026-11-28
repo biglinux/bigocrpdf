@@ -3306,9 +3306,11 @@ msgid "{percent}%"
 msgstr ""
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
+msgid "No Text Found"
+msgstr ""
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
 msgstr ""
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
