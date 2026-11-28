@@ -812,6 +812,41 @@ def test_unread_page_keeps_its_ocr_layer(tmp_path: Path, rendered: bool) -> None
 
 
 @requires_pdftotext
+@pytest.mark.parametrize("rendered", [False, True])
+def test_replaced_layer_is_no_native_text(tmp_path: Path, rendered: bool) -> None:
+    """Replacing OCR, the new reading is not swapped for the earlier
+    layer's, which pdftotext reads as if it were the page's own text."""
+    source = tmp_path / "scan.pdf"
+    _page_with_ocr_layer(source)
+
+    def read_again(image, *_args) -> list[OCRResult]:
+        [block] = _read_dark_block(image)
+        return [OCRResult("ALPHABRAVQ", block.box, block.confidence)]
+
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True, fallback_render_dpi=72),
+        _ocr_via_persistent=read_again,
+    )
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            {1} if rendered else set(),
+            set(),
+            ProcessingStats(),
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    text = _page_text(output)
+    assert (text.count("ALPHABRAVQ"), text.count("ALPHABRAVO")) == (1, 0)
+
+
+@requires_pdftotext
 def test_native_page_image_text_replaces_its_layer(tmp_path: Path) -> None:
     """In a full OCR run the merge keeps a typed page whole; the text read
     from its figure takes the place of the figure's earlier layer."""

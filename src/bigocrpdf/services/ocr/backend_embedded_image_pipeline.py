@@ -282,6 +282,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         if source_path:
             image_results = _prefer_native_text(
                 Path(source_path),
+                page,
                 page_num,
                 image_results,
                 (img_w, img_h),

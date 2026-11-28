@@ -101,6 +101,7 @@ def _apply_page_modifications(pdf: pikepdf.Pdf, page_modifications: list[dict] |
 
 def _prefer_native_text(
     source_pdf: Path,
+    page: pikepdf.Page,
     page_num: int,
     ocr_results: list,
     image_size_px: tuple[int, int],
@@ -116,7 +117,13 @@ def _prefer_native_text(
     is exact: OCR drops characters the native layer has, such as the tail of a
     long URL. Regions without an agreeing native counterpart keep their OCR
     text.
+
+    ``page``, as ``source_pdf`` holds it, is not compared when it carries an
+    earlier OCR layer: pdftotext reads that layer as the page's own text, and
+    the new reading replaces it.
     """
+    if page_has_ocr_text(page):
+        return ocr_results
     try:
         spans = extract_native_text_spans(
             source_pdf, page_num, image_size_px, source_rect_pts=source_rect_pts
@@ -544,7 +551,7 @@ class MixedContentMixin(OCRJobHost):
             return
 
         ocr_results = _prefer_native_text(
-            input_pdf, page_num, ocr_results, (img.shape[1], img.shape[0])
+            input_pdf, page, page_num, ocr_results, (img.shape[1], img.shape[0])
         )
         self._append_rendered_page_ocr(pdf, page, page_num, img, ocr_results, stats)
 
