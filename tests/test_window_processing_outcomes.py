@@ -527,6 +527,7 @@ def test_result_postprocessing_finishes_before_gtk_publication():
     )
     processor = SimpleNamespace(
         claim_text_copy_path=MagicMock(),
+        overwrites_existing=False,
         remove_processed_file=MagicMock(),
         get_completed_input_count=MagicMock(return_value=1),
         get_total_count=MagicMock(return_value=1),
@@ -544,7 +545,7 @@ def test_result_postprocessing_finishes_before_gtk_publication():
     with (
         patch(
             "bigocrpdf.processing_controller.save_text_file",
-            side_effect=lambda *_args: events.append("txt"),
+            side_effect=lambda *_args, **_kwargs: events.append("txt"),
         ),
         patch(
             "bigocrpdf.processing_controller.save_odf_file",
@@ -740,6 +741,7 @@ def test_split_output_copies_each_part(tmp_path: Path):
         _copy_notes={},
         ocr_processor=SimpleNamespace(
             claim_text_copy_path=_running_processor(settings).claim_text_copy_path,
+            overwrites_existing=False,
             remove_processed_file=MagicMock(),
             get_completed_input_count=MagicMock(return_value=1),
             get_total_count=MagicMock(return_value=1),

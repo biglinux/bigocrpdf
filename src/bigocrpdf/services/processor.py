@@ -630,6 +630,11 @@ class OcrProcessor:
             )
         return Path(self._create_output_file_path(output_dir, base_name))
 
+    @property
+    def overwrites_existing(self) -> bool:
+        """Whether this run replaces a file that has the name its settings produce."""
+        return self._run_output.overwrite
+
     def claim_text_copy_path(self, output_file: str) -> Path:
         """Take the path of the TXT copy of *output_file* for this run."""
         return self._claim_output_path(text_copy_path(output_file, self._run_output.text_folder))

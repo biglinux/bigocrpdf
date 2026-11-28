@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from bigocrpdf.services.export_service import save_text_file, text_copy_path
+from bigocrpdf.services.export_service import save_odf_file, save_text_file, text_copy_path
 
 
 class TestSaveTextFile:
@@ -139,3 +139,31 @@ class TestSaveTextFile:
             mock_detect.assert_not_called()
             assert result is not None
             assert Path(result).read_text(encoding="utf-8") == extracted_text
+
+
+@pytest.mark.parametrize(
+    ("overwrite", "copy_name"),
+    [(True, "report-ocr"), (False, "report-ocr-1")],
+)
+def test_copies_replace_an_existing_file_only_with_overwrite(
+    tmp_path: Path, overwrite: bool, copy_name: str
+) -> None:
+    output = str(tmp_path / "report-ocr.pdf")
+    for suffix in (".txt", ".odt"):
+        (tmp_path / f"report-ocr{suffix}").write_text("the person's own", encoding="utf-8")
+
+    def convert(_pdf: str, odf_path: str, **_options) -> str:
+        Path(odf_path).write_text("odt", encoding="utf-8")
+        return odf_path
+
+    with patch("bigocrpdf.utils.tsv_odf_converter.convert_pdf_to_odf", side_effect=convert):
+        published = [
+            save_text_file(output, "text", overwrite=overwrite),
+            save_odf_file(output, overwrite=overwrite),
+        ]
+
+    assert published == [str(tmp_path / f"{copy_name}{suffix}") for suffix in (".txt", ".odt")]
+    if not overwrite:
+        for suffix in (".txt", ".odt"):
+            kept = tmp_path / f"report-ocr{suffix}"
+            assert kept.read_text(encoding="utf-8") == "the person's own"

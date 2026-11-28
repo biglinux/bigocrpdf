@@ -387,7 +387,13 @@ class ProcessingController:
         if self.settings.save_txt:
             try:
                 txt_path = self.ocr_processor.claim_text_copy_path(output_file)
-                save_text_file(output_file, extracted_text, txt_path, boxes)
+                save_text_file(
+                    output_file,
+                    extracted_text,
+                    txt_path,
+                    boxes,
+                    overwrite=self.ocr_processor.overwrites_existing,
+                )
             except Exception as error:
                 logger.exception("Could not save the text copy of %s", output_file)
                 notes.append(
@@ -397,7 +403,11 @@ class ProcessingController:
                 )
         if self.settings.save_odf:
             try:
-                save_odf_file(output_file, include_images=self.settings.odf_include_images)
+                save_odf_file(
+                    output_file,
+                    include_images=self.settings.odf_include_images,
+                    overwrite=self.ocr_processor.overwrites_existing,
+                )
             except Exception as error:
                 logger.exception("Could not save the ODF copy of %s", output_file)
                 notes.append(
