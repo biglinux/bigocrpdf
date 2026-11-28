@@ -574,6 +574,9 @@ class PagePlan:
     """REDRAW: maps the original page's user space onto the redrawn page's,
     and its annotations with it; None drops them, since no affine map follows
     the correction that moved the pixels."""
+    turn: int = 0
+    """OVERLAY: degrees clockwise added to the page's /Rotate, so a page found
+    sideways is shown upright with its content and text layer unchanged."""
 
 
 KEEP_PAGE = PagePlan(PageAction.KEEP)
@@ -791,6 +794,8 @@ def merge_text_layer(
             elif plan.action is PageAction.OVERLAY:
                 try:
                     merge_single_page(orig_page, text_page, original, i)
+                    if plan.turn:
+                        orig_page.obj.Rotate = (inherited_rotation(orig_page) + plan.turn) % 360
                 except (pikepdf.PikepdfError, ValueError):
                     logger.warning(f"Failed to merge text layer for page {i + 1}", exc_info=True)
                     unmerged[i + 1] = _("the text layer could not be added")

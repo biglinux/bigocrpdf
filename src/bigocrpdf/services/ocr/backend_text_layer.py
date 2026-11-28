@@ -354,8 +354,13 @@ class BackendTextLayerMixin(OCRJobHost):
 
             if redraw is not None:
                 return confidence, redraw
-            # The page's earlier OCR layer gives way only to new text.
-            return confidence, PagePlan(PageAction.OVERLAY) if regions_added else KEEP_PAGE
+            # The page's earlier OCR layer gives way only to new text. A page
+            # found sideways keeps its content and is shown turned upright.
+            if not regions_added:
+                return confidence, KEEP_PAGE
+            return confidence, PagePlan(
+                PageAction.OVERLAY, turn=int(result.get("orientation_angle", 0)) % 360
+            )
 
         finally:
             if temp_path:

@@ -1004,3 +1004,19 @@ def _blue_pixels(path: Path, tmp_path: Path) -> list[int]:
             colors = image.convert("RGB").getcolors(1 << 16) or []
             counts.append(sum(count for count, color in colors if color == (0, 0, 255)))
     return counts
+
+
+@pytest.mark.parametrize(("stored", "turn", "shown"), [(0, 90, 90), (90, 270, 0), (270, 180, 90)])
+def test_sideways_overlay_page_is_shown_upright(tmp_path: Path, stored, turn, shown) -> None:
+    """A page found sideways keeps its content and text layer, turned upright by /Rotate."""
+    original = _text_layer_pdf(tmp_path / "original.pdf", None)
+    with pikepdf.open(original, allow_overwriting_input=True) as pdf:
+        pdf.pages[0].obj.Rotate = stored
+        pdf.save(original)
+    layer = _text_layer_pdf(tmp_path / "layer.pdf", "NEWOCR")
+    out = tmp_path / "out.pdf"
+
+    pdf_assembly.merge_text_layer(original, layer, out, [PagePlan(PageAction.OVERLAY, turn=turn)])
+
+    with pikepdf.open(out) as merged:
+        assert int(merged.pages[0].obj.get("/Rotate", 0)) == shown

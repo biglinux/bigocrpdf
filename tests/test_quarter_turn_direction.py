@@ -164,7 +164,7 @@ def test_sideways_overlay_text_lands_on_glyphs(
     backend = ProfessionalPDFOCR(OCRConfig(font_path=None))
     layer_path = tmp_path / "layer.pdf"
     layer = canvas.Canvas(str(layer_path))
-    # The page stays as stored, landscape, its text running up the page.
+    # The page is stored landscape, its text running up the page.
     page_info = {"rotation": 0, "mediabox": [0, 0, HEIGHT, WIDTH]}
     work_item = {"img_path": "bg.png", "use_rendered_source": True}
     _, plan = backend._process_page_result(
@@ -177,12 +177,14 @@ def test_sideways_overlay_text_lands_on_glyphs(
         source.save(source_path)
     merge_text_layer(source_path, layer_path, merged_path, [plan])
 
-    # Turned 90 degrees counterclockwise, the upright title (x 20-140, y 20-60)
-    # spans x 20-60 and y 160-280 of the stored page.
+    # The stored page keeps its content and is shown turned upright, where
+    # the title sits at x 20-140, y 20-60, as the upright page draws it.
+    with pikepdf.open(merged_path) as merged:
+        assert int(merged.pages[0].obj.get("/Rotate", 0)) == 90
     title = by_token(extract_words(merged_path))["UPRIGHTTITLE"]
     center_x, center_y = title.center
-    assert 20 <= center_x <= 60
-    assert 160 <= center_y <= 280
+    assert 20 <= center_x <= 140
+    assert 20 <= center_y <= 60
 
 
 def test_flipped_overlay_reading_keeps_crop_frame(tmp_path: Path) -> None:
