@@ -926,6 +926,9 @@ class _Window:
     def writing_files(self) -> bool:
         return self._file_writes > 0
 
+    def close_once_written(self) -> None:
+        self._quit_when_written = True
+
     def destroy(self) -> None:
         self._open_windows.remove(self)
 
@@ -942,6 +945,8 @@ def _quit(open_windows: list[Any]) -> tuple[SimpleNamespace, MagicMock]:
         quit=MagicMock(),
     )
     app._close_every_window = MethodType(BigOcrPdfApp._close_every_window, app)
+    app._editors_losing_edits = MethodType(BigOcrPdfApp._editors_losing_edits, app)
+    app._on_quit_action = MethodType(BigOcrPdfApp._on_quit_action, app)
     app._on_quit_answered = MethodType(BigOcrPdfApp._on_quit_answered, app)
     app._quit_question_name = BigOcrPdfApp._quit_question_name
     app._prepare_windows_for_shutdown = lambda windows: [
@@ -985,13 +990,13 @@ def test_quit_asks_once_about_every_unsaved_editor() -> None:
     assert len(open_windows) == 4
     app.quit.assert_not_called()
 
-    [(signal, answer)] = [entry.args for entry in question.connect.call_args_list]
+    [(signal, answer, named)] = [entry.args for entry in question.connect.call_args_list]
     assert signal == "response"
-    answer(question, "cancel")
+    answer(question, "cancel", named)
     assert len(open_windows) == 4
     app.quit.assert_not_called()
 
-    answer(question, "quit")
+    answer(question, "quit", named)
     assert open_windows == []
     app.quit.assert_called_once_with()
 
@@ -1023,9 +1028,9 @@ def test_quit_names_a_splitting_editor_and_waits_for_its_parts() -> None:
 
     assert "PDF Editor - a.pdf" in alert_class.call_args.kwargs["body"]
     question = alert_class.return_value
-    [(_signal, answer)] = [entry.args for entry in question.connect.call_args_list]
+    [(_signal, answer, named)] = [entry.args for entry in question.connect.call_args_list]
     with patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", _EditorWindow):
-        answer(question, "quit")
+        answer(question, "quit", named)
     assert open_windows == [splitting]
     assert splitting._quit_when_written
     app.quit.assert_not_called()
@@ -1043,8 +1048,8 @@ def test_quit_asks_about_reading_editor() -> None:
     alert_class.assert_called_once()
     assert "PDF Editor - photo.png (still adding files)" in alert_class.call_args.kwargs["body"]
     question = alert_class.return_value
-    [(_signal, answer)] = [entry.args for entry in question.connect.call_args_list]
-    answer(question, "quit")
+    [(_signal, answer, named)] = [entry.args for entry in question.connect.call_args_list]
+    answer(question, "quit", named)
     assert open_windows == []
     app.quit.assert_called_once_with()
 
@@ -1088,6 +1093,78 @@ def test_editor_closes_once_its_files_are_written(quit_confirmed) -> None:
         # A plain close asks about the edits now.
         editor.close.assert_called_once_with()
     assert editor_window.PDFEditorWindow is PDFEditorWindow
+
+
+def test_quit_asks_again_when_a_save_fails_while_it_waits() -> None:
+    """A save that fails while the question is open leaves edits it did not name."""
+    open_windows: list[Any] = []
+    _Window(open_windows, "main")
+    saving = _EditorWindow(open_windows, "PDF Editor - a.pdf", unsaved=True, writing=True)
+    _EditorWindow(open_windows, "PDF Editor - b.pdf", unsaved=True)
+
+    app, alert_class = _quit(open_windows)
+    assert "a.pdf" not in alert_class.call_args.kwargs["body"]
+    [(_signal, answer, named)] = [
+        entry.args for entry in alert_class.return_value.connect.call_args_list
+    ]
+    saving._writing = saving._saving = False
+    saving._file_writes = 0
+
+    with (
+        patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", _EditorWindow),
+        patch("bigocrpdf.application.Adw.AlertDialog") as second_question,
+    ):
+        answer(alert_class.return_value, "quit", named)
+
+    assert "PDF Editor - a.pdf" in second_question.call_args.kwargs["body"]
+    assert len(open_windows) == 3
+    app.quit.assert_not_called()
+
+
+def _writing_editor() -> Any:
+    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+    from bigocrpdf.ui.pdf_editor.page_model import PDFDocument
+
+    editor: Any = PDFEditorWindow.__new__(PDFEditorWindow)
+    editor._document = PDFDocument(path="a.pdf", total_pages=1)
+    editor._file_writes = 0
+    editor._saving = False
+    editor._close_prepared = False
+    editor._quit_when_written = True
+    editor._close_after_save = False
+    editor._close_window = MagicMock()
+    editor._show_error = MagicMock()
+    editor.close = MagicMock()
+    return editor
+
+
+def test_a_write_that_raises_still_ends_and_closes() -> None:
+    editor = _writing_editor()
+
+    def fail() -> None:
+        raise PermissionError("denied")
+
+    with patch(
+        "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+        lambda work, done: done(work()),
+    ):
+        editor._run_file_write(fail, MagicMock())
+
+    assert not editor.writing_files()
+    assert "denied" in editor._show_error.call_args.args[0]
+    editor._close_window.assert_called_once_with()
+
+
+def test_a_decided_close_happens_after_the_last_write() -> None:
+    """Apply, or a save that closes, while parts were written: the close
+    request was refused then, and is made again once they are."""
+    editor = _writing_editor()
+    editor._quit_when_written = False
+    editor._close_prepared = True
+
+    editor._close_when_written()
+
+    editor.close.assert_called_once_with()
 
 
 def test_editor_reports_unsaved_changes() -> None:

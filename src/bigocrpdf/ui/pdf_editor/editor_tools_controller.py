@@ -301,9 +301,10 @@ class EditorToolsController:
 
         def split() -> tuple[bool, str]:
             """Whether the parts were written, and the message saying so or why not."""
-            fd, tmp_path = _mkstemp(suffix=".pdf", prefix="bigocr_split_")
-            os.close(fd)
+            tmp_path = None
             try:
+                fd, tmp_path = _mkstemp(suffix=".pdf", prefix="bigocr_split_")
+                os.close(fd)
                 if not apply_changes_to_pdf(snapshot, tmp_path):
                     return False, _("Failed to prepare document for splitting.")
                 if mode == "pages":
@@ -315,7 +316,8 @@ class EditorToolsController:
                 logger.exception("Split failed")
                 return False, _("Split failed: {}").format(str(error))
             finally:
-                _rmfile(tmp_path)
+                if tmp_path is not None:
+                    _rmfile(tmp_path)
             return True, _("Parts: {parts} · Pages: {pages}").format(
                 parts=parts.parts, pages=parts.total_pages
             )

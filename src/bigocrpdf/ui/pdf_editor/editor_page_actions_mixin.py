@@ -134,10 +134,8 @@ class EditorPageActionsMixin(EditorWindowHost):
             logger.info(f"Added {added_count} {origin} pages. Total: {document.total_pages}")
         if on_added is not None:
             on_added(added_count)
-        if self._close_after_save:
-            # The close asked for while the files were read: it asks about the changes now.
-            self._close_after_save = False
-            self.close()
+        # A close or quit asked for while the files were read.
+        self._close_when_written()
 
     def _on_key_pressed(
         self,
@@ -220,7 +218,7 @@ class EditorPageActionsMixin(EditorWindowHost):
             clipboard.read_texture_async(None, self._on_editor_clipboard_texture_ready)
         else:
             self._show_notification(
-                _("No image or PDF in the clipboard"), "dialog-information-symbolic"
+                _("No image or PDF in the clipboard"), "dialog-warning-symbolic"
             )
 
     def _on_editor_clipboard_files_ready(
@@ -235,7 +233,7 @@ class EditorPageActionsMixin(EditorWindowHost):
             self._add_files_to_document(valid, "pasted")
         elif file_paths is not None:
             self._show_notification(
-                _("No image or PDF in the clipboard"), "dialog-information-symbolic"
+                _("No image or PDF in the clipboard"), "dialog-warning-symbolic"
             )
 
     def _on_editor_clipboard_texture_ready(

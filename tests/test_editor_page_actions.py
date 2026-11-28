@@ -53,6 +53,7 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             _display_path=document.path,
             get_visible_dialog=lambda: None,
             _run_file_write=_write_in_worker,
+            _close_when_written=MagicMock(),
         ),
     )
 
@@ -719,3 +720,13 @@ def test_split_parts_are_named_after_the_image(tmp_path) -> None:
         controller._finish_split(dialog, MagicMock(), "pages", 1)
 
     assert split_by_pages.call_args.kwargs["prefix"] == "photo1"
+
+
+def test_files_read_during_a_quit_close_the_editor() -> None:
+    """A split ended while files were still read: the read's end carries out the quit."""
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
+    owner._close_when_written = MagicMock()
+
+    EditorPageActionsMixin._add_counted_pages(owner, owner._document, [], "pasted", None)
+
+    owner._close_when_written.assert_called_once_with()
