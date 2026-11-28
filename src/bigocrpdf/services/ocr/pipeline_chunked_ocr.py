@@ -6,6 +6,7 @@ import gc
 import itertools
 import logging
 import multiprocessing
+import os
 import threading
 from collections.abc import Callable
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, as_completed
@@ -371,7 +372,7 @@ class ChunkedOCRMixin(OCRJobHost):
             max_workers=max_workers,
             mp_context=multiprocessing.get_context("forkserver"),
             initializer=worker_init,
-            initargs=(logging.getLogger().getEffectiveLevel(),),
+            initargs=(logging.getLogger().getEffectiveLevel(), os.getpid()),
             # Release the large preprocessing heap before OCR on constrained systems.
             max_tasks_per_child=1 if max_workers == 1 else None,
         ) as executor:
