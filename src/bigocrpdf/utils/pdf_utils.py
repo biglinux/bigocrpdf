@@ -198,7 +198,8 @@ def run_confined(
     text: bool = True,
     env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
-    """Run a Poppler tool in its sandbox (``confined``) and capture its output.
+    """Run a Poppler tool in its sandbox (``confined``), ``env`` added to its
+    environment, and capture its output.
 
     Text output is decoded as UTF-8, Poppler's output encoding, with
     undecodable bytes replaced, so a malformed document cannot raise here.
@@ -207,13 +208,14 @@ def run_confined(
     errors = "replace" if text else None
     try:
         completed = subprocess.run(  # noqa: TID251  # the owner of Poppler subprocesses
-            confined(argv, read=read, write=write),
+            confined(argv, read=read, write=write, env=env),
             capture_output=True,
             timeout=timeout,
             check=False,
             encoding=encoding,
             errors=errors,
-            env=env,
+            # Unconfined, the tool runs in this environment with ``env`` added.
+            env={**os.environ, **env} if env else None,
         )
     except subprocess.TimeoutExpired as error:
         raise subprocess.TimeoutExpired(

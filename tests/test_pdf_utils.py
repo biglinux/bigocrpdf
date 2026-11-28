@@ -347,3 +347,10 @@ def test_planted_link_is_rejected(tmp_path) -> None:
     assert is_regular_file(private)
     assert not is_regular_file(planted)
     assert not is_regular_file(tmp_path / "missing.jpg")
+
+
+def test_confined_tool_gets_the_environment_asked_for() -> None:
+    """The sandbox clears the caller's environment: ``env`` must reach the tool."""
+    completed = run_confined(["env"], timeout=10, env={"LC_ALL": "C"})
+
+    assert "LC_ALL=C" in completed.stdout.splitlines()
