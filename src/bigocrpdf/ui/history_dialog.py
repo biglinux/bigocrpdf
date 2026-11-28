@@ -54,14 +54,15 @@ def present_history(window: BigOcrPdfWindow, entries: list[HistoryEntry]) -> Adw
 
 def _entry_row(window: BigOcrPdfWindow, entry: HistoryEntry) -> Adw.ActionRow:
     """One processed file: when, how many pages and how long, and whether it failed."""
-    when = GLib.DateTime.new_from_unix_local(int(entry.timestamp)).format("%x %X")
     details = [
-        when or "",
         ngettext("{count} page", "{count} pages", entry.pages_processed).format(
             count=entry.pages_processed
         ),
         format_elapsed_time(round(entry.processing_time_seconds)),
     ]
+    # A time GLib cannot represent, past the year 9999, leaves the date out.
+    if moment := GLib.DateTime.new_from_unix_local(int(entry.timestamp)):
+        details.insert(0, moment.format("%x %X") or "")
     if not entry.success:
         details.append(_("No page could be processed."))
     row = Adw.ActionRow(

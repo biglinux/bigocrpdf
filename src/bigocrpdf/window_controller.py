@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
@@ -248,7 +249,7 @@ class WindowController:
             GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOCUMENTS),
         )
         folder = next((path for path in folders if path and os.path.isdir(path)), None)
-        stamp = GLib.DateTime.new_now_local().format("%Y-%m-%d %H-%M-%S")
+        stamp = time.strftime("%Y-%m-%d %H-%M-%S")
         name = _("Pasted image {time}").format(time=stamp)
         return os.path.join(folder or GLib.get_home_dir(), f"{name}.png")
 
