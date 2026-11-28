@@ -162,6 +162,9 @@ class ImageOcrApp(Adw.Application):
             ),
             None,
         )
+        if not self.ocr_dependency.is_available:
+            # No image can be read: one window says why, not one per image.
+            files = files[:1]
         opened = False
         for gfile in files:
             path = gfile.get_path()
