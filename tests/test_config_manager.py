@@ -448,3 +448,15 @@ def test_reset_of_an_unreadable_settings_file_lets_later_saves_work(tmp_path: Pa
 
     assert manager.save_error is None
     assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] == "best"
+
+
+def test_startup_continues_when_the_config_folder_cannot_be_made(
+    tmp_path: Path, monkeypatch
+) -> None:
+    blocker = tmp_path / "config"
+    blocker.write_text("", encoding="utf-8")
+    monkeypatch.setattr(config, "CONFIG_DIR", str(blocker / "bigocrpdf"))
+
+    config.init_config()
+
+    assert blocker.read_text(encoding="utf-8") == ""
