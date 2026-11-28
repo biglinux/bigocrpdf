@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from bigocrpdf.utils.durable_writes import write_text_atomically
+from bigocrpdf.utils.durable_writes import numbered_path, write_text_atomically
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
@@ -21,6 +21,8 @@ def save_text_file(
     extracted_text: str,
     txt_path: Path | None = None,
     ocr_boxes: list | None = None,
+    *,
+    overwrite: bool = True,
 ) -> str:
     """Save extracted text to a .txt file.
 
@@ -34,6 +36,8 @@ def save_text_file(
         txt_path: Where to write; beside *output_file* when None. A missing
             folder is created.
         ocr_boxes: Optional OCR boxes for spread detection
+        overwrite: Replace a file of that name; else the copy takes the first
+            free ``-N`` name.
 
     Returns:
         Path to the saved txt file
@@ -70,13 +74,13 @@ def save_text_file(
         txt_path = text_copy_path(output_file, None)
     txt_path.parent.mkdir(parents=True, exist_ok=True)
 
-    write_text_atomically(txt_path, text_to_save)
+    published = write_text_atomically(txt_path, text_to_save, overwrite=overwrite)
 
-    logger.info(_("Saved extracted text to: {0}").format(txt_path))
-    return str(txt_path)
+    logger.info(_("Saved extracted text to: {0}").format(published))
+    return str(published)
 
 
-def save_odf_file(output_file: str, include_images: bool = True) -> str:
+def save_odf_file(output_file: str, include_images: bool = True, *, overwrite: bool = True) -> str:
     """Save an OCR'd PDF as a fixed-layout or reflowable structured ODF document.
 
     Uses pdftotext -tsv on the OCR'd PDF (output_file) to extract
@@ -86,6 +90,8 @@ def save_odf_file(output_file: str, include_images: bool = True) -> str:
     Args:
         output_file: Path to the OCR'd PDF (has text layer). Also used to derive ODF name.
         include_images: Whether to position editable text using PDF coordinates.
+        overwrite: Replace a file of that name; else the document takes the
+            first free ``-N`` name.
 
     Returns:
         Path to the saved ODF file.
@@ -96,7 +102,11 @@ def save_odf_file(output_file: str, include_images: bool = True) -> str:
     """
     odf_dir = os.path.dirname(output_file)
     base_name = os.path.splitext(os.path.basename(output_file))[0]
-    odf_path = os.path.join(odf_dir, f"{base_name}.odt")
+    requested = Path(odf_dir, f"{base_name}.odt")
+    counter = 0
+    while not overwrite and os.path.lexists(numbered_path(requested, counter)):
+        counter += 1
+    odf_path = str(numbered_path(requested, counter))
 
     from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_odf
 

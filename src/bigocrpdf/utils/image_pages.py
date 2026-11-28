@@ -342,10 +342,10 @@ def _write_page_pdf(
 
 def images_to_pdf(
     image_paths: list[str],
-    output_path: str | None = None,
     cancel_event: threading.Event | None = None,
 ) -> str:
-    """Make one PDF of every page of every image, in order, and return its path.
+    """Make one PDF of every page of every image, in order, in a tracked
+    temporary file, and return its path.
 
     Each page is written to its own PDF in a temporary folder before the next
     is decoded, and qpdf joins them reading one at a time, so memory follows
@@ -353,7 +353,6 @@ def images_to_pdf(
 
     Args:
         image_paths: The image files.
-        output_path: Where to write; None makes a tracked temporary file.
         cancel_event: Once set, the conversion stops with InterruptedError.
 
     Raises:
@@ -368,10 +367,7 @@ def images_to_pdf(
     if not image_paths:
         raise ValueError("No image paths provided")
 
-    page_folder = mkdtemp(
-        prefix="bigocr_pages_",
-        needed_bytes=sum(os.path.getsize(path) for path in image_paths if os.path.isfile(path)),
-    )
+    page_folder = mkdtemp(prefix="bigocr_pages_")
     try:
         page_files: list[str] = []
         unreadable: list[str] = []
@@ -387,16 +383,13 @@ def images_to_pdf(
         if unreadable:
             raise UnreadableImagesError(unreadable)
 
-        owns_output = output_path is None
-        if output_path is None:
-            # A fixed name: an image's own name can be too long for the temporary one.
-            fd, output_path = mkstemp(prefix="bigocr_images_", suffix=".pdf")
-            os.close(fd)
+        # A fixed name: an image's own name can be too long for the temporary one.
+        fd, output_path = mkstemp(prefix="bigocr_images_", suffix=".pdf")
+        os.close(fd)
         try:
             pikepdf.Job(["qpdf", "--empty", "--pages", *page_files, "--", output_path]).run()
         except (OSError, pikepdf.PdfError) as error:
-            if owns_output:
-                remove_file(output_path)
+            remove_file(output_path)
             raise RuntimeError(f"Failed to create PDF from images: {error}") from error
     finally:
         remove_dir(page_folder)

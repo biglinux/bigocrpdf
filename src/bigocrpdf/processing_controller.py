@@ -160,15 +160,20 @@ class ProcessingController:
             self.ui.show_toast(_("Please select a destination folder"))
             return False
 
-        needed_bytes = _estimate_output_bytes(self.settings.selected_files)
+        if not save_in_same_folder:
+            return self._validate_output_destination(
+                self.settings.destination_folder,
+                _estimate_output_bytes(self.settings.selected_files),
+            )
 
-        if save_in_same_folder:
-            dest_dir = os.path.dirname(self.settings.selected_files[0])
-            return self._validate_output_destination(dest_dir, needed_bytes)
-
-        return self._validate_output_destination(
-            self.settings.destination_folder,
-            needed_bytes,
+        # Each output goes beside the person's file it is made from.
+        files_by_folder: dict[str, list[str]] = {}
+        for file_path in self.settings.selected_files:
+            original = self.settings.original_file_paths.get(file_path, file_path)
+            files_by_folder.setdefault(os.path.dirname(original), []).append(file_path)
+        return all(
+            self._validate_output_destination(folder, _estimate_output_bytes(files))
+            for folder, files in files_by_folder.items()
         )
 
     def _validate_output_destination(self, dest_dir: str, needed_bytes: int) -> bool:
@@ -223,7 +228,8 @@ class ProcessingController:
             return False
 
         if self.ocr_processor.has_active_worker():
-            self.ui.show_toast(_("Failed to start OCR processing"))
+            # A cancelled run ends once its current page does.
+            self.ui.show_toast(_("The previous run is still stopping. Try again in a moment."))
             return False
 
         if self.ui.dialogs_manager.is_converting:
@@ -377,11 +383,18 @@ class ProcessingController:
         """Write the TXT and ODF copies the settings ask for; return a note for
         each copy that could not be written."""
         notes = []
+        # A converter bug costs the copy, never the OCR result it is made from.
         if self.settings.save_txt:
             try:
                 txt_path = self.ocr_processor.claim_text_copy_path(output_file)
-                save_text_file(output_file, extracted_text, txt_path, boxes)
-            except OSError as error:
+                save_text_file(
+                    output_file,
+                    extracted_text,
+                    txt_path,
+                    boxes,
+                    overwrite=self.ocr_processor.overwrites_existing,
+                )
+            except Exception as error:
                 logger.exception("Could not save the text copy of %s", output_file)
                 notes.append(
                     _("The text copy (.txt) was not saved: {error}").format(
@@ -390,9 +403,12 @@ class ProcessingController:
                 )
         if self.settings.save_odf:
             try:
-                save_odf_file(output_file, include_images=self.settings.odf_include_images)
+                save_odf_file(
+                    output_file,
+                    include_images=self.settings.odf_include_images,
+                    overwrite=self.ocr_processor.overwrites_existing,
+                )
             except Exception as error:
-                # A converter bug costs the copy, never the OCR result it is made from.
                 logger.exception("Could not save the ODF copy of %s", output_file)
                 notes.append(
                     _("The ODF copy (.odt) was not saved: {error}").format(

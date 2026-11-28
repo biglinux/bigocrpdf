@@ -1,5 +1,7 @@
 """Focused tests for recoverable UI action state."""
 
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, call, mock_open, patch
 
@@ -139,7 +141,9 @@ def test_processing_start_rejects_worker_that_is_still_stopping():
     assert ProcessingController.start(processing) is False
 
     processor.process_with_api.assert_not_called()
-    processing.ui.show_toast.assert_called_once()
+    processing.ui.show_toast.assert_called_once_with(
+        "The previous run is still stopping. Try again in a moment."
+    )
 
 
 def test_unavailable_processing_stops_before_validation_or_processor_io():
@@ -737,3 +741,52 @@ def test_processing_status_is_the_only_status_label():
     assert manager.terminal_status_bar.get_accessible_role() == Gtk.AccessibleRole.STATUS
     # The role is per instance: every other label stays a label.
     assert Gtk.Label().get_accessible_role() == Gtk.AccessibleRole.LABEL
+
+
+@pytest.mark.parametrize("destination_set", (True, False))
+def test_pasted_image_output_avoids_temp_folder(
+    tmp_path, monkeypatch, finish_image_conversions, destination_set
+):
+    from gi.repository import GLib
+
+    from bigocrpdf.services import settings as settings_module
+    from bigocrpdf.services.processor import OcrProcessor
+    from bigocrpdf.services.settings import OcrSettings
+    from bigocrpdf.ui.dialogs_manager import DialogsManager
+    from bigocrpdf.utils import config_manager as config_manager_module
+    from bigocrpdf.utils.config_manager import ConfigManager
+
+    monkeypatch.setattr(config_manager_module, "LEGACY_PATHS", {})
+    manager = ConfigManager(str(tmp_path / "settings.json"))
+    monkeypatch.setattr(settings_module, "get_config_manager", lambda: manager)
+    destination, documents = tmp_path / "chosen", tmp_path / "Documents"
+    destination.mkdir()
+    documents.mkdir()
+    monkeypatch.setattr(GLib, "get_user_special_dir", lambda _directory: str(documents))
+    settings = OcrSettings()
+    settings.destination_folder = str(destination) if destination_set else ""
+    controller = _make_window_controller()
+    controller.settings = settings
+    controller.ui.dialogs_manager = DialogsManager(
+        MagicMock(),
+        settings,
+        controller.ui.show_toast,
+        is_queue_page=lambda: True,
+        show_converting=MagicMock(),
+    )
+    pixels = GLib.Bytes.new(bytes([255, 255, 255]) * 16)
+    texture = Gdk.MemoryTexture.new(4, 4, Gdk.MemoryFormat.R8G8B8, pixels, 12)
+    clipboard = MagicMock()
+    clipboard.read_texture_finish.return_value = texture
+
+    controller._on_clipboard_texture_ready(clipboard, MagicMock())
+    finish_image_conversions()
+    (generated,) = settings.selected_files
+    processor = OcrProcessor(settings, checkpoint_manager=MagicMock())
+    processor._setup_processing()
+    output = Path(processor._get_output_file_path(generated))
+
+    kept_folder = destination if destination_set else documents
+    assert output.parent == kept_folder
+    assert re.fullmatch(r"Pasted image \d{4}-\d\d-\d\d \d\d-\d\d-\d\d-ocr\.pdf", output.name)
+    assert settings.destination_folder == str(kept_folder)

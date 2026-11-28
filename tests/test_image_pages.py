@@ -100,9 +100,7 @@ def test_png_pages_keep_every_pixel(tmp_path: Path) -> None:
     color, gray = tmp_path / "color.png", tmp_path / "gray.png"
     Image.fromarray(rng.integers(0, 256, (37, 53, 3), dtype=np.uint8)).save(color)
     Image.fromarray(rng.integers(0, 256, (41, 29), dtype=np.uint8)).save(gray)
-    output = tmp_path / "pages.pdf"
-
-    images_to_pdf([str(color), str(gray)], str(output))
+    output = images_to_pdf([str(color), str(gray)])
 
     with pikepdf.open(output) as pdf:
         for index, source in enumerate((color, gray)):
@@ -123,9 +121,7 @@ def test_bilevel_pages_stay_ccitt_g4(tmp_path: Path) -> None:
     pages[0].save(fax, save_all=True, append_images=pages[1:], compression="group4")
     drawing = tmp_path / "drawing.png"
     pages[1].save(drawing)
-    output = tmp_path / "fax.pdf"
-
-    images_to_pdf([str(fax), str(drawing)], str(output))
+    output = images_to_pdf([str(fax), str(drawing)])
 
     sources = (pages[0], pages[1], pages[1])
     with pikepdf.open(output) as pdf:
@@ -144,9 +140,7 @@ def test_bilevel_pages_stay_ccitt_g4(tmp_path: Path) -> None:
 def test_jpeg_page_keeps_the_file_data(tmp_path: Path) -> None:
     photo = tmp_path / "photo.jpg"
     _quadrant_photo(photo, (80, 60))
-    output = tmp_path / "photo.pdf"
-
-    images_to_pdf([str(photo)], str(output))
+    output = images_to_pdf([str(photo)])
 
     with pikepdf.open(output) as pdf:
         xobject = _page_xobject(pdf)
@@ -159,9 +153,7 @@ def test_jpeg_page_keeps_the_file_data(tmp_path: Path) -> None:
 def test_turned_jpeg_page_shows_upright(tmp_path: Path, orientation: int) -> None:
     photo = tmp_path / "turned.jpg"
     shown = _quadrant_photo(photo, (80, 40), orientation)
-    output = tmp_path / "turned.pdf"
-
-    images_to_pdf([str(photo)], str(output))
+    output = images_to_pdf([str(photo)])
 
     rendered = _render(output)
     assert rendered.size == shown.size
@@ -173,9 +165,7 @@ def test_turned_jpeg_page_shows_upright(tmp_path: Path, orientation: int) -> Non
 def test_mirrored_jpeg_page_is_decoded_upright(tmp_path: Path) -> None:
     photo = tmp_path / "mirrored.jpg"
     shown = _quadrant_photo(photo, (80, 40), orientation=5)
-    output = tmp_path / "mirrored.pdf"
-
-    images_to_pdf([str(photo)], str(output))
+    output = images_to_pdf([str(photo)])
 
     rendered = _render(output)
     assert rendered.size == shown.size
@@ -187,9 +177,7 @@ def test_jpeg_over_budget_keeps_its_data_on_a_reduced_page(tmp_path, monkeypatch
     monkeypatch.setattr(image_pages, "MAX_PAGE_PIXELS", 1_000)
     photo = tmp_path / "phone.jpg"
     _quadrant_photo(photo, (100, 80))
-    output = tmp_path / "phone.pdf"
-
-    images_to_pdf([str(photo)], str(output))
+    output = images_to_pdf([str(photo)])
 
     with pikepdf.open(output) as pdf:
         # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
@@ -315,7 +303,7 @@ def test_tiff_whose_next_page_is_past_its_end_is_unreadable(tmp_path: Path) -> N
     scan.write_bytes(data)
 
     with pytest.raises(UnreadableImagesError) as raised:
-        images_to_pdf([str(scan)], str(tmp_path / "broken.pdf"))
+        images_to_pdf([str(scan)])
 
     assert raised.value.paths == [str(scan)]
 
@@ -328,7 +316,7 @@ def test_tiff_over_the_page_limit_is_refused(tmp_path, monkeypatch) -> None:
     with pytest.raises(UnreadableImageError), ImageFile(str(batch)) as image:
         image.page_count()
     with pytest.raises(UnreadableImagesError):
-        images_to_pdf([str(batch)], str(tmp_path / "batch.pdf"))
+        images_to_pdf([str(batch)])
 
 
 @pytest.mark.parametrize("name", ["poster.png", "poster.tiff"])
@@ -355,24 +343,24 @@ def test_every_tiff_page_becomes_a_page(tmp_path: Path) -> None:
         batch, save_all=True, append_images=[Image.new("1", (50, 30))]
     )
     Image.new("RGB", (20, 10), "white").save(photo)
-    output = tmp_path / "merged.pdf"
-
-    images_to_pdf([str(batch), str(photo)], str(output))
+    output = images_to_pdf([str(batch), str(photo)])
 
     with pikepdf.open(output) as pdf:
         assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(40, 60), (50, 30), (20, 10)]
 
 
-def test_unreadable_image_fails_the_merge(tmp_path: Path) -> None:
+def test_unreadable_image_fails_the_merge(tmp_path: Path, monkeypatch) -> None:
     valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
     Image.new("RGB", (10, 10), "white").save(valid)
     garbage.write_bytes(b"not an image")
-    output = tmp_path / "merged.pdf"
+    temp = tmp_path / "temp"
+    temp.mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(temp))
 
     with pytest.raises(UnreadableImagesError, match=r"garbage\.png"):
-        images_to_pdf([str(valid), str(garbage)], str(output))
+        images_to_pdf([str(valid), str(garbage)])
 
-    assert not output.exists()
+    assert list(temp.iterdir()) == []
 
 
 def test_page_write_failure_is_no_unreadable_image(tmp_path: Path) -> None:
@@ -384,7 +372,7 @@ def test_page_write_failure_is_no_unreadable_image(tmp_path: Path) -> None:
         patch.object(image_pages, "_write_page_pdf", side_effect=disk_full),
         pytest.raises(OSError) as raised,
     ):
-        images_to_pdf([str(image_path)], str(tmp_path / "out.pdf"))
+        images_to_pdf([str(image_path)])
 
     assert raised.value.errno == errno.ENOSPC
 
@@ -443,9 +431,7 @@ def test_page_takes_any_image_size(tmp_path: Path, name: str, size: tuple[int, i
     readers are asked to support, as a long screenshot or an icon is."""
     image_path = tmp_path / name
     Image.new("RGB", size, "white").save(image_path)
-    output = tmp_path / "page.pdf"
-
-    images_to_pdf([str(image_path)], str(output))
+    output = images_to_pdf([str(image_path)])
 
     with pikepdf.open(output) as pdf:
         assert list(pdf.pages[0].MediaBox) == [0, 0, *size]
@@ -463,9 +449,7 @@ def test_tiff_at_page_limit_converts(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(image_pages, "DEFAULT_MAX_PDF_PAGES", 2)
     batch = tmp_path / "batch.tiff"
     Image.new("1", (8, 8)).save(batch, save_all=True, append_images=[Image.new("1", (8, 8))])
-    output = tmp_path / "batch.pdf"
-
-    images_to_pdf([str(batch)], str(output))
+    output = images_to_pdf([str(batch)])
 
     with pikepdf.open(output) as pdf:
         assert len(pdf.pages) == 2
@@ -496,9 +480,7 @@ def test_page_lossy_as_its_data_was(tmp_path, name, options, stored_filter) -> N
     rng = np.random.default_rng(5)
     image_path = tmp_path / name
     Image.fromarray(rng.integers(0, 256, (48, 64, 3), dtype=np.uint8)).save(image_path, **options)
-    output = tmp_path / "page.pdf"
-
-    images_to_pdf([str(image_path)], str(output))
+    output = images_to_pdf([str(image_path)])
 
     with pikepdf.open(output) as pdf:
         assert _page_xobject(pdf).Filter == stored_filter
@@ -511,7 +493,7 @@ def test_set_cancel_stops_the_conversion(tmp_path: Path) -> None:
     cancel.set()
 
     with pytest.raises(InterruptedError):
-        images_to_pdf([str(image_path)], str(tmp_path / "out.pdf"), cancel_event=cancel)
+        images_to_pdf([str(image_path)], cancel_event=cancel)
     with ImageFile(str(image_path), cancel_event=cancel) as image, pytest.raises(InterruptedError):
         image.page_count()
 
@@ -525,9 +507,7 @@ def test_photo_page_carries_no_photo_metadata(tmp_path: Path) -> None:
     exif.get_ifd(0x8825).update({1: "S", 2: (23.0, 33.0, 1.5), 3: "W", 4: (46.0, 37.0, 59.0)})
     photo = tmp_path / "photo.jpg"
     Image.new("RGB", (64, 48), "teal").save(photo, exif=exif, comment=b"private note")
-    output = tmp_path / "photo.pdf"
-
-    images_to_pdf([str(photo)], str(output))
+    output = Path(images_to_pdf([str(photo)]))
 
     data = output.read_bytes()
     for secret in (b"Exif", b"ZebraCamMaker", b"SERIAL-4821", b"private note"):
@@ -574,7 +554,7 @@ def test_malformed_decoder_answer_is_unreadable(tmp_path, monkeypatch, answer: b
             with pytest.raises(UnreadableImageError):
                 read()
     with pytest.raises(UnreadableImagesError):
-        images_to_pdf([str(photo)], str(tmp_path / "out.pdf"))
+        images_to_pdf([str(photo)])
 
 
 def test_png_bomb_refused_out_of_process(tmp_path: Path) -> None:

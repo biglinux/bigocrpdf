@@ -29,16 +29,7 @@ def get_app_description() -> str:
     return _(APP_DESCRIPTION_KEY)
 
 
-IS_DEVELOPMENT: Final[bool] = not getattr(sys, "frozen", False)
-
-
-if IS_DEVELOPMENT:
-    BASE_DIR: str = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    RESOURCES_DIR: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
-else:
-    # When running as installed application
-    BASE_DIR = os.path.join(sys.prefix, "share", "bigocrpdf")
-    RESOURCES_DIR = os.path.join(BASE_DIR, "resources")
+RESOURCES_DIR: Final[str] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resources")
 
 
 CONFIG_DIR: Final[str] = os.path.expanduser("~/.config/bigocrpdf")
@@ -51,8 +42,9 @@ def init_config() -> None:
         os.makedirs(CONFIG_DIR, exist_ok=True)
     except OSError as error:
         logging.getLogger(LOGGER_NAME).error("Cannot create %s: %s", CONFIG_DIR, error)
-    # Earlier versions saved the queue, a list of the person's documents, here.
-    saved_queue = os.path.join(CONFIG_DIR, "selected-file")
+    # Earlier versions saved the queue, a list of the person's documents, here;
+    # like other program state, a linked one was written at the link's target.
+    saved_queue = os.path.realpath(os.path.join(CONFIG_DIR, "selected-file"))
     try:
         os.unlink(saved_queue)
     except FileNotFoundError:
@@ -87,7 +79,7 @@ def parse_command_line() -> argparse.Namespace:
     Returns:
         Parsed command line arguments.
     """
-    parser = argparse.ArgumentParser(description=APP_DESCRIPTION_KEY)
+    parser = argparse.ArgumentParser(description=get_app_description())
     parser.add_argument(
         "-v",
         "--version",
