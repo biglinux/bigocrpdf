@@ -275,10 +275,6 @@ msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
 msgstr ""
 
 #: src/bigocrpdf/cli_editor_commands.py
-msgid "Error: the editor needs a graphical display"
-msgstr ""
-
-#: src/bigocrpdf/cli_editor_commands.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Could not open PDF file or file has no pages."
 msgstr ""
