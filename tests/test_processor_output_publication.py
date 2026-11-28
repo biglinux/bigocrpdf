@@ -1,5 +1,6 @@
 """Regression tests for OCR output staging and atomic publication."""
 
+import errno
 import os
 import threading
 from pathlib import Path
@@ -77,12 +78,24 @@ def test_missing_input_never_reaches_the_engine(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
 
-    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR") as engine:
-        outcome = processor._process_single_file(str(tmp_path / "gone.pdf"))
+    with (
+        patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR") as engine,
+        pytest.raises(FileNotFoundError),
+    ):
+        processor._process_single_file(str(tmp_path / "gone.pdf"))
 
-    assert outcome == (False, "", [], [])
     engine.assert_not_called()
     assert not target.exists()
+
+
+def test_removed_input_is_reported_with_its_cause(tmp_path: Path) -> None:
+    processor = _processor(tmp_path / "out.pdf")
+    processor.on_file_complete = None
+    gone = tmp_path / "gone.pdf"
+
+    assert processor._process_file_with_checkpoint(str(gone), MagicMock()) is True
+
+    assert processor.get_failures() == [("gone.pdf", f"{os.strerror(errno.ENOENT)}: {gone}")]
 
 
 @pytest.mark.parametrize("same_folder", (True, False))
