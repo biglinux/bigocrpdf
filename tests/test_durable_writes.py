@@ -485,3 +485,21 @@ def test_owner_unreadable_document_is_replaced(tmp_path: Path, existing_mode: in
     target.chmod(0o600)
     assert target.read_text(encoding="utf-8") == "new"
     assert [path.name for path in tmp_path.iterdir()] == ["out.txt"]
+
+
+def test_temporary_name_never_reuses_existing(tmp_path: Path, monkeypatch) -> None:
+    """A name already taken, a link planted toward another file among them, is
+    skipped, never opened: the write would land in what it names."""
+    victim = tmp_path / "victim.txt"
+    victim.write_text("keep", encoding="utf-8")
+    (tmp_path / ".out.txt.aaaaaaaa.tmp").symlink_to(victim)
+    (tmp_path / ".out.txt.bbbbbbbb.tmp").write_text("other", encoding="utf-8")
+    names = iter(["aaaaaaaa", "bbbbbbbb", "cccccccc"])
+    monkeypatch.setattr(durable_writes.secrets, "token_hex", lambda _size: next(names))
+
+    assert write_text_atomically(tmp_path / "out.txt", "new") == tmp_path / "out.txt"
+
+    assert victim.read_text(encoding="utf-8") == "keep"
+    assert (tmp_path / ".out.txt.bbbbbbbb.tmp").read_text(encoding="utf-8") == "other"
+    assert (tmp_path / "out.txt").read_text(encoding="utf-8") == "new"
+    assert not (tmp_path / ".out.txt.cccccccc.tmp").exists()
