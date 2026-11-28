@@ -28,6 +28,8 @@ _RENAME_NOREPLACE = 1
 # Filesystems without rename flags (FUSE, NFS) or without hard links (vfat).
 _UNSUPPORTED = {errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.EPERM, errno.EOPNOTSUPP}
 _NOFOLLOW_READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+# What a temporary name keeps of its target's name: NAME_MAX is 255 bytes.
+_TEMP_NAME_BYTES = 255 - len("..00000000.tmp")
 
 
 def read_regular_file_bytes(path: str | Path) -> bytes:
@@ -206,8 +208,9 @@ def _temp_beside(target: Path, mode: int = 0o600) -> Path:
     The kernel applies the umask and the directory's default ACL to *mode*.
     """
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+    kept = os.fsdecode(os.fsencode(target.name)[:_TEMP_NAME_BYTES])
     for _attempt in range(tempfile.TMP_MAX):
-        name = target.parent / f".{target.name}.{secrets.token_hex(4)}.tmp"
+        name = target.parent / f".{kept}.{secrets.token_hex(4)}.tmp"
         try:
             os.close(os.open(name, flags, mode))
         except FileExistsError:
