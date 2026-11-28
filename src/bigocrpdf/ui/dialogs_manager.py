@@ -12,6 +12,7 @@ import gi
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib
 
+from bigocrpdf.services.settings import is_queueable_file
 from bigocrpdf.ui.pdf_options_controller import PDFOptionsController
 from bigocrpdf.ui.text_viewer_controller import TextViewerController
 from bigocrpdf.utils.i18n import _, ngettext
@@ -175,11 +176,9 @@ class DialogsManager:
         new_files: list[str] = []
         already_queued: list[str] = []
         for file_path in file_paths:
-            if not (file_path.lower().endswith(".pdf") or is_image_file(file_path)):
-                logger.warning("Ignoring unsupported file: %s", file_path)
-            elif not os.path.isfile(file_path):
-                logger.warning("Ignoring missing or non-regular file: %s", file_path)
-            elif (identity := os.path.realpath(file_path)) in queued_identities:
+            if not is_queueable_file(file_path, images=True):
+                continue
+            if (identity := os.path.realpath(file_path)) in queued_identities:
                 logger.info("Ignoring file already in the queue: %s", file_path)
                 already_queued.append(file_path)
             else:

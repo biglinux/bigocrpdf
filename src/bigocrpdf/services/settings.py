@@ -42,8 +42,27 @@ from bigocrpdf.services.ocr.config import (
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, get_config_manager
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import is_image_file
 
 DEFAULT_SUFFIX = "ocr"
+
+
+def is_queueable_file(file_path: str, *, images: bool = False) -> bool:
+    """Whether the queue takes ``file_path``: an existing regular PDF or, with
+    ``images``, an image it turns into one. The log says why when not."""
+    if not file_path:
+        logger.warning(_("Empty file path provided"))
+        return False
+    if not (file_path.lower().endswith(".pdf") or (images and is_image_file(file_path))):
+        logger.warning(_("Unsupported file type: {0}").format(file_path))
+        return False
+    # A directory or a FIFO named like a PDF would fail or block the run.
+    if not os.path.isfile(file_path):
+        logger.warning(_("Not an existing regular file: {0}").format(file_path))
+        return False
+    return True
+
+
 DEFAULT_DATE_FORMAT = {"year": 1, "month": 2, "day": 3}
 
 
@@ -421,20 +440,9 @@ class OcrSettings:
         queued_identities = {os.path.realpath(path) for path in self.selected_files}
 
         for file_path in file_paths:
-            # Skip empty paths
-            if not file_path:
-                logger.warning(_("Empty file path provided"))
-                continue
-
-            # A directory or a FIFO named like a PDF would fail or block the run.
-            if not os.path.isfile(file_path):
-                logger.warning(_("Not an existing regular file: {0}").format(file_path))
-                continue
-
             # OCR opens every queued file as a PDF: an image is queued as the
             # PDF made from it.
-            if not file_path.lower().endswith(".pdf"):
-                logger.warning(_("Unsupported file type: {0}").format(file_path))
+            if not is_queueable_file(file_path):
                 continue
 
             # Skip duplicate filesystem identities, including aliases in this batch.

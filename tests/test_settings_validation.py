@@ -705,3 +705,33 @@ def test_generated_pdf_keeps_its_images(
 
     assert settings._remove_file(str(replacement))
     assert settings.generated_sources == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "kind", "images", "queued"),
+    (
+        ("scan.pdf", "file", False, True),
+        ("SCAN.PDF", "file", False, True),
+        ("photo.png", "file", True, True),
+        ("photo.png", "file", False, False),
+        ("notes.txt", "file", True, False),
+        ("folder.pdf", "directory", False, False),
+        ("pipe.png", "fifo", True, False),
+        ("missing.pdf", "missing", False, False),
+        ("", "missing", True, False),
+    ),
+)
+def test_queue_takes_regular_pdfs_and_images(
+    tmp_path: Path, name: str, kind: str, images: bool, queued: bool
+) -> None:
+    from bigocrpdf.services.settings import is_queueable_file
+
+    path = tmp_path / name if name else None
+    if path is not None and kind == "file":
+        path.write_bytes(b"content")
+    elif path is not None and kind == "directory":
+        path.mkdir()
+    elif path is not None and kind == "fifo":
+        os.mkfifo(path)
+
+    assert is_queueable_file(str(path) if path else "", images=images) is queued
