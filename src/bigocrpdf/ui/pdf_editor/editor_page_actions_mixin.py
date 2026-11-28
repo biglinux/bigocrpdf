@@ -155,7 +155,7 @@ class EditorPageActionsMixin(EditorWindowHost):
             return self._handle_ctrl_shortcut(keyval)
 
         if keyval == Gdk.KEY_Delete:
-            if self._page_grid.selected_indices and not self._saving:
+            if self._page_grid.selected_indices and not self._editing_locked():
                 self._page_grid.toggle_ocr_for_selected()
             return True
         if keyval == Gdk.KEY_Escape:
@@ -191,7 +191,7 @@ class EditorPageActionsMixin(EditorWindowHost):
         if handler is None:
             return False
         # Edits wait for a running save, which writes the pages as they were.
-        if not self._saving:
+        if not self._editing_locked():
             handler()
         return True
 

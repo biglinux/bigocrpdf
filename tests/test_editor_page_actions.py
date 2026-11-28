@@ -32,7 +32,7 @@ def _write_in_worker(work, done) -> None:
 
 def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
     thumbnails = [SimpleNamespace(page_state=page) for page in document.pages]
-    return cast(
+    owner = cast(
         Any,
         SimpleNamespace(
             _document=document,
@@ -54,8 +54,16 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             get_visible_dialog=lambda: None,
             _run_file_write=_write_in_worker,
             _close_when_written=MagicMock(),
+            _quit_when_written=False,
         ),
     )
+    owner._editing_locked = lambda: (
+        owner._saving or owner._quit_when_written or owner._close_prepared
+    )
+    owner._handle_ctrl_shortcut = lambda keyval: EditorPageActionsMixin._handle_ctrl_shortcut(
+        owner, keyval
+    )
+    return owner
 
 
 def _counting_in_place():
@@ -730,3 +738,21 @@ def test_files_read_during_a_quit_close_the_editor() -> None:
     EditorPageActionsMixin._add_counted_pages(owner, owner._document, [], "pasted", None)
 
     owner._close_when_written.assert_called_once_with()
+
+
+@pytest.mark.parametrize("closing", ["_quit_when_written", "_close_prepared"])
+def test_a_closing_editor_takes_no_shortcut_edits(closing) -> None:
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=2), selected={0})
+    setattr(owner, closing, True)
+    owner._page_grid.toggle_ocr_for_selected = MagicMock()
+    owner._page_grid.select_all = MagicMock()
+    owner._paste_from_clipboard = MagicMock()
+    owner._undo = MagicMock()
+
+    EditorPageActionsMixin._on_key_pressed(owner, MagicMock(), Gdk.KEY_Delete, 0, 0)
+    EditorPageActionsMixin._on_key_pressed(
+        owner, MagicMock(), Gdk.KEY_z, 0, Gdk.ModifierType.CONTROL_MASK
+    )
+
+    owner._page_grid.toggle_ocr_for_selected.assert_not_called()
+    owner._undo.assert_not_called()
