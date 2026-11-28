@@ -90,6 +90,7 @@ class ConclusionExportMixin(ConclusionPageState):
         self._show_export_file_dialog(
             title=_("Export to OpenDocument"),
             initial_name=f"{base_name}{suffix}.odt",
+            initial_folder=os.path.dirname(file_path),
             filter_name=_("OpenDocument Text (*.odt)"),
             patterns=("*.odt",),
             mime_type="application/vnd.oasis.opendocument.text",
@@ -183,6 +184,7 @@ class ConclusionExportMixin(ConclusionPageState):
         *,
         title: str,
         initial_name: str,
+        initial_folder: str,
         filter_name: str,
         patterns: tuple[str, ...],
         mime_type: str,
@@ -192,7 +194,12 @@ class ConclusionExportMixin(ConclusionPageState):
         default_extension: str,
     ) -> None:
         """Show a native save dialog and normalize its local destination."""
-        dialog = Gtk.FileDialog(title=title, modal=True, initial_name=initial_name)
+        dialog = Gtk.FileDialog(
+            title=title,
+            modal=True,
+            initial_name=initial_name,
+            initial_folder=Gio.File.new_for_path(initial_folder or os.curdir),
+        )
         file_filter = Gtk.FileFilter(name=filter_name)
         for pattern in patterns:
             file_filter.add_pattern(pattern)
@@ -424,6 +431,7 @@ class ConclusionExportMixin(ConclusionPageState):
         self._show_export_file_dialog(
             title=_("Export to Markdown"),
             initial_name=f"{base_name}.md",
+            initial_folder=os.path.dirname(file_path),
             filter_name=_("Markdown (*.md)"),
             patterns=("*.md", "*.markdown"),
             mime_type="text/markdown",

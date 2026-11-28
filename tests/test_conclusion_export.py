@@ -125,6 +125,7 @@ def _chosen_export_path(tmp_path, typed_name: str) -> tuple[Any, MagicMock]:
         owner._show_export_file_dialog(
             title="Export",
             initial_name="scan-ocr.md",
+            initial_folder=str(tmp_path),
             filter_name="Markdown",
             patterns=("*.md",),
             mime_type="text/markdown",
