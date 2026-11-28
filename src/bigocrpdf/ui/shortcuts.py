@@ -10,6 +10,20 @@ from bigocrpdf.config import SHORTCUTS
 
 _QUIT_OVER_DIALOG = "quit-over-dialog"
 
+# Sections of a shortcuts dialog: a title and its (description, accelerator) items.
+ShortcutGroups = tuple[tuple[str, tuple[tuple[str, str], ...]], ...]
+
+
+def build_shortcuts_dialog(groups: ShortcutGroups) -> Adw.ShortcutsDialog:
+    """The keyboard shortcuts dialog listing ``groups``."""
+    dialog = Adw.ShortcutsDialog()
+    for title, shortcuts in groups:
+        section = Adw.ShortcutsSection(title=title)
+        for description, accelerator in shortcuts:
+            section.add(Adw.ShortcutsItem.new(description, accelerator))
+        dialog.add(section)
+    return dialog
+
 
 def keep_quit_over_dialogs(application: Gtk.Application) -> None:
     """Answer the quit accelerator in each Adw.Dialog presented on a window of

@@ -198,7 +198,7 @@ def test_pdf_application_uses_libadwaita_shortcuts_dialog() -> None:
         ShortcutsItem=FakeItem,
     )
 
-    with patch("bigocrpdf.application.Adw", fake_adw):
+    with patch("bigocrpdf.ui.shortcuts.Adw", fake_adw):
         dialog = BigOcrPdfApp._build_shortcuts_dialog(SimpleNamespace())
 
     assert [len(section.items) for section in dialog.sections] == [3, 3, 2]

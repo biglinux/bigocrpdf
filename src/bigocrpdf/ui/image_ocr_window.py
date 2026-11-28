@@ -23,6 +23,7 @@ from bigocrpdf.services.screen_capture import (
     get_supported_image_extensions,
 )
 from bigocrpdf.services.settings import OcrSettings
+from bigocrpdf.ui.shortcuts import build_shortcuts_dialog
 from bigocrpdf.ui.widgets import (
     OcrUnavailableNotice,
     failure_details,
@@ -56,13 +57,7 @@ def shortcuts_dialog() -> Adw.ShortcutsDialog:
         ),
         (_("General"), ((_("Keyboard shortcuts"), "<Control>question"),)),
     )
-    dialog = Adw.ShortcutsDialog()
-    for title, shortcuts in groups:
-        section = Adw.ShortcutsSection(title=title)
-        for shortcut_title, accelerator in shortcuts:
-            section.add(Adw.ShortcutsItem.new(shortcut_title, accelerator))
-        dialog.add(section)
-    return dialog
+    return build_shortcuts_dialog(groups)
 
 
 @dataclass(frozen=True)
