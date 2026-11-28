@@ -305,7 +305,7 @@ class OcrSettings:
 
         return len(valid_files)
 
-    def name_pasted_image(self, png_path: str, original_path: str) -> None:
+    def _name_pasted_image(self, png_path: str, original_path: str) -> None:
         """Name the output of the image pasted into the temporary *png_path*
         after *original_path*, a file that need not exist."""
         self._pasted_image_names[png_path] = original_path

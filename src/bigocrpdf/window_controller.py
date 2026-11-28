@@ -237,7 +237,7 @@ class WindowController:
                 self.ui.update_file_info()
                 self.ui.show_toast(_("Image from clipboard added"))
 
-        self.settings.name_pasted_image(tmp_path, self._pasted_image_path())
+        self.settings._name_pasted_image(tmp_path, self._pasted_image_path())
         self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]], on_queued, remove_sources=True)
 
     def _pasted_image_path(self) -> str:
