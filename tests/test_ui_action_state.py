@@ -740,7 +740,7 @@ def test_processing_status_is_the_only_status_label():
 
 
 @pytest.mark.parametrize("destination_set", (True, False))
-def test_pasted_image_output_lands_in_a_kept_folder(
+def test_pasted_image_output_avoids_temp_folder(
     tmp_path, monkeypatch, finish_image_conversions, destination_set
 ):
     from gi.repository import GLib

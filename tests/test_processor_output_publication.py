@@ -88,7 +88,7 @@ def test_missing_input_never_reaches_the_engine(tmp_path: Path) -> None:
     assert not target.exists()
 
 
-def test_removed_input_is_reported_with_its_cause(tmp_path: Path) -> None:
+def test_removed_input_reports_its_cause(tmp_path: Path) -> None:
     processor = _processor(tmp_path / "out.pdf")
     processor.on_file_complete = None
     gone = tmp_path / "gone.pdf"
@@ -818,7 +818,7 @@ def test_outputs_are_numbered_only_when_two_inputs_of_a_run_share_a_name(
         (True, ["x-ocr.pdf", "x-ocr-2.pdf"]),
     ],
 )
-def test_same_name_inputs_never_replace_an_unrelated_file(
+def test_same_name_inputs_spare_unrelated_files(
     tmp_path: Path, overwrite: bool, outputs: list[str]
 ) -> None:
     destination = tmp_path / "out"
@@ -926,7 +926,7 @@ def test_resumed_batch_keeps_the_text_copy_names_its_finished_files_took(
     assert resumed.claim_text_copy_path(second_output) == txt / "scan-ocr-1.txt"
 
 
-def test_resumed_batch_keeps_the_text_copy_names_of_every_split_part(tmp_path: Path) -> None:
+def test_resume_keeps_every_split_part_name(tmp_path: Path) -> None:
     from bigocrpdf.utils.checkpoint_manager import CheckpointManager
 
     txt = tmp_path / "txt"
@@ -1184,7 +1184,7 @@ class _CancelledOnSecondRead(OcrProcessor):
         self._reads = 0
 
 
-def test_cancel_during_the_completion_callback_never_raises(tmp_path: Path) -> None:
+def test_cancel_during_callback_never_raises(tmp_path: Path) -> None:
     processor = _CancelledOnSecondRead(SimpleNamespace(processed_files=[]))  # type: ignore[arg-type]
     callback = MagicMock()
     processor.on_file_complete = callback
@@ -1197,9 +1197,7 @@ def test_cancel_during_the_completion_callback_never_raises(tmp_path: Path) -> N
 
 
 @pytest.mark.parametrize("use_original_filename", (False, True))
-def test_longest_input_name_gets_an_output_name_a_filesystem_takes(
-    tmp_path: Path, use_original_filename: bool
-) -> None:
+def test_longest_input_name_gets_valid_output(tmp_path: Path, use_original_filename: bool) -> None:
     source = tmp_path / ("é" * 125 + "a.pdf")
     # NAME_MAX, 255 bytes, is the longest name a Linux filesystem takes.
     assert len(os.fsencode(source.name)) == 255

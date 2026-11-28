@@ -57,7 +57,7 @@ def test_describe_error_reads_as_sentence(error: Exception, text: str) -> None:
     assert i18n.describe_error(error) == text
 
 
-def test_gui_help_describes_the_app_in_the_persons_language(tmp_path: Path) -> None:
+def test_gui_help_description_is_translated(tmp_path: Path) -> None:
     from bigocrpdf.config import APP_DESCRIPTION_KEY
 
     catalog = tmp_path / "pt_BR.po"

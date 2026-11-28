@@ -329,7 +329,7 @@ class TestCheckpointManager:
         assert self._make_manager(tmp_path).has_incomplete_session() is False
 
 
-def test_resume_drops_generated_inputs_the_exit_removed(tmp_path: Path) -> None:
+def test_resume_drops_removed_generated_inputs(tmp_path: Path) -> None:
     scan = tmp_path / "scan.pdf"
     scan.write_bytes(b"%PDF-1.7\n")
     removed = tmp_path / "bigocrpdf_images_1.pdf"
@@ -348,7 +348,7 @@ def test_resume_drops_generated_inputs_the_exit_removed(tmp_path: Path) -> None:
     assert restarted.resume_session() == ([str(scan), str(not_mounted)], {})
 
 
-def test_session_with_only_removed_generated_inputs_is_discarded(tmp_path: Path) -> None:
+def test_empty_resumed_session_is_discarded(tmp_path: Path) -> None:
     removed = tmp_path / "bigocrpdf_images_1.pdf"
     CheckpointManager(tmp_path / "state").start_session(
         [str(removed)], original_file_paths={str(removed): str(tmp_path / "photo.png")}
@@ -367,7 +367,7 @@ def test_session_with_only_removed_generated_inputs_is_discarded(tmp_path: Path)
         (["other.pdf"], []),
     ],
 )
-def test_resumed_batch_is_continued_only_by_its_own_files(
+def test_resume_continues_only_its_batch(
     tmp_path: Path, queue: list[str], carried: list[str]
 ) -> None:
     interrupted = CheckpointManager(tmp_path)
@@ -425,7 +425,7 @@ def test_checkpoint_folder_follows_the_xdg_rule(
         ({}, 0, 1),
     ],
 )
-def test_file_listed_completed_and_failed_counts_once(
+def test_doubly_listed_file_counts_once(
     tmp_path: Path, output_files: dict[str, str], completed: int, failed: int
 ) -> None:
     (tmp_path / "checkpoint.json").write_text(

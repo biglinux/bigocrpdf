@@ -145,7 +145,7 @@ class TestSaveTextFile:
     ("overwrite", "copy_name"),
     [(True, "report-ocr"), (False, "report-ocr-1")],
 )
-def test_copies_replace_an_existing_file_only_with_overwrite(
+def test_copies_replace_only_with_overwrite(
     tmp_path: Path, overwrite: bool, copy_name: str
 ) -> None:
     output = str(tmp_path / "report-ocr.pdf")

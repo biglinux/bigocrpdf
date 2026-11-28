@@ -648,7 +648,7 @@ def test_queue_changes_write_nothing_to_the_config_folder(
     assert settings.selected_files == []
 
 
-def test_generated_input_defaults_the_destination_to_its_original_folder(
+def test_generated_input_destination_is_original_folder(
     settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
 ) -> None:
     photos, scratch = tmp_path / "photos", tmp_path / "scratch"

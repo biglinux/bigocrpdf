@@ -419,7 +419,7 @@ def test_startup_removes_the_queue_earlier_versions_saved(tmp_path: Path, monkey
     assert sorted(path.name for path in tmp_path.iterdir()) == []
 
 
-def test_invalid_settings_that_cannot_be_set_aside_raise_the_banner(tmp_path: Path) -> None:
+def test_unpreservable_invalid_settings_raise_banner(tmp_path: Path) -> None:
     folder = tmp_path / "bigocrpdf"
     folder.mkdir()
     config_path = folder / "settings.json"
@@ -436,7 +436,7 @@ def test_invalid_settings_that_cannot_be_set_aside_raise_the_banner(tmp_path: Pa
     assert config_path.read_text(encoding="utf-8") == '{"version": "one"}'
 
 
-def test_reset_of_an_unreadable_settings_file_lets_later_saves_work(tmp_path: Path) -> None:
+def test_reset_of_unreadable_settings_saves_later(tmp_path: Path) -> None:
     config_path = tmp_path / "settings.json"
     config_path.write_text(json.dumps(DEFAULT_CONFIG), encoding="utf-8")
     config_path.chmod(0o000)
@@ -450,9 +450,7 @@ def test_reset_of_an_unreadable_settings_file_lets_later_saves_work(tmp_path: Pa
     assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] == "best"
 
 
-def test_startup_continues_when_the_config_folder_cannot_be_made(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_startup_survives_uncreatable_config_folder(tmp_path: Path, monkeypatch) -> None:
     blocker = tmp_path / "config"
     blocker.write_text("", encoding="utf-8")
     monkeypatch.setattr(config, "CONFIG_DIR", str(blocker / "bigocrpdf"))
@@ -462,7 +460,7 @@ def test_startup_continues_when_the_config_folder_cannot_be_made(
     assert blocker.read_text(encoding="utf-8") == ""
 
 
-def test_startup_removes_a_linked_queue_at_its_target(tmp_path: Path, monkeypatch) -> None:
+def test_linked_queue_removed_at_target(tmp_path: Path, monkeypatch) -> None:
     folder, dotfiles = tmp_path / "bigocrpdf", tmp_path / "dotfiles"
     folder.mkdir()
     dotfiles.mkdir()

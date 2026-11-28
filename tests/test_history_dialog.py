@@ -41,7 +41,7 @@ def test_history_lists_the_latest_entry_first(tmp_path: Path) -> None:
         ]
 
 
-def test_history_names_each_file_and_its_outcome(tmp_path: Path) -> None:
+def test_history_shows_file_and_outcome(tmp_path: Path) -> None:
     output = tmp_path / "report-ocr.pdf"
     output.write_bytes(b"%PDF-1.7\n")
     entries = [
@@ -78,7 +78,7 @@ def test_empty_history_says_so() -> None:
     dialog.force_close()
 
 
-def test_history_names_a_generated_input_after_the_persons_file() -> None:
+def test_history_names_generated_input_original() -> None:
     history = MagicMock()
     settings = SimpleNamespace(original_file_paths={"/tmp/bigocrpdf_1.pdf": "/photos/receipt.png"})
     processor = OcrProcessor(settings, history_manager=history)  # type: ignore[arg-type]

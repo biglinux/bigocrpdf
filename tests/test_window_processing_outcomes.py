@@ -183,7 +183,7 @@ def test_run_refused_for_unwritable_destination(tmp_path: Path):
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root writes to any folder")
-def test_run_refused_when_any_input_folder_is_unwritable(tmp_path: Path):
+def test_run_refused_for_unwritable_input_folder(tmp_path: Path):
     writable, read_only = tmp_path / "writable", tmp_path / "read-only"
     for folder in (writable, read_only):
         folder.mkdir()
