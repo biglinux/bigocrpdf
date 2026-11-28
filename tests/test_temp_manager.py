@@ -224,7 +224,11 @@ def test_killed_run_ocr_image_swept(tmp_path: Path) -> None:
 
     run = subprocess.Popen(
         [sys.executable, "-c", _HOLD_OCR_IMAGE],
-        env={**os.environ, "TMPDIR": str(tmp_path)},
+        env={
+            **os.environ,
+            "TMPDIR": str(tmp_path),
+            "PYTHONPATH": str(Path(__file__).parents[1] / "src"),
+        },
         stdout=subprocess.PIPE,
         encoding="utf-8",
     )
