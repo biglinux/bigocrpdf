@@ -23,7 +23,8 @@ from bigocrpdf.ui.widgets import (
     read_copied_files,
     write_texture_as_tiff,
 )
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, describe_error, ngettext
+from bigocrpdf.utils.image_pages import UnreadableImageError
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import IMAGE_EXTENSIONS
 from bigocrpdf.utils.temp_manager import remove_file
@@ -106,9 +107,18 @@ class EditorPageActionsMixin(EditorWindowHost):
         added_pages: list[PageState] = []
         for path, page_count in counts:
             if isinstance(page_count, Exception):
-                self._show_error(
-                    _("Failed to add file {}: {}").format(os.path.basename(path), str(page_count))
-                )
+                logger.warning(f"Could not add {path}: {page_count}")
+                name = os.path.basename(path)
+                if isinstance(page_count, UnreadableImageError):
+                    # The decoder's own words name a buffer, not the person's file.
+                    message = ngettext(
+                        "Could not read the image {files}", "Could not read the images {files}", 1
+                    ).format(files=name)
+                else:
+                    message = _("Failed to add file {}: {}").format(
+                        name, describe_error(page_count)
+                    )
+                self._show_error(message)
                 continue
             for i in range(page_count):
                 added_pages.append(

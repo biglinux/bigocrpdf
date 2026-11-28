@@ -780,3 +780,16 @@ def test_editor_banners_are_announced_once() -> None:
     PDFEditorWindow._hide_notification(editor)
 
     assert [entry.args[0] for entry in editor.announce.call_args_list] == ["Saved: a.pdf"]
+
+
+def test_unreadable_added_image_is_named_plainly() -> None:
+    from bigocrpdf.utils.image_pages import UnreadableImageError
+
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
+    error = UnreadableImageError("/x/broken.png: 'cannot identify image file <_io.BytesIO>'")
+
+    EditorPageActionsMixin._add_counted_pages(
+        owner, owner._document, [("/x/broken.png", error)], "added", None
+    )
+
+    owner._show_error.assert_called_once_with("Could not read the image broken.png")
