@@ -11,6 +11,7 @@ import pikepdf
 from PIL import Image
 
 from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
+from bigocrpdf.services.ocr.pdf_image_analysis import list_pdf_images
 from bigocrpdf.services.ocr.resource_manager import (
     select_pdf_page_render_dpi,
     select_render_dpi_for_page,
@@ -240,33 +241,8 @@ def get_page_image_encodings(
         Mapping of 1-based page number to encoding string
         (e.g. ``{1: "jbig2", 2: "jbig2", 3: "jpeg"}``).
     """
-    cmd = ["pdfimages", "-list"]
-    if page_range:
-        cmd.extend(["-f", str(page_range[0]), "-l", str(page_range[1])])
-    cmd.append(os.path.abspath(pdf_path))
-
-    try:
-        result = run_confined(cmd, read=[pdf_path], timeout=30, check=True)
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        return {}
-
     encodings: dict[int, str] = {}
-    parsing = False
-    for line in result.stdout.splitlines():
-        if line.startswith("---"):
-            parsing = True
-            continue
-        if not parsing:
-            continue
-        parts = line.split()
-        # Columns: page num type width height color comp bpc enc ...
-        if len(parts) >= 9:
-            try:
-                page_num = int(parts[0])
-                img_type = parts[2]
-                enc = parts[8].lower()
-                if img_type == "image" and page_num not in encodings:
-                    encodings[page_num] = enc
-            except (ValueError, IndexError):
-                continue
+    for image in list_pdf_images(pdf_path, page_range):
+        if image.kind == "image":
+            encodings.setdefault(image.page, image.encoding)
     return encodings

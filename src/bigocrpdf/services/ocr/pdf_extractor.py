@@ -1,20 +1,23 @@
 import contextlib
-import math
 import os
 import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any
 
 import pikepdf
 
 from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
 from bigocrpdf.services.ocr.pdf_image_analysis import (
+    FULL_PAGE_COVERAGE,
     ImagePosition,
-    PdfImageInfo,
+    ListedImage,
     _get_page_xobjects,
     extract_image_positions,
+    layered_pages,
+    list_pdf_images,
+    page_size_points,
     parse_pdfimages_list,
 )
 from bigocrpdf.services.ocr.pdf_page_geometry import (
@@ -32,7 +35,6 @@ from bigocrpdf.utils.pdf_utils import is_regular_file, open_jpeg_within, run_con
 __all__ = [
     "ImagePosition",
     "PDFImageExtractor",
-    "PdfImageInfo",
     "_get_page_xobjects",
     "extract_content_streams",
     "extract_image_positions",
@@ -276,20 +278,10 @@ def _page_dimensions_and_text_pages(
             if not start_page <= page_num <= end_page:
                 continue
             if hasattr(page, "mediabox") and page.mediabox:
-                page_dimensions[page_num] = _page_dimensions(page)
+                page_dimensions[page_num] = page_size_points(page)
             if _page_has_substantial_vector_text(page):
                 text_rich_pages.add(page_num)
     return page_dimensions, text_rich_pages
-
-
-def _page_dimensions(page: pikepdf.Page) -> tuple[float, float]:
-    user_unit = float(page.get("/UserUnit", 1))
-    if not math.isfinite(user_unit) or user_unit <= 0:
-        raise ValueError("PDF page has an invalid UserUnit")
-    return (
-        abs(float(page.mediabox[2]) - float(page.mediabox[0])) * user_unit,
-        abs(float(page.mediabox[3]) - float(page.mediabox[1])) * user_unit,
-    )
 
 
 def _page_has_substantial_vector_text(page: pikepdf.Page) -> bool:
@@ -314,36 +306,9 @@ def _append_fallback_or_skip_text_page(
     logger.info(f"Page {current_page}: {reason} found, will render with pdftoppm")
 
 
-class _PageImage(NamedTuple):
-    """One image entry from ``pdfimages -list``, with where it lands on the page."""
-
-    index: int
-    width: int
-    height: int
-    x_ppi: float
-    y_ppi: float
-
-    def page_coverage(self, page_dim: tuple[float, float]) -> tuple[float, float] | None:
-        """Fraction of the page width and height this image occupies.
-
-        ``pdfimages`` reports the placement resolution, so dividing the pixel
-        count by it recovers the size the image is drawn at, in inches.
-        """
-        if self.x_ppi <= 0 or self.y_ppi <= 0 or page_dim[0] <= 0 or page_dim[1] <= 0:
-            return None
-        drawn_w_pts = self.width / self.x_ppi * 72.0
-        drawn_h_pts = self.height / self.y_ppi * 72.0
-        return drawn_w_pts / page_dim[0], drawn_h_pts / page_dim[1]
-
-
-# An image drawn across at least this much of the page is the page's scan, not
-# an illustration sitting on it.
-_FULL_PAGE_COVERAGE = 0.9
-
-
 def _small_page_image_reason(
     page_dim: tuple[float, float] | None,
-    image: _PageImage,
+    image: ListedImage,
 ) -> str | None:
     """Explain why an embedded image cannot stand in for the whole page.
 
@@ -358,42 +323,9 @@ def _small_page_image_reason(
     if coverage is None:
         return None
     width_ratio, height_ratio = coverage
-    if width_ratio >= _FULL_PAGE_COVERAGE and height_ratio >= _FULL_PAGE_COVERAGE:
+    if width_ratio >= FULL_PAGE_COVERAGE and height_ratio >= FULL_PAGE_COVERAGE:
         return None
     return f"covers {width_ratio:.0%}w x {height_ratio:.0%}h of the page"
-
-
-# pdfimages -list types that draw through another image: an explicit mask, a
-# soft mask, or a stencil (/ImageMask) painting the fill color.
-_LAYER_IMAGE_TYPES = frozenset({"mask", "smask", "stencil"})
-
-
-def _add_pdfimages_mapping_line(
-    line: str,
-    mapping: dict[int, list[_PageImage]],
-    layers: dict[int, list[_PageImage]],
-) -> None:
-    # Trailing fields are counted from the end because the "object" column
-    # holds two tokens for regular images but one for inline ones.
-    parts = line.split()
-    if len(parts) < 15:
-        return
-    try:
-        page_num = int(parts[0])
-        image = _PageImage(
-            index=int(parts[1]),
-            width=int(parts[3]),
-            height=int(parts[4]),
-            x_ppi=float(parts[-4]),
-            y_ppi=float(parts[-3]),
-        )
-    except ValueError:
-        return
-
-    if parts[2] == "image":
-        mapping.setdefault(page_num, []).append(image)
-    elif parts[2] in _LAYER_IMAGE_TYPES:
-        layers.setdefault(page_num, []).append(image)
 
 
 def has_native_text(pdf_path: Path) -> bool:
@@ -562,7 +494,12 @@ class PDFImageExtractor:
 
         start_page, end_page = _bounded_page_range(total_pages, page_range)
         num_pages_to_process = end_page - start_page + 1
-        image_mapping, layers = self._get_image_mapping(pdf_path, page_range)
+        # Listed over the extraction's page range, its indexes name the files.
+        listed = list_pdf_images(pdf_path, page_range)
+        image_mapping: dict[int, list[ListedImage]] = {}
+        for image in listed:
+            if image.kind == "image":
+                image_mapping.setdefault(image.page, []).append(image)
         extraction = Extraction([None] * num_pages_to_process)
 
         clear_extraction_dir(output_dir)
@@ -599,17 +536,7 @@ class PDFImageExtractor:
                 page_dimensions,
             )
 
-        # A layer drawn across a page image can hold the text that image lacks;
-        # a small one, such as a stamp, leaves the image readable.
-        extraction.masked_pages = {
-            page
-            for page, page_layers in layers.items()
-            if page in image_mapping
-            and any(
-                _small_page_image_reason(page_dimensions.get(page), layer) is None
-                for layer in page_layers
-            )
-        }
+        extraction.masked_pages = layered_pages(listed, page_dimensions) & image_mapping.keys()
         return extraction
 
     def _run_pdfimages_extract(
@@ -639,7 +566,7 @@ class PDFImageExtractor:
         current_page: int,
         result_index: int,
         output_dir: Path,
-        image_mapping: dict[int, list[_PageImage]],
+        image_mapping: dict[int, list[ListedImage]],
         page_dimensions: dict[int, tuple[float, float]],
         text_rich_pages: set[int],
         fallback_pages: list[int],
@@ -695,7 +622,7 @@ class PDFImageExtractor:
             valid_img_path.rename(dest)
             extraction.images[result_index] = dest
 
-    def _decodes_reduced(self, output_dir: Path, image: _PageImage) -> bool:
+    def _decodes_reduced(self, output_dir: Path, image: ListedImage) -> bool:
         """Whether ``image``'s file opens to decode at a reduced JPEG scale
         within the render budget, as ``load_image_with_exif_rotation`` opens
         it, so its page takes the normal path."""
@@ -720,8 +647,8 @@ class PDFImageExtractor:
     def _best_readable_image(
         self,
         output_dir: Path,
-        img_entries: list[_PageImage],
-    ) -> tuple[Path, _PageImage] | None:
+        img_entries: list[ListedImage],
+    ) -> tuple[Path, ListedImage] | None:
         for image in sorted(img_entries, key=lambda e: e.width * e.height, reverse=True):
             found = self._find_file_for_index(output_dir, image.index)
             if found and found.suffix.lower() not in self._UNSUPPORTED_EXTENSIONS:
@@ -816,49 +743,6 @@ class PDFImageExtractor:
                     if 0 <= idx < len(extraction.images):
                         extraction.images[idx] = dest
                         extraction.rendered_pages.add(page_num)
-
-    def _get_image_mapping(
-        self,
-        pdf_path: Path,
-        page_range: tuple[int, int] | None = None,
-    ) -> tuple[dict[int, list[_PageImage]], dict[int, list[_PageImage]]]:
-        """Map page numbers to image info using pdfimages -list.
-
-        When page_range is provided, uses -f/-l flags so that image
-        indices match the files produced by a corresponding pdfimages -all
-        call with the same range.
-
-        Also returns each page's masks, soft masks and stencils. A page drawn
-        through one typically uses DjVu-like foreground/background layer
-        separation, where the extracted background lacks the text the layer
-        paints; such a page is read from a pdftoppm render of the composite.
-
-        Returns:
-            Dict mapping page_num -> list of _PageImage, and page_num -> its
-            layers; both empty when pdfimages fails.
-        """
-        cmd = ["pdfimages", "-list"]
-        if page_range:
-            cmd.extend(["-f", str(page_range[0]), "-l", str(page_range[1])])
-        cmd.append(os.path.abspath(pdf_path))
-        try:
-            result = run_confined(cmd, read=[pdf_path], timeout=PDF_TOOL_TIMEOUT_SECS, check=True)
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            return {}, {}
-
-        mapping: dict[int, list[_PageImage]] = {}
-        layers: dict[int, list[_PageImage]] = {}
-        lines = result.stdout.splitlines()
-        start_parsing = False
-        for line in lines:
-            if line.startswith("---"):
-                start_parsing = True
-                continue
-            if not start_parsing:
-                continue
-
-            _add_pdfimages_mapping_line(line, mapping, layers)
-        return mapping, layers
 
     def _find_file_for_index(self, output_dir: Path, idx: int) -> Path | None:
         for pattern in (f"obj-{idx:03d}.*", f"obj-{idx:04d}.*"):

@@ -21,7 +21,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
 )
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     ImagePosition,
-    PdfImageInfo,
+    ListedImage,
     extract_image_positions,
     parse_pdfimages_list,
 )
@@ -300,7 +300,7 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
 
 def test_page_with_oversized_image_is_rendered() -> None:
     position = ImagePosition(name="/Im0", page_num=1, x=0, y=0, width=595, height=842)
-    scan = PdfImageInfo(width=10_000, height=15_000)
+    scan = ListedImage(1, 0, "image", 10_000, 15_000, "gray", "jpeg", 300, 300)
 
     candidates = _mixed_render_candidates(None, {1: [position]}, {1: [scan]}, set(), 128.0)
 
@@ -1219,6 +1219,132 @@ def test_image_box_measured_from_page_top() -> None:
     [box] = stats.ocr_boxes
     assert box.y_percent == pytest.approx(100 * 192 / 792)
     assert box.x_percent == pytest.approx(100 * 100 / 612)
+
+
+def _layered_text_pdf(path: Path) -> None:
+    """A typed PDF over scans: page 1 paints its body text in a page-wide
+    stencil over a blank scan, page 2 as the soft mask of a black scan; page
+    3 holds its text in the scan, with a 60 pt logo drawn through a soft mask
+    in a corner."""
+    import zlib
+
+    from PIL import Image, ImageDraw
+    from reportlab.pdfgen import canvas
+
+    def image(pdf, pixels, **extra):
+        return pdf.make_stream(
+            zlib.compress(pixels.tobytes()),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=pixels.width,
+            Height=pixels.height,
+            BitsPerComponent=1 if pixels.mode == "1" else 8,
+            Filter=pikepdf.Name.FlateDecode,
+            **extra,
+        )
+
+    document = canvas.Canvas(str(path), pagesize=(612, 792))
+    for _page in range(3):
+        document.drawString(5, 5, "Typed")
+        document.showPage()
+    document.save()
+    text_block = (100, 200, 300, 230)
+    stencil = Image.new("1", (612, 792), 1)
+    ImageDraw.Draw(stencil).rectangle(text_block, fill=0)
+    alpha = Image.new("L", (612, 792), 0)
+    ImageDraw.Draw(alpha).rectangle(text_block, fill=255)
+    scan = Image.new("L", (612, 792), 255)
+    ImageDraw.Draw(scan).rectangle(text_block, fill=0)
+    gray = pikepdf.Name.DeviceGray
+    full_page = b"q 612 0 0 792 0 0 cm /Bg Do Q "
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        drawings = (
+            (
+                full_page + b"q 0 g 612 0 0 792 0 0 cm /Fg Do Q",
+                {
+                    "/Bg": image(pdf, Image.new("L", (612, 792), 255), ColorSpace=gray),
+                    "/Fg": image(pdf, stencil, ImageMask=True),
+                },
+            ),
+            (
+                full_page,
+                {
+                    "/Bg": image(
+                        pdf,
+                        Image.new("L", (612, 792), 0),
+                        ColorSpace=gray,
+                        SMask=image(pdf, alpha, ColorSpace=gray),
+                    )
+                },
+            ),
+            (
+                full_page + b"q 60 0 0 60 500 40 cm /Logo Do Q",
+                {
+                    "/Bg": image(pdf, scan, ColorSpace=gray),
+                    "/Logo": image(
+                        pdf,
+                        Image.new("L", (60, 60), 200),
+                        ColorSpace=gray,
+                        SMask=image(pdf, Image.new("L", (60, 60), 255), ColorSpace=gray),
+                    ),
+                },
+            ),
+        )
+        for page, (content, drawn) in zip(pdf.pages, drawings, strict=True):
+            # The typed pages share one resource dictionary.
+            page.Resources = pikepdf.Dictionary(
+                {**dict(page.Resources.items()), "/XObject": pikepdf.Dictionary(drawn)}
+            )
+            page.contents_add(pdf.make_stream(content))
+        pdf.save(path)
+
+
+def _read_ink_block(image, *_args) -> list[OCRResult]:
+    """A recognizer reading dark ink on a light image as one word, where it lies."""
+    gray = image if image.ndim == 2 else image.mean(axis=2)
+    dark = gray < 128
+    if not 0 < dark.mean() < 0.5:
+        return []
+    ys, xs = np.nonzero(dark)
+    left, top, right, bottom = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    box = [[left, top], [right, top], [right, bottom], [left, bottom]]
+    return [OCRResult(text="ZEBRAQUOTA", box=box, confidence=0.9)]
+
+
+@requires_pdftotext
+def test_text_in_page_wide_layer_is_read(tmp_path: Path) -> None:
+    """Body text a page-wide stencil or soft mask paints is read from the
+    page as drawn, not from the blank or black scan under it; a logo's soft
+    mask leaves its page's scan to be read as it is stored."""
+    source = tmp_path / "layered.pdf"
+    _layered_text_pdf(source)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_ink_block,
+    )
+    image_positions = extract_image_positions(source)
+    pdfimages_map, render_only_pages = parse_pdfimages_list(source)
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        render_candidates = _mixed_render_candidates(
+            pdf, image_positions, pdfimages_map, render_only_pages, 128.0
+        )
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            image_positions,
+            render_candidates,
+            set(),
+            ProcessingStats(),
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    pages = _page_text(output).split("\f")
+    assert render_candidates == {1, 2}
+    assert ["ZEBRAQUOTA" in text for text in pages[:3]] == [True, True, True]
 
 
 def test_spot_color_image_pages_are_rendered(tmp_path: Path) -> None:

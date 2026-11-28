@@ -27,19 +27,21 @@ from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame, append_text_to_pag
 from bigocrpdf.services.ocr.pdf_extractor import (
     Extraction,
     PDFImageExtractor,
-    _add_pdfimages_mapping_line,
-    _PageImage,
     _small_page_image_reason,
     load_image_with_exif_rotation,
 )
-from bigocrpdf.services.ocr.pdf_image_analysis import ImagePosition
+from bigocrpdf.services.ocr.pdf_image_analysis import (
+    ImagePosition,
+    ListedImage,
+    parse_pdfimages_line,
+)
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.pdf_utils import open_jpeg_within
 
 # A page whose box maps one point per source pixel, as ImageMagick and phone
 # photo converters produce: the image spans it at 72 ppi.
 PHOTO_PAGE = (1920.0, 2560.0)
-PHOTO_IMAGE = _PageImage(index=0, width=1920, height=2560, x_ppi=72, y_ppi=72)
+PHOTO_IMAGE = ListedImage(1, 0, "image", 1920, 2560, "icc", "jpeg", 72, 72)
 
 
 def test_full_page_image_at_72_ppi_is_used_as_is():
@@ -48,26 +50,26 @@ def test_full_page_image_at_72_ppi_is_used_as_is():
 
 
 def test_full_page_scan_at_300_ppi_is_used_as_is():
-    scan = _PageImage(index=0, width=2550, height=3300, x_ppi=300, y_ppi=300)
+    scan = PHOTO_IMAGE._replace(width=2550, height=3300, x_ppi=300, y_ppi=300)
     assert _small_page_image_reason((612.0, 792.0), scan) is None
 
 
 def test_logo_on_a_page_falls_back_to_rendering():
-    logo = _PageImage(index=0, width=600, height=600, x_ppi=300, y_ppi=300)
+    logo = PHOTO_IMAGE._replace(width=600, height=600, x_ppi=300, y_ppi=300)
     reason = _small_page_image_reason((612.0, 792.0), logo)
     assert reason is not None
     assert "24%w" in reason
 
 
 def test_unknown_placement_resolution_keeps_the_image():
-    unplaced = _PageImage(index=0, width=1920, height=2560, x_ppi=0, y_ppi=0)
+    unplaced = PHOTO_IMAGE._replace(width=1920, height=2560, x_ppi=0, y_ppi=0)
     assert _small_page_image_reason(PHOTO_PAGE, unplaced) is None
 
 
 def test_oversized_scan_is_rendered_instead(tmp_path: Path):
     """Decoding a 150 MP scan takes gigabytes; a page render stays in budget."""
     extractor = PDFImageExtractor(max_render_megapixels=45, max_image_megapixels=128)
-    scan = _PageImage(index=0, width=10_000, height=15_000, x_ppi=1210, y_ppi=1282)
+    scan = PHOTO_IMAGE._replace(width=10_000, height=15_000, x_ppi=1210, y_ppi=1282)
     fallback_pages: list[int] = []
     extraction = Extraction([None])
 
@@ -83,7 +85,7 @@ def _oversized_page(tmp_path: Path, suffix: str) -> tuple[list[int], Extraction]
     """Page 1 holding a 400x300 image over a 0.01 MP decode limit."""
     Image.new("RGB", (400, 300), (90, 90, 90)).save(tmp_path / f"obj-000{suffix}")
     extractor = PDFImageExtractor(max_render_megapixels=45, max_image_megapixels=0.01)
-    image = _PageImage(index=0, width=400, height=300, x_ppi=72, y_ppi=72)
+    image = PHOTO_IMAGE._replace(width=400, height=300, x_ppi=72, y_ppi=72)
     fallback_pages: list[int] = []
     extraction = Extraction([None])
     extractor._process_extracted_page(
@@ -124,26 +126,27 @@ def test_oversized_png_is_refused(tmp_path: Path):
 
 
 def test_mapping_line_reads_placement_resolution():
-    mapping: dict[int, list[_PageImage]] = {}
-    layers: dict[int, list[_PageImage]] = {}
     line = "   1     0 image    1920  2560  icc     3   8  jpeg   no         8  0    72    72  550K 3.8%"
 
-    _add_pdfimages_mapping_line(line, mapping, layers)
-
-    assert mapping == {1: [PHOTO_IMAGE]}
-    assert not layers
+    assert parse_pdfimages_line(line) == PHOTO_IMAGE
 
 
 @pytest.mark.parametrize("kind", ["mask", "smask", "stencil"])
 def test_mapping_line_records_layer(kind: str):
-    mapping: dict[int, list[_PageImage]] = {}
-    layers: dict[int, list[_PageImage]] = {}
     line = f"   2     3 {kind:<8} 1920  2560  gray    1   1  jbig2  no        11  0    72    72   12K 1.0%"
 
-    _add_pdfimages_mapping_line(line, mapping, layers)
+    assert parse_pdfimages_line(line) == ListedImage(
+        2, 3, kind, 1920, 2560, "gray", "jbig2", 72, 72
+    )
 
-    assert mapping == {}
-    assert layers == {2: [PHOTO_IMAGE._replace(index=3)]}
+
+def test_inline_image_line_read():
+    """An inline image has no object number: its line is one field shorter."""
+    line = "   1     0 image     100    40  gray    1   8  image  no   [inline]      72    72  4000B 100%"
+
+    assert parse_pdfimages_line(line) == ListedImage(
+        1, 0, "image", 100, 40, "gray", "image", 72, 72
+    )
 
 
 def _layered_pdf(path: Path) -> Path:

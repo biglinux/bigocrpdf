@@ -9,8 +9,7 @@ import pytest
 from bigocrpdf.services.ocr import backend as backend_module
 from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
-from bigocrpdf.services.ocr.pdf_extractor import _page_dimensions
-from bigocrpdf.services.ocr.pdf_image_analysis import inspect_pdf_resource_metrics
+from bigocrpdf.services.ocr.pdf_image_analysis import inspect_pdf_resource_metrics, page_size_points
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import _chunk_result_render_size
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
@@ -89,7 +88,7 @@ def test_image_only_fallback_budget_accounts_for_user_unit(tmp_path: Path) -> No
 
     rotations = extract_page_rotations(pdf_path)
     with pikepdf.open(pdf_path) as pdf:
-        assert _page_dimensions(pdf.pages[0]) == (1224.0, 1584.0)
+        assert page_size_points(pdf.pages[0]) == (1224.0, 1584.0)
     rotation_dicts = [{"mediabox": rotations[0].mediabox, "page_rotation": rotations[0]}]
 
     assert _chunk_result_render_size(0, rotation_dicts) == (1224.0, 1584.0)
