@@ -3,6 +3,7 @@
 import errno
 import fcntl
 import os
+import shutil
 import time
 from pathlib import Path
 
@@ -30,8 +31,37 @@ def test_cleanup_removes_only_what_this_process_made(tmp_path: Path, monkeypatch
 def test_missing_destination_measured_at_parent(tmp_path: Path) -> None:
     destination = tmp_path / "missing" / "sub"
 
-    assert temp_manager.check_disk_space(destination, 1) == (True, "")
-    assert temp_manager.check_disk_space(destination, 1 << 62)[0] is False
+    assert temp_manager.check_disk_space({str(destination): 1}) == (True, "")
+    assert temp_manager.check_disk_space({str(destination): 1 << 62})[0] is False
+
+
+def test_one_filesystem_room_is_shared(tmp_path: Path) -> None:
+    first, second = str(tmp_path / "first"), str(tmp_path / "second")
+    share = shutil.disk_usage(tmp_path).free * 3 // 5
+
+    assert temp_manager.check_disk_space({first: share}) == (True, "")
+    assert temp_manager.check_disk_space({first: share, second: share})[0] is False
+
+
+def test_each_filesystem_measured_apart(tmp_path: Path, monkeypatch) -> None:
+    first, second = tmp_path / "first", tmp_path / "second"
+    for folder in (first, second):
+        folder.mkdir()
+    real_stat = os.stat
+
+    def stat(path, *args, **kwargs) -> os.stat_result:
+        result = real_stat(path, *args, **kwargs)
+        if Path(path) != second:
+            return result
+        # The second folder reports another device, as a mount point does.
+        fields = list(result)
+        fields[2] = result.st_dev + 1
+        return os.stat_result(fields)
+
+    monkeypatch.setattr(temp_manager.os, "stat", stat)
+    share = shutil.disk_usage(tmp_path).free * 3 // 5
+
+    assert temp_manager.check_disk_space({str(first): share, str(second): share}) == (True, "")
 
 
 def test_unmeasurable_destination_names_cause(tmp_path: Path, monkeypatch) -> None:
@@ -40,7 +70,7 @@ def test_unmeasurable_destination_names_cause(tmp_path: Path, monkeypatch) -> No
 
     monkeypatch.setattr(temp_manager.os, "statvfs", fail_statvfs)
 
-    ok, message = temp_manager.check_disk_space(tmp_path / "missing", 1)
+    ok, message = temp_manager.check_disk_space({str(tmp_path / "missing"): 1})
 
     assert ok is False
     assert f"Input/output error: {tmp_path}" in message

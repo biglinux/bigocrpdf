@@ -172,8 +172,8 @@ def test_run_refused_for_unwritable_destination(tmp_path: Path):
     destination.chmod(0o500)
     controller = SimpleNamespace(ui=SimpleNamespace(show_toast=MagicMock()))
     try:
-        accepted = ProcessingController._validate_output_destination(
-            controller, str(destination), 1
+        accepted = ProcessingController._validate_output_destinations(
+            controller, {str(destination): 1}
         )
     finally:
         destination.chmod(0o700)
@@ -198,8 +198,8 @@ def test_run_refused_for_unwritable_input_folder(tmp_path: Path):
         ),
         get_save_in_same_folder=lambda: True,
     )
-    controller._validate_output_destination = MethodType(
-        ProcessingController._validate_output_destination, controller
+    controller._validate_output_destinations = MethodType(
+        ProcessingController._validate_output_destinations, controller
     )
     try:
         accepted = ProcessingController._validate_ocr_settings(controller)
@@ -215,12 +215,40 @@ def test_run_refused_without_room_for_its_output(tmp_path: Path):
     controller = SimpleNamespace(ui=SimpleNamespace(show_toast=MagicMock()))
     free = shutil.disk_usage(tmp_path).free
 
-    accepted = ProcessingController._validate_output_destination(
-        controller, str(tmp_path), free * 2
+    accepted = ProcessingController._validate_output_destinations(
+        controller, {str(tmp_path): free * 2}
     )
 
     assert accepted is False
     controller.ui.show_toast.assert_called_once()
+
+
+def test_input_folders_share_their_filesystem_room(tmp_path: Path):
+    first, second = tmp_path / "first", tmp_path / "second"
+    for folder in (first, second):
+        folder.mkdir()
+        (folder / "scan.pdf").write_bytes(b"%PDF-1.7\n")
+    controller = SimpleNamespace(
+        ui=SimpleNamespace(show_toast=MagicMock()),
+        settings=SimpleNamespace(
+            selected_files=[str(first / "scan.pdf"), str(second / "scan.pdf")],
+            original_file_paths={},
+            destination_folder="",
+        ),
+        get_save_in_same_folder=lambda: True,
+    )
+    controller._validate_output_destinations = MethodType(
+        ProcessingController._validate_output_destinations, controller
+    )
+    # Each folder's output fits the free space alone; both together do not.
+    share = shutil.disk_usage(tmp_path).free * 3 // 5
+
+    with patch("bigocrpdf.processing_controller._estimate_output_bytes", return_value=share):
+        accepted = ProcessingController._validate_ocr_settings(controller)
+
+    assert accepted is False
+    (toast,) = controller.ui.show_toast.call_args.args
+    assert "disk space" in toast
 
 
 def test_success_releases_generated_input_after_all_consumers_finish():
