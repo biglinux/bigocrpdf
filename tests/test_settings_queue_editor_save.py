@@ -58,7 +58,7 @@ def test_successful_queue_replacement_announces_editor_success() -> None:
     manager.window.ui.show_toast.assert_called_once_with("Changes saved")
 
 
-def test_edit_of_removed_file_not_kept() -> None:
+def test_removed_file_edit_refused() -> None:
     """Applying an editor after its file left the queue keeps nothing, so the
     file queued again starts unedited."""
     manager, settings = _manager(True)

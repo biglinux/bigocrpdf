@@ -276,7 +276,7 @@ def test_annotation_with_bad_coordinates_is_dropped(tmp_path: Path) -> None:
     shutil.which("pdftotext") is None, reason="poppler's pdftotext is not installed"
 )
 @pytest.mark.parametrize("image_inset", [0, 40])
-def test_overlay_text_on_page_off_origin(tmp_path: Path, image_inset: int) -> None:
+def test_overlay_text_off_origin_page(tmp_path: Path, image_inset: int) -> None:
     """Text laid over a page whose MediaBox starts away from (0, 0) lands on
     the word it reads, for a scan filling the page and one drawn inside it.
     The oracle is pdftotext's box for the word, from the page's top-left."""

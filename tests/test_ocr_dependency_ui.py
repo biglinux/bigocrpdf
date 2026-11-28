@@ -397,7 +397,7 @@ def test_closed_editor_leaves_no_pdf(tmp_path) -> None:
     assert not made.exists()
 
 
-def test_editor_quit_meanwhile_leaves_no_pdf(tmp_path) -> None:
+def test_quit_meanwhile_leaves_no_pdf(tmp_path) -> None:
     made = tmp_path / "made.pdf"
     made.write_bytes(b"%PDF-1.4")
 
@@ -960,7 +960,7 @@ def test_quit_asks_once_about_every_unsaved_editor() -> None:
     app.quit.assert_called_once_with()
 
 
-def test_quit_waits_for_a_running_save() -> None:
+def test_quit_waits_for_running_save() -> None:
     """An editor whose save runs is not asked to discard it: the other windows
     close, and the editor closes, ending the app, once its save ends."""
     open_windows: list[Any] = []
@@ -976,7 +976,7 @@ def test_quit_waits_for_a_running_save() -> None:
     app.quit.assert_not_called()
 
 
-def test_quit_asks_about_an_editor_reading_files() -> None:
+def test_quit_asks_about_reading_editor() -> None:
     """An editor still reading the files it adds holds changes the quit
     would drop: the one question names it, and quitting closes it."""
     open_windows: list[Any] = []
