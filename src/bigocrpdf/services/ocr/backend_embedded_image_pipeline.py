@@ -24,7 +24,11 @@ from bigocrpdf.services.ocr.pdf_assembly import (
     strip_invisible_text,
 )
 from bigocrpdf.services.ocr.pdf_extractor import ImagePosition, extract_image_positions
-from bigocrpdf.services.ocr.pipeline_mixed_content import _prefer_native_text, record_image_failure
+from bigocrpdf.services.ocr.pipeline_mixed_content import (
+    _prefer_native_text,
+    keeps_ocr_layer,
+    record_image_failure,
+)
 from bigocrpdf.services.ocr.ppocr_native import (
     OCR_IMAGE_SUFFIX,
     ProtocolError,
@@ -63,11 +67,9 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         ocr_worker: Worker,
         stats,
         page_num,
-    ) -> tuple[list[str], list[pikepdf.Rectangle]]:
-        """OCR all embedded images in one page: the text commands laid out in
-        ``frame``, and where the page draws each image they came from."""
+    ) -> list[str]:
+        """OCR all embedded images in one page; return text commands laid out in ``frame``."""
         text_commands: list[str] = []
-        read_images: list[pikepdf.Rectangle] = []
         page_results: list[OCRResult] = []
         page_image_size = (0, 0)
         readable = [
@@ -95,7 +97,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 continue
             img_h, img_w = img_array.shape[:2]
             rect = _displayed_rect(img_pos, frame)
-            image_commands = create_text_layer_commands(
+            text_commands += create_text_layer_commands(
                 image_results,
                 rect.llx,
                 rect.lly,
@@ -103,9 +105,6 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 rect.width / img_w,
                 rect.height / img_h,
             )
-            if image_commands:
-                text_commands += image_commands
-                read_images.append(img_pos.drawn)
             page_results.extend(image_results)
             page_image_size = (img_w, img_h)
             logger.debug(
@@ -123,7 +122,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 page_image_size,
                 self.config.dpi,
             )
-        return text_commands, read_images
+        return text_commands
 
     def _ocr_native_text_page_images(
         self,
@@ -197,14 +196,15 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 else {}
             )
             frame = page_display_frame(page)
-            page_text_commands, read_images = self._ocr_page_embedded_images(
+            failure = stats.failed_pages.get(page_num)
+            page_text_commands = self._ocr_page_embedded_images(
                 img_positions, xobjects, frame, ocr_worker, stats, page_num
             )
-            if page_text_commands:
-                # The merge kept this page whole, its earlier OCR layer
-                # included, which the new layer replaces over the images read.
-                strip_invisible_text(page, pdf, read_images)
-                append_text_to_page(pdf, page, in_display_frame(frame, page_text_commands))
+            # The merge kept this page whole, its earlier OCR layer included.
+            if not page_text_commands or keeps_ocr_layer(page, page_num, stats, failure):
+                continue
+            strip_invisible_text(page, pdf)
+            append_text_to_page(pdf, page, in_display_frame(frame, page_text_commands))
 
     @staticmethod
     def _ocr_via_persistent(

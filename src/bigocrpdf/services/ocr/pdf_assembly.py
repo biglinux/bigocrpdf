@@ -5,7 +5,6 @@ import logging
 import math
 import re
 from collections import Counter
-from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from pathlib import Path
@@ -340,26 +339,19 @@ def _state_left_by_text_block(block: list[Any]) -> list[Any]:
     return kept
 
 
-def strip_invisible_text(
-    page: pikepdf.Page, pdf: pikepdf.Pdf, regions: Sequence[pikepdf.Rectangle] | None = None
-) -> int:
+def strip_invisible_text(page: pikepdf.Page, pdf: pikepdf.Pdf) -> int:
     """Remove the invisible text an earlier OCR pass left on the page, in its
     content and in the forms it draws, as deep as page_has_ocr_text reads them.
 
     Only q/Q groups and text objects that draw invisible text and nothing
-    else go, so images and visible text stay. With ``regions``, rectangles in
-    the page's user space, only those whose every shown string has its middle
-    inside one of them go: the text over the images read again, not the text
-    over the others. A form that loses text is copied for this page, so any
-    other drawing of it keeps its text.
+    else go, so images and visible text stay. A form that loses text is
+    copied for this page, so any other drawing of it keeps its text.
 
     Returns the number of groups and text objects removed.
     """
-    strip = _InvisibleTextStrip(pdf, regions)
+    strip = _InvisibleTextStrip(pdf)
     try:
-        content, resources, removed = strip.drawing(
-            page, page.obj.get("/Resources"), pikepdf.Matrix(), 0
-        )
+        content, resources, removed = strip.drawing(page, page.obj.get("/Resources"), 0)
     except pikepdf.PdfError:
         return 0
     if content is not None:
@@ -406,25 +398,17 @@ def _is_form(xobject: object) -> bool:
     return isinstance(xobject, pikepdf.Stream) and xobject.get("/Subtype") == pikepdf.Name.Form
 
 
-def _form_matrix(form: pikepdf.Object) -> pikepdf.Matrix:
-    """The form's /Matrix, from form space to the space that draws it."""
-    matrix = _numbers(form.get("/Matrix", []))
-    return pikepdf.Matrix(*matrix) if len(matrix) == 6 else pikepdf.Matrix()
-
-
 @dataclass
 class _InvisibleTextStrip:
     """One page's removal of invisible text, through the forms it draws."""
 
     pdf: pikepdf.Pdf
-    regions: Sequence[pikepdf.Rectangle] | None
     read_forms: set[tuple[int, int]] = field(default_factory=set)
 
     def drawing(
         self,
         drawing: pikepdf.Page | pikepdf.Stream,
         resources: object,
-        ctm: pikepdf.Matrix,
         depth: int,
     ) -> tuple[bytes | None, pikepdf.Dictionary | None, int]:
         """A page's or form's content and resources without its invisible
@@ -433,7 +417,7 @@ class _InvisibleTextStrip:
         if not (scope.draws_forms or _may_draw_invisible_text(drawing)):
             return None, None, 0
         ops = list(pikepdf.parse_content_stream(drawing))
-        filtered, removed = _filter_invisible_text_ops(ops, scope, ctm)
+        filtered, removed = _filter_invisible_text_ops(ops, scope)
         content = pikepdf.unparse_content_stream(filtered) if removed else None
         return content, scope.rewritten_resources(), removed + scope.removed_in_forms
 
@@ -443,7 +427,6 @@ class _StripScope:
 
     def __init__(self, strip: _InvisibleTextStrip | None, resources: object, depth: int) -> None:
         self.strip = strip
-        self.regions = strip.regions if strip is not None else None
         self.resources = resources if isinstance(resources, pikepdf.Dictionary) else None
         self.depth = depth
         xobjects = self.resources.get("/XObject") if self.resources is not None else None
@@ -453,20 +436,8 @@ class _StripScope:
         self.rewritten: dict[str, pikepdf.Stream] = {}
         self.removed_in_forms = 0
 
-    def removes(self, group: list[Any], ctm: pikepdf.Matrix) -> bool:
-        """Whether ``group``, drawn under ``ctm``, is invisible text to remove."""
-        if not _is_invisible_text_group(group, self.invisible_forms):
-            return False
-        if self.regions is None:
-            return True
-        middles = list(self._shown_middles(group, ctm))
-        return bool(middles) and all(
-            any(r.llx <= x <= r.urx and r.lly <= y <= r.ury for r in self.regions)
-            for x, y in middles
-        )
-
-    def strip_form(self, operands: list[Any], ctm: pikepdf.Matrix) -> None:
-        """Strip the form a Do draws under ``ctm`` into a copy drawn in its place."""
+    def strip_form(self, operands: list[Any]) -> None:
+        """Strip the form a Do draws into a copy drawn in its place."""
         if self.strip is None:
             return
         drawn = form_to_read(self.resources, operands, self.strip.read_forms, self.depth)
@@ -474,9 +445,7 @@ class _StripScope:
             return
         form, form_resources = drawn
         try:
-            content, resources, removed = self.strip.drawing(
-                form, form_resources, _form_matrix(form) @ ctm, self.depth + 1
-            )
+            content, resources, removed = self.strip.drawing(form, form_resources, self.depth + 1)
         except pikepdf.PdfError:
             # A form qpdf cannot read stays drawn as it is.
             return
@@ -502,94 +471,22 @@ class _StripScope:
         resources.XObject = xobjects
         return resources
 
-    def _shown_middles(self, ops: list[Any], ctm: pikepdf.Matrix) -> Iterator[tuple[float, float]]:
-        """About where the middle of each string ``ops`` show lies, in user space."""
-        saved: list[pikepdf.Matrix] = []
-        line = pikepdf.Matrix()
-        size, scale, leading, rise = 0.0, 1.0, 0.0, 0.0
-        for operands, operator in ops:
-            op = str(operator)
-            numbers = _numbers(operands)
-            if op == "q":
-                saved.append(ctm)
-            elif op == "Q" and saved:
-                ctm = saved.pop()
-            elif op == "cm" and len(numbers) == 6:
-                ctm = pikepdf.Matrix(*numbers) @ ctm
-            elif op == "BT":
-                line = pikepdf.Matrix()
-            elif op == "Tm" and len(numbers) == 6:
-                line = pikepdf.Matrix(*numbers)
-            elif op in ("Td", "TD") and len(numbers) == 2:
-                if op == "TD":
-                    leading = -numbers[1]
-                line = line.translated(*numbers)
-            elif op in ("T*", "'", '"'):
-                line = line.translated(0, -leading)
-            elif op == "Tf" and (font_size := _numbers(operands[1:2])):
-                size = font_size[0]
-            elif op == "Tz" and len(numbers) == 1:
-                scale = numbers[0] / 100
-            elif op == "TL" and len(numbers) == 1:
-                leading = numbers[0]
-            elif op == "Ts" and len(numbers) == 1:
-                rise = numbers[0]
-            elif op == "Do" and operands and str(operands[0]) in self.invisible_forms:
-                # An invisible form is one of the drawing's XObjects.
-                form = (self.xobjects or {})[str(operands[0])]
-                form_ops = list(pikepdf.parse_content_stream(form))
-                yield from self._shown_middles(form_ops, _form_matrix(form) @ ctm)
-            if op in TEXT_SHOW_OPERATORS:
-                middle = (_shown_em(operands, op) / 2 * size * scale, _INK_MIDDLE_EM * size + rise)
-                yield (line @ ctm).transform(middle)
-
-
-# A glyph is about half an em wide, and its ink's middle about a third of an em
-# above the baseline: enough to tell which image a shown string lies over.
-_GLYPH_EM = 0.5
-_INK_MIDDLE_EM = 0.35
-
-
-def _numbers(operands: Any) -> list[float]:
-    """The operands as numbers, or none when one is not a number."""
-    try:
-        return [float(operand) for operand in operands]
-    except (TypeError, ValueError):
-        return []
-
-
-def _shown_em(operands: list[Any], op: str) -> float:
-    """About how far, in em, a text-showing operator advances."""
-    shown = operands[-1] if operands else None
-    pieces = list(shown) if op == "TJ" and isinstance(shown, pikepdf.Array) else [shown]
-    em = 0.0
-    for piece in pieces:
-        if isinstance(piece, pikepdf.String):
-            em += len(bytes(piece)) * _GLYPH_EM
-        elif adjustment := _numbers([piece]):
-            # A TJ number moves the next glyph back by thousandths of an em.
-            em -= adjustment[0] / 1000
-    return em
-
 
 def _filter_invisible_text_ops(
     ops: list[Any],
     scope: _StripScope | None = None,
-    ctm: pikepdf.Matrix | None = None,
     *,
     text_objects: bool = True,
 ) -> tuple[list[Any], int]:
     """``ops`` without their invisible text groups, as deep as q/Q nests them,
     and the count removed; the forms they draw are stripped into ``scope``.
 
-    A text object goes only where ``text_objects`` says one is an OCR layer's:
-    at the top of a drawing and inside a group of invisible text. Beside the
-    marks of a group that also paints, it stays.
+    A text object goes only where ``text_objects`` says one is an OCR layer's,
+    at the top of a drawing: beside the marks of a group that also paints, it
+    stays.
     """
     if scope is None:
         scope = _StripScope(None, None, 0)
-    if ctm is None:
-        ctm = pikepdf.Matrix()
     filtered: list[Any] = []
     removed = 0
     i = 0
@@ -600,33 +497,29 @@ def _filter_invisible_text_ops(
 
         if op == "q":
             group, i = _collect_q_group(ops, i)
-            if scope.removes(group, ctm):
+            if _is_invisible_text_group(group, scope.invisible_forms):
                 removed += 1
                 continue
             closed = len(group) > 1 and str(group[-1][1]) == "Q"
             inner, inner_removed = _filter_invisible_text_ops(
                 group[1:-1] if closed else group[1:],
                 scope,
-                ctm,
-                text_objects=_is_invisible_text_group(group, scope.invisible_forms),
+                text_objects=False,
             )
             filtered.extend([group[0], *inner, *group[-1:]] if closed else [group[0], *inner])
             removed += inner_removed
 
         elif op == "BT":
             group, i = _collect_bt_block(ops, i)
-            if text_objects and scope.removes(group, ctm):
+            if text_objects and _is_invisible_text_group(group, scope.invisible_forms):
                 removed += 1
                 filtered.extend(_state_left_by_text_block(group))
                 continue
             filtered.extend(group)
 
         else:
-            numbers = _numbers(operands) if op == "cm" else []
-            if len(numbers) == 6:
-                ctm = pikepdf.Matrix(*numbers) @ ctm
-            elif op == "Do":
-                scope.strip_form(operands, ctm)
+            if op == "Do":
+                scope.strip_form(operands)
             filtered.append(ops[i])
             i += 1
 
