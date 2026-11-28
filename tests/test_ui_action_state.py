@@ -569,6 +569,50 @@ def test_unwritable_pasted_image_queues_nothing():
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     controller.ui.dialogs_manager.queue_images_as_pdfs.assert_not_called()
+    controller.ui.show_toast.assert_called_once_with("Could not read the pasted image: disk full")
+
+
+def _paste(controller: WindowController, step: str) -> None:
+    """Run the paste path that ends at ``step`` with nothing to queue."""
+    clipboard = MagicMock()
+    if step == "text":
+        clipboard.get_formats.return_value.contain_gtype.return_value = False
+        with (
+            patch("bigocrpdf.window_controller.get_default_clipboard", return_value=clipboard),
+            patch("bigocrpdf.window_controller.offers_copied_files", return_value=False),
+            patch("bigocrpdf.window_controller.paste_into_focused_text", return_value=False),
+        ):
+            controller._on_paste_clipboard_action(MagicMock(), None)
+    elif step == "unreadable image":
+        clipboard.read_texture_finish.side_effect = GLib.Error("broken image")
+        controller._on_clipboard_texture_ready(clipboard, MagicMock())
+    elif step == "no image":
+        clipboard.read_texture_finish.return_value = None
+        controller._on_clipboard_texture_ready(clipboard, MagicMock())
+    elif step == "unreadable file list":
+        controller._on_clipboard_files_ready(None, False)
+    else:
+        controller._on_clipboard_files_ready([], False)
+
+
+@pytest.mark.parametrize(
+    ("step", "toast"),
+    (
+        ("text", "No image or PDF in the clipboard"),
+        ("unreadable image", "Could not read the clipboard image"),
+        ("no image", "No image or PDF in the clipboard"),
+        ("unreadable file list", "Could not read the files in the clipboard"),
+        ("no local files", "No supported files in clipboard"),
+    ),
+)
+def test_empty_paste_says_why(step: str, toast: str):
+    controller = _make_window_controller()
+
+    _paste(controller, step)
+
+    controller.ui.show_toast.assert_called_once_with(toast)
+    controller.ui.dialogs_manager.queue_files.assert_not_called()
+    controller.ui.dialogs_manager.queue_images_as_pdfs.assert_not_called()
 
 
 def test_clipboard_file_parser_rejects_remote_file_authority(tmp_path):

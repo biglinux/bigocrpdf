@@ -169,7 +169,7 @@ class WindowController:
         elif formats.contain_gtype(Gdk.Texture):
             clipboard.read_texture_async(None, self._on_clipboard_texture_ready)
         else:
-            logger.debug("Clipboard has no image or file URI content")
+            self.ui.show_toast(_("No image or PDF in the clipboard"))
 
     def _on_clipboard_files_ready(self, file_paths: list[str] | None, too_large: bool) -> None:
         """Queue the supported files among those copied in a file manager."""
@@ -178,8 +178,11 @@ class WindowController:
         if too_large:
             self.ui.show_toast(_("Clipboard file list is too large"))
             return
+        if file_paths is None:
+            self.ui.show_toast(_("Could not read the files in the clipboard"))
+            return
         if not file_paths:
-            logger.debug("Clipboard URIs contain no valid file paths")
+            self.ui.show_toast(_("No supported files in clipboard"))
             return
 
         self.ui.dialogs_manager.queue_files(
@@ -208,11 +211,13 @@ class WindowController:
             texture = clipboard.read_texture_finish(result)
         except GLib.Error as error:
             logger.error("Failed to read clipboard image: %s", error)
+            self.ui.show_toast(_("Could not read the clipboard image"))
             return
 
-        if texture is None:
-            return
         if not self._is_queue_page():
+            return
+        if texture is None:
+            self.ui.show_toast(_("No image or PDF in the clipboard"))
             return
 
         def encode() -> str | OSError:
@@ -226,6 +231,7 @@ class WindowController:
     def _queue_pasted_image(self, encoded: str | OSError) -> None:
         if isinstance(encoded, OSError):
             logger.error("Failed to save clipboard image: %s", encoded)
+            self.ui.show_toast(_("Could not read the pasted image: {error}").format(error=encoded))
             return
 
         def on_queued(queued: int) -> None:
