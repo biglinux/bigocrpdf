@@ -169,7 +169,6 @@ msgstr "Colar da área de transferência"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Sair"
 
@@ -201,7 +200,6 @@ msgstr "Atalhos de teclado"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Ajuda"
 
@@ -726,7 +724,7 @@ msgid "Error: specify --pages, --size, or --ranges"
 msgstr "Erro: especifique --pages, --size ou --ranges"
 
 #: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
+#: src/bigocrpdf/ui/history_dialog.py src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
@@ -1135,7 +1133,7 @@ msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "Processamento cancelado pelo usuário durante o processamento do arquivo: {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Nenhuma página pôde ser processada."
 
@@ -1525,7 +1523,7 @@ msgstr "Arquivos de saída"
 msgid "Selected: {count}"
 msgstr "Selecionados: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Abrir o arquivo processado"
 
@@ -1751,6 +1749,23 @@ msgstr "Erro ao selecionar a pasta de destino"
 msgid "Destination folder selected"
 msgstr "Pasta de destino selecionada"
 
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Histórico de processamento"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Redefinir configurações"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Atalhos de teclado"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Sobre"
+
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
 msgstr "Alternar barra lateral"
@@ -1782,21 +1797,6 @@ msgstr "Visualização em lista (clique para exibir em grade)"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Redefinir configurações"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Atalhos de teclado"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Sobre"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Limpar fila de arquivos?"
@@ -1826,6 +1826,14 @@ msgid ""
 msgstr ""
 "OCR não está disponível. Instale o mecanismo necessário e reinicie o "
 "aplicativo."
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Nenhum arquivo processado ainda"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Cada arquivo que você processar com OCR aparece aqui."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
@@ -3531,6 +3539,11 @@ msgstr[1] "{count} arquivos adicionados da área de transferência"
 #: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"
 msgstr "Imagem da área de transferência adicionada"
+
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Pasted image {time}"
+msgstr "Imagem colada {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

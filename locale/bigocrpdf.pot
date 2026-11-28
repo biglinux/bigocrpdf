@@ -159,7 +159,6 @@ msgstr ""
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr ""
 
@@ -191,7 +190,6 @@ msgstr ""
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr ""
 
@@ -679,7 +677,7 @@ msgid "Error: specify --pages, --size, or --ranges"
 msgstr ""
 
 #: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
+#: src/bigocrpdf/ui/history_dialog.py src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
@@ -1076,7 +1074,7 @@ msgstr ""
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr ""
 
@@ -1452,7 +1450,7 @@ msgstr ""
 msgid "Selected: {count}"
 msgstr ""
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr ""
 
@@ -1662,6 +1660,23 @@ msgstr ""
 msgid "Destination folder selected"
 msgstr ""
 
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr ""
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr ""
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr ""
+
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
 msgstr ""
@@ -1693,21 +1708,6 @@ msgstr ""
 msgid "Menu"
 msgstr ""
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr ""
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr ""
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr ""
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr ""
@@ -1734,6 +1734,14 @@ msgstr ""
 #: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
 msgid ""
 "OCR is unavailable. Install the required engine and restart the application."
+msgstr ""
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr ""
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
 msgstr ""
 
 #: src/bigocrpdf/ui/image_ocr_window.py
@@ -3376,6 +3384,11 @@ msgstr[1] ""
 
 #: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"
+msgstr ""
+
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Pasted image {time}"
 msgstr ""
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
