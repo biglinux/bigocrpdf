@@ -2,9 +2,9 @@
 
 import re
 
-from bigocrpdf.services.ocr.pdf_extractor import (
+from bigocrpdf.services.ocr.pdf_image_analysis import (
     ImagePosition,
-    PdfImageInfo,
+    ListedImage,
 )
 
 _MULTI_BLANK_RE = re.compile(r"\n{4,}")
@@ -67,7 +67,7 @@ def _reflow_text(text: str) -> str:
 def _mixed_render_candidates(
     pdf_scan,
     image_positions: dict,
-    pdfimages_map: dict[int, list[PdfImageInfo]],
+    pdfimages_map: dict[int, list[ListedImage]],
     render_only_pages: set[int],
     max_image_megapixels: float,
 ) -> set[int]:

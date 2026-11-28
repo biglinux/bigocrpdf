@@ -25,7 +25,7 @@ from pathlib import Path
 
 from bigocrpdf import __version__
 from bigocrpdf.cli import main
-from bigocrpdf.cli_parser import _parse_page_list, _parse_ranges, build_parser
+from bigocrpdf.cli_parser import _parse_page_ranges, _parse_ranges, build_parser
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.utils.config_manager import CONFIG_FILE_PATH
 
@@ -163,11 +163,16 @@ def settings_schema():
     }
 
 
+# The pages a --pages specification names, as the CLI reads them.
+def page_list(text):
+    return sorted({page for start, end in _parse_page_ranges(text) for page in range(start, end + 1)})
+
+
 def parse_contracts():
     cases = ["", "1", "1-3", "3,1,3", "0,-2", "bad", "4-2"]
     result = {}
     for case in cases:
-        for name, parser in (("pages", _parse_page_list), ("ranges", _parse_ranges)):
+        for name, parser in (("pages", page_list), ("ranges", _parse_ranges)):
             try:
                 value = parser(case)
             except Exception as exc:

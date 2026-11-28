@@ -1182,6 +1182,39 @@ def test_reset_during_a_run_keeps_its_settings(
     assert processor._get_output_file_path(str(source)) == str(chosen / "scan-ocr.pdf")
 
 
+@pytest.mark.parametrize("now_split", [True, False])
+def test_rerun_keeps_the_family_mode(tmp_path: Path, now_split: bool) -> None:
+    """An overwrite that turns a single output into a split family, or back,
+    gives every new file the narrowest mode of the files it replaces."""
+    source = tmp_path / "scan.pdf"
+    _write_pdf(source)
+    source.chmod(0o644)
+    if now_split:
+        _write_pdf(tmp_path / "out.pdf")
+        (tmp_path / "out.pdf").chmod(0o600)
+        targets = [tmp_path / "out-01.pdf", tmp_path / "out-02.pdf"]
+    else:
+        for index in (1, 2):
+            _write_family_part(tmp_path / f"out-0{index}.pdf", "out.pdf", index, 2)
+        (tmp_path / "out-01.pdf").chmod(0o640)
+        (tmp_path / "out-02.pdf").chmod(0o604)
+        targets = [tmp_path / "out.pdf"]
+    staged = [tmp_path / f".staged-{number}" for number in range(len(targets))]
+    for path in staged:
+        _write_pdf(path)
+
+    published = publish_ocr_pdfs(
+        list(zip(staged, targets, strict=True)),
+        overwrite=True,
+        family_root=tmp_path / "out.pdf",
+        source=source,
+    )
+
+    assert published == targets
+    # 0o640 and 0o604 both allow only what 0o600 allows.
+    assert [path.stat().st_mode & 0o777 for path in published] == [0o600] * len(targets)
+
+
 class _CancelledOnSecondRead(OcrProcessor):
     """A cancel that clears ``on_file_complete`` right after its first read."""
 
@@ -1238,3 +1271,39 @@ def test_longest_input_name_gets_valid_output(tmp_path: Path, use_original_filen
     assert name.startswith("é" * 100)
     assert name.endswith(".pdf" if use_original_filename else "-ocr.pdf")
     assert _pdf_page_count(Path(output)) == 1
+
+
+def test_split_part_with_unparsable_xmp_drops_its_pdfa_claim(tmp_path: Path) -> None:
+    """A PDF/A source whose XMP holds an entity XML does not define (as some
+    producers write) still gives its split parts, without a claim they would
+    not meet, rather than failing the file after its OCR."""
+    import pikepdf
+
+    from bigocrpdf.services.ocr import ocr_document_io
+
+    xmp = (
+        b'<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+        b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF '
+        b'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        b'<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/" '
+        b'xmlns:dc="http://purl.org/dc/elements/1.1/"><pdfaid:part>2</pdfaid:part>'
+        b"<pdfaid:conformance>B</pdfaid:conformance><dc:title><rdf:Alt>"
+        b'<rdf:li xml:lang="x-default">Caf&eacute;</rdf:li></rdf:Alt></dc:title>'
+        b'</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>'
+    )
+    part = tmp_path / "part.pdf"
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.Root.Metadata = pdf.make_stream(
+            xmp, Type=pikepdf.Name.Metadata, Subtype=pikepdf.Name.XML
+        )
+        pdf.save(part)
+
+    ocr_document_io._write_split_family(
+        part, ocr_document_io._SplitFamily(family_root="out.pdf", part_index=1, part_count=2)
+    )
+
+    with pikepdf.open(part) as pdf:
+        metadata = pdf.open_metadata()
+        assert "pdfaid:part" not in metadata
+        assert metadata.get(ocr_document_io._XMP_FAMILY_ROOT) == "out.pdf"

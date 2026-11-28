@@ -321,6 +321,17 @@ def test_foreign_invisible_layer_is_stripped() -> None:
     assert page_has_ocr_text(page) is False
 
 
+def test_layer_stripped_beside_null_content() -> None:
+    """A /Contents array holding a dangling reference, read as null, keeps
+    its other streams' layer strippable."""
+    pdf = pikepdf.Pdf.new()
+    page = pdf.add_blank_page(page_size=(200, 100))
+    layer = pdf.make_stream(b"q BT /F1 12 Tf 3 Tr 10 10 Td (old) Tj ET Q")
+    page.Contents = pikepdf.Array([None, layer])
+
+    assert strip_invisible_text(page, pdf) == 1
+
+
 def test_stripped_quote_keeps_its_spacing() -> None:
     """aw ac string " sets Tw and Tc for the text after it, as Tw and Tc would."""
     pdf = pikepdf.Pdf.new()

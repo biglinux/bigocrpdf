@@ -82,18 +82,7 @@ def test_applied_steps_lists_only_the_corrections_that_changed_the_image():
     with trace.stage("perspective") as step:
         step.applied = True
 
-    assert trace.applied_steps == ["perspective"]
-
-
-def test_step_named_returns_the_most_recent_record():
-    trace = GeometryTrace()
-    with trace.stage("deskew") as step:
-        step.method = "first"
-    with trace.stage("deskew") as step:
-        step.method = "second"
-
-    assert trace.step_named("deskew").method == "second"
-    assert trace.step_named("absent") is None
+    assert [record.step for record in trace.steps if record.applied] == ["perspective"]
 
 
 def test_serialised_trace_is_json_safe():

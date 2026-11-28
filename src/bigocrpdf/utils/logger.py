@@ -49,15 +49,18 @@ def setup_logger(
         except ImportError:
             logger_name = DEFAULT_LOGGER_NAME
 
+    from bigocrpdf.cli_terminal import TerminalSafeFormatter
+
+    # File names and text read from documents reach the log: each record stays
+    # one escaped line, as the CLI writes it.
+    formatter = TerminalSafeFormatter(log_format)
     root_logger = logging.getLogger()
-    if root_logger.handlers:
-        root_logger.setLevel(log_level)
-        formatter = logging.Formatter(log_format)
-        for handler in root_logger.handlers:
-            handler.setLevel(log_level)
-            handler.setFormatter(formatter)
-    else:
-        logging.basicConfig(level=log_level, format=log_format)
+    if not root_logger.handlers:
+        root_logger.addHandler(logging.StreamHandler())
+    root_logger.setLevel(log_level)
+    for handler in root_logger.handlers:
+        handler.setLevel(log_level)
+        handler.setFormatter(formatter)
 
     logger = logging.getLogger(logger_name)
     logger.setLevel(log_level)

@@ -55,6 +55,18 @@ def record_ocr_page(
     )
 
 
+def drawn_dpi(
+    image_size_px: tuple[int, int], drawn_size_pt: tuple[float, float], fallback: int
+) -> int:
+    """The resolution of an image where the page draws it: its pixels over
+    the points they span, the longer sides matched so a quarter turn counts
+    alike; ``fallback`` when the drawn size is unknown."""
+    longer_pt = max(drawn_size_pt)
+    if longer_pt <= 0 or min(image_size_px) <= 0:
+        return fallback
+    return max(1, round(72 * max(image_size_px) / longer_pt))
+
+
 def average_confidence(stats: ProcessingStats) -> float:
     """Mean confidence over every region in the document.
 

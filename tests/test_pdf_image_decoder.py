@@ -370,6 +370,34 @@ def test_jpeg_matches_pillow(decoder, build) -> None:
     assert np.array_equal(np.asarray(decoded.convert("RGB"), dtype=int), expected)
 
 
+def _jpeg_drawn_through(pdf: pikepdf.Pdf, mode: str, decode: list[int]) -> pikepdf.Stream:
+    buffer = io.BytesIO()
+    Image.new(mode, (40, 20), 30 if mode == "L" else (30, 30, 30)).save(buffer, "JPEG")
+    space = Name.DeviceGray if mode == "L" else Name.DeviceRGB
+    return pdf.make_stream(
+        buffer.getvalue(),
+        Type=Name.XObject,
+        Subtype=Name.Image,
+        Width=40,
+        Height=20,
+        BitsPerComponent=8,
+        ColorSpace=space,
+        Filter=Name.DCTDecode,
+        Decode=pikepdf.Array(decode),
+    )
+
+
+@pytest.mark.parametrize(("mode", "decode"), [("L", [1, 0]), ("RGB", [1, 0, 1, 0, 1, 0])])
+def test_jpeg_read_through_its_decode(decoder, mode: str, decode: list[int]) -> None:
+    """A JPEG is read as the page shows it: stored samples of 30 drawn
+    through a /Decode of [1 0] show 255 - 30 (ISO 32000-2, 8.9.5.2)."""
+    with pikepdf.Pdf.new() as pdf:
+        decoded = decoder.open(_jpeg_drawn_through(pdf, mode, decode), _MAX_PIXELS)
+
+    assert decoded is not None
+    assert np.asarray(decoded, dtype=float).mean() == pytest.approx(225, abs=2)
+
+
 def test_nothing_decoded_in_process(decoder) -> None:
     """Guards: security refusal: the application process never runs a
     decoder, nor undoes a stream's filters, ASCII ones included."""
@@ -434,6 +462,23 @@ def test_bilevel_bomb_refused_within_its_samples(decoder) -> None:
         )
 
         assert decoder.open(image, _MAX_PIXELS) is None
+
+
+def test_dithered_fax_page_decodes(decoder) -> None:
+    """A CCITT A4 page scanned at 600 dpi as a 50% dither, the most runs a
+    fax page holds, decodes within the budget."""
+    width, height = 4960, 7016
+    dither = np.where(np.random.default_rng(0).random((height, width)) < 0.5, 0, 255)
+    pixels = dither.astype(np.uint8)
+    with pikepdf.Pdf.new() as pdf:
+        xobjects = pikepdf.Dictionary(Im0=pikepdf.Stream(pdf, b""))
+        _embed_ccitt(pdf, xobjects, "/Im0", *encode_ccitt_g4(pixels))
+        del dither, pixels
+
+        decoded = decoder.open(xobjects.Im0, _MAX_PIXELS)
+
+    assert decoded is not None
+    assert decoded.size == (width, height)
 
 
 def _svg() -> bytes:
@@ -752,11 +797,27 @@ for answer in (json.loads(sys.argv[1]), {"done": True}):
         ),
         ({"kind": "image", "max_pixels": 100}, {"mode": "L", "size": [1, 1], "palette": [0] * 3}),
         ({"kind": "image", "max_pixels": 100}, {"mode": "P", "size": [1, 1]}),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "L", "size": [11, 10]}),
+        (
+            {"kind": "jpeg", "max_pixels": 100, "reduced_pixels": 0},
+            {"mode": "L", "size": [11, 10]},
+        ),
+        (
+            {"kind": "image", "max_pixels": 100},
+            {"mode": "P", "size": [1, 1], "palette": [256, 0, 0]},
+        ),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "P", "size": [1, 1], "palette": [0, 0]}),
+        (
+            {"kind": "image", "max_pixels": 100},
+            {"mode": "P", "size": [1, 1], "palette": [0] * 771},
+        ),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "L", "size": [1, 1], "pad": "x" * 70_000}),
     ],
 )
 def test_answer_of_another_request_refused(monkeypatch, fields, answer) -> None:
-    """A decoding process answering with a frame its request does not ask
-    for is refused like any malformed answer."""
+    """Guards: security refusal: a decoding process answering with a frame
+    its request does not ask for, an image past its pixels, a malformed
+    palette or a header past 64 KiB is refused like any malformed answer."""
     monkeypatch.setattr(
         decoding_process,
         "confined",

@@ -3,6 +3,10 @@
 from dataclasses import dataclass
 from typing import Literal
 
+# Past these shares of its characters, extracted text has lost its glyphs.
+MAX_SUSPICIOUS_RATIO = 0.03
+MAX_NONPRINT_RATIO = 0.02
+
 
 @dataclass
 class PdfOcrValidation:
@@ -36,33 +40,33 @@ def classify_text_layer(text: str, page_area_pts: float = 0.0) -> TextLayerQuali
         return TextLayerQuality("rejected", chars=chars, reason="too_few_chars")
 
     fffd_ratio = stripped.count("�") / chars
-    nonprint_ratio = sum(1 for char in stripped if ord(char) < 32 and char not in "\n\r\t") / chars
-    suspicious_ratio = _suspicious_glyph_ratio(stripped)
+    nonprint = nonprint_ratio(stripped)
+    suspicious = suspicious_glyph_ratio(stripped)
     if fffd_ratio > 0.01:
         return TextLayerQuality(
             "rejected",
             chars=chars,
             fffd_ratio=fffd_ratio,
-            nonprint_ratio=nonprint_ratio,
-            suspicious_ratio=suspicious_ratio,
+            nonprint_ratio=nonprint,
+            suspicious_ratio=suspicious,
             reason="fffd_ratio",
         )
-    if nonprint_ratio > 0.02:
+    if nonprint > MAX_NONPRINT_RATIO:
         return TextLayerQuality(
             "rejected",
             chars=chars,
             fffd_ratio=fffd_ratio,
-            nonprint_ratio=nonprint_ratio,
-            suspicious_ratio=suspicious_ratio,
+            nonprint_ratio=nonprint,
+            suspicious_ratio=suspicious,
             reason="nonprint_ratio",
         )
-    if suspicious_ratio > 0.03:
+    if suspicious > MAX_SUSPICIOUS_RATIO:
         return TextLayerQuality(
             "rejected",
             chars=chars,
             fffd_ratio=fffd_ratio,
-            nonprint_ratio=nonprint_ratio,
-            suspicious_ratio=suspicious_ratio,
+            nonprint_ratio=nonprint,
+            suspicious_ratio=suspicious,
             reason="suspicious_glyph_loss",
         )
 
@@ -73,8 +77,8 @@ def classify_text_layer(text: str, page_area_pts: float = 0.0) -> TextLayerQuali
                 "rejected",
                 chars=chars,
                 fffd_ratio=fffd_ratio,
-                nonprint_ratio=nonprint_ratio,
-                suspicious_ratio=suspicious_ratio,
+                nonprint_ratio=nonprint,
+                suspicious_ratio=suspicious,
                 reason="implausible_text_density",
             )
 
@@ -82,8 +86,8 @@ def classify_text_layer(text: str, page_area_pts: float = 0.0) -> TextLayerQuali
         "trusted",
         chars=chars,
         fffd_ratio=fffd_ratio,
-        nonprint_ratio=nonprint_ratio,
-        suspicious_ratio=suspicious_ratio,
+        nonprint_ratio=nonprint,
+        suspicious_ratio=suspicious,
     )
 
 
@@ -93,13 +97,19 @@ def validate_searchable_pdf_text(text: str) -> PdfOcrValidation:
     if total == 0:
         return PdfOcrValidation(0, 1.0, False, "empty extracted text")
 
-    ratio = _suspicious_glyph_ratio(text)
-    if ratio > 0.03:
+    ratio = suspicious_glyph_ratio(text)
+    if ratio > MAX_SUSPICIOUS_RATIO:
         return PdfOcrValidation(total, ratio, False, "suspicious glyph loss")
     return PdfOcrValidation(total, ratio, True)
 
 
-def _suspicious_glyph_ratio(text: str) -> float:
+def suspicious_glyph_ratio(text: str) -> float:
+    """The share of ``text`` that stands for glyphs the extraction lost."""
     suspicious = sum(1 for char in text if char in "�□")
     question_runs = text.count("???")
     return (suspicious + question_runs * 3) / max(len(text.strip()), 1)
+
+
+def nonprint_ratio(text: str) -> float:
+    """The share of ``text`` in control characters other than line breaks and tabs."""
+    return sum(1 for char in text if ord(char) < 32 and char not in "\n\r\t") / max(len(text), 1)

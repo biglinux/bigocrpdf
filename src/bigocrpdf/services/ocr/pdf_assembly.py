@@ -371,7 +371,11 @@ def _may_draw_invisible_text(drawing: pikepdf.Page | pikepdf.Stream) -> bool:
             return False
         streams = list(contents) if isinstance(contents, pikepdf.Array) else [contents]
     try:
-        return any(may_hold_invisible_text(stream.read_bytes()) for stream in streams)
+        return any(
+            may_hold_invisible_text(stream.read_bytes())
+            for stream in streams
+            if isinstance(stream, pikepdf.Stream)
+        )
     except pikepdf.PdfError:
         return True
 

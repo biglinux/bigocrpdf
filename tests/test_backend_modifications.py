@@ -406,6 +406,23 @@ def test_deleted_page_leaves_later_photo_alone(tmp_path: Path) -> None:
     assert _filters(merged) == [{"/Im0": "/CCITTFaxDecode"}, {"/Im0": "/DCTDecode"}]
 
 
+def test_excluded_page_left_out(tmp_path: Path) -> None:
+    """Guards: regression: a page the editor excludes from OCR is not
+    published, as a deleted one is not."""
+    _typed_pdf(tmp_path / "merged.pdf", ["KEPTWORD", "EXCLUDEDWORD", "LASTWORD"])
+    config = OCRConfig()
+    config.page_modifications = [{"page_number": 2, "included_for_ocr": False}]
+
+    merged = _post_process(tmp_path, config, [False, False, False], {})
+
+    with pikepdf.open(merged) as result:
+        assert len(result.pages) == 2
+    assert ["KEPTWORD" in _page_text(merged, 1), "LASTWORD" in _page_text(merged, 2)] == [
+        True,
+        True,
+    ]
+
+
 def _typed_pdf(path: Path, words: list[str]) -> None:
     """Write a PDF with one page of visible Helvetica text per word."""
     with pikepdf.Pdf.new() as pdf:
@@ -454,6 +471,46 @@ def test_kept_page_comes_from_original(tmp_path: Path) -> None:
     assert "NATIVEWORD" in _page_text(merged, 2)
     with pikepdf.open(merged) as result:
         assert list(result.pages[0].Resources.XObject.keys()) == ["/Page"]
+
+
+@pytest.mark.parametrize(("jbig2", "encoding"), [(False, "CCITT G4"), (True, "JBIG2")])
+def test_bilevel_note_counts_images_by_encoding(tmp_path: Path, jbig2: bool, encoding: str) -> None:
+    """The note counts the images re-encoded, two on one page here, and names
+    the encoding they got."""
+    merged = tmp_path / "merged.pdf"
+    _merged_pdf(merged, [{"A": lambda pdf: _jpeg(pdf, True), "B": lambda pdf: _jpeg(pdf, True)}])
+    backend: Any = ProfessionalPDFOCR(OCRConfig(force_bilevel_compression=True))
+    stats = ProcessingStats()
+
+    with (
+        patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=jbig2),
+        patch("bigocrpdf.services.ocr.backend_pipeline.jbig2enc_available", return_value=jbig2),
+        patch("bigocrpdf.services.ocr.bilevel_optimizer.encode_jbig2", return_value=b"\0" * 16),
+    ):
+        backend._optimize_bilevel_pages(merged, {}, [PagePlan(PageAction.OVERLAY)], stats, None)
+
+    assert [note.text for note in stats.output_notes] == [f"2 images re-encoded with {encoding}"]
+
+
+def test_confidence_averages_every_recorded_region() -> None:
+    """A scanned page read as 0.9 and 0.8 and a typed page's image read as
+    0.7 average 0.8, whichever path read each region."""
+    from bigocrpdf.services.ocr.config import OCRResult
+    from bigocrpdf.services.ocr.ocr_document_pages import record_ocr_page
+
+    def read(*confidences: float) -> list[OCRResult]:
+        return [OCRResult("word", [], confidence) for confidence in confidences]
+
+    backend: Any = ProfessionalPDFOCR(OCRConfig())
+    stats = ProcessingStats()
+    record_ocr_page(stats, 1, read(0.9, 0.8), (100, 100), 300)
+    # The chunked pages' sum of confidences, which their path accumulates.
+    stats.average_confidence = 1.7
+    record_ocr_page(stats, 2, read(0.7), (100, 100), 300)
+
+    backend._calculate_final_stats(stats, 0.0)
+
+    assert stats.average_confidence == pytest.approx(0.8)
 
 
 def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
@@ -549,6 +606,46 @@ def test_split_parts_keep_document_settings(tmp_path: Path) -> None:
             assert str(result.Root.PageLayout) == "TwoColumnLeft"
             # Labels count from the source's first page, not the part's.
             assert "/PageLabels" not in result.Root
+
+
+@pytest.mark.parametrize("key", ["/Outlines", "/AcroForm", "/StructTreeRoot"])
+def test_split_parts_drop_page_bound_entries(tmp_path: Path, key: str) -> None:
+    """Guards: regression: outlines, form fields and the structure tree point
+    at the source's pages; a part that kept them would hold references to
+    pages it lacks."""
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        _add_large_pages(pdf)
+        first = pdf.pages[0].obj
+        pdf.Root[key] = {
+            "/Outlines": pikepdf.Dictionary(
+                Type=pikepdf.Name.Outlines,
+                First=pdf.make_indirect(
+                    pikepdf.Dictionary(Title="Start", Dest=pikepdf.Array([first, pikepdf.Name.Fit]))
+                ),
+            ),
+            "/AcroForm": pikepdf.Dictionary(
+                Fields=pikepdf.Array(
+                    [pdf.make_indirect(pikepdf.Dictionary(FT=pikepdf.Name.Tx, P=first, T="Name"))]
+                )
+            ),
+            "/StructTreeRoot": pikepdf.Dictionary(
+                Type=pikepdf.Name.StructTreeRoot,
+                K=pdf.make_indirect(pikepdf.Dictionary(S=pikepdf.Name.P, Pg=first)),
+            ),
+        }[key]
+        pdf.save(merged)
+    config = OCRConfig()
+    config.max_file_size_mb = 1
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(
+        merged, tmp_path / "out.pdf", ProcessingStats(), None
+    )
+
+    assert len(parts) == 3
+    for part in parts:
+        with pikepdf.open(part) as result:
+            assert key not in result.Root
 
 
 @pytest.mark.parametrize(

@@ -1,9 +1,9 @@
 """
 Centralized temporary file management.
 
-Provides smart temp directory selection based on available space, automatic
-cleanup on exit, and tracking of all temp files and directories to prevent
-orphaned files.
+Temporary files and directories go to the system temporary directory, tracked
+and removed at exit; staging directories beside published outputs are swept
+when the run that made them is gone.
 """
 
 import atexit
@@ -20,9 +20,6 @@ from pathlib import Path
 
 from bigocrpdf.utils.logger import logger
 
-_APP_CACHE_DIR = Path.home() / ".cache" / "bigocrpdf"
-_TMPFS_HEADROOM_RATIO = 0.50  # Use /tmp only if needed < 50% of free RAM
-_MIN_FREE_BYTES = 100 * 1024 * 1024  # 100 MB absolute minimum
 # A staging directory this recent may belong to a run, in another PID
 # namespace, that made it and has not locked it yet.
 _STAGING_GRACE_SECONDS = 60
@@ -31,7 +28,6 @@ _STAGING_GRACE_SECONDS = 60
 _tracked_files: set[str] = set()
 _tracked_dirs: set[str] = set()
 _cleanup_registered = False
-_run_cache_dir: Path | None = None
 
 
 def _register_cleanup() -> None:
@@ -94,70 +90,18 @@ def check_writable(path: str | Path) -> tuple[bool, str]:
     return True, ""
 
 
-def choose_temp_base(needed_bytes: int = 0) -> Path:
-    """Choose the best base directory for temporary files.
-
-    Strategy:
-      1. If *needed_bytes* < 50 % of free space on the system temp dir → use it.
-      2. Otherwise try ~/.cache/bigocrpdf if it has enough room.
-      3. Fall back to the system temp dir regardless (let the OS handle it).
-    """
-    system_temp_dir = tempfile.gettempdir()
-    tmp_free = get_free_space(system_temp_dir)
-
-    # Prefer /tmp when plenty of headroom
-    if needed_bytes == 0 or (tmp_free > 0 and needed_bytes < tmp_free * _TMPFS_HEADROOM_RATIO):
-        return Path(tempfile.gettempdir())
-
-    # Try persistent cache dir
-    cache_free = get_free_space(str(_APP_CACHE_DIR.parent))
-    if cache_free > needed_bytes + _MIN_FREE_BYTES:
-        return _get_run_cache_dir()
-
-    # Fallback: the system temp dir is best-effort
-    return Path(system_temp_dir)
-
-
-def _get_run_cache_dir() -> Path:
-    """Return this process's private cache namespace."""
-    global _run_cache_dir
-    if _run_cache_dir is not None and _run_cache_dir.is_dir():
-        return _run_cache_dir
-
-    _APP_CACHE_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
-    run_dir = Path(
-        tempfile.mkdtemp(
-            prefix=f"run-{os.getpid()}-",
-            dir=_APP_CACHE_DIR,
-        )
-    )
-    _tracked_dirs.add(str(run_dir))
-    _run_cache_dir = run_dir
-    return run_dir
-
-
-def mkstemp(
-    suffix: str = "",
-    prefix: str = "bigocrpdf_",
-    needed_bytes: int = 0,
-) -> tuple[int, str]:
-    """Create a temp file in the best directory, tracked for cleanup."""
+def mkstemp(suffix: str = "", prefix: str = "bigocrpdf_") -> tuple[int, str]:
+    """Create a temp file, tracked for cleanup."""
     _register_cleanup()
-    base = choose_temp_base(needed_bytes)
-    fd, path = tempfile.mkstemp(suffix=suffix, prefix=prefix, dir=str(base))
+    fd, path = tempfile.mkstemp(suffix=suffix, prefix=prefix)
     _tracked_files.add(path)
     return fd, path
 
 
-def mkdtemp(
-    suffix: str = "",
-    prefix: str = "bigocrpdf_",
-    needed_bytes: int = 0,
-) -> str:
-    """Create a temp directory in the best location, tracked for cleanup."""
+def mkdtemp(suffix: str = "", prefix: str = "bigocrpdf_") -> str:
+    """Create a temp directory, tracked for cleanup."""
     _register_cleanup()
-    base = choose_temp_base(needed_bytes)
-    path = tempfile.mkdtemp(suffix=suffix, prefix=prefix, dir=str(base))
+    path = tempfile.mkdtemp(suffix=suffix, prefix=prefix)
     _tracked_dirs.add(path)
     return path
 
@@ -332,7 +276,5 @@ def cleanup_all() -> None:
 
     Safe to call multiple times (idempotent).
     """
-    global _run_cache_dir
     _cleanup_tracked_files()
     _cleanup_tracked_dirs()
-    _run_cache_dir = None
