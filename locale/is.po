@@ -1052,7 +1052,7 @@ msgstr "það notar CMYK-liti án CMYK-litasniðs"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "it uses fonts that are not embedded"
-msgstr "það notar letur sem eru ekki ívafin"
+msgstr "það notar letur sem eru ekki innfelld"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "it contains JavaScript"
@@ -1060,7 +1060,7 @@ msgstr "það inniheldur JavaScript"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "it contains embedded files"
-msgstr "það inniheldur ívafðar skrár"
+msgstr "það inniheldur innfelldar skrár"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "it is encrypted"

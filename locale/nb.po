@@ -1056,7 +1056,7 @@ msgstr "den bruker CMYK-farger uten en CMYK-fargeprofil"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "it uses fonts that are not embedded"
-msgstr "den bruker skrifter som ikke er innebygd"
+msgstr "den bruker skrifttyper som ikke er innebygd"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "it contains JavaScript"

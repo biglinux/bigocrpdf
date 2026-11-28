@@ -541,7 +541,7 @@ msgid ""
 "Enable the vintage look: slightly softened, or black and white with --"
 "vintage-bw."
 msgstr ""
-"Ota käyttöön vintage-ilme: hieman pehmennetty, tai valitsimella --vintage-bw "
+"Ota käyttöön vintage-ilme: hieman pehmennetty tai valitsimella --vintage-bw "
 "mustavalkoinen."
 
 #: src/bigocrpdf/cli_parser.py
@@ -1048,7 +1048,7 @@ msgstr "Tallennettu tavallisena PDF:nä, ei PDF/A:na: {reason}"
 #, python-brace-format
 msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
 msgstr ""
-"Jätettiin ennalleen, koska siinä on oma PDF/A-merkintä; ei muunnettu PDF/A-"
+"Jätettiin ennalleen oman PDF/A-merkintänsä kanssa; ei muunnettu PDF/A-"
 "muotoon: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py

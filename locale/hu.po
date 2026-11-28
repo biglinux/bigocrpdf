@@ -299,7 +299,8 @@ msgstr ""
 msgid ""
 "{json} does not describe {pdf}; exporting from the PDF text layer instead"
 msgstr ""
-"{json} nem a(z) {pdf} fájlhoz tartozik; exportálás a PDF szövegrétegéből"
+"{json} nem a(z) {pdf} fájlhoz tartozik; az exportálás helyette a PDF "
+"szövegrétegéből történik"
 
 #: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
 #, python-brace-format
@@ -990,8 +991,8 @@ msgstr[0] ""
 "maradt. Az újbóli beolvasáshoz kapcsolja be „A meglévő OCR cseréje” "
 "beállítást."
 msgstr[1] ""
-"A(z) {pages}. oldal már rendelkezik OCR-szövegréteggel, ezért változatlan "
-"maradt. Az újbóli beolvasáshoz kapcsolja be „A meglévő OCR cseréje” "
+"Ezeken az oldalakon már van OCR-szövegréteg, ezért változatlanok maradtak: "
+"{pages}. Az újbóli beolvasásukhoz kapcsolja be „A meglévő OCR cseréje” "
 "beállítást."
 
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py

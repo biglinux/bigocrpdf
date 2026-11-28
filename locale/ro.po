@@ -316,7 +316,7 @@ msgstr "Salvat: {path}"
 #: src/bigocrpdf/cli_ocr_commands.py
 #, python-brace-format
 msgid "Failed after {seconds:.1f}s: {error}"
-msgstr "Eșuat după {seconds:.1f} s: {error}"
+msgstr "A eșuat după {seconds:.1f} s: {error}"
 
 #: src/bigocrpdf/cli_ocr_commands.py
 #, python-brace-format
