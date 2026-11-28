@@ -507,7 +507,7 @@ def test_photo_page_carries_no_photo_metadata(tmp_path: Path) -> None:
     exif.get_ifd(0x8825).update({1: "S", 2: (23.0, 33.0, 1.5), 3: "W", 4: (46.0, 37.0, 59.0)})
     photo = tmp_path / "photo.jpg"
     Image.new("RGB", (64, 48), "teal").save(photo, exif=exif, comment=b"private note")
-    output = images_to_pdf([str(photo)])
+    output = Path(images_to_pdf([str(photo)]))
 
     data = output.read_bytes()
     for secret in (b"Exif", b"ZebraCamMaker", b"SERIAL-4821", b"private note"):
