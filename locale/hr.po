@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Croatian\n"
@@ -28,6 +28,34 @@ msgstr ""
 "OCR motor {worker} nije instaliran ili njegove datoteke modela nedostaju u "
 "{path}."
 
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "Potreban je GTK {required} ili noviji (pronađen {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr "Potrebna je libadwaita {required} ili novija (pronađena {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Greška: nepodržano grafičko okruženje:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Greška: nije dostupan nijedan grafički zaslon"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Greška: nedostaju zavisnosti: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr "Instalirajte GTK {gtk} ili noviji i libadwaita {adw} ili noviju"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
@@ -46,6 +74,48 @@ msgstr "Omogući način rada za otklanjanje pogrešaka"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Omogući detaljan ispis"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Izaći i odbaciti promjene?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"Promjene u ovom uređivaču nisu spremljene:\n"
+"{editors}"
+msgstr[1] ""
+"Promjene u ovim uređivačima nisu spremljene:\n"
+"{editors}"
+msgstr[2] ""
+"Promjene u ovim uređivačima nisu spremljene:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Otkaži"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Odbaci i izađi"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (datoteke se još dodaju)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -70,14 +140,6 @@ msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "Kombinirani PDF ({count} datoteka)"
 msgstr[1] "Kombinirani PDF ({count} datoteke)"
 msgstr[2] "Kombinirani PDF ({count} datoteka)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "Dodana je {count} datoteka iz naredbenog retka"
-msgstr[1] "Dodane su {count} datoteke iz naredbenog retka"
-msgstr[2] "Dodano je {count} datoteka iz naredbenog retka"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -115,6 +177,16 @@ msgstr ""
 msgid "Close"
 msgstr "Zatvori"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Dodavanje stranica…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "Nije moguće otvoriti {name}: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Datoteka"
@@ -132,7 +204,6 @@ msgstr "Zalijepi iz međuspremnika"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Izlaz"
 
@@ -164,7 +235,6 @@ msgstr "Tipkovnički prečaci"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Pomoć"
 
@@ -196,6 +266,153 @@ msgstr "Programeri"
 msgid "Powered by"
 msgstr "Korištene tehnologije"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Greška: {path} nije pronađen"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Greška: {path} nije datoteka"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Greška: izlaz bi zamijenio {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Greška: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr "Greška: {path} nije PDF; slike otvarajte naredbom 'bigocrpdf --edit'"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "Nije moguće otvoriti PDF datoteku ili datoteka nema stranice."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+"{json} ne opisuje {pdf}; umjesto toga izvozi se iz tekstnog sloja PDF-a"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Spremljeno: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "Neuspjeh nakon {seconds:.1f} s: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"--sidecar-json zahtijeva jedan izlazni PDF; ograničenje veličine dalo je "
+"{count} dio, a strukturirani OCR ne odgovara takvoj podjeli"
+msgstr[1] ""
+"--sidecar-json zahtijeva jedan izlazni PDF; ograničenje veličine dalo je "
+"{count} dijela, a strukturirani OCR ne odgovara takvoj podjeli"
+msgstr[2] ""
+"--sidecar-json zahtijeva jedan izlazni PDF; ograničenje veličine dalo je "
+"{count} dijelova, a strukturirani OCR ne odgovara takvoj podjeli"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"--sidecar-json nije ništa stvorio: strukturirani OCR ne pokriva sve stranice "
+"izlaza"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "--sidecar-json nije zapisan: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Neispravno određivanje stranica '{part}'. Koristite brojeve i raspone poput "
+"'1-5' ili '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Neispravno određivanje raspona '{part}'. Koristite brojeve i raspone poput "
+"'1-5' ili '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+"Neispravan redoslijed stranica '{order}'. Navedite brojeve stranica poput "
+"'3,1,2'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "Vrijednost {option} mora biti najmanje {minimum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "Vrijednost {option} mora biti između {minimum} i {maximum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} ne navodi nijednu stranicu"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "--save-preprocessed radi samo s --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "--sidecar-json ne može se kombinirati s --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "Vrijednost --size mora biti konačan broj veći od 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix je početak naziva datoteke i ne smije sadržavati '/'"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"--preserve-text-layout čita tekstni sloj PDF-a, pa se ne može kombinirati s "
+"--from-json"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - sveobuhvatan skup alata za PDF."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Opširno bilježenje (DEBUG)"
@@ -217,8 +434,12 @@ msgid "Output PDF file"
 msgstr "Izlazna PDF datoteka"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
-msgstr "Stranice za obradu (npr. '7', '3-10', '1,3,7'). Zadano: sve."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
+msgstr ""
+"Stranice za obradu (npr. '7', '3-10', '1,3,7'); u izlaz se zapisuju samo te "
+"stranice. Zadano: sve."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -241,8 +462,16 @@ msgid "Process all pages as image-only (for editor-merged files)."
 msgstr "Obraditi sve stranice kao slike (za datoteke spojene u uređivaču)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "Način rukovanja tekstom PDF (zadano: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Način obrade stranica koje već sadrže tekst: 'auto' zadržava pouzdan tekst i "
+"čita ostatak; 'auto_verified' čita svaku stranicu i preuzima postojeći tekst "
+"za svaki redak koji čitanje potvrdi; 'ocr' čita svaku stranicu kao sliku. "
+"'geometric' je drugi naziv za 'auto'. Zadano: auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -313,8 +542,10 @@ msgid "Remove dark borders"
 msgstr "Ukloni tamne rubove"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Omogući retro izgled (sepija/CB)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr "Uključuje retro izgled: blago omekšan ili crno-bijeli uz --vintage-bw."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -343,8 +574,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Format slika u izlaznom PDF-u. Zadano: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Kvaliteta slika za JPEG/WebP (1-95, zadano: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "Kvaliteta JPEG slika (1-95, zadano: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -535,6 +766,68 @@ msgstr "Otvori interaktivni grafički uređivač"
 msgid "PDF file to edit"
 msgstr "PDF datoteka za uređivanje"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} stranica"
+msgstr[1] "{count} stranice"
+msgstr[2] "{count} stranica"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "Podijeljeno na {count} dio (ukupno {pages})"
+msgstr[1] "Podijeljeno na {count} dijela (ukupno {pages})"
+msgstr[2] "Podijeljeno na {count} dijelova (ukupno {pages})"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Datoteka:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Stranice:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Veličina:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} bajtova)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Verzija:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Šifrirano:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Da"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Ne"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Naslov:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Autor:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Stvaratelj:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "Dodajte OCR svojim PDF dokumentima kako biste ih mogli pretraživati"
@@ -568,7 +861,6 @@ msgid "Some files were not processed"
 msgstr "Neke datoteke nisu obrađene"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Spremljeno: {ok}; neuspjelo: {n}"
@@ -600,12 +892,20 @@ msgid "Please select a destination folder"
 msgstr "Molimo odaberite odredišnu mapu."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "Neuspjeh pri pokretanju OCR obrade"
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr "Prethodna obrada još se zaustavlja. Pokušajte ponovno za trenutak."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "OCR se može pokrenuti kada slike postanu PDF-ovi"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Pokretanje…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "Neuspjeh pri pokretanju OCR obrade"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -684,6 +984,32 @@ msgstr[0] "Nije moguće pročitati str. {pages}: {cause}"
 msgstr[1] "Nije moguće pročitati stranice {pages}: {cause}"
 msgstr[2] "Nije moguće pročitati stranice {pages}: {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"Stranica {pages} već ima tekstni sloj OCR-a pa je ostavljena nepromijenjena. "
+"Uključite „Zamijeni postojeći OCR” kako biste je ponovno pročitali."
+msgstr[1] ""
+"Stranice {pages} već imaju tekstni sloj OCR-a pa su ostavljene "
+"nepromijenjene. Uključite „Zamijeni postojeći OCR” kako biste ih ponovno "
+"pročitali."
+msgstr[2] ""
+"Stranice {pages} već imaju tekstni sloj OCR-a pa su ostavljene "
+"nepromijenjene. Uključite „Zamijeni postojeći OCR” kako biste ih ponovno "
+"pročitali."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Nepodržana ili oštećena slikovna datoteka."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -720,6 +1046,14 @@ msgstr[1] "{count} stranice ponovno su kodirane pomoću JBIG2"
 msgstr[2] "{count} stranica ponovno je kodirano pomoću JBIG2"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} stranica ponovno je kodirana u CCITT G4"
+msgstr[1] "{count} stranice ponovno su kodirane u CCITT G4"
+msgstr[2] "{count} stranica ponovno je kodirano u CCITT G4"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "Pretvaranje u PDF/A..."
 
@@ -729,17 +1063,43 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Spremljeno kao obični PDF, a ne PDF/A: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Ostavljeno kakvo je bilo, s vlastitom PDF/A izjavom; nije pretvoreno u PDF/"
+"A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Dijeljenje PDF-a prema ograničenju veličine..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Nepodržana ili oštećena slikovna datoteka."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "nije moguće dodati tekstni sloj"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "koristi CMYK boje bez CMYK profila boja"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "koristi fontove koji nisu ugrađeni"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "sadrži JavaScript"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "sadrži ugrađene datoteke"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "šifriran je"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "njegova izlazna namjera boja (OutputIntent) nije RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -760,21 +1120,12 @@ msgid "image {number} of {count}: {cause}"
 msgstr "slika {number} od {count}: {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"Stranica {page} već ima OCR tekstni sloj i ostavljena je nepromijenjena. "
-"Uključite „Zamijeni postojeći OCR” kako biste je ponovno obradili."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Izdvajanje slika..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "Analiziranje strukture PDF-a..."
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr "Nisu pronađene slike za čitanje; datoteka zadržava vlastiti tekst."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -795,6 +1146,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Datoteka nije pronađena. Je li premještena ili obrisana?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Nije moguće pronaći {name}. Je li premještena ili izbrisana?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Nemate dopuštenje za čitanje {name}."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Nije moguće pisati u ovu mapu. Odaberite drugu lokaciju."
 
@@ -808,12 +1169,154 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF datoteka izgleda oštećena ili nevažeća: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Stranice izvan dokumenta ({total} stranica): {pages}"
+msgstr[1] "Stranice izvan dokumenta ({total} stranice): {pages}"
+msgstr[2] "Stranice izvan dokumenta ({total} stranica): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Nema raspona stranica za dijeljenje"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Rasponi izvan dokumenta ({total} stranica): {ranges}"
+msgstr[1] "Rasponi izvan dokumenta ({total} stranice): {ranges}"
+msgstr[2] "Rasponi izvan dokumenta ({total} stranica): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Rasponi navedeni više puta: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Nisu navedene ulazne datoteke."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Nisu navedene čitljive ulazne datoteke."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "Spojena je {count} datoteka, ukupno {pages}"
+msgstr[1] "Spojene su {count} datoteke, ukupno {pages}"
+msgstr[2] "Spojeno je {count} datoteka, ukupno {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Nema stranica za izdvajanje"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "Izdvojena je {count} stranica"
+msgstr[1] "Izdvojene su {count} stranice"
+msgstr[2] "Izdvojeno je {count} stranica"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Nema stranica za brisanje"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Nije moguće izbrisati sve stranice dokumenta"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "Izbrisana je {count} stranica, preostalo: {remaining}"
+msgstr[1] "Izbrisane su {count} stranice, preostalo: {remaining}"
+msgstr[2] "Izbrisano je {count} stranica, preostalo: {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Nema stranica za umetanje"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"Položaj {position} je izvan dokumenta (od 1 do {last} ili 0 za dodavanje na "
+"kraj)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "Umetnuta je {count} stranica na položaj {position}"
+msgstr[1] "Umetnute su {count} stranice na položaj {position}"
+msgstr[2] "Umetnuto je {count} stranica na položaj {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Stranice se zakreću za 90, 180 ili 270 stupnjeva, a ne za {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Zakretanje nije potrebno"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Nema stranica za zakretanje"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "Zakrenuta je {count} stranica za {angle}°"
+msgstr[1] "Zakrenute su {count} stranice za {angle}°"
+msgstr[2] "Zakrenuto je {count} stranica za {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr ""
+"Datoteka je već kompaktna ({size:.2f} MB): spremljena je nepromijenjena "
+"kopija"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr "Komprimirano: {before:.2f} MB → {after:.2f} MB ({percent:.1f} % manje)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "nedostaju {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "ponavljaju se {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"Redoslijed mora sadržavati svaku stranicu dokumenta (ukupno {total}) točno "
+"jednom: {problems}"
+msgstr[1] ""
+"Redoslijed mora sadržavati svaku stranicu dokumenta (ukupno {total}) točno "
+"jednom: {problems}"
+msgstr[2] ""
+"Redoslijed mora sadržavati svaku stranicu dokumenta (ukupno {total}) točno "
+"jednom: {problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "Promijenjen je redoslijed {count} stranice"
+msgstr[1] "Promijenjen je redoslijed {count} stranice"
+msgstr[2] "Promijenjen je redoslijed {count} stranica"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -848,10 +1351,15 @@ msgstr "Nema više memorije za obradu {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Spremljeno kao {path}, ali obrada je zaustavljena: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "Korisnik je otkazao obradu tijekom obrade datoteke {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Nije bilo moguće obraditi nijednu stranicu."
 
@@ -862,11 +1370,6 @@ msgstr "Greška prilikom obrade {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Greška: Datoteka nije pronađena ili je nevažeća: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Obrađeno {filename}: Stranice: {pages} · Riječi: {words}"
 
@@ -874,11 +1377,6 @@ msgstr "Obrađeno {filename}: Stranice: {pages} · Riječi: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Nije moguće odrediti izlazni direktorij za {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Greška pri stvaranju izlaznog puta za {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -931,25 +1429,25 @@ msgid "Image file is too large to process safely."
 msgstr "Slikovna datoteka prevelika je za sigurnu obradu."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Nije dostupan nijedan podržani dekoder slika."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "Dimenzije slike premašuju postavljeno sigurnosno ograničenje."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Nepodržani format slike."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Animirane slike i slike s više stranica nisu podržane."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "Dimenzije slike premašuju postavljeno sigurnosno ograničenje."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Slikovna datoteka promijenjena je tijekom čitanja. Pokušajte ponovno."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Prazna putanja datoteke je navedena"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Nije postojeća obična datoteka: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -972,15 +1470,6 @@ msgid "No valid files were found to add"
 msgstr "Nisu pronađene valjane datoteke za dodavanje."
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Prazna putanja datoteke je navedena"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "Datoteka ne postoji: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Datoteka već u popisu: {0}"
@@ -989,24 +1478,6 @@ msgstr "Datoteka već u popisu: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Dodavanje valjane datoteke: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "Spremljena je {count} odabrana datoteka"
-msgstr[1] "Spremljene su {count} odabrane datoteke"
-msgstr[2] "Spremljeno je {count} odabranih datoteka"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Greška pri spremanju odabranih datoteka: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Greška pri učitavanju odabranih datoteka: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1105,15 +1576,17 @@ msgid "Remote locations are not supported"
 msgstr "Udaljene lokacije nisu podržane."
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Otkaži"
+msgid "File Already Exists"
+msgstr "Datoteka već postoji"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "Datoteka '{0}' već postoji. Što želite učiniti?"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Prepiši"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1184,8 +1657,19 @@ msgstr "Izvoz odabranih datoteka…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Otkaženo — spremljeno {ok} od {total}"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Otkazano: spremljeno {ok} od {total} datoteke"
+msgstr[1] "Otkazano: spremljeno {ok} od {total} datoteke"
+msgstr[2] "Otkazano: spremljeno {ok} od {total} datoteka"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Spremljeno: {ok}; {n} datoteka nije spremljena"
+msgstr[1] "Spremljeno: {ok}; {n} datoteke nisu spremljene"
+msgstr[2] "Spremljeno: {ok}; {n} datoteka nije spremljeno"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1268,16 +1752,7 @@ msgstr "Izlazne datoteke"
 msgid "Selected: {count}"
 msgstr "Odabrano: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} stranica"
-msgstr[1] "{count} stranice"
-msgstr[2] "{count} stranica"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Otvori obrađenu datoteku"
 
@@ -1336,11 +1811,11 @@ msgstr "Ispravi orijentaciju stranice"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Otkriva i ispravlja stranice koje su naopako ili bočno, automatski ih "
-"rotirajući u ispravnu orijentaciju."
+"Otkriva stranice okrenute na bok i uspravlja ih, čitajući svaku u oba "
+"položaja radi odabira smjera."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1383,6 +1858,47 @@ msgstr ""
 "dokumente. Svaka ispravlja određeni problem."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Više slika zalijepljeno"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Zalijepili ste {count} sliku. Kako je želite dodati?"
+msgstr[1] "Zalijepili ste {count} slike. Kako ih želite dodati?"
+msgstr[2] "Zalijepili ste {count} slika. Kako ih želite dodati?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Ispušteno je više slika"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Ispustili ste {count} sliku. Kako je želite dodati?"
+msgstr[1] "Ispustili ste {count} slike. Kako ih želite dodati?"
+msgstr[2] "Ispustili ste {count} slika. Kako ih želite dodati?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Odabrano je više slika"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Odabrali ste {count} sliku. Kako je želite dodati?"
+msgstr[1] "Odabrali ste {count} slike. Kako ih želite dodati?"
+msgstr[2] "Odabrali ste {count} slika. Kako ih želite dodati?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Greška prilikom dodavanja datoteka"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Stvori zasebne PDF-ove"
 
@@ -1392,15 +1908,29 @@ msgstr "Spoji u jedan PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "Spojena je {count} slika u jedan PDF"
-msgstr[1] "Spojene su {count} slike u jedan PDF"
-msgstr[2] "Spojeno je {count} slika u jedan PDF"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Nije moguće pročitati sliku {files}"
+msgstr[1] "Nije moguće pročitati slike {files}"
+msgstr[2] "Nije moguće pročitati slike {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Greška pri spajanju slika"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Vratite se u red kako biste dodali {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} i još {count}"
+msgstr[1] "{names} i još {count}"
+msgstr[2] "{names} i još {count}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Već u redu: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1414,23 +1944,6 @@ msgstr "Izvlačenje teksta"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Spremanje nije uspjelo"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "Datoteka već postoji"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "Datoteka '{0}' već postoji. Što želite učiniti?"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Prepiši"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Automatsko preimenovanje"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1453,24 +1966,8 @@ msgid "PDFs and Images"
 msgstr "PDF-ovi i slike"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Greška prilikom dodavanja datoteka"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Nisu odabrane valjane datoteke."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Odabrano je više slika"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Odabrali ste {count} sliku. Kako je želite dodati?"
-msgstr[1] "Odabrali ste {count} slike. Kako ih želite dodati?"
-msgstr[2] "Odabrali ste {count} slika. Kako ih želite dodati?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1483,6 +1980,23 @@ msgstr "Greška pri odabiru odredišne mape"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Odabrana mapa odredišta"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Povijest obrade"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Resetiraj postavke"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Tipkovnički prečaci"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "O aplikaciji"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1516,21 +2030,6 @@ msgstr "Prikaz popisa (kliknite za mrežu)"
 msgid "Menu"
 msgstr "Izbornik"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Resetiraj postavke"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Tipkovnički prečaci"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "O aplikaciji"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Očisti red datoteka?"
@@ -1548,6 +2047,10 @@ msgid "Grid view (click for list)"
 msgstr "Mrežni prikaz (kliknite za popis)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Pretvaranje slika…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Pokreni OCR obradu"
 
@@ -1558,11 +2061,26 @@ msgstr ""
 "OCR nije dostupan. Instalirajte potrebni motor i ponovno pokrenite "
 "aplikaciju."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Još nema obrađenih datoteka"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Ovdje se prikazuje svaka datoteka obrađena OCR-om."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Nema slike u međuspremniku"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Zalijepljene slike mogu imati najviše {limit} Mpx; umjesto toga otvorite "
+"datoteku"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Nije moguće pročitati sliku iz međuspremnika"
 
@@ -1635,6 +2153,14 @@ msgid "Open an image file"
 msgstr "Otvori slikovnu datoteku"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Nije moguće pročitati sliku. Pokušajte ponovno."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Nije moguće pročitati sliku"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Otvorite sliku za OCR"
 
@@ -1652,7 +2178,8 @@ msgstr "Nije moguće otvoriti odabranu sliku"
 msgid "Could not copy text to the clipboard"
 msgstr "Nije moguće kopirati tekst u međuspremnik"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Kopirano u međuspremnik"
 
@@ -1787,8 +2314,9 @@ msgid "Select all pages"
 msgstr "Odaberi sve stranice"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Spremi i zatvori"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Spremi"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1829,8 +2357,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Povucite vanjske datoteke u uređivač za dodavanje"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Koristite izbornik za komprimiranje ili dijeljenje dokumenata"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Za komprimiranje ili dijeljenje dokumenata koristite bočnu traku"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1844,6 +2372,17 @@ msgstr "Prikaži pri otvaranju uređivača"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Neuspješno dodavanje datoteke {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "U međuspremniku nema slike ni PDF-a"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Nije moguće pročitati zalijepljenu sliku: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1961,22 +2500,22 @@ msgstr "Nije uspjela priprema dokumenta za dijeljenje."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Dijeljenje nije uspjelo: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Stvorene datoteke: {parts} · Stranice: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Dijeljenje nije uspjelo: {}"
+msgid "Splitting…"
+msgstr "Dijeljenje…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF Urednik - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "Nije moguće otvoriti PDF datoteku ili datoteka nema stranice."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -2019,6 +2558,15 @@ msgstr ""
 "i ima li na disku slobodnog prostora, zatim ponovno spremite."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Nije moguće zapisati datoteku: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Zatvaranje…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Spremanje…"
 
@@ -2035,6 +2583,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Spremljeno: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "Uključite barem jednu stranicu da biste spremili PDF."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2184,10 +2736,6 @@ msgid "Save changes and go back"
 msgstr "Spremi promjene i vrati se"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Trenutna datoteka"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Status dokumenta"
 
@@ -2290,27 +2838,12 @@ msgid "Include this page in the final document"
 msgstr "Uključi ovu stranicu u završni dokument"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Uključi stranicu {} u završni dokument"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Okreni ovu stranicu ulijevo"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Rotiraj stranicu {} ulijevo"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Okreni ovu stranicu udesno"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Rotiraj stranicu {} udesno"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2325,17 +2858,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Zrcali ovu stranicu (vodoravno/okomito)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Zrcali stranicu {}"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Spremi stranicu kao sliku"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Spremi stranicu kao PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, stranica {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Uključi stranicu {} u završni dokument"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Rotiraj stranicu {} ulijevo"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Rotiraj stranicu {} udesno"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Zrcali stranicu {}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2360,10 +2913,6 @@ msgstr "Odaberite mapu na ovom računalu za spremanje stranice."
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "Opcije izlaza PDF-a"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Spremi"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2391,11 +2940,11 @@ msgstr "Upozorenje"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Da biste zamijenili izvorne datoteke, također omogućite 'Prebriši postojeće "
-"datoteke' ispod i spremite u istu mapu"
+"Ako u izlaznoj mapi postoji datoteka tog naziva, novom se nazivu dodaje -1; "
+"da biste je zamijenili, uključite i „Prebriši postojeće datoteke” u nastavku"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2787,18 +3336,6 @@ msgstr "Nije moguće otvoriti PDF uređivač"
 msgid "Changes saved"
 msgstr "Promjene su spremljene"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Ispušteno je više slika"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Ispustili ste {count} sliku. Kako je želite dodati?"
-msgstr[1] "Ispustili ste {count} slike. Kako ih želite dodati?"
-msgstr[2] "Ispustili ste {count} slika. Kako ih želite dodati?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
@@ -2806,10 +3343,6 @@ msgid_plural "{count} files in queue"
 msgstr[0] "{count} datoteka u redu čekanja"
 msgstr[1] "{count} datoteke u redu čekanja"
 msgstr[2] "{count} datoteka u redu čekanja"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Sve su datoteke uklonjene iz reda"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2837,11 +3370,6 @@ msgid "Settings restored to defaults"
 msgstr "Postavke vraćene na zadane vrijednosti"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "Uključeno: {active} od {total}"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Zadrži original"
 
@@ -2868,6 +3396,11 @@ msgstr "Maksimalna (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Crno-bijela"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "Uključeno: {active} od {total}"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2944,11 +3477,6 @@ msgstr "Napredak OCR obrade"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Priprema obrade..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3055,12 +3583,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"Obrada OCR-a je završena za ovu datoteku, ali izdvojeni tekst nije mogao "
-"biti pronađen."
+msgid "No Text Found"
+msgstr "Tekst nije pronađen"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "OCR ove datoteke je završen, ali u njoj nije pronađen tekst."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3213,11 +3741,6 @@ msgstr "OCR mehanizam nije se mogao učitati."
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "Nije moguće otvoriti {name}: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "CSS datoteka nije pronađena: {0}"
 
@@ -3233,6 +3756,10 @@ msgstr "Prilagođeni CSS stilovi učitani"
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Glavni prikaz"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Pretvaranje slika u PDF"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3252,6 +3779,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Nije moguće utvrditi slobodan prostor: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3262,6 +3794,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Nema dozvole za pisanje u mapu: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Nije moguće pročitati datoteke iz međuspremnika"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3276,20 +3812,13 @@ msgstr[1] "{count} datoteke dodane su iz međuspremnika"
 msgstr[2] "{count} datoteka dodano je iz međuspremnika"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Više slika zalijepljeno"
+msgid "Image from clipboard added"
+msgstr "Slika iz međuspremnika dodana"
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Zalijepili ste {count} sliku. Kako je želite dodati?"
-msgstr[1] "Zalijepili ste {count} slike. Kako ih želite dodati?"
-msgstr[2] "Zalijepili ste {count} slika. Kako ih želite dodati?"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "Slika iz međuspremnika dodana"
+msgid "Pasted image {time}"
+msgstr "Zalijepljena slika {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

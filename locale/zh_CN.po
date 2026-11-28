@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Chinese (China)\n"
@@ -24,6 +24,34 @@ msgid ""
 "The OCR engine, {worker}, is not installed, or its model files are missing "
 "from {path}."
 msgstr "OCR 引擎 {worker} 未安装，或 {path} 中缺少其模型文件。"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "需要 GTK {required} 或更高版本（当前为 {found}）"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr "需要 libadwaita {required} 或更高版本（当前为 {found}）"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "错误：不支持的图形运行时："
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "错误：没有可用的图形显示"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "错误：缺少依赖项：{error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr "请安装 GTK {gtk} 或更高版本以及 libadwaita {adw} 或更高版本"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
@@ -43,6 +71,42 @@ msgstr "启用调试模式"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "启用详细输出"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "丢弃更改并退出？"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"以下编辑器中的更改尚未保存：\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "取消"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "丢弃并退出"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title}（仍在添加文件）"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -65,12 +129,6 @@ msgstr "PDF 编辑器 - 合并的 PDF"
 msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "合并 PDF（{count} 个文件）"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "从命令行添加了 {count} 个文件"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -105,6 +163,16 @@ msgstr ""
 msgid "Close"
 msgstr "关闭"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "正在添加页面…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "无法打开 {name}：{error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "文件"
@@ -122,7 +190,6 @@ msgstr "从剪贴板粘贴"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "退出"
 
@@ -154,7 +221,6 @@ msgstr "键盘快捷键"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "帮助"
 
@@ -184,6 +250,137 @@ msgstr "开发者"
 msgid "Powered by"
 msgstr "基于以下技术"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "错误：未找到 {path}"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "错误：{path} 不是文件"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "错误：输出将覆盖 {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "错误：{message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr "错误：{path} 不是 PDF；请使用“bigocrpdf --edit”打开图像"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "无法打开 PDF 文件或文件没有页面。"
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr "{json} 与 {pdf} 不对应；改为从 PDF 文本层导出"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "已保存：{path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "{seconds:.1f} 秒后失败：{error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"--sidecar-json 需要单个输出 PDF；大小限制生成了 {count} 个部分，结构化 OCR 无"
+"法与之对应"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr "--sidecar-json 未生成任何内容：结构化 OCR 未覆盖输出的所有页面"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "未写入 --sidecar-json：{error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr "无效的页面指定 '{part}'。请使用数字和范围，例如 '1-5' 或 '1,3,7'。"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr "无效的范围指定 '{part}'。请使用数字和范围，例如 '1-5' 或 '1,3,7'。"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr "无效的页面顺序 '{order}'。请列出页码，例如 '3,1,2'。"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "{option} 必须至少为 {minimum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "{option} 必须介于 {minimum} 和 {maximum} 之间"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} 未指定任何页面"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "--save-preprocessed 只能与 --dewarp-only 一起使用"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "--sidecar-json 不能与 --dewarp-only 同时使用"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "--size 必须是大于 0 的有限数字"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix 是文件名的开头部分，不能包含 '/'"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"--preserve-text-layout 会读取 PDF 文本层，因此不能与 --from-json 同时使用"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - 全面的 PDF 工具箱。"
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "详细日志（DEBUG）"
@@ -205,8 +402,12 @@ msgid "Output PDF file"
 msgstr "输出 PDF 文件"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
-msgstr "要处理的页面（例如'7'、'3-10'、'1,3,7'）。默认：全部。"
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
+msgstr ""
+"要处理的页面（例如 '7'、'3-10'、'1,3,7'）；只有这些页面会写入输出。默认：全"
+"部。"
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -229,8 +430,15 @@ msgid "Process all pages as image-only (for editor-merged files)."
 msgstr "将所有页面作为纯图像处理（用于编辑器合并的文件）。"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "PDF 文本处理模式（默认：auto）。"
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"如何处理已有文本的页面：'auto' 保留可信的文本并识别其余部分；'auto_verified' "
+"识别所有页面，并在识别结果确认的每一行使用现有文本；'ocr' 将所有页面作为图像"
+"识别。'geometric' 是 'auto' 的别名。默认：auto。"
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -299,8 +507,10 @@ msgid "Remove dark borders"
 msgstr "去除暗边框"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "启用复古效果（棕褐色/黑白）。"
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr "启用复古效果：轻微柔化，或配合 --vintage-bw 使用黑白效果。"
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -327,8 +537,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "输出 PDF 中的图像格式。默认值：original。"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "JPEG/WebP图像质量（1-95，默认：85）。"
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "JPEG 图像质量（1-95，默认：85）。"
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -513,6 +723,64 @@ msgstr "打开交互式图形编辑器"
 msgid "PDF file to edit"
 msgstr "要编辑的 PDF 文件"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} 页"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "已拆分为 {count} 个部分（共 {pages}）"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "文件："
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "页数："
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "大小："
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB（{bytes:,} 字节）"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "版本："
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "加密："
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "是"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "否"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "标题："
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "作者："
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "创建程序："
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "为 PDF 文档添加 OCR 识别，使其内容可搜索"
@@ -544,7 +812,6 @@ msgid "Some files were not processed"
 msgstr "部分文件未处理"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "已保存：{ok}；失败：{n}"
@@ -574,12 +841,20 @@ msgid "Please select a destination folder"
 msgstr "请选择目标文件夹"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "无法启动 OCR 处理"
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr "上一次处理仍在停止中。请稍后重试。"
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "图像转换为 PDF 后即可开始 OCR"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "正在启动…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "无法启动 OCR 处理"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -652,6 +927,24 @@ msgid "Page {pages} could not be read: {cause}"
 msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "无法读取第 {pages} 页：{cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"第 {pages} 页已有 OCR 文本层，已保持不变。若要重新识别，请启用“替换现有 "
+"OCR”。"
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "图像文件不受支持或已损坏。"
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -686,6 +979,12 @@ msgid_plural "{count} pages re-encoded with JBIG2"
 msgstr[0] "已使用 JBIG2 重新编码 {count} 页"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "已使用 CCITT G4 重新编码 {count} 页"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "正在转换为 PDF/A…"
 
@@ -695,17 +994,41 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "已保存为普通 PDF，而不是 PDF/A：{reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr "已按原样保留（文件自带 PDF/A 声明）；未转换为 PDF/A：{reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "正在按大小限制拆分 PDF…"
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "图像文件不受支持或已损坏。"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "无法添加文本层"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "文档使用了 CMYK 颜色，但没有 CMYK 颜色配置文件"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "文档使用了未嵌入的字体"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "文档包含 JavaScript"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "文档包含嵌入文件"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "文档已加密"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "文档的颜色输出意图不是 RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -726,21 +1049,12 @@ msgid "image {number} of {count}: {cause}"
 msgstr "第 {number} 张图像（共 {count} 张）：{cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"第 {page} 页已包含 OCR 文本层，因此保持不变。若要重新处理，请启用“替换现有 "
-"OCR”。"
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "正在提取图像…"
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "正在分析 PDF 结构…"
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr "未找到可识别的图像；文件保留其原有文本。"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -761,6 +1075,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "找不到文件。是否已移动或删除？"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "找不到 {name}。它是否已被移动或删除？"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "您没有读取 {name} 的权限。"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "无法写入此文件夹。请选择其他位置。"
 
@@ -774,12 +1098,126 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF 文件似乎已损坏或无效：{error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "超出文档范围的页面（共 {total} 页）：{pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "没有要拆分的页面范围"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "超出文档范围的范围（共 {total} 页）：{ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "重复指定的范围：{ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "未提供输入文件。"
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "未提供可读取的输入文件。"
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "已将 {count} 个文件合并为 {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "没有要提取的页面"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "已提取 {count} 页"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "没有要删除的页面"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "无法删除文档中的所有页面"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "已删除 {count} 页，剩余 {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "没有要插入的页面"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr "位置 {position} 超出文档范围（1 到 {last}，或 0 表示追加到末尾）"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "已在位置 {position} 插入 {count} 页"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "页面只能旋转 90、180 或 270 度，不能旋转 {angle} 度"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "无需旋转"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "没有要旋转的页面"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "已将 {count} 页旋转 {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr "文件已足够精简（{size:.2f} MB）：已保存未经更改的副本"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr "已压缩：{before:.2f} MB → {after:.2f} MB（减小 {percent:.1f}%）"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "缺少 {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "重复 {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] "顺序必须将全部 {total} 页各列出一次：{problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "已重新排列 {count} 页"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -812,10 +1250,15 @@ msgstr "处理 {0} 时内存不足"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "已保存为 {path}，但处理已停止：{error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "用户在处理文件 {0} 时取消了处理。"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "所有页面均无法处理。"
 
@@ -826,11 +1269,6 @@ msgstr "处理{0}时出错：{1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "错误：文件未找到或无效：{0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "已处理 {filename}：页数：{pages} · 词数：{words}"
 
@@ -838,11 +1276,6 @@ msgstr "已处理 {filename}：页数：{pages} · 词数：{words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "无法确定 {0} 的输出目录"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "为 {0} 创建输出路径时出错：{1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -891,25 +1324,25 @@ msgid "Image file is too large to process safely."
 msgstr "图像文件过大，无法安全处理。"
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "没有可用的图像解码器支持此格式。"
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "图像尺寸超过配置的安全限制。"
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "不支持的图像格式。"
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "不支持动画图像或多页图像。"
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "图像尺寸超过配置的安全限制。"
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "读取过程中图像文件发生变化。请重试。"
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "提供的文件路径为空"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "不是现有的普通文件：{0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -928,15 +1361,6 @@ msgid "No valid files were found to add"
 msgstr "未找到可添加的有效文件"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "提供的文件路径为空"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "文件不存在：{0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "文件已在列表中：{0}"
@@ -945,22 +1369,6 @@ msgstr "文件已在列表中：{0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "添加有效文件：{0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "已保存 {count} 个选定文件"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "保存所选文件时出错：{0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "加载所选文件时出错：{0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1055,15 +1463,17 @@ msgid "Remote locations are not supported"
 msgstr "不支持远程位置"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "取消"
+msgid "File Already Exists"
+msgstr "文件已存在"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "文件“{0}”已存在。您想怎么做？"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "覆盖"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1134,8 +1544,15 @@ msgstr "正在导出所选文件…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "已取消 — 已保存 {ok} 个，共 {total} 个"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "已取消：已保存 {ok} 个文件，共 {total} 个"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "已保存 {ok} 个；{n} 个文件失败"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1216,14 +1633,7 @@ msgstr "输出文件"
 msgid "Selected: {count}"
 msgstr "已选择：{count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} 页"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "打开已处理的文件"
 
@@ -1276,9 +1686,9 @@ msgstr "修正页面方向"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
-msgstr "检测并修正上下颠倒或横向的页面，自动旋转至正确方向。"
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
+msgstr "检测横置的页面并将其转正，通过从两个方向识别每一页来确定方向。"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1315,6 +1725,41 @@ msgid ""
 msgstr "这些校正自动改善您扫描或拍摄的文档。每项都修复特定问题。"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "已粘贴多张图像"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "您粘贴了 {count} 张图像。您想如何添加它们？"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "拖入了多张图像"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "您拖放了 {count} 张图像。要如何添加？"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "已选择多张图像"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "您选择了 {count} 张图像。您想如何添加它们？"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "添加文件时出错"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "创建单独的 PDF 文件"
 
@@ -1324,13 +1769,25 @@ msgstr "合并为一个 PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "已将 {count} 张图像合并为一个 PDF"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "无法读取图像 {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "合并图像时出错"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "返回队列以添加 {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} 及另外 {count} 个"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "已在队列中：{files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1344,23 +1801,6 @@ msgstr "文本提取"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "保存失败"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "文件已存在"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "文件“{0}”已存在。您想怎么做？"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "覆盖"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "自动重命名"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1383,22 +1823,8 @@ msgid "PDFs and Images"
 msgstr "PDF 和图像"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "添加文件时出错"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "未选择有效文件"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "已选择多张图像"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "您选择了 {count} 张图像。您想如何添加它们？"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1411,6 +1837,23 @@ msgstr "选择目标文件夹时出错"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "已选择目标文件夹"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "处理历史"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "重置设置"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "键盘快捷键"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "关于"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1442,21 +1885,6 @@ msgstr "列表视图（点击切换网格）"
 msgid "Menu"
 msgstr "菜单"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "重置设置"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "键盘快捷键"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "关于"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "清除文件队列？"
@@ -1472,6 +1900,10 @@ msgid "Grid view (click for list)"
 msgstr "网格视图（点击切换列表）"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "正在转换图像…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "开始 OCR 处理"
 
@@ -1480,11 +1912,24 @@ msgid ""
 "OCR is unavailable. Install the required engine and restart the application."
 msgstr "OCR 不可用。安装所需的引擎并重新启动应用程序。"
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "尚未处理任何文件"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "您使用 OCR 处理的每个文件都会列在这里。"
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "剪贴板中未找到图像"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr "粘贴的图像最大为 {limit} 百万像素；请改为打开文件"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "无法读取剪贴板图像"
 
@@ -1555,6 +2000,14 @@ msgid "Open an image file"
 msgstr "打开图像文件"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "无法读取图像。请重试。"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "无法读取图像"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "打开图像进行 OCR"
 
@@ -1572,7 +2025,8 @@ msgstr "无法打开所选图像"
 msgid "Could not copy text to the clipboard"
 msgstr "无法将文本复制到剪贴板"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "已复制到剪贴板"
 
@@ -1698,8 +2152,9 @@ msgid "Select all pages"
 msgstr "选择所有页面"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "保存并关闭"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "保存"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1740,8 +2195,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "将外部文件拖放到编辑器中添加"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "使用菜单压缩或拆分文档"
+msgid "Use the sidebar to compress or split documents"
+msgstr "使用侧边栏压缩或拆分文档"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1755,6 +2210,17 @@ msgstr "打开编辑器时显示"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "添加文件{}失败：{}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "剪贴板中没有图像或 PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "无法读取粘贴的图像：{error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1869,22 +2335,22 @@ msgstr "无法为拆分准备文档。"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "拆分失败：{}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "分割文件数：{parts} · 页数：{pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "拆分失败：{}"
+msgid "Splitting…"
+msgstr "正在拆分…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF 编辑器 - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "无法打开 PDF 文件或文件没有页面。"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -1923,6 +2389,15 @@ msgstr ""
 "后再次保存。"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "无法写入文件：{error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "正在关闭…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "正在保存…"
 
@@ -1939,6 +2414,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "已保存：{}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "请至少包含一页才能保存 PDF。"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2088,10 +2567,6 @@ msgid "Save changes and go back"
 msgstr "保存更改并返回"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "当前文件"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "文档状态"
 
@@ -2192,27 +2667,12 @@ msgid "Include this page in the final document"
 msgstr "在最终文档中包含此页面"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "在最终文档中包含第{}页"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "将此页面向左旋转"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "将第{}页向左旋转"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "将此页面向右旋转"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "将第{}页向右旋转"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2227,17 +2687,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "镜像此页面（水平/垂直）"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "镜像第{}页"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "将页面保存为图像"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "将页面保存为 PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}，第 {page} 页"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "在最终文档中包含第{}页"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "将第{}页向左旋转"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "将第{}页向右旋转"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "镜像第{}页"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2262,10 +2742,6 @@ msgstr "请选择此计算机上的文件夹来保存页面。"
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "PDF 输出选项"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "保存"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2293,9 +2769,11 @@ msgstr "警告"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
-msgstr "要替换原始文件，还需启用下方的“覆盖现有文件”并保存到同一文件夹"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
+msgstr ""
+"如果输出文件夹中已有同名文件，新文件名会添加 -1；若要替换该文件，请同时启用下"
+"方的“覆盖现有文件”"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2680,25 +3158,11 @@ msgstr "打开 PDF 编辑器失败"
 msgid "Changes saved"
 msgstr "更改已保存"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "拖入了多张图像"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "您拖放了 {count} 张图像。要如何添加？"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "队列中有 {count} 个文件"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "所有文件已从队列中移除"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2724,11 +3188,6 @@ msgid "Settings restored to defaults"
 msgstr "设置已恢复为默认值"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "已启用 {active} 项，共 {total} 项"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "保留原图"
 
@@ -2755,6 +3214,11 @@ msgstr "最高（95%）"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "黑白"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "已启用 {active} 项，共 {total} 项"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2829,11 +3293,6 @@ msgstr "OCR 处理进度"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "正在准备处理…"
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -2927,10 +3386,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr "此文件的 OCR 处理已完成，但无法找到提取的文本。"
+msgid "No Text Found"
+msgstr "未找到文本"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "此文件的 OCR 已完成，但未在其中找到文本。"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3078,11 +3539,6 @@ msgstr "无法加载 OCR 引擎。"
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "无法打开 {name}：{error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "找不到 CSS 文件：{0}"
 
@@ -3100,6 +3556,10 @@ msgid "Main"
 msgstr "主视图"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "正在将图像转换为 PDF"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
 msgstr "重试"
 
@@ -3115,6 +3575,11 @@ msgstr "您的设置未能保存，关闭应用后将丢失：{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "无法确定可用空间：{error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr "磁盘空间不足。需要 {needed:.0f} MB，但仅有 {free:.0f} MB 可用。"
@@ -3123,6 +3588,10 @@ msgstr "磁盘空间不足。需要 {needed:.0f} MB，但仅有 {free:.0f} MB �
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "没有对该文件夹的写入权限：{path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "无法读取剪贴板中的文件"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3135,18 +3604,13 @@ msgid_plural "{count} files added from clipboard"
 msgstr[0] "从剪贴板添加了 {count} 个文件"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "已粘贴多张图像"
+msgid "Image from clipboard added"
+msgstr "已从剪贴板添加图像"
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "您粘贴了 {count} 张图像。您想如何添加它们？"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "已从剪贴板添加图像"
+msgid "Pasted image {time}"
+msgstr "粘贴的图像 {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

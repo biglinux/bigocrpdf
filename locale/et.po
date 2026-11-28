@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Estonian\n"
@@ -27,6 +27,34 @@ msgstr ""
 "OCR-mootor {worker} pole paigaldatud või selle mudelifailid puuduvad "
 "kaustast {path}."
 
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "Vajalik on GTK {required} või uuem (leitud: {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr "Vajalik on libadwaita {required} või uuem (leitud: {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Viga: toetamata graafiline keskkond:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Viga: graafiline kuva pole saadaval"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Viga: puuduvad sõltuvused: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr "Paigaldage GTK {gtk} või uuem ja libadwaita {adw} või uuem"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
@@ -45,6 +73,45 @@ msgstr "Luba tõrkeotsingu režiim"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Luba üksikasjalik väljund"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Kas väljuda ja muudatustest loobuda?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"Selle redaktori muudatused on salvestamata:\n"
+"{editors}"
+msgstr[1] ""
+"Nende redaktorite muudatused on salvestamata:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Tühista"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Loobu ja välju"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (faile lisatakse veel)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -68,13 +135,6 @@ msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "Kombineeritud PDF ({count} fail)"
 msgstr[1] "Kombineeritud PDF ({count} faili)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "Lisati käsurealt {count} fail"
-msgstr[1] "Lisati käsurealt {count} faili"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -111,6 +171,16 @@ msgstr ""
 msgid "Close"
 msgstr "Sulge"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Lehekülgede lisamine…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "Faili {name} ei õnnestunud avada: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Fail"
@@ -128,7 +198,6 @@ msgstr "Kleebi lõikelaualt"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Välju"
 
@@ -160,7 +229,6 @@ msgstr "Kiirklahvid"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Abi"
 
@@ -192,6 +260,150 @@ msgstr "Arendajad"
 msgid "Powered by"
 msgstr "Põhineb tehnoloogiatel"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Viga: {path} ei leitud"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Viga: {path} ei ole fail"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Viga: väljund asendaks faili {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Viga: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr "Viga: {path} ei ole PDF; avage pildid käsuga 'bigocrpdf --edit'"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "PDF-faili ei saanud avada või failil ei ole lehti."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+"{json} ei kirjelda faili {pdf}; eksporditakse selle asemel PDF-i tekstikihist"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Salvestatud: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "Ebaõnnestus {seconds:.1f} s järel: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"--sidecar-json vajab üht väljund-PDF-i; suurusepiirang tekitas {count} osa "
+"ja struktureeritud OCR ei vasta sellele"
+msgstr[1] ""
+"--sidecar-json vajab üht väljund-PDF-i; suurusepiirang tekitas {count} osa "
+"ja struktureeritud OCR ei vasta neile"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"--sidecar-json ei loonud midagi: struktureeritud OCR ei kata väljundi kõiki "
+"lehekülgi"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "--sidecar-json jäi kirjutamata: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Vigane lehekülgede määrang '{part}'. Kasutage numbreid ja vahemikke, nt "
+"'1-5' või '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Vigane vahemiku määrang '{part}'. Kasutage numbreid ja vahemikke, nt '1-5' "
+"või '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+"Vigane lehekülgede järjestus '{order}'. Loetlege leheküljenumbrid, nt "
+"'3,1,2'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "{option} peab olema vähemalt {minimum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "{option} peab olema vahemikus {minimum} kuni {maximum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} ei määra ühtegi lehekülge"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "--save-preprocessed töötab ainult koos võtmega --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "Võtit --sidecar-json ei saa kasutada koos võtmega --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "--size peab olema lõplik arv, mis on suurem kui 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix on failinime algus ega tohi sisaldada märki '/'"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"--preserve-text-layout loeb PDF-i tekstikihti, seega ei saa seda kasutada "
+"koos võtmega --from-json"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - terviklik PDF-i tööriistakomplekt."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Üksikasjalik logimine (DEBUG)"
@@ -213,8 +425,12 @@ msgid "Output PDF file"
 msgstr "Väljund-PDF-fail"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
-msgstr "Töödeldavad leheküljed (nt '7', '3-10', '1,3,7'). Vaikimisi: kõik."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
+msgstr ""
+"Töödeldavad leheküljed (nt '7', '3-10', '1,3,7'); väljundisse kirjutatakse "
+"ainult need leheküljed. Vaikimisi: kõik."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -240,8 +456,17 @@ msgstr ""
 "Töötle kõiki lehti ainult pildina (redaktoris ühendatud failide jaoks)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "PDF tekstitöötlusrežiim (vaikeseade: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Kuidas käsitleda lehekülgi, millel on juba tekst: 'auto' säilitab "
+"usaldusväärse teksti ja loeb ülejäänu; 'auto_verified' loeb kõik leheküljed "
+"ja kasutab olemasolevat teksti igal real, mille lugemine kinnitab; 'ocr' "
+"loeb kõik leheküljed pildina. 'geometric' on 'auto' teine nimi. Vaikimisi: "
+"auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -312,8 +537,12 @@ msgid "Remove dark borders"
 msgstr "Eemalda tumedad äärised"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Luba vanaaegne välimus (seepia/MV)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr ""
+"Lülita sisse vanaaegne välimus: kergelt pehmendatud või võtmega --vintage-bw "
+"mustvalge."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -342,8 +571,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Pildiformaat väljund-PDF-is. Vaikimisi: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Pildikvaliteet JPEG/WebP jaoks (1-95, vaikimisi: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "JPEG-pildi kvaliteet (1-95, vaikimisi: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -535,6 +764,66 @@ msgstr "Ava interaktiivne graafiline redaktor"
 msgid "PDF file to edit"
 msgstr "Redigeeritav PDF-fail"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} lehekülg"
+msgstr[1] "{count} lehekülge"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "Jagati {count} osaks (kokku {pages})"
+msgstr[1] "Jagati {count} osaks (kokku {pages})"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Fail:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Leheküljed:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Suurus:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} baiti)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Versioon:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Krüpteeritud:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Jah"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Ei"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Pealkiri:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Autor:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Looja:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "Muuda oma PDF-dokumendid OCR-i abil otsitavaks"
@@ -567,7 +856,6 @@ msgid "Some files were not processed"
 msgstr "Kõiki faile ei töödeldud"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Salvestatud: {ok}; ebaõnnestumisi: {n}"
@@ -598,12 +886,20 @@ msgid "Please select a destination folder"
 msgstr "Vali sihtkaust."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "OCR töötlemise käivitamine ebaõnnestus"
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr "Eelmine töötlus alles peatub. Proovige hetke pärast uuesti."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "OCR saab alata, kui pildid on PDF-ideks teisendatud"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Käivitamine..."
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "OCR töötlemise käivitamine ebaõnnestus"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -679,6 +975,27 @@ msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "Lehekülge {pages} ei õnnestunud lugeda: {cause}"
 msgstr[1] "Lehekülgi {pages} ei õnnestunud lugeda: {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"Leheküljel {pages} on juba OCR-tekstikiht ja see jäeti muutmata. Uuesti "
+"lugemiseks lülitage sisse „Asenda olemasolev OCR“."
+msgstr[1] ""
+"Lehekülgedel {pages} on juba OCR-tekstikiht ja need jäeti muutmata. Uuesti "
+"lugemiseks lülitage sisse „Asenda olemasolev OCR“."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Toetamata või kahjustatud pildifail."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -714,6 +1031,13 @@ msgstr[0] "{count} lehekülg on uuesti kodeeritud JBIG2-ga"
 msgstr[1] "{count} lehekülge on uuesti kodeeritud JBIG2-ga"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} lehekülg kodeeriti ümber CCITT G4-ga"
+msgstr[1] "{count} lehekülge kodeeriti ümber CCITT G4-ga"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "Teisendamine PDF/A-vormingusse..."
 
@@ -723,17 +1047,43 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Salvestati tavalise PDF-ina, mitte PDF/A-na: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Jäeti muutmata, koos oma PDF/A-vastavuse märkega; PDF/A-ks ei teisendatud: "
+"{reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "PDF-i jagamine suurusepiirangu järgi..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Toetamata või kahjustatud pildifail."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "tekstikihti ei õnnestunud lisada"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "see kasutab CMYK-värve ilma CMYK-värviprofiilita"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "see kasutab manustamata fonte"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "see sisaldab JavaScripti"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "see sisaldab manustatud faile"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "see on krüpteeritud"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "selle väljundi värviprofiil (output intent) ei ole RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -754,21 +1104,12 @@ msgid "image {number} of {count}: {cause}"
 msgstr "pilt {number}/{count}: {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"Lehel {page} on juba OCR-i tekstikiht ja see jäeti muutmata. Selle uuesti "
-"töötlemiseks lubage „Asenda olemasolev OCR“."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Piltide väljavõtmine..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "PDF struktuuri analüüsimine..."
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr "Loetavaid pilte ei leitud; fail säilitab oma teksti."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -789,6 +1130,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Faili ei leitud. Kas see teisaldati või kustutati?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Faili {name} ei leitud. Kas see teisaldati või kustutati?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Teil pole õigust faili {name} lugeda."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Sellesse kausta ei saa kirjutada. Valige teine asukoht."
 
@@ -802,12 +1153,144 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF-fail tundub olevat kahjustatud või vigane: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] ""
+"Dokumendist väljapoole jäävad leheküljed ({total} lehekülg): {pages}"
+msgstr[1] ""
+"Dokumendist väljapoole jäävad leheküljed ({total} lehekülge): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Pole jagatavaid lehekülgede vahemikke"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] ""
+"Dokumendist väljapoole jäävad vahemikud ({total} lehekülg): {ranges}"
+msgstr[1] ""
+"Dokumendist väljapoole jäävad vahemikud ({total} lehekülge): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Mitu korda antud vahemikud: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Sisendfaile ei ole esitatud."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Ühtegi loetavat sisendfaili ei antud."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "Ühendati {count} fail, kokku {pages}"
+msgstr[1] "Ühendati {count} faili, kokku {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Pole eraldatavaid lehekülgi"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "Eraldati {count} lehekülg"
+msgstr[1] "Eraldati {count} lehekülge"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Pole kustutatavaid lehekülgi"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Dokumendi kõiki lehekülgi ei saa kustutada"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "Kustutati {count} lehekülg, alles jäi {remaining}"
+msgstr[1] "Kustutati {count} lehekülge, alles jäi {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Pole lisatavaid lehekülgi"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"Asukoht {position} on dokumendist väljaspool (1 kuni {last} või 0 lõppu "
+"lisamiseks)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "Lisati {count} lehekülg asukohta {position}"
+msgstr[1] "Lisati {count} lehekülge asukohta {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Lehekülgi saab pöörata 90, 180 või 270 kraadi, mitte {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Pööramine pole vajalik"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Pole pööratavaid lehekülgi"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "Pöörati {count} lehekülg {angle}°"
+msgstr[1] "Pöörati {count} lehekülge {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr "Juba kompaktne ({size:.2f} MB): salvestati muutmata koopia"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr "Tihendati {before:.2f} MB → {after:.2f} MB ({percent:.1f}% väiksem)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "puudu: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "korduvad: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"Järjestus peab sisaldama dokumendi {total} lehekülge täpselt üks kord: "
+"{problems}"
+msgstr[1] ""
+"Järjestus peab sisaldama kõiki {total} lehekülge täpselt üks kord: {problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "Järjestati ümber {count} lehekülg"
+msgstr[1] "Järjestati ümber {count} lehekülge"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -841,10 +1324,15 @@ msgstr "Faili {0} töötlemisel sai mälu otsa"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Salvestati nimega {path}, kuid töötlus peatus: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "Kasutaja tühistas töötluse faili {0} töötlemise ajal"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Ühtegi lehekülge ei õnnestunud töödelda."
 
@@ -855,11 +1343,6 @@ msgstr "Viga töötlemisel {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Viga: faili ei leitud või see on vigane: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Töödeldud {filename}: Leheküljed: {pages} · Sõnad: {words}"
 
@@ -867,11 +1350,6 @@ msgstr "Töödeldud {filename}: Leheküljed: {pages} · Sõnad: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Ei suutnud määrata väljundkausta {0} jaoks."
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Viga väljundi tee loomisel {0} jaoks: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -922,25 +1400,25 @@ msgid "Image file is too large to process safely."
 msgstr "Pildifail on turvaliseks töötlemiseks liiga suur."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Ükski toetatud pildidekooder pole saadaval."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "Pildi mõõtmed ületavad seadistatud ohutuspiiri."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Toetamata pildivorming."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Animeeritud või mitmeleheküljelisi pilte ei toetata."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "Pildi mõõtmed ületavad seadistatud ohutuspiiri."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Pildifail muutus lugemise ajal. Proovige uuesti."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Tühi failitee on esitatud"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Pole olemasolev tavaline fail: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -961,15 +1439,6 @@ msgid "No valid files were found to add"
 msgstr "Kehtivaid faile ei leitud lisamiseks."
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Tühi failitee on esitatud"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "Faili ei eksisteeri: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Fail juba nimekirjas: {0}"
@@ -978,23 +1447,6 @@ msgstr "Fail juba nimekirjas: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Lisatakse kehtiv fail: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "Salvestati {count} valitud fail"
-msgstr[1] "Salvestati {count} valitud faili"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Viga valitud failide salvestamisel: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Viga valitud failide laadimisel: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1094,15 +1546,17 @@ msgid "Remote locations are not supported"
 msgstr "Kaugasukohti ei toetata."
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Tühista"
+msgid "File Already Exists"
+msgstr "Fail juba eksisteerib"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "Fail '{0}' eksisteerib juba. Mida soovite teha?"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Kirjuta üle"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1173,8 +1627,17 @@ msgstr "Valitud failide eksportimine…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Tühistatud — salvestatud {ok} {total}st"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Tühistatud: salvestati {ok} / {total} fail"
+msgstr[1] "Tühistatud: salvestati {ok} / {total} faili"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Salvestati {ok}; {n} fail ebaõnnestus"
+msgstr[1] "Salvestati {ok}; {n} faili ebaõnnestus"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1256,15 +1719,7 @@ msgstr "Väljundfailid"
 msgid "Selected: {count}"
 msgstr "Valitud: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} lehekülg"
-msgstr[1] "{count} lehekülge"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Ava töödeldud fail"
 
@@ -1323,11 +1778,11 @@ msgstr "Paranda lehekülje orientatsiooni"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Tuvastab ja parandab tagurpidi või külili olevad leheküljed, pöörates need "
-"automaatselt õigesse suunda."
+"Tuvastab külili pööratud leheküljed ja pöörab need püsti, lugedes suuna "
+"valimiseks iga lehekülge mõlemat pidi."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1370,6 +1825,44 @@ msgstr ""
 "Iga parandus lahendab kindla probleemi."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Kleebiti mitu pilti"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Kleepisite {count} pildi. Kuidas soovite selle lisada?"
+msgstr[1] "Kleepisite {count} pilti. Kuidas soovite neid lisada?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Lohistati mitu pilti"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Lohistasite siia {count} pildi. Kuidas soovite selle lisada?"
+msgstr[1] "Lohistasite siia {count} pilti. Kuidas soovite need lisada?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Valitud mitu pilti"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Valisite {count} pildi. Kuidas soovite selle lisada?"
+msgstr[1] "Valisite {count} pilti. Kuidas soovite neid lisada?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Viga failide lisamisel"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Loo eraldi PDF-failid"
 
@@ -1379,14 +1872,27 @@ msgstr "Ühenda üheks PDF-iks"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "{count} pilt liideti üheks PDF-iks"
-msgstr[1] "{count} pilti liideti üheks PDF-iks"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Pilti {files} ei õnnestunud lugeda"
+msgstr[1] "Pilte {files} ei õnnestunud lugeda"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Piltide ühendamise viga"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Naaske järjekorda, et lisada: {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} ja veel {count}"
+msgstr[1] "{names} ja veel {count}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Juba järjekorras: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1400,23 +1906,6 @@ msgstr "Teksti eraldamine"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Salvestamine ebaõnnestus"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "Fail juba eksisteerib"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "Fail '{0}' eksisteerib juba. Mida soovite teha?"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Kirjuta üle"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Automaatne ümbernimetamine"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1439,23 +1928,8 @@ msgid "PDFs and Images"
 msgstr "PDF-d ja pildid"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Viga failide lisamisel"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Kehtivaid faile ei valitud."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Valitud mitu pilti"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Valisite {count} pildi. Kuidas soovite selle lisada?"
-msgstr[1] "Valisite {count} pilti. Kuidas soovite neid lisada?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1468,6 +1942,23 @@ msgstr "Viga sihtkausta valimisel"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Sihtkaust valitud"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Töötlemise ajalugu"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Lähtesta seaded"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Kiirklahvid"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Teave"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1500,21 +1991,6 @@ msgstr "Loendivaade (klõpsa ruudustiku jaoks)"
 msgid "Menu"
 msgstr "Menüü"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Lähtesta seaded"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Kiirklahvid"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Teave"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Tühjendada failijärjekord?"
@@ -1531,6 +2007,10 @@ msgid "Grid view (click for list)"
 msgstr "Ruudustikuvaade (klõpsa loendi jaoks)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Piltide teisendamine…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Käivita OCR-töötlus"
 
@@ -1539,11 +2019,26 @@ msgid ""
 "OCR is unavailable. Install the required engine and restart the application."
 msgstr "OCR pole saadaval. Paigalda vajalik mootor ja taaskäivita rakendus."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Töödeldud faile veel pole"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Iga OCR-iga töödeldud fail kuvatakse siin."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Lõikelaual ei leitud pilti"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Kleebitud pildid tohivad olla kuni {limit} megapikslit; avage selle asemel "
+"fail"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Lõikelaualt ei õnnestunud pilti lugeda"
 
@@ -1616,6 +2111,14 @@ msgid "Open an image file"
 msgstr "Ava pildifail"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Pilti ei õnnestunud lugeda. Proovige uuesti."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Pilti ei õnnestunud lugeda"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Ava pilt OCR-iks"
 
@@ -1633,7 +2136,8 @@ msgstr "Valitud pilti ei õnnestunud avada"
 msgid "Could not copy text to the clipboard"
 msgstr "Teksti ei õnnestunud lõikelauale kopeerida"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Kopeeritud lõikelauale"
 
@@ -1767,8 +2271,9 @@ msgid "Select all pages"
 msgstr "Vali kõik leheküljed"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Salvesta ja sulge"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Salvesta"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1809,8 +2314,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Lohista välised failid redaktorisse nende lisamiseks"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Menüüst saab dokumente tihendada või jagada"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Dokumentide tihendamiseks või jaotamiseks kasutage külgriba"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1824,6 +2329,17 @@ msgstr "Näita redaktori avamisel"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Faili lisamine ebaõnnestus {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "Lõikelaual pole pilti ega PDF-i"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Kleebitud pilti ei õnnestunud lugeda: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1939,22 +2455,22 @@ msgstr "Dokumenti ei õnnestunud jagamiseks ette valmistada."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Jagamine ebaõnnestus: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Loodud failid: {parts} · Leheküljed: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Jagamine ebaõnnestus: {}"
+msgid "Splitting…"
+msgstr "Jaotamine…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF-redaktor - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "PDF-faili ei saanud avada või failil ei ole lehti."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -1995,6 +2511,15 @@ msgstr ""
 "olemas ja kettal on vaba ruumi, ning salvestage uuesti."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Faili ei õnnestunud kirjutada: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Sulgemine…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Salvestamine…"
 
@@ -2011,6 +2536,10 @@ msgstr "dokument.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Salvestatud: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "PDF-i salvestamiseks kaasake vähemalt üks lehekülg."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2160,10 +2689,6 @@ msgid "Save changes and go back"
 msgstr "Salvesta muudatused ja mine tagasi"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Praegune fail"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Dokumendi olek"
 
@@ -2266,27 +2791,12 @@ msgid "Include this page in the final document"
 msgstr "Kaasa see lehekülg lõppdokumenti"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Kaasa lehekülg {} lõppdokumenti"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Pöörake see leht vasakule."
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Pööra lehekülg {} vasakule"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Pöörake see leht paremale."
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Pööra lehekülg {} paremale"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2301,17 +2811,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Peegelda see lehekülg (horisontaalselt/vertikaalselt)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Peegelda lehekülg {}"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Salvesta lehekülg pildina"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Salvesta lehekülg PDF-ina"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, lehekülg {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Kaasa lehekülg {} lõppdokumenti"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Pööra lehekülg {} vasakule"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Pööra lehekülg {} paremale"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Peegelda lehekülg {}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2336,10 +2866,6 @@ msgstr "Vali lehekülje salvestamiseks kaust selles arvutis."
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "PDF-i väljundivalikud"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Salvesta"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2367,11 +2893,11 @@ msgstr "Hoiatus"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Originaalfailide asendamiseks luba allpool ka „Ülekirjuta olemasolevad "
-"failid” ja salvesta samasse kausta."
+"Kui väljundkaustas on juba samanimeline fail, lisatakse uuele nimele -1; "
+"selle asendamiseks lülitage allpool sisse ka „Ülekirjuta olemasolevad failid“"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2760,27 +3286,12 @@ msgstr "PDF-redaktori avamine ebaõnnestus"
 msgid "Changes saved"
 msgstr "Muudatused salvestatud"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Lohistati mitu pilti"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Lohistasite siia {count} pildi. Kuidas soovite selle lisada?"
-msgstr[1] "Lohistasite siia {count} pilti. Kuidas soovite need lisada?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "Järjekorras on {count} fail"
 msgstr[1] "Järjekorras on {count} faili"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Kõik failid eemaldatud järjekorrast"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2808,11 +3319,6 @@ msgid "Settings restored to defaults"
 msgstr "Seaded taastatud vaikeseadetele"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "{active}/{total} lubatud"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Säilita originaal"
 
@@ -2839,6 +3345,11 @@ msgstr "Maksimaalne (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Mustvalge"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "{active}/{total} lubatud"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2914,11 +3425,6 @@ msgstr "OCR-töötlemise edenemine"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Töötlemine ettevalmistamisel..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3017,12 +3523,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"OCR töötlemine on selle faili jaoks lõpetatud, kuid väljavõetud teksti ei "
-"leitud."
+msgid "No Text Found"
+msgstr "Teksti ei leitud"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "Selle faili OCR on lõpetatud, kuid sellest ei leitud teksti."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3173,11 +3679,6 @@ msgstr "OCR-mootorit ei saanud laadida."
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "Faili {name} ei õnnestunud avada: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "CSS-faili ei leitud: {0}"
 
@@ -3193,6 +3694,10 @@ msgstr "Kohandatud CSS-stiilid laaditi edukalt"
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Põhivaade"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Piltide teisendamine PDF-iks"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3212,6 +3717,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Vaba ruumi ei õnnestunud määrata: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3222,6 +3732,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Kausta jaoks puudub kirjutamisõigus: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Lõikelaual olevaid faile ei õnnestunud lugeda"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3235,19 +3749,13 @@ msgstr[0] "Lõikelaualt lisati {count} fail"
 msgstr[1] "Lõikelaualt lisati {count} faili"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Kleebiti mitu pilti"
+msgid "Image from clipboard added"
+msgstr "Lõikelaualt lisati pilt"
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Kleepisite {count} pildi. Kuidas soovite selle lisada?"
-msgstr[1] "Kleepisite {count} pilti. Kuidas soovite neid lisada?"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "Lõikelaualt lisati pilt"
+msgid "Pasted image {time}"
+msgstr "Kleebitud pilt {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Greek\n"
@@ -27,6 +27,34 @@ msgstr ""
 "Η μηχανή OCR {worker} δεν είναι εγκατεστημένη ή τα αρχεία μοντέλου της "
 "λείπουν από το {path}."
 
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "Απαιτείται GTK {required} ή νεότερο (βρέθηκε {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr "Απαιτείται libadwaita {required} ή νεότερη (βρέθηκε {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Σφάλμα: μη υποστηριζόμενο γραφικό περιβάλλον εκτέλεσης:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Σφάλμα: δεν υπάρχει διαθέσιμη γραφική οθόνη"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Σφάλμα: λείπουν εξαρτήσεις: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr "Εγκαταστήστε το GTK {gtk} ή νεότερο και τη libadwaita {adw} ή νεότερη"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
@@ -45,6 +73,45 @@ msgstr "Ενεργοποίηση λειτουργίας αποσφαλμάτωσ
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Ενεργοποίηση εκτενούς εξόδου"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Απόρριψη αλλαγών και έξοδος;"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"Οι αλλαγές σε αυτόν τον επεξεργαστή δεν έχουν αποθηκευτεί:\n"
+"{editors}"
+msgstr[1] ""
+"Οι αλλαγές σε αυτούς τους επεξεργαστές δεν έχουν αποθηκευτεί:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Ακύρωση"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Απόρριψη και έξοδος"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (προσθήκη αρχείων σε εξέλιξη)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -68,13 +135,6 @@ msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "Συνδυασμένο PDF ({count} αρχείο)"
 msgstr[1] "Συνδυασμένο PDF ({count} αρχεία)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "Προστέθηκε {count} αρχείο από τη γραμμή εντολών"
-msgstr[1] "Προστέθηκαν {count} αρχεία από τη γραμμή εντολών"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -111,6 +171,16 @@ msgstr ""
 msgid "Close"
 msgstr "Κλείσιμο"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Προσθήκη σελίδων…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "Δεν ήταν δυνατό το άνοιγμα του {name}: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Αρχείο"
@@ -128,7 +198,6 @@ msgstr "Επικόλληση από το πρόχειρο"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Έξοδος"
 
@@ -160,7 +229,6 @@ msgstr "Συντομεύσεις πληκτρολογίου"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Βοήθεια"
 
@@ -192,6 +260,153 @@ msgstr "Προγραμματιστές"
 msgid "Powered by"
 msgstr "Με την υποστήριξη των"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Σφάλμα: δεν βρέθηκε το {path}"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Σφάλμα: το {path} δεν είναι αρχείο"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Σφάλμα: η έξοδος θα αντικαθιστούσε το {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Σφάλμα: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr ""
+"Σφάλμα: το {path} δεν είναι PDF. Ανοίξτε τις εικόνες με «bigocrpdf --edit»"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr ""
+"Δεν ήταν δυνατό το άνοιγμα του αρχείου PDF ή το αρχείο δεν περιέχει σελίδες."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+"Το {json} δεν αντιστοιχεί στο {pdf}, οπότε γίνεται εξαγωγή από το επίπεδο "
+"κειμένου του PDF"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Αποθηκεύτηκε: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "Αποτυχία μετά από {seconds:.1f} δευτ.: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"Το --sidecar-json χρειάζεται ένα μόνο PDF εξόδου, αλλά το όριο μεγέθους "
+"δημιούργησε {count} τμήμα και το δομημένο OCR δεν αντιστοιχίζεται σε αυτό"
+msgstr[1] ""
+"Το --sidecar-json χρειάζεται ένα μόνο PDF εξόδου, αλλά το όριο μεγέθους "
+"δημιούργησε {count} τμήματα και το δομημένο OCR δεν αντιστοιχίζεται σε αυτά"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"Το --sidecar-json δεν παρήγαγε τίποτα: το δομημένο OCR δεν καλύπτει όλες τις "
+"σελίδες της εξόδου"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "Το --sidecar-json δεν γράφτηκε: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Μη έγκυρος προσδιορισμός σελίδων '{part}'. Χρησιμοποιήστε αριθμούς και εύρη "
+"όπως '1-5' ή '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Μη έγκυρος προσδιορισμός εύρους '{part}'. Χρησιμοποιήστε αριθμούς και εύρη "
+"όπως '1-5' ή '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+"Μη έγκυρη σειρά σελίδων '{order}'. Παραθέστε αριθμούς σελίδων όπως '3,1,2'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "Το {option} πρέπει να είναι τουλάχιστον {minimum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "Το {option} πρέπει να είναι μεταξύ {minimum} και {maximum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "Το {option} δεν ορίζει καμία σελίδα"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "Το --save-preprocessed λειτουργεί μόνο με το --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "Το --sidecar-json δεν μπορεί να συνδυαστεί με το --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "Το --size πρέπει να είναι πεπερασμένος αριθμός μεγαλύτερος από 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr ""
+"Το --prefix είναι η αρχή ενός ονόματος αρχείου και δεν μπορεί να περιέχει '/'"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"Το --preserve-text-layout διαβάζει το επίπεδο κειμένου του PDF, γι' αυτό δεν "
+"μπορεί να συνδυαστεί με το --from-json"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - ολοκληρωμένη εργαλειοθήκη PDF."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Λεπτομερής καταγραφή (DEBUG)"
@@ -213,9 +428,12 @@ msgid "Output PDF file"
 msgstr "Αρχείο PDF εξόδου"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
 msgstr ""
-"Σελίδες προς επεξεργασία (π.χ. '7', '3-10', '1,3,7'). Προεπιλογή: όλες."
+"Σελίδες προς επεξεργασία (π.χ. '7', '3-10', '1,3,7'). Μόνο αυτές οι σελίδες "
+"γράφονται στην έξοδο. Προεπιλογή: όλες."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -240,8 +458,17 @@ msgstr ""
 "συγχωνεύτηκαν στον επεξεργαστή)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "PDF λειτουργία χειρισμού κειμένου (προεπιλογή: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Πώς αντιμετωπίζονται οι σελίδες που έχουν ήδη κείμενο: το 'auto' διατηρεί το "
+"αξιόπιστο κείμενο και διαβάζει τα υπόλοιπα, το 'auto_verified' διαβάζει κάθε "
+"σελίδα και κρατά το υπάρχον κείμενο σε κάθε γραμμή που επιβεβαιώνει η "
+"ανάγνωση, και το 'ocr' διαβάζει κάθε σελίδα ως εικόνα. Το 'geometric' είναι "
+"άλλο όνομα για το 'auto'. Προεπιλογή: auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -312,8 +539,12 @@ msgid "Remove dark borders"
 msgstr "Αφαίρεση σκοτεινών πλαισίων"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Ενεργοποίηση ρετρό εμφάνισης (σέπια/ΑΜ)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr ""
+"Ενεργοποίηση ρετρό εμφάνισης: ελαφρώς μαλακωμένη ή ασπρόμαυρη με το --"
+"vintage-bw."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -342,8 +573,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Μορφή εικόνας στο PDF εξόδου. Προεπιλογή: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Ποιότητα εικόνας JPEG/WebP (1-95, προεπιλογή: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "Ποιότητα εικόνας για JPEG (1-95, προεπιλογή: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -535,6 +766,66 @@ msgstr "Άνοιγμα διαδραστικού γραφικού επεξεργ�
 msgid "PDF file to edit"
 msgstr "Αρχείο PDF προς επεξεργασία"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} σελίδα"
+msgstr[1] "{count} σελίδες"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "Διαιρέθηκε σε {count} τμήμα ({pages} συνολικά)"
+msgstr[1] "Διαιρέθηκε σε {count} τμήματα ({pages} συνολικά)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Αρχείο:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Σελίδες:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Μέγεθος:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} byte)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Έκδοση:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Κρυπτογραφημένο:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Ναι"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Όχι"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Τίτλος:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Συγγραφέας:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Δημιουργός:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "Κάντε τα έγγραφα PDF σας αναζητήσιμα με OCR"
@@ -567,7 +858,6 @@ msgid "Some files were not processed"
 msgstr "Ορισμένα αρχεία δεν υποβλήθηκαν σε επεξεργασία"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Αποθηκεύτηκαν: {ok} · Απέτυχαν: {n}"
@@ -598,12 +888,20 @@ msgid "Please select a destination folder"
 msgstr "Επιλέξτε έναν φάκελο προορισμού"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "Αποτυχία εκκίνησης επεξεργασίας OCR"
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr "Η προηγούμενη επεξεργασία διακόπτεται ακόμη. Δοκιμάστε ξανά σε λίγο."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "Το OCR μπορεί να ξεκινήσει μόλις οι εικόνες μετατραπούν σε PDF"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Εκκίνηση…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "Αποτυχία εκκίνησης επεξεργασίας OCR"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -680,6 +978,27 @@ msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "Δεν ήταν δυνατή η ανάγνωση της σελίδας {pages}: {cause}"
 msgstr[1] "Δεν ήταν δυνατή η ανάγνωση των σελίδων {pages}: {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"Η σελίδα {pages} έχει ήδη επίπεδο κειμένου OCR και έμεινε αμετάβλητη. "
+"Ενεργοποιήστε το «Αντικατάσταση υπάρχοντος OCR» για να διαβαστεί ξανά."
+msgstr[1] ""
+"Οι σελίδες {pages} έχουν ήδη επίπεδο κειμένου OCR και έμειναν αμετάβλητες. "
+"Ενεργοποιήστε το «Αντικατάσταση υπάρχοντος OCR» για να διαβαστούν ξανά."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Μη υποστηριζόμενο ή κατεστραμμένο αρχείο εικόνας."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -715,6 +1034,13 @@ msgstr[0] "{count} σελίδα επανακωδικοποιήθηκε με JBIG
 msgstr[1] "{count} σελίδες επανακωδικοποιήθηκαν με JBIG2"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} σελίδα επανακωδικοποιήθηκε με CCITT G4"
+msgstr[1] "{count} σελίδες επανακωδικοποιήθηκαν με CCITT G4"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "Μετατροπή σε PDF/A..."
 
@@ -724,17 +1050,43 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Αποθηκεύτηκε ως κανονικό PDF, όχι ως PDF/A: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Έμεινε ως είχε, με τη δική του δήλωση PDF/A, και δεν μετατράπηκε σε PDF/A: "
+"{reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Διαχωρισμός PDF με βάση το όριο μεγέθους..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Μη υποστηριζόμενο ή κατεστραμμένο αρχείο εικόνας."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "δεν ήταν δυνατή η προσθήκη του επιπέδου κειμένου"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "χρησιμοποιεί χρώματα CMYK χωρίς χρωματικό προφίλ CMYK"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "χρησιμοποιεί γραμματοσειρές που δεν είναι ενσωματωμένες"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "περιέχει JavaScript"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "περιέχει ενσωματωμένα αρχεία"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "είναι κρυπτογραφημένο"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "η χρωματική πρόθεση εξόδου του δεν είναι RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -755,22 +1107,13 @@ msgid "image {number} of {count}: {cause}"
 msgstr "εικόνα {number} από {count}: {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"Η σελίδα {page} διαθέτει ήδη επίπεδο κειμένου OCR και έμεινε αμετάβλητη. "
-"Ενεργοποιήστε την «Αντικατάσταση υπάρχοντος OCR» για να την επεξεργαστείτε "
-"ξανά."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Εξαγωγή εικόνων..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "Ανάλυση δομής PDF..."
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr ""
+"Δεν βρέθηκαν εικόνες για ανάγνωση. Το αρχείο διατηρεί το δικό του κείμενο."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -791,6 +1134,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Δεν βρέθηκε το αρχείο. Μετακινήθηκε ή διαγράφηκε;"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Δεν βρέθηκε το {name}. Μήπως μετακινήθηκε ή διαγράφηκε;"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Δεν έχετε δικαίωμα ανάγνωσης του {name}."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Αδυναμία εγγραφής σε αυτόν τον φάκελο. Επιλέξτε διαφορετική τοποθεσία."
 
@@ -804,12 +1157,142 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "Το αρχείο PDF φαίνεται κατεστραμμένο ή μη έγκυρο: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Σελίδες εκτός εγγράφου ({total} σελίδα): {pages}"
+msgstr[1] "Σελίδες εκτός εγγράφου ({total} σελίδες): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Δεν υπάρχουν εύρη σελίδων για διαίρεση"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Εύρη εκτός εγγράφου ({total} σελίδα): {ranges}"
+msgstr[1] "Εύρη εκτός εγγράφου ({total} σελίδες): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Εύρη που δόθηκαν περισσότερες από μία φορές: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Δεν παρέχονται αρχεία εισόδου."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Δεν δόθηκαν αναγνώσιμα αρχεία εισόδου."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "Συγχωνεύτηκε {count} αρχείο σε {pages}"
+msgstr[1] "Συγχωνεύτηκαν {count} αρχεία σε {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Δεν υπάρχουν σελίδες για εξαγωγή"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "Εξήχθη {count} σελίδα"
+msgstr[1] "Εξήχθησαν {count} σελίδες"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Δεν υπάρχουν σελίδες για διαγραφή"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Δεν είναι δυνατή η διαγραφή όλων των σελίδων του εγγράφου"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "Διαγράφηκε {count} σελίδα, υπόλοιπο: {remaining}"
+msgstr[1] "Διαγράφηκαν {count} σελίδες, υπόλοιπο: {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Δεν υπάρχουν σελίδες για εισαγωγή"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"Η θέση {position} είναι εκτός εγγράφου (1 έως {last} ή 0 για προσθήκη στο "
+"τέλος)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "Εισήχθη {count} σελίδα στη θέση {position}"
+msgstr[1] "Εισήχθησαν {count} σελίδες στη θέση {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Οι σελίδες περιστρέφονται κατά 90, 180 ή 270 μοίρες, όχι κατά {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Δεν χρειάζεται περιστροφή"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Δεν υπάρχουν σελίδες για περιστροφή"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "Περιστράφηκε {count} σελίδα κατά {angle}°"
+msgstr[1] "Περιστράφηκαν {count} σελίδες κατά {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr "Ήδη συμπαγές στα {size:.2f} MB: αποθηκεύτηκε αμετάβλητο αντίγραφο"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr ""
+"Συμπιέστηκε: {before:.2f} MB → {after:.2f} MB ({percent:.1f}% μικρότερο)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "λείπουν: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "επαναλαμβάνονται: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"Η σειρά πρέπει να περιέχει τη σελίδα του εγγράφου ({total}) μία φορά: "
+"{problems}"
+msgstr[1] ""
+"Η σειρά πρέπει να περιέχει καθεμία από τις {total} σελίδες μία φορά: "
+"{problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "Αναδιατάχθηκε {count} σελίδα"
+msgstr[1] "Αναδιατάχθηκαν {count} σελίδες"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -843,11 +1326,16 @@ msgstr "Έλλειψη μνήμης κατά την επεξεργασία {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Αποθηκεύτηκε ως {path}, αλλά η επεξεργασία σταμάτησε: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "Η επεξεργασία ακυρώθηκε από τον χρήστη κατά την επεξεργασία του αρχείου: {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Δεν ήταν δυνατή η επεξεργασία καμίας σελίδας."
 
@@ -858,11 +1346,6 @@ msgstr "Σφάλμα κατά την επεξεργασία {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Σφάλμα: Το αρχείο δεν βρέθηκε ή είναι μη έγκυρο: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Επεξεργάστηκε το {filename}: Σελίδες: {pages} · Λέξεις: {words}"
 
@@ -870,11 +1353,6 @@ msgstr "Επεξεργάστηκε το {filename}: Σελίδες: {pages} · �
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Δεν ήταν δυνατός ο προσδιορισμός του καταλόγου εξόδου για {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Σφάλμα κατά τη δημιουργία διαδρομής εξόδου για {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -925,25 +1403,25 @@ msgid "Image file is too large to process safely."
 msgstr "Το αρχείο εικόνας είναι πολύ μεγάλο για ασφαλή επεξεργασία."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Δεν υπάρχει διαθέσιμος υποστηριζόμενος αποκωδικοποιητής εικόνας."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "Οι διαστάσεις της εικόνας υπερβαίνουν το καθορισμένο όριο ασφαλείας."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Μη υποστηριζόμενη μορφή εικόνας."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Οι κινούμενες ή πολυσέλιδες εικόνες δεν υποστηρίζονται."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "Οι διαστάσεις της εικόνας υπερβαίνουν το καθορισμένο όριο ασφαλείας."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Το αρχείο εικόνας άλλαξε κατά την ανάγνωσή του. Δοκιμάστε ξανά."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Παρέχεται κενή διαδρομή αρχείου"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Δεν είναι υπάρχον κανονικό αρχείο: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -964,15 +1442,6 @@ msgid "No valid files were found to add"
 msgstr "Δεν βρέθηκαν έγκυρα αρχεία για προσθήκη."
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Παρέχεται κενή διαδρομή αρχείου"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "Το αρχείο δεν υπάρχει: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Το αρχείο είναι ήδη στη λίστα: {0}"
@@ -981,23 +1450,6 @@ msgstr "Το αρχείο είναι ήδη στη λίστα: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Προσθήκη έγκυρου αρχείου: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "Αποθηκεύτηκε {count} επιλεγμένο αρχείο"
-msgstr[1] "Αποθηκεύτηκαν {count} επιλεγμένα αρχεία"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Σφάλμα κατά την αποθήκευση των επιλεγμένων αρχείων: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Σφάλμα κατά τη φόρτωση των επιλεγμένων αρχείων: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1099,15 +1551,17 @@ msgid "Remote locations are not supported"
 msgstr "Οι απομακρυσμένες τοποθεσίες δεν υποστηρίζονται."
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Ακύρωση"
+msgid "File Already Exists"
+msgstr "Το αρχείο υπάρχει ήδη"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "Το αρχείο '{0}' υπάρχει ήδη. Τι θα θέλατε να κάνετε;"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Αντικατάσταση"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1178,8 +1632,17 @@ msgstr "Εξαγωγή επιλεγμένων αρχείων…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Ακυρώθηκε — αποθηκεύτηκε {ok} από {total}"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Ακυρώθηκε: αποθηκεύτηκαν {ok} από {total} αρχείο"
+msgstr[1] "Ακυρώθηκε: αποθηκεύτηκαν {ok} από {total} αρχεία"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Αποθηκεύτηκαν: {ok} · Απέτυχε {n} αρχείο"
+msgstr[1] "Αποθηκεύτηκαν: {ok} · Απέτυχαν {n} αρχεία"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1261,15 +1724,7 @@ msgstr "Αρχεία εξόδου"
 msgid "Selected: {count}"
 msgstr "Επιλεγμένο: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} σελίδα"
-msgstr[1] "{count} σελίδες"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Άνοιγμα του επεξεργασμένου αρχείου"
 
@@ -1328,11 +1783,11 @@ msgstr "Διόρθωση προσανατολισμού σελίδας"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Ανιχνεύει και διορθώνει ανεστραμμένες ή πλάγιες σελίδες, περιστρέφοντάς τες "
-"αυτόματα στον σωστό προσανατολισμό."
+"Εντοπίζει σελίδες γυρισμένες στο πλάι και τις ισιώνει, διαβάζοντας κάθε "
+"σελίδα και με τους δύο προσανατολισμούς για να επιλέξει την κατεύθυνση."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1376,6 +1831,44 @@ msgstr ""
 "σας. Κάθε μία διορθώνει ένα συγκεκριμένο πρόβλημα."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Επικολλήθηκαν πολλές εικόνες"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Επικολλήσατε {count} εικόνα. Πώς θα θέλατε να την προσθέσετε;"
+msgstr[1] "Επικολλήσατε {count} εικόνες. Πώς θα θέλατε να τις προσθέσετε;"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Αφέθηκαν πολλές εικόνες"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Αποθέσατε {count} εικόνα. Πώς θέλετε να την προσθέσετε;"
+msgstr[1] "Αποθέσατε {count} εικόνες. Πώς θέλετε να τις προσθέσετε;"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Επιλέχθηκαν πολλές εικόνες"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Επιλέξατε {count} εικόνα. Πώς θα θέλατε να την προσθέσετε;"
+msgstr[1] "Επιλέξατε {count} εικόνες. Πώς θα θέλατε να τις προσθέσετε;"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Σφάλμα κατά την προσθήκη αρχείων"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Δημιουργία ξεχωριστών PDF"
 
@@ -1385,14 +1878,27 @@ msgstr "Συγχώνευση σε ένα PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "Συγχωνεύτηκε {count} εικόνα σε ένα PDF"
-msgstr[1] "Συγχωνεύτηκαν {count} εικόνες σε ένα PDF"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Δεν ήταν δυνατή η ανάγνωση της εικόνας {files}"
+msgstr[1] "Δεν ήταν δυνατή η ανάγνωση των εικόνων {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Σφάλμα συγχώνευσης εικόνων"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Επιστρέψτε στην ουρά για να προσθέσετε: {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} και {count} ακόμη"
+msgstr[1] "{names} και {count} ακόμη"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Ήδη στην ουρά: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1406,23 +1912,6 @@ msgstr "Εξαγωγή Κειμένου"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Αποτυχία αποθήκευσης"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "Το αρχείο υπάρχει ήδη"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "Το αρχείο '{0}' υπάρχει ήδη. Τι θα θέλατε να κάνετε;"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Αντικατάσταση"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Αυτόματη μετονομασία"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1445,23 +1934,8 @@ msgid "PDFs and Images"
 msgstr "PDF και εικόνες"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Σφάλμα κατά την προσθήκη αρχείων"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Δεν επιλέχθηκαν έγκυρα αρχεία."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Επιλέχθηκαν πολλές εικόνες"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Επιλέξατε {count} εικόνα. Πώς θα θέλατε να την προσθέσετε;"
-msgstr[1] "Επιλέξατε {count} εικόνες. Πώς θα θέλατε να τις προσθέσετε;"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1474,6 +1948,23 @@ msgstr "Σφάλμα κατά την επιλογή του φακέλου προ
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Επιλέχθηκε φάκελος προορισμού"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Ιστορικό επεξεργασίας"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Επαναφορά Ρυθμίσεων"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Συντομεύσεις πληκτρολογίου"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Σχετικά"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1506,21 +1997,6 @@ msgstr "Προβολή λίστας (κλικ για πλέγμα)"
 msgid "Menu"
 msgstr "Μενού"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Επαναφορά Ρυθμίσεων"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Συντομεύσεις πληκτρολογίου"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Σχετικά"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Εκκαθάριση ουράς αρχείων;"
@@ -1537,6 +2013,10 @@ msgid "Grid view (click for list)"
 msgstr "Προβολή πλέγματος (κλικ για λίστα)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Μετατροπή εικόνων…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Έναρξη επεξεργασίας OCR"
 
@@ -1547,11 +2027,26 @@ msgstr ""
 "Το OCR δεν είναι διαθέσιμο. Εγκαταστήστε την απαιτούμενη μηχανή και "
 "επανεκκινήστε την εφαρμογή."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Δεν έχουν επεξεργαστεί αρχεία ακόμη"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Κάθε αρχείο που επεξεργάζεστε με OCR εμφανίζεται εδώ."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Δεν βρέθηκε εικόνα στο πρόχειρο."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Οι επικολλημένες εικόνες περιορίζονται στα {limit} megapixel. Ανοίξτε "
+"καλύτερα το αρχείο"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Δεν ήταν δυνατή η ανάγνωση της εικόνας από το πρόχειρο"
 
@@ -1625,6 +2120,14 @@ msgid "Open an image file"
 msgstr "Άνοιγμα αρχείου εικόνας"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Δεν ήταν δυνατή η ανάγνωση της εικόνας. Δοκιμάστε ξανά."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της εικόνας"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Άνοιγμα εικόνας για OCR"
 
@@ -1642,7 +2145,8 @@ msgstr "Δεν ήταν δυνατό το άνοιγμα της επιλεγμέ
 msgid "Could not copy text to the clipboard"
 msgstr "Δεν ήταν δυνατή η αντιγραφή του κειμένου στο πρόχειρο"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Αντιγράφηκε στο πρόχειρο"
 
@@ -1777,8 +2281,9 @@ msgid "Select all pages"
 msgstr "Επιλογή όλων των σελίδων"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Αποθήκευση και κλείσιμο"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Αποθήκευση"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1819,8 +2324,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Σύρετε εξωτερικά αρχεία στον επεξεργαστή για προσθήκη"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Χρησιμοποιήστε το μενού για συμπίεση ή διαίρεση εγγράφων"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Χρησιμοποιήστε την πλαϊνή γραμμή για συμπίεση ή διαίρεση εγγράφων"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1834,6 +2339,17 @@ msgstr "Εμφάνιση κατά το άνοιγμα του επεξεργασ�
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Αποτυχία προσθήκης αρχείου {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "Δεν υπάρχει εικόνα ή PDF στο πρόχειρο"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση της επικολλημένης εικόνας: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1951,23 +2467,22 @@ msgstr "Αποτυχία προετοιμασίας εγγράφου για δι
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Η διαίρεση απέτυχε: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Αρχεία που δημιουργήθηκαν: {parts} · Σελίδες: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Η διαίρεση απέτυχε: {}"
+msgid "Splitting…"
+msgstr "Διαίρεση…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "Επεξεργαστής PDF - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr ""
-"Δεν ήταν δυνατό το άνοιγμα του αρχείου PDF ή το αρχείο δεν περιέχει σελίδες."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -2009,6 +2524,15 @@ msgstr ""
 "αποθηκεύστε ξανά."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Δεν ήταν δυνατή η εγγραφή του αρχείου: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Κλείσιμο…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Αποθήκευση…"
 
@@ -2025,6 +2549,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Αποθηκεύτηκε: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "Συμπεριλάβετε τουλάχιστον μία σελίδα για να αποθηκευτεί το PDF."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2176,10 +2704,6 @@ msgid "Save changes and go back"
 msgstr "Αποθήκευση αλλαγών και επιστροφή"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Τρέχον αρχείο"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Κατάσταση εγγράφου"
 
@@ -2282,27 +2806,12 @@ msgid "Include this page in the final document"
 msgstr "Συμπεριλάβετε αυτή τη σελίδα στο τελικό έγγραφο"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Συμπερίληψη σελίδας {} στο τελικό έγγραφο"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Γυρίστε αυτή τη σελίδα αριστερά"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Περιστροφή σελίδας {} αριστερά"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Γυρίστε αυτή τη σελίδα προς τα δεξιά"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Περιστροφή σελίδας {} δεξιά"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2317,17 +2826,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Κατοπτρισμός αυτής της σελίδας (Οριζόντια/Κατακόρυφα)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Κατοπτρισμός σελίδας {}"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Αποθήκευση σελίδας ως εικόνα"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Αποθήκευση σελίδας ως PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, σελίδα {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Συμπερίληψη σελίδας {} στο τελικό έγγραφο"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Περιστροφή σελίδας {} αριστερά"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Περιστροφή σελίδας {} δεξιά"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Κατοπτρισμός σελίδας {}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2355,10 +2884,6 @@ msgid "PDF Output Options"
 msgstr "Επιλογές εξόδου PDF"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Αποθήκευση"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
 msgstr "Προεπισκόπηση"
 
@@ -2384,11 +2909,12 @@ msgstr "Προειδοποίηση"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Για να αντικαταστήσετε τα αρχικά αρχεία, ενεργοποιήστε επίσης την επιλογή "
-"«Αντικατάσταση υπαρχόντων αρχείων» παρακάτω και αποθηκεύστε στον ίδιο φάκελο."
+"Αν υπάρχει ήδη αρχείο με αυτό το όνομα στον φάκελο εξόδου, στο νέο όνομα "
+"προστίθεται -1. Για να αντικατασταθεί, ενεργοποιήστε επίσης το "
+"«Αντικατάσταση υπαρχόντων αρχείων» παρακάτω"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2781,27 +3307,12 @@ msgstr "Αποτυχία ανοίγματος επεξεργαστή PDF"
 msgid "Changes saved"
 msgstr "Οι αλλαγές αποθηκεύτηκαν"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Αφέθηκαν πολλές εικόνες"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Αποθέσατε {count} εικόνα. Πώς θέλετε να την προσθέσετε;"
-msgstr[1] "Αποθέσατε {count} εικόνες. Πώς θέλετε να τις προσθέσετε;"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "{count} αρχείο στην ουρά"
 msgstr[1] "{count} αρχεία στην ουρά"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Όλα τα αρχεία αφαιρέθηκαν από την ουρά"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2829,11 +3340,6 @@ msgid "Settings restored to defaults"
 msgstr "Οι ρυθμίσεις επαναφέρθηκαν στις προεπιλογές"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "{active} από {total} ενεργοποιημένα"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Διατήρηση πρωτοτύπου"
 
@@ -2860,6 +3366,11 @@ msgstr "Μέγιστη (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Ασπρόμαυρη"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "{active} από {total} ενεργοποιημένα"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2935,11 +3446,6 @@ msgstr "Πρόοδος επεξεργασίας OCR"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Προετοιμασία επεξεργασίας..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3042,12 +3548,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"Η επεξεργασία OCR ολοκληρώθηκε για αυτό το αρχείο, αλλά το κείμενο που "
-"εξήχθη δεν βρέθηκε."
+msgid "No Text Found"
+msgstr "Δεν βρέθηκε κείμενο"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "Το OCR ολοκληρώθηκε για αυτό το αρχείο, αλλά δεν βρέθηκε κείμενο."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3200,11 +3706,6 @@ msgstr "Δεν ήταν δυνατή η φόρτωση της μηχανής OCR
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "Δεν ήταν δυνατό το άνοιγμα του {name}: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "Το αρχείο CSS δεν βρέθηκε: {0}"
 
@@ -3220,6 +3721,10 @@ msgstr "Τα προσαρμοσμένα στυλ CSS φορτώθηκαν."
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Κύρια προβολή"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Μετατροπή εικόνων σε PDF"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3239,6 +3744,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Δεν είναι δυνατός ο προσδιορισμός του ελεύθερου χώρου: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3249,6 +3759,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Δεν υπάρχει δικαίωμα εγγραφής για τον φάκελο: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Δεν ήταν δυνατή η ανάγνωση των αρχείων από το πρόχειρο"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3262,19 +3776,13 @@ msgstr[0] "Προστέθηκε {count} αρχείο από το πρόχειρ�
 msgstr[1] "Προστέθηκαν {count} αρχεία από το πρόχειρο"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Επικολλήθηκαν πολλές εικόνες"
+msgid "Image from clipboard added"
+msgstr "Η εικόνα από το πρόχειρο προστέθηκε."
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Επικολλήσατε {count} εικόνα. Πώς θα θέλατε να την προσθέσετε;"
-msgstr[1] "Επικολλήσατε {count} εικόνες. Πώς θα θέλατε να τις προσθέσετε;"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "Η εικόνα από το πρόχειρο προστέθηκε."
+msgid "Pasted image {time}"
+msgstr "Επικολλημένη εικόνα {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

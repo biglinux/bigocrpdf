@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Icelandic\n"
@@ -25,6 +25,35 @@ msgid ""
 "from {path}."
 msgstr ""
 "OCR-vélin {worker} er ekki uppsett eða líkanaskrár hennar vantar í {path}."
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "Krafist er GTK {required} eða nýrri útgáfu (fannst: {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr "Krafist er libadwaita {required} eða nýrri útgáfu (fannst: {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Villa: óstutt myndrænt umhverfi:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Villa: enginn myndrænn skjár er tiltækur"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Villa: nauðsynlega pakka vantar: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr ""
+"Settu upp GTK {gtk} eða nýrri útgáfu og libadwaita {adw} eða nýrri útgáfu"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
@@ -44,6 +73,45 @@ msgstr "Virkja villuleitarham"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Virkja ítarlegt úttak"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Hætta og henda breytingum?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"Breytingar í þessum ritli eru ekki vistaðar:\n"
+"{editors}"
+msgstr[1] ""
+"Breytingar í þessum ritlum eru ekki vistaðar:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Hætta við"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Henda og hætta"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (enn verið að bæta við skrám)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -67,13 +135,6 @@ msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "Samsett PDF ({count} skrá)"
 msgstr[1] "Samsett PDF ({count} skrár)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "{count} skrá bætt við frá skipanalínunni"
-msgstr[1] "{count} skrár bættar við frá skipanalínunni"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -110,6 +171,16 @@ msgstr ""
 msgid "Close"
 msgstr "Loka"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Bæti við síðum…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "Gat ekki opnað {name}: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Skrá"
@@ -127,7 +198,6 @@ msgstr "Líma úr klippiborði"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Hætta"
 
@@ -159,7 +229,6 @@ msgstr "Flýtileiðir"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Hjálp"
 
@@ -191,6 +260,146 @@ msgstr "Þróunaraðilar"
 msgid "Powered by"
 msgstr "Knúið af"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Villa: {path} fannst ekki"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Villa: {path} er ekki skrá"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Villa: úttakið myndi skrifa yfir {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Villa: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr "Villa: {path} er ekki PDF-skrá; opnaðu myndir með 'bigocrpdf --edit'"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "Gat ekki opnað PDF-skrá eða skráin inniheldur engar síður."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr "{json} lýsir ekki {pdf}; flyt út úr textalagi PDF-skrárinnar í staðinn"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Vistað: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "Mistókst eftir {seconds:.1f} sek.: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"--sidecar-json þarf eina PDF-úttaksskrá; stærðarmörkin bjuggu til {count} "
+"hluta og uppbyggt OCR passar ekki við hann"
+msgstr[1] ""
+"--sidecar-json þarf eina PDF-úttaksskrá; stærðarmörkin bjuggu til {count} "
+"hluta og uppbyggt OCR passar ekki við þá"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"--sidecar-json bjó ekkert til: uppbyggt OCR nær ekki yfir allar síður "
+"úttaksins"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "--sidecar-json var ekki skrifað: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Ógild síðutilgreining '{part}'. Notaðu tölur og bil eins og '1-5' eða "
+"'1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Ógild biltilgreining '{part}'. Notaðu tölur og bil eins og '1-5' eða '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr "Ógild síðuröð '{order}'. Teldu upp síðunúmer eins og '3,1,2'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "{option} verður að vera að minnsta kosti {minimum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "{option} verður að vera á milli {minimum} og {maximum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} tilgreinir enga síðu"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "--save-preprocessed virkar aðeins með --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "Ekki er hægt að nota --sidecar-json með --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "--size verður að vera endanleg tala stærri en 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix er upphaf skráarheitis og má ekki innihalda '/'"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"--preserve-text-layout les textalag PDF-skrárinnar og því er ekki hægt að "
+"nota það með --from-json"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - heildstætt verkfærasafn fyrir PDF."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Ítarleg skráning (DEBUG)"
@@ -212,8 +421,12 @@ msgid "Output PDF file"
 msgstr "PDF-úttaksskrá"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
-msgstr "Síður til vinnslu (t.d. '7', '3-10', '1,3,7'). Sjálfgefið: allar."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
+msgstr ""
+"Síður til að vinna (t.d. '7', '3-10', '1,3,7'); aðeins þessar síður eru "
+"skrifaðar í úttakið. Sjálfgefið: allar."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -236,8 +449,16 @@ msgid "Process all pages as image-only (for editor-merged files)."
 msgstr "Vinna allar síður sem myndir (fyrir sameinaðar skrár)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "PDF textameðferðarstilling (sjálfgefið: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Hvernig farið er með síður sem þegar innihalda texta: 'auto' heldur texta "
+"sem hægt er að treysta og les afganginn; 'auto_verified' les allar síður og "
+"notar fyrirliggjandi texta í hverri línu sem lesturinn staðfestir; 'ocr' les "
+"allar síður sem mynd. 'geometric' er annað heiti á 'auto'. Sjálfgefið: auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -308,8 +529,10 @@ msgid "Remove dark borders"
 msgstr "Fjarlægja dökkar brúnir"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Virkja gamaldags útlit (sepía/SH)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr "Virkja gamaldags útlit: örlítið mýkt, eða svarthvítt með --vintage-bw."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -337,8 +560,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Myndsnið í úttaks-PDF. Sjálfgefið: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Myndgæði fyrir JPEG/WebP (1-95, sjálfgefið: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "Myndgæði fyrir JPEG (1-95, sjálfgefið: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -527,6 +750,66 @@ msgstr "Opna gagnvirkan grafískan ritil"
 msgid "PDF file to edit"
 msgstr "PDF-skrá til að breyta"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} síða"
+msgstr[1] "{count} síður"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "Skipt í {count} hluta (alls {pages})"
+msgstr[1] "Skipt í {count} hluta (alls {pages})"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Skrá:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Síður:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Stærð:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} bæti)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Útgáfa:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Dulritað:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Já"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Nei"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Titill:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Höfundur:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Gert af:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "Bættu OCR við PDF-skjölin þín til að gera þau leitanleg"
@@ -559,7 +842,6 @@ msgid "Some files were not processed"
 msgstr "Sumar skrár voru ekki unnar"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Vistað: {ok}; mistök: {n}"
@@ -590,12 +872,20 @@ msgid "Please select a destination folder"
 msgstr "Vinsamlegast veldu áfangamöppu"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "Ekki tókst að hefja OCR-vinnslu"
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr "Enn er verið að stöðva fyrri vinnslu. Reyndu aftur eftir smástund."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "OCR getur hafist þegar myndunum hefur verið breytt í PDF"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Byrjar…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "Ekki tókst að hefja OCR-vinnslu"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -671,6 +961,27 @@ msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "Ekki tókst að lesa bls. {pages}: {cause}"
 msgstr[1] "Ekki tókst að lesa síður {pages}: {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"Síða {pages} er þegar með OCR-textalag og var látin óbreytt. Virkjaðu "
+"„Skipta út núverandi OCR“ til að lesa hana aftur."
+msgstr[1] ""
+"Síður {pages} eru þegar með OCR-textalag og voru látnar óbreyttar. Virkjaðu "
+"„Skipta út núverandi OCR“ til að lesa þær aftur."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Óstudd eða skemmd myndaskrá."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -706,6 +1017,13 @@ msgstr[0] "{count} síða endurkóðuð með JBIG2"
 msgstr[1] "{count} síður endurkóðaðar með JBIG2"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} síða endurkóðuð með CCITT G4"
+msgstr[1] "{count} síður endurkóðaðar með CCITT G4"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "Að breyta í PDF/A..."
 
@@ -715,17 +1033,42 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Vistað sem venjulegt PDF, ekki PDF/A: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Látið óbreytt, með eigin PDF/A-yfirlýsingu; ekki breytt í PDF/A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Að skipta PDF eftir stærðarmörkum..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Óstudd eða skemmd myndaskrá."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "ekki tókst að bæta við textalagi"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "það notar CMYK-liti án CMYK-litasniðs"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "það notar letur sem eru ekki ívafin"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "það inniheldur JavaScript"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "það inniheldur ívafðar skrár"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "það er dulritað"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "úttakslitasnið þess (output intent) er ekki RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -746,21 +1089,12 @@ msgid "image {number} of {count}: {cause}"
 msgstr "mynd {number} af {count}: {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"Síða {page} er þegar með OCR-textalag og var skilin eftir óbreytt. Virkjaðu "
-"„Skipta út núverandi OCR“ til að vinna hana aftur."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Að draga út myndir..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "Greini uppbyggingu PDF..."
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr "Engar myndir fundust til að lesa; skráin heldur eigin texta."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -781,6 +1115,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Skráin fannst ekki. Var hún færð eða henni eytt?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Fann ekki {name}. Var skráin færð eða henni eytt?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Þú hefur ekki heimild til að lesa {name}."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Get ekki skrifað í þessa möppu. Veldu annan stað."
 
@@ -794,12 +1138,141 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF-skráin virðist vera skemmd eða ógild: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Síður utan skjalsins ({total} síða): {pages}"
+msgstr[1] "Síður utan skjalsins ({total} síður): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Engin síðubil til að skipta"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Bil utan skjalsins ({total} síða): {ranges}"
+msgstr[1] "Bil utan skjalsins ({total} síður): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Bil gefin oftar en einu sinni: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Engar inntaksskrár gefnar."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Engar læsilegar inntaksskrár voru gefnar upp."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "Sameinaði {count} skrá, alls {pages}"
+msgstr[1] "Sameinaði {count} skrár, alls {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Engar síður til að draga út"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "Dró út {count} síðu"
+msgstr[1] "Dró út {count} síður"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Engar síður til að eyða"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Ekki er hægt að eyða öllum síðum skjalsins"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "Eyddi {count} síðu, eftir: {remaining}"
+msgstr[1] "Eyddi {count} síðum, eftir: {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Engar síður til að setja inn"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"Staðsetning {position} er utan skjalsins (1 til {last}, eða 0 til að bæta "
+"aftast við)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "Setti inn {count} síðu í stöðu {position}"
+msgstr[1] "Setti inn {count} síður í stöðu {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Síðum er snúið um 90, 180 eða 270 gráður, ekki {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Ekki þarf að snúa"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Engar síður til að snúa"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "Sneri {count} síðu um {angle}°"
+msgstr[1] "Sneri {count} síðum um {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr "Þegar þjappað ({size:.2f} MB): óbreytt afrit vistað"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr "Þjappað úr {before:.2f} MB í {after:.2f} MB ({percent:.1f}% minna)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "vantar: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "endurtekið: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"Röðin verður að telja hverja síðu skjalsins einu sinni ({total} síða): "
+"{problems}"
+msgstr[1] ""
+"Röðin verður að telja hverja síðu skjalsins einu sinni ({total} síður): "
+"{problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "Endurraðaði {count} síðu"
+msgstr[1] "Endurraðaði {count} síðum"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -833,10 +1306,15 @@ msgstr "Minnið kláraðist við vinnslu {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Vistað sem {path}, en vinnslan stöðvaðist: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "Notandi hætti við vinnslu meðan unnið var með skrána: {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Ekki tókst að vinna neina síðu."
 
@@ -847,11 +1325,6 @@ msgstr "Villa við að vinna úr {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Villa: Skrá fannst ekki eða er ógild: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Unnið {filename}: Síður: {pages} · Orð: {words}"
 
@@ -859,11 +1332,6 @@ msgstr "Unnið {filename}: Síður: {pages} · Orð: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Gat ekki ákvarðað úttaksmöppu fyrir {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Villa við að búa til úttaksslóð fyrir {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -914,25 +1382,25 @@ msgid "Image file is too large to process safely."
 msgstr "Myndaskráin er of stór til að vinna hana á öruggan hátt."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Enginn studdur myndafkóðari er tiltækur."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "Víddir myndarinnar fara yfir stillt öryggismörk."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Óstutt myndsnið."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Hreyfimyndir eða margsíðna myndir eru ekki studdar."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "Víddir myndarinnar fara yfir stillt öryggismörk."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Myndaskráin breyttist á meðan hún var lesin. Reyndu aftur."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Tóm skráarslóð gefin upp"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Ekki fyrirliggjandi venjuleg skrá: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -953,15 +1421,6 @@ msgid "No valid files were found to add"
 msgstr "Engar gildar skrár fundust til að bæta við"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Tóm skráarslóð gefin upp"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "Skráin er ekki til: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Skráin er þegar á listanum: {0}"
@@ -970,23 +1429,6 @@ msgstr "Skráin er þegar á listanum: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Bæti við gildri skrá: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "{count} valin skrá vistuð"
-msgstr[1] "{count} valdar skrár vistaðar"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Villa við að vista valdar skrár: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Villa við að hlaða valdar skrár: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1085,15 +1527,17 @@ msgid "Remote locations are not supported"
 msgstr "Fjarstaðsetningar eru ekki studdar"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Hætta við"
+msgid "File Already Exists"
+msgstr "Skrá er þegar til"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "Skráin '{0}' er þegar til. Hvað viltu gera?"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Yfirskrifa"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1164,8 +1608,17 @@ msgstr "Útflutningur á valdum skrám…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Hætt við — vistað {ok} af {total}"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Hætt við: vistaði {ok} af {total} skrá"
+msgstr[1] "Hætt við: vistaði {ok} af {total} skrám"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Vistaði {ok}; {n} skrá mistókst"
+msgstr[1] "Vistaði {ok}; {n} skrár mistókust"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1247,15 +1700,7 @@ msgstr "Úttaksskrár"
 msgid "Selected: {count}"
 msgstr "Valið: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} síða"
-msgstr[1] "{count} síður"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Opna unnu skrána"
 
@@ -1314,11 +1759,11 @@ msgstr "Leiðrétta stefnu síðna"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Greinir og lagar síður sem eru á hvolfi eða á hliðinni, og snýr þeim "
-"sjálfvirkt á réttan hátt."
+"Greinir síður sem snúa á hlið og réttir þær við, og les hverja síðu í báðar "
+"áttir til að velja stefnuna."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1360,6 +1805,44 @@ msgstr ""
 "þeirra lagar ákveðið vandamál."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Margar myndir límdar inn"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Þú límdir inn {count} mynd. Hvernig viltu bæta henni við?"
+msgstr[1] "Þú límdir inn {count} myndir. Hvernig viltu bæta þeim við?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Margar myndir dregnar inn"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Þú slepptir {count} mynd hér. Hvernig viltu bæta henni við?"
+msgstr[1] "Þú slepptir {count} myndum hér. Hvernig viltu bæta þeim við?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Margar myndir valdar"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Þú valdir {count} mynd. Hvernig viltu bæta henni við?"
+msgstr[1] "Þú valdir {count} myndir. Hvernig viltu bæta þeim við?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Villa við að bæta við skrám"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Búa til aðskildar PDF-skrár"
 
@@ -1369,14 +1852,27 @@ msgstr "Sameina í eina PDF-skrá"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "{count} mynd sameinuð í eitt PDF"
-msgstr[1] "{count} myndir sameinaðar í eitt PDF"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Gat ekki lesið myndina {files}"
+msgstr[1] "Gat ekki lesið myndirnar {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Villa við að sameina myndir"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Farðu aftur í biðröðina til að bæta við {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} og {count} í viðbót"
+msgstr[1] "{names} og {count} í viðbót"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Þegar í biðröð: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1390,23 +1886,6 @@ msgstr "Textaútdráttur"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Vistun mistókst"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "Skrá er þegar til"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "Skráin '{0}' er þegar til. Hvað viltu gera?"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Yfirskrifa"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Sjálfvirk endurnefning"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1429,23 +1908,8 @@ msgid "PDFs and Images"
 msgstr "PDF-skjöl og myndir"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Villa við að bæta við skrám"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Engar gildar skrár voru valdar."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Margar myndir valdar"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Þú valdir {count} mynd. Hvernig viltu bæta henni við?"
-msgstr[1] "Þú valdir {count} myndir. Hvernig viltu bæta þeim við?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1458,6 +1922,23 @@ msgstr "Villa við val á áfangamöppu"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Áfangamappa valin"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "Vinnsluferill"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Endurstilla stillingar"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Flýtileiðir"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Um forritið"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1490,21 +1971,6 @@ msgstr "Listayfirlit (smelltu fyrir reitayfirlit)"
 msgid "Menu"
 msgstr "Valmynd"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Endurstilla stillingar"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Flýtileiðir"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Um forritið"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Tæma skráabiðröð?"
@@ -1521,6 +1987,10 @@ msgid "Grid view (click for list)"
 msgstr "Reitayfirlit (smelltu fyrir lista)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Umbreyti myndum…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Hefja OCR-vinnslu"
 
@@ -1529,11 +1999,25 @@ msgid ""
 "OCR is unavailable. Install the required engine and restart the application."
 msgstr "OCR er ekki tiltækt. Settu upp nauðsynlega vél og endurræstu forritið."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Engar skrár unnar enn"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Hver skrá sem þú vinnur með OCR birtist hér."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Engin mynd fannst í klippiborðinu."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Límdar myndir mega mest vera {limit} megapixlar; opnaðu skrána í staðinn"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Gat ekki lesið myndina af klippiborðinu"
 
@@ -1606,6 +2090,14 @@ msgid "Open an image file"
 msgstr "Opna myndaskrá"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Ekki tókst að lesa myndina. Reyndu aftur."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Ekki tókst að lesa myndina"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Opna mynd til OCR"
 
@@ -1623,7 +2115,8 @@ msgstr "Gat ekki opnað valda mynd"
 msgid "Could not copy text to the clipboard"
 msgstr "Gat ekki afritað texta á klippiborðið"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Afritað á klippiborð"
 
@@ -1754,8 +2247,9 @@ msgid "Select all pages"
 msgstr "Velja allar síður"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Vista og loka"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Vista"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1796,8 +2290,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Dragðu ytri skrár á ritilinn til að bæta þeim við"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Notaðu valmyndina til að þjappa eða skipta skjölum"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Notaðu hliðarstikuna til að þjappa eða skipta skjölum"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1811,6 +2305,17 @@ msgstr "Sýna þegar ritill opnast"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Ekki tókst að bæta við skrá {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "Engin mynd eða PDF á klippiborðinu"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Ekki tókst að lesa límdu myndina: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1926,22 +2431,22 @@ msgstr "Tókst ekki að undirbúa skjal til skiptingar."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Skipting mistókst: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Skrár búnar til: {parts} · Síður: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Skipting mistókst: {}"
+msgid "Splitting…"
+msgstr "Skipti…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF-ritill - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "Gat ekki opnað PDF-skrá eða skráin inniheldur engar síður."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -1982,6 +2487,15 @@ msgstr ""
 "enn til og hvort laust pláss sé á diskinum og vistaðu svo aftur."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Ekki tókst að skrifa skrána: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Loka…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Vista…"
 
@@ -1998,6 +2512,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Vistað: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "Hafðu að minnsta kosti eina síðu með til að vista PDF-skrána."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2147,10 +2665,6 @@ msgid "Save changes and go back"
 msgstr "Vista breytingar og fara til baka"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Núverandi skrá"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Staða skjals"
 
@@ -2252,27 +2766,12 @@ msgid "Include this page in the final document"
 msgstr "Hafa þessa síðu með í lokaskjalinu"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Hafa síðu {} með í lokaskjalinu"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Snúa þessari síðu til vinstri"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Snúa síðu {} til vinstri"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Snúa þessari síðu til hægri"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Snúa síðu {} til hægri"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2287,17 +2786,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Spegla þessa síðu (lárétt/lóðrétt)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Spegla síðu {}"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Vista síðu sem mynd"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Vista síðu sem PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, síða {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Hafa síðu {} með í lokaskjalinu"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Snúa síðu {} til vinstri"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Snúa síðu {} til hægri"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Spegla síðu {}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2322,10 +2841,6 @@ msgstr "Veldu möppu á þessari tölvu til að vista síðuna."
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "PDF-úttaksvalkostir"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Vista"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2353,11 +2868,12 @@ msgstr "Viðvörun"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Til að skipta út upprunalegu skránum skaltu einnig virkja 'Yfirskrifa "
-"núverandi skrár' hér fyrir neðan og vista í sömu möppu"
+"Ef skrá með sama heiti er þegar í úttaksmöppunni fær nýja heitið -1 aftan "
+"við; til að skipta henni út skaltu einnig virkja „Yfirskrifa núverandi "
+"skrár“ hér fyrir neðan"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2746,27 +3262,12 @@ msgstr "Ekki tókst að opna PDF-ritil"
 msgid "Changes saved"
 msgstr "Breytingar vistaðar"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Margar myndir dregnar inn"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Þú slepptir {count} mynd hér. Hvernig viltu bæta henni við?"
-msgstr[1] "Þú slepptir {count} myndum hér. Hvernig viltu bæta þeim við?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "{count} skrá í biðröð"
 msgstr[1] "{count} skrár í biðröð"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Allar skrár fjarlægðar úr biðröð"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2794,11 +3295,6 @@ msgid "Settings restored to defaults"
 msgstr "Stillingar endurstilltar á sjálfgefin gildi"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "Virkir: {active} af {total}"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Halda upprunalegu"
 
@@ -2825,6 +3321,11 @@ msgstr "Hámark (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Svart og hvítt"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "Virkir: {active} af {total}"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2900,11 +3401,6 @@ msgstr "Framvinda OCR-vinnslu"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Undirbý vinnslu..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3001,10 +3497,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr "OCR-vinnslu lauk fyrir þessa skrá, en útdreginn texti fannst ekki."
+msgid "No Text Found"
+msgstr "Enginn texti fannst"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "OCR-vinnslu þessarar skrár lauk, en enginn texti fannst í henni."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3155,11 +3653,6 @@ msgstr "Ekki tókst að hlaða OCR-vélinni."
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "Gat ekki opnað {name}: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "CSS-skrá fannst ekki: {0}"
 
@@ -3175,6 +3668,10 @@ msgstr "Sérsniðin CSS-stílsnið hlóðust inn"
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Aðalsýn"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Umbreyti myndum í PDF"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3194,6 +3691,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Ekki tókst að ákvarða laust pláss: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3203,6 +3705,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Engin skrifheimild fyrir möppu: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Ekki tókst að lesa skrárnar á klippiborðinu"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3216,19 +3722,13 @@ msgstr[0] "{count} skrá bætt við af klippiborðinu"
 msgstr[1] "{count} skrár bættar við af klippiborðinu"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Margar myndir límdar inn"
+msgid "Image from clipboard added"
+msgstr "Mynd úr klippiborði bætt við"
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Þú límdir inn {count} mynd. Hvernig viltu bæta henni við?"
-msgstr[1] "Þú límdir inn {count} myndir. Hvernig viltu bæta þeim við?"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "Mynd úr klippiborði bætt við"
+msgid "Pasted image {time}"
+msgstr "Límd mynd {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"
