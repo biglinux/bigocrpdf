@@ -277,6 +277,10 @@ class BigOcrPdfApp(Adw.Application):
             print(f"{APP_NAME} {APP_VERSION}")
             return 0  # Exit successfully
 
+        if options.contains("edit") and self._edit_in_place is None:
+            # Registration follows this signal: the editors of every --edit
+            # share one process of their own, named and grouped as the editor.
+            self.set_application_id(EDITOR_APP_ID)
         return -1  # Continue processing
 
     def on_command_line(

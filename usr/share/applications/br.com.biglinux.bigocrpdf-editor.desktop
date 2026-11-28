@@ -65,5 +65,5 @@ Keywords=PDF;edit;rotate;merge;split;compress;reorder;pages;
 Keywords[pt]=PDF;editar;girar;mesclar;dividir;comprimir;reordenar;páginas;
 
 StartupNotify=true
-StartupWMClass=bigocrpdf
+StartupWMClass=br.com.biglinux.bigocrpdf-editor
 NoDisplay=true

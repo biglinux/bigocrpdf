@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from bigocrpdf.application import BigOcrPdfApp
+from bigocrpdf.config import APP_ID, EDITOR_APP_ID
 from bigocrpdf.image_application import ImageOcrApp
 from bigocrpdf.window import BigOcrPdfWindow
 
@@ -270,3 +271,22 @@ def test_image_app_fills_waiting_window_first() -> None:
         "/tmp/a.png",
         "/tmp/b.png",
     ]
+
+
+@pytest.mark.parametrize(
+    ("arguments", "application_id"),
+    ((["--edit"], EDITOR_APP_ID), (["-e"], EDITOR_APP_ID), ([], APP_ID)),
+)
+def test_edit_runs_as_editor_app(arguments: list[str], application_id: str) -> None:
+    application = BigOcrPdfApp(ocr_dependency=SimpleNamespace(is_available=True))
+    parsed: list[str] = []
+
+    def stop_after_parsing(app: BigOcrPdfApp, _options: object) -> int:
+        parsed.append(app.get_application_id())
+        return 0
+
+    # Runs after the application's own handler, so registration never happens.
+    application.connect_after("handle-local-options", stop_after_parsing)
+
+    assert application.run(["bigocrpdf", *arguments]) == 0
+    assert parsed == [application_id]
