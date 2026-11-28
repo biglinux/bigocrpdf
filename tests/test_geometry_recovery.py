@@ -32,6 +32,7 @@ from tests.geometry_metrics import (
     text_block_taper,
     text_pixel_retention,
 )
+from tests.trace_steps import applied_steps, step_named
 
 pytestmark = pytest.mark.slow
 
@@ -107,14 +108,14 @@ class TestIdentity:
     def test_nothing_is_applied_to_a_clean_page(self, clean_page):
         _, preprocessor = _process(clean_page)
 
-        assert preprocessor.trace.applied_steps == []
+        assert applied_steps(preprocessor.trace) == []
         assert preprocessor.geometry_applied is False
 
     def test_an_untouched_page_is_returned_unchanged(self, clean_page):
         """If no step fired, no resampling may have happened either."""
         processed, preprocessor = _process(clean_page)
 
-        assert preprocessor.trace.applied_steps == []
+        assert applied_steps(preprocessor.trace) == []
         assert np.array_equal(processed, clean_page)
 
     def test_a_clean_page_keeps_its_geometry(self, clean_page):
@@ -141,7 +142,7 @@ class TestRotationRecovery:
     def test_tilt_within_the_clamp_is_removed(self, clean_page, degrees):
         processed, preprocessor = _process(apply_rotation(clean_page, degrees))
 
-        step = preprocessor.trace.step_named("deskew")
+        step = step_named(preprocessor.trace, "deskew")
         assert step.applied is True
         # The correction opposes the applied tilt.
         assert step.params["applied_angle"] == pytest.approx(-degrees, abs=0.8)
@@ -158,7 +159,7 @@ class TestRotationRecovery:
         """
         _, preprocessor = _process(apply_rotation(clean_page, degrees))
 
-        applied = abs(preprocessor.trace.step_named("deskew").params["applied_angle"])
+        applied = abs(step_named(preprocessor.trace, "deskew").params["applied_angle"])
         assert applied == pytest.approx(DESKEW_CLAMP_DEG, abs=0.01)
 
     def test_registration_agrees_for_a_well_behaved_tilt(self, clean_page):
@@ -191,7 +192,7 @@ class TestCurvatureRecovery:
         processed, preprocessor = _process(warped)
 
         assert before > 2.0, "fixture did not produce measurable curvature"
-        assert "dewarp" in preprocessor.trace.applied_steps
+        assert "dewarp" in applied_steps(preprocessor.trace)
         assert baseline_curvature_px(processed) <= before * 0.75
         assert text_pixel_retention(processed, wide_page) >= 0.9
 
@@ -210,8 +211,8 @@ class TestCurvatureRecovery:
 
         _processed, preprocessor = _process(warped)
 
-        assert "dewarp" not in preprocessor.trace.applied_steps
-        assert "deskew" in preprocessor.trace.applied_steps
+        assert "dewarp" not in applied_steps(preprocessor.trace)
+        assert "deskew" in applied_steps(preprocessor.trace)
 
     def test_curvature_below_the_gate_is_left_alone(self, wide_page):
         """Asserts the gate, not the correction.
@@ -224,7 +225,7 @@ class TestCurvatureRecovery:
 
         processed, preprocessor = _process(warped)
 
-        assert "dewarp" not in preprocessor.trace.applied_steps
+        assert "dewarp" not in applied_steps(preprocessor.trace)
         assert ssim(processed, warped) > 0.99
 
 
@@ -236,8 +237,8 @@ class TestPhotoPerspectiveRecovery:
 
         processed, preprocessor = _process(photo)
 
-        assert "perspective" in preprocessor.trace.applied_steps
-        assert preprocessor.trace.step_named("perspective").method == "photo_borders"
+        assert "perspective" in applied_steps(preprocessor.trace)
+        assert step_named(preprocessor.trace, "perspective").method == "photo_borders"
         height_ratio = processed.shape[0] / clean_page.shape[0]
         width_ratio = processed.shape[1] / clean_page.shape[1]
         assert height_ratio == pytest.approx(1.0, abs=0.05)
@@ -247,7 +248,7 @@ class TestPhotoPerspectiveRecovery:
     def test_a_keystoned_photo_is_squared_up(self, clean_page, keystone):
         processed, preprocessor = _process(_photographed(clean_page, keystone))
 
-        assert preprocessor.trace.step_named("perspective").applied is True
+        assert step_named(preprocessor.trace, "perspective").applied is True
         assert processed.shape[0] / clean_page.shape[0] == pytest.approx(1.0, abs=0.08)
         assert baseline_curvature_px(processed) <= 2.0
         assert text_pixel_retention(processed, clean_page) >= 0.9
