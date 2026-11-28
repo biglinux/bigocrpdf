@@ -43,6 +43,7 @@ from bigocrpdf.utils.durable_writes import (
     regular_file_mode,
     write_text_atomically,
 )
+from bigocrpdf.utils.logger import logger
 
 OCR_JSON_VERSION = 2
 _LEGACY_JSON_VERSION = 1
@@ -327,7 +328,20 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
             meta[_XMP_PART_COUNT] = str(family.part_count)
             claims_pdfa = "pdfaid:part" in meta
         if claims_pdfa:
-            pdf.Root.Metadata.write(_with_split_family_schema(pdf.Root.Metadata.read_bytes()))
+            from xml.parsers.expat import ExpatError
+
+            from bigocrpdf.services.ocr.pdf_assembly import remove_pdfa_claim
+
+            try:
+                schema = _with_split_family_schema(pdf.Root.Metadata.read_bytes())
+            except ExpatError as error:
+                # A packet the strict parser refuses (an undefined entity some
+                # producers write) cannot declare the schema PDF/A requires for
+                # the family keys: the part keeps no claim it would not meet.
+                logger.warning(f"Split part {pdf_path.name} is no longer PDF/A: {error}")
+                remove_pdfa_claim(pdf)
+            else:
+                pdf.Root.Metadata.write(schema)
         pdf.save(
             pdf_path,
             object_stream_mode=pikepdf.ObjectStreamMode.preserve,

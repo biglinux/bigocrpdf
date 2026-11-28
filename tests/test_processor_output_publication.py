@@ -1256,3 +1256,39 @@ def test_longest_input_name_gets_valid_output(tmp_path: Path, use_original_filen
     assert name.startswith("é" * 100)
     assert name.endswith(".pdf" if use_original_filename else "-ocr.pdf")
     assert _pdf_page_count(Path(output)) == 1
+
+
+def test_split_part_with_unparsable_xmp_drops_its_pdfa_claim(tmp_path: Path) -> None:
+    """A PDF/A source whose XMP holds an entity XML does not define (as some
+    producers write) still gives its split parts, without a claim they would
+    not meet, rather than failing the file after its OCR."""
+    import pikepdf
+
+    from bigocrpdf.services.ocr import ocr_document_io
+
+    xmp = (
+        b'<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+        b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF '
+        b'xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        b'<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/" '
+        b'xmlns:dc="http://purl.org/dc/elements/1.1/"><pdfaid:part>2</pdfaid:part>'
+        b"<pdfaid:conformance>B</pdfaid:conformance><dc:title><rdf:Alt>"
+        b'<rdf:li xml:lang="x-default">Caf&eacute;</rdf:li></rdf:Alt></dc:title>'
+        b'</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>'
+    )
+    part = tmp_path / "part.pdf"
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.Root.Metadata = pdf.make_stream(
+            xmp, Type=pikepdf.Name.Metadata, Subtype=pikepdf.Name.XML
+        )
+        pdf.save(part)
+
+    ocr_document_io._write_split_family(
+        part, ocr_document_io._SplitFamily(family_root="out.pdf", part_index=1, part_count=2)
+    )
+
+    with pikepdf.open(part) as pdf:
+        metadata = pdf.open_metadata()
+        assert "pdfaid:part" not in metadata
+        assert metadata.get(ocr_document_io._XMP_FAMILY_ROOT) == "out.pdf"
