@@ -248,10 +248,9 @@ def gentle_margin_perspective_correction(
     regression to avoid contamination from logos, page numbers, and
     signatures.
 
-    The correction uses a **centre-pivot remap**: the row at the vertical
-    centre of the image stays untouched, while rows above and below are
-    gently scaled horizontally about their text-area centre.  This avoids
-    the corner distortion that ``warpPerspective`` introduces.
+    The correction is a projective warp that makes the margins parallel,
+    scaled down when the convergence exceeds ``max_correction_pct``; the row
+    at the vertical centre keeps its width.
 
     Args:
         image:               Input BGR image.

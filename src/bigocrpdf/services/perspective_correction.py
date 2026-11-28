@@ -241,11 +241,8 @@ class PerspectiveCorrector:
             (image_width - x - width) / image_width,
             (image_height - y - height) / image_height,
         )
-        # These two return None rather than the image, as the docstring says:
-        # returning the image ends the whole cascade, and an internal frame
-        # (a table border, a scanned photo inside the page) must not stop the
-        # gentle-margin step. Both only say this contour cannot provide a
-        # correction.
+        # An internal frame (a table border, a photo inside the page) gives no
+        # correction, and the gentle-margin step still runs after it.
         if max(insets) > _MAX_CONTOUR_INSET_RATIO:
             logger.debug("Detected contour is an internal frame. Skipping perspective correction.")
             return None
@@ -339,11 +336,7 @@ class PerspectiveCorrector:
         # Priority 2: Document contour
         contour_result = self._try_contour_correction(image)
         if contour_result is not None:
-            # May be the untouched input: _try_contour_correction returns the
-            # image itself for an internal frame, which ends the cascade.
-            self.last_method = (
-                "internal_frame_shortcircuit" if contour_result is image else "contour_four_point"
-            )
+            self.last_method = "contour_four_point"
             return contour_result
         self.last_rejected.append("contour")
 
