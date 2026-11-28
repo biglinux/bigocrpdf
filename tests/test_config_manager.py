@@ -460,3 +460,17 @@ def test_startup_continues_when_the_config_folder_cannot_be_made(
     config.init_config()
 
     assert blocker.read_text(encoding="utf-8") == ""
+
+
+def test_startup_removes_a_linked_queue_at_its_target(tmp_path: Path, monkeypatch) -> None:
+    folder, dotfiles = tmp_path / "bigocrpdf", tmp_path / "dotfiles"
+    folder.mkdir()
+    dotfiles.mkdir()
+    target = dotfiles / "selected-file"
+    target.write_text("/home/person/private.pdf\n", encoding="utf-8")
+    (folder / "selected-file").symlink_to(target)
+    monkeypatch.setattr(config, "CONFIG_DIR", str(folder))
+
+    config.init_config()
+
+    assert not target.exists()

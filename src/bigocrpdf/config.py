@@ -42,8 +42,9 @@ def init_config() -> None:
         os.makedirs(CONFIG_DIR, exist_ok=True)
     except OSError as error:
         logging.getLogger(LOGGER_NAME).error("Cannot create %s: %s", CONFIG_DIR, error)
-    # Earlier versions saved the queue, a list of the person's documents, here.
-    saved_queue = os.path.join(CONFIG_DIR, "selected-file")
+    # Earlier versions saved the queue, a list of the person's documents, here;
+    # like other program state, a linked one was written at the link's target.
+    saved_queue = os.path.realpath(os.path.join(CONFIG_DIR, "selected-file"))
     try:
         os.unlink(saved_queue)
     except FileNotFoundError:
