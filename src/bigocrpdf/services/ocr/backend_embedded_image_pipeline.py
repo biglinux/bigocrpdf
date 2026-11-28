@@ -258,10 +258,10 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 stats, page_num, image_of, _("Unsupported or corrupted image file.")
             )
             return []
-        # An XObject several draws share is written back once, at the first
-        # draw it gives text; the later ones read it as it was.
-        original = self._original_images.get(xobj.objgen)
-        img = self._decode_xobject(xobj if original is None else original, img_pos.name)
+        # An XObject several draws share is enhanced once, at the first draw
+        # it gives text; every draw reads it as stored.
+        enhanced = self._original_images.get(xobj.objgen)
+        img = self._decode_xobject(xobj, img_pos.name)
         if img is None:
             record_image_failure(
                 stats, page_num, image_of, _("Unsupported or corrupted image file.")
@@ -276,7 +276,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         geometry_kept = skip_preprocessing or not (
             self.preprocessor.geometry_applied or self.preprocessor.crop_applied
         )
-        if original is None and not geometry_kept and not _jpeg_can_replace(xobj, False):
+        if enhanced is None and not geometry_kept and not _jpeg_can_replace(xobj, False):
             # The page keeps drawing the stored pixels: read the text where they show it.
             processed_img = img
         image_results = self._ocr_via_persistent(
@@ -305,19 +305,20 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         text_commands = create_text_layer_commands(
             image_results, rect.llx, rect.lly, rect.height, scale_x, scale_y
         )
-        # An earlier OCR layer the page keeps stays over the pixels it was read from.
-        if text_commands and not skip_preprocessing and original is None:
-            stored = xobj.copy()
-            if self._replace_pdf_image(
-                page,
+        # An earlier OCR layer a page keeps stays over the pixels it was read
+        # from: the page draws the copy only once it takes the copy's text.
+        if text_commands and not skip_preprocessing and enhanced is None:
+            enhanced = self._enhanced_copy(
+                xobj,
                 img_pos.name,
                 turn_image(
                     apply_independent_effects(processed_img, self.config),
                     (mirrored, degrees if mirrored else -degrees),
                 ),
                 geometry_kept=geometry_kept,
-            ):
-                self._original_images[xobj.objgen] = stored
+            )
+            if enhanced is not None:
+                self._original_images[xobj.objgen] = enhanced
         record_ocr_page(
             stats,
             page_num,
@@ -359,27 +360,21 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             )
 
     @staticmethod
-    def _replace_pdf_image(
-        page, img_name: str, img_array: np.ndarray, *, geometry_kept: bool
-    ) -> bool:
-        """Replace a PDF image XObject with a preprocessed image, unless the
-        JPEG would not be drawn as the original was (``_jpeg_can_replace``);
-        whether it was replaced."""
+    def _enhanced_copy(
+        xobj: pikepdf.Stream, img_name: str, img_array: np.ndarray, *, geometry_kept: bool
+    ) -> pikepdf.Object | None:
+        """A new image XObject drawing ``img_array`` where ``xobj`` draws its
+        stored pixels, or None when the JPEG would not be drawn as the
+        original was (``_jpeg_can_replace``)."""
         import io
 
         from PIL import Image
-
-        try:
-            xobj = page.Resources.XObject[img_name]
-        except (AttributeError, KeyError):
-            logger.warning(f"Could not find image {img_name} to replace")
-            return False
 
         h, w = img_array.shape[:2]
         same_pixels = geometry_kept and (h, w) == (int(xobj.Height), int(xobj.Width))
         if not _jpeg_can_replace(xobj, same_pixels):
             logger.debug(f"Keeping {img_name}: its masks or decoding do not carry over")
-            return False
+            return None
         is_gray = len(img_array.shape) == 2
 
         if is_gray:
@@ -392,17 +387,18 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         buf = io.BytesIO()
         pil_img.save(buf, format="JPEG", quality=95)
 
-        xobj.write(buf.getvalue(), filter=pikepdf.Name.DCTDecode)
-        xobj[pikepdf.Name.Width] = w
-        xobj[pikepdf.Name.Height] = h
-        xobj[pikepdf.Name.ColorSpace] = colorspace
-        xobj[pikepdf.Name.BitsPerComponent] = 8
+        enhanced = xobj.copy()
+        enhanced.write(buf.getvalue(), filter=pikepdf.Name.DCTDecode)
+        enhanced[pikepdf.Name.Width] = w
+        enhanced[pikepdf.Name.Height] = h
+        enhanced[pikepdf.Name.ColorSpace] = colorspace
+        enhanced[pikepdf.Name.BitsPerComponent] = 8
         # The decoder applied /Decode to the samples it decoded, and a zero
         # /SMaskInData describes the JPEG 2000 data just replaced.
         for key in (pikepdf.Name.Decode, pikepdf.Name.SMaskInData):
-            if key in xobj:
-                del xobj[key]
-        return True
+            if key in enhanced:
+                del enhanced[key]
+        return enhanced
 
 
 def _displayed_turn(img_pos: ImagePosition, frame: DisplayFrame) -> tuple[bool, int]:

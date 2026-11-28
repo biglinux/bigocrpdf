@@ -324,7 +324,7 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
         engine, None, None, 4, None, positions, stats, None
     )
 
-    assert (commands, read) == (["Hello"], 1)
+    assert (commands, read) == (["Hello"], [positions[2]])
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
 
@@ -1152,6 +1152,58 @@ def test_kept_layer_keeps_its_pixels(tmp_path: Path, figure_b_reads: bool) -> No
         assert kept[1:] == (156, pikepdf.Name.DCTDecode)
     else:
         assert kept == (stored, 160, pikepdf.Name.FlateDecode)
+
+
+@pytest.mark.parametrize("keeper", [1, 2])
+def test_shared_figure_kept_under_kept_layer(tmp_path: Path, keeper: int) -> None:
+    """A figure two pages draw stays as stored on the page that keeps its
+    earlier layer, before or after the page that reads it and draws it
+    enhanced."""
+    source = tmp_path / "shared.pdf"
+    _two_figure_page(source, "foreign", figure_b_reads=False)
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        figure = pdf.pages[0].Resources.XObject.ImA
+        stored = figure.read_raw_bytes()
+        reader = pdf.add_blank_page(page_size=(400, 300))
+        reader.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(ImA=figure))
+        reader.Contents = pdf.make_stream(b"q 160 0 0 100 20 160 cm /ImA Do Q")
+        if keeper == 2:
+            pdf.pages.reverse()
+        pdf.save(source)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=True, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    engine.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img[2:-2, 2:-2],
+        geometry_applied=False,
+        crop_applied=True,
+    )
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            set(),
+            set(),
+            stats,
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    with pikepdf.open(output) as result:
+        drawn = [
+            (page.Resources.XObject.ImA.read_raw_bytes(), int(page.Resources.XObject.ImA.Width))
+            for page in result.pages
+        ]
+    reader_figure = drawn[2 - keeper]
+    assert drawn[keeper - 1] == (stored, 160)
+    assert reader_figure[1] == 156
+    assert set(stats.failed_pages) == {keeper}
 
 
 def test_image_box_measured_from_page_top() -> None:

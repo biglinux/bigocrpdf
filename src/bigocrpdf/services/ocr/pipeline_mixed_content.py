@@ -108,15 +108,25 @@ def keeps_ocr_layer(page, page_num: int, stats: ProcessingStats, start: PageRead
     return True
 
 
-def _restore_image(image: pikepdf.Stream, original: pikepdf.Object) -> None:
-    """Put back the stream and keys of an image written back in place."""
-    # The stored bytes go back as they are, encoded by the /Filter set below.
-    image.write(original.read_raw_bytes())
-    for key in set(image.keys()) - set(original.keys()):
-        del image[key]
-    for key, value in original.items():
-        if key != "/Length":
-            image[key] = value
+def _draw_enhanced_images(
+    page, names: set[str], enhanced: dict[tuple[int, int], pikepdf.Object]
+) -> None:
+    """Make the page draw the enhanced copy of each image it read by ``names``.
+
+    The copies go into resource dictionaries of the page's own, so a stored
+    image another page draws, under an OCR layer read from it, stays as is.
+    """
+    resources = page.obj.Resources
+    xobjects = pikepdf.Dictionary(dict(resources.XObject.items()))
+    copies = {name: enhanced.get(xobjects[name].objgen) for name in names}
+    if not any(copy is not None for copy in copies.values()):
+        return
+    for name, copy in copies.items():
+        if copy is not None:
+            xobjects[name] = copy
+    own = pikepdf.Dictionary(dict(resources.items()))
+    own[pikepdf.Name.XObject] = xobjects
+    page.obj[pikepdf.Name.Resources] = own
 
 
 def _apply_page_modifications(pdf: pikepdf.Pdf, page_modifications: list[dict] | None) -> None:
@@ -407,16 +417,15 @@ class MixedContentMixin(OCRJobHost):
 
         frame = page_display_frame(page)
         start = PageReadStart.of(stats, page_num)
-        written_back = set(self._original_images)
         text_commands, read = self._ocr_positioned_images(
             pdf, page, page_num, frame, page_imgs, stats, ocr_worker
         )
         if keeps_ocr_layer(page, page_num, stats, start):
-            for objgen in set(self._original_images) - written_back:
-                _restore_image(pdf.get_object(objgen), self._original_images.pop(objgen))
-            return read
+            return len(read)
+        if read:
+            _draw_enhanced_images(page, {img_pos.name for img_pos in read}, self._original_images)
         self._add_page_text(pdf, page, page_num, frame, text_commands)
-        return read
+        return len(read)
 
     def _should_read_page(self, page, page_num: int, what: str, stats: ProcessingStats) -> bool:
         """Whether to OCR the page: one with an OCR layer only when replacing it.
@@ -455,9 +464,9 @@ class MixedContentMixin(OCRJobHost):
         page_imgs: list[ImagePosition],
         stats: ProcessingStats,
         ocr_worker: Worker,
-    ) -> tuple[list[str], int]:
+    ) -> tuple[list[str], list[ImagePosition]]:
         """The text commands read from the page's images, laid out in
-        ``frame``, and the count of images they came from."""
+        ``frame``, and the images they came from."""
         # A smaller one is likely an icon or a decoration.
         located = [
             img_pos
@@ -465,7 +474,7 @@ class MixedContentMixin(OCRJobHost):
             if min(img_pos.width, img_pos.height) >= MIN_IMAGE_BOX_SIZE_PX
         ]
         text_commands: list[str] = []
-        read = 0
+        read: list[ImagePosition] = []
         for number, img_pos in enumerate(located, 1):
             try:
                 image_commands = self._ocr_image_in_page(
@@ -487,7 +496,7 @@ class MixedContentMixin(OCRJobHost):
                 continue
             if image_commands:
                 text_commands += image_commands
-                read += 1
+                read.append(img_pos)
         return text_commands, read
 
     def _ocr_rendered_pages(

@@ -307,7 +307,7 @@ def test_turned_image_written_back_as_stored(turn):
         crop_applied=False,
     )
     pipeline._raise_if_cancelled = lambda: None
-    pipeline._replace_pdf_image = MagicMock()
+    pipeline._enhanced_copy = MagicMock()
     pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30, turn=turn)
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
@@ -320,7 +320,7 @@ def test_turned_image_written_back_as_stored(turn):
     mirrored, degrees = turn
     shown = np.rot90(stored[:, ::-1] if mirrored else stored, -degrees // 90)
     assert np.array_equal(read[0], shown)
-    assert np.array_equal(pipeline._replace_pdf_image.call_args.args[2], stored)
+    assert np.array_equal(pipeline._enhanced_copy.call_args.args[2], stored)
 
 
 def test_shared_image_written_back_once():
@@ -346,8 +346,8 @@ def test_shared_image_written_back_once():
         process=brighten, geometry_applied=False, crop_applied=False
     )
     pipeline._raise_if_cancelled = lambda: None
-    pipeline._replace_pdf_image = MagicMock(
-        side_effect=BackendEmbeddedImagePipelineMixin._replace_pdf_image
+    pipeline._enhanced_copy = MagicMock(
+        side_effect=BackendEmbeddedImagePipelineMixin._enhanced_copy
     )
     pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
@@ -360,7 +360,7 @@ def test_shared_image_written_back_once():
             )
 
     assert [np.array_equal(pixels, stored) for pixels in read] == [True] * 3
-    assert pipeline._replace_pdf_image.call_count == 1
+    assert pipeline._enhanced_copy.call_count == 1
 
 
 def _turned_exif_jpeg() -> bytes:
@@ -387,7 +387,7 @@ def test_embedded_jpeg_read_as_stored_whatever_its_exif():
         process=lambda img, cancel_check: img, geometry_applied=False, crop_applied=False
     )
     pipeline._raise_if_cancelled = lambda: None
-    pipeline._replace_pdf_image = MagicMock()
+    pipeline._enhanced_copy = MagicMock()
     pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
@@ -398,7 +398,7 @@ def test_embedded_jpeg_read_as_stored_whatever_its_exif():
         )
 
     assert pipeline._ocr_via_persistent.call_args.args[0].shape == (30, 40, 3)
-    assert pipeline._replace_pdf_image.call_args.args[2].shape == (30, 40, 3)
+    assert pipeline._enhanced_copy.call_args.args[2].shape == (30, 40, 3)
 
 
 def test_scanned_page_jpeg_read_as_stored_whatever_its_exif(tmp_path: Path):
@@ -438,18 +438,17 @@ def test_replaced_image_draws_as_extracted():
     pdf = pikepdf.Pdf.new()
     soft_mask = _gray_image(pdf, 255)
     image = _gray_image(pdf, 40, Decode=pikepdf.Array([1, 0]), SMask=soft_mask)
-    page = _page_drawing(pdf, image)
     # The decoder applies /Decode to the samples it decodes: 255 - 40.
     extracted = np.full((20, 40, 3), 215, np.uint8)
 
-    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
-        page, "/Im0", extracted, geometry_kept=True
+    copy = BackendEmbeddedImagePipelineMixin._enhanced_copy(
+        image, "/Im0", extracted, geometry_kept=True
     )
 
-    assert image.Filter == pikepdf.Name.DCTDecode
-    assert pikepdf.Name.Decode not in image
-    assert image.SMask.objgen == soft_mask.objgen
-    drawn = np.asarray(pikepdf.PdfImage(image).as_pil_image().convert("L"))
+    assert copy.Filter == pikepdf.Name.DCTDecode
+    assert pikepdf.Name.Decode not in copy
+    assert copy.SMask.objgen == soft_mask.objgen
+    drawn = np.asarray(pikepdf.PdfImage(copy).as_pil_image().convert("L"))
     assert abs(float(drawn.mean()) - 215) < 2
 
 
@@ -480,13 +479,13 @@ def test_image_kept_when_jpeg_draws_differently(keys, extracted_size, geometry_k
         matte = {"Matte": pikepdf.Array([0])} if keys["SMask"] == "matte" else {}
         keys = {"SMask": _gray_image(pdf, 255, **matte)}
     image = _gray_image(pdf, 40, **keys)
-    page = _page_drawing(pdf, image)
     stored = image.read_raw_bytes()
 
-    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
-        page, "/Im0", np.full((*extracted_size, 3), 215, np.uint8), geometry_kept=geometry_kept
+    copy = BackendEmbeddedImagePipelineMixin._enhanced_copy(
+        image, "/Im0", np.full((*extracted_size, 3), 215, np.uint8), geometry_kept=geometry_kept
     )
 
+    assert copy is None
     assert image.read_raw_bytes() == stored
     assert image.ColorSpace == pikepdf.Name.DeviceGray
 
@@ -519,22 +518,24 @@ def test_image_written_back_only_with_text(read: list, written: bool):
             position, None, page, 1, frame, ProcessingStats(), None
         )
 
+    copy = pipeline._original_images.get(image.objgen)
     assert bool(commands) is written
-    assert (image.read_raw_bytes() != stored) is written
-    assert (int(image.Width), int(image.Height)) == ((36, 16) if written else (40, 20))
+    assert image.read_raw_bytes() == stored
+    assert (copy is not None) is written
+    if written:
+        assert (int(copy.Width), int(copy.Height)) == (36, 16)
 
 
 def test_unmasked_image_replaced_after_geometry_change():
     pdf = pikepdf.Pdf.new()
     image = _gray_image(pdf, 40)
-    page = _page_drawing(pdf, image)
 
-    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
-        page, "/Im0", np.full((10, 20, 3), 215, np.uint8), geometry_kept=False
+    copy = BackendEmbeddedImagePipelineMixin._enhanced_copy(
+        image, "/Im0", np.full((10, 20, 3), 215, np.uint8), geometry_kept=False
     )
 
-    assert (int(image.Width), int(image.Height)) == (20, 10)
-    assert image.Filter == pikepdf.Name.DCTDecode
+    assert (int(copy.Width), int(copy.Height)) == (20, 10)
+    assert copy.Filter == pikepdf.Name.DCTDecode
 
 
 def test_unrenderable_page_fails_alone(tmp_path: Path):
