@@ -1,6 +1,9 @@
 """Choosing between an embedded page image and re-rendering the page."""
 
 import io
+import re
+import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -20,7 +23,7 @@ from bigocrpdf.services.ocr.page_worker import (
     detect_image_quality,
     detect_original_format,
 )
-from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame
+from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame, append_text_to_page
 from bigocrpdf.services.ocr.pdf_extractor import (
     Extraction,
     PDFImageExtractor,
@@ -650,3 +653,73 @@ def test_invalid_user_unit_is_refused(tmp_path: Path, user_unit: int):
 
     with pytest.raises(ValueError, match="UserUnit"):
         PDFImageExtractor(dpi=72).extract(source, tmp_path / "out")
+
+
+@pytest.mark.skipif(
+    shutil.which("pdftotext") is None, reason="poppler's pdftotext is not installed"
+)
+def test_kept_image_text_on_ink(tmp_path: Path):
+    """An image whose soft mask cannot follow a crop stays as stored, so its
+    text is read and placed where the page draws the word, not where the
+    cropped copy held it. The oracle is pdftotext's box for the word."""
+    pdf = pikepdf.Pdf.new()
+    stored = np.full((300, 400), 255, np.uint8)
+    stored[150:170, 200:260] = 0
+    image = pikepdf.Stream(pdf, stored.tobytes())
+    image.Type, image.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    image.Width, image.Height, image.BitsPerComponent = 400, 300, 8
+    image.ColorSpace = pikepdf.Name.DeviceGray
+    mask = pikepdf.Stream(pdf, bytes([255]) * (400 * 300))
+    mask.Type, mask.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    mask.Width, mask.Height, mask.BitsPerComponent = 400, 300, 8
+    mask.ColorSpace = pikepdf.Name.DeviceGray
+    image.SMask = mask
+    page = pdf.add_blank_page(page_size=(400, 300))
+    page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+    page.Contents = pdf.make_stream(b"q 400 0 0 300 0 0 cm /Im0 Do Q")
+    stored_bytes = image.read_raw_bytes()
+
+    def read_ink(picture, *_args):
+        rows, columns = np.nonzero(picture.min(axis=2) < 128)
+        left, top, right, bottom = columns.min(), rows.min(), columns.max(), rows.max()
+        box = [[left, top], [right, top], [right, bottom], [left, bottom]]
+        return [OCRResult("ZEBRAQUOTA", [[int(x), int(y)] for x, y in box], 0.9)]
+
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    pipeline.config = OCRConfig()
+    pipeline.image_decoder = PdfImageDecoder()
+    pipeline._original_images = {}
+    pipeline.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img[75:225, 100:300],
+        geometry_applied=False,
+        crop_applied=True,
+    )
+    pipeline._raise_if_cancelled = lambda: None
+    pipeline._ocr_via_persistent = read_ink
+    with pipeline.image_decoder:
+        commands = pipeline._ocr_image_in_page(
+            ImagePosition("/Im0", 1, 0, 0, 400, 300),
+            None,
+            page,
+            1,
+            DisplayFrame(0, pikepdf.Matrix(), 400, 300),
+            ProcessingStats(),
+            None,
+        )
+    append_text_to_page(pdf, page, commands)
+    merged = tmp_path / "merged.pdf"
+    pdf.save(merged)
+
+    shown = subprocess.run(
+        ["pdftotext", "-bbox", str(merged), "-"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    ).stdout
+    word = re.search(r'xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)"[^>]*>ZEBRAQUOTA<', shown)
+    assert image.read_raw_bytes() == stored_bytes
+    assert word, shown
+    left, top, right = (float(value) for value in word.groups())
+    # The word's ink spans x 200..260 and y 150..170 pt from the top-left.
+    assert (left, top, right) == pytest.approx((200, 150, 260), abs=6)

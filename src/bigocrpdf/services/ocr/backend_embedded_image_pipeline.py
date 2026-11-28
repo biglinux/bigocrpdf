@@ -250,6 +250,8 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         try:
             xobj = page.Resources.XObject[img_pos.name]
         except (AttributeError, KeyError):
+            xobj = None
+        if not isinstance(xobj, pikepdf.Stream):
             logger.warning(f"Page {page_num}: its resources hold no image {img_pos.name}")
             return []
         # An XObject several draws share is written back once, at the first
@@ -267,6 +269,12 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             processed_img = img
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
+        geometry_kept = skip_preprocessing or not (
+            self.preprocessor.geometry_applied or self.preprocessor.crop_applied
+        )
+        if original is None and not geometry_kept and not _jpeg_can_replace(xobj, False):
+            # The page keeps drawing the stored pixels: read the text where they show it.
+            processed_img = img
         image_results = self._ocr_via_persistent(
             processed_img, ocr_worker, stats, page_num, image_of
         )
@@ -295,18 +303,17 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         )
         # An earlier OCR layer the page keeps stays over the pixels it was read from.
         if text_commands and not skip_preprocessing and original is None:
-            self._original_images[xobj.objgen] = xobj.copy()
-            self._replace_pdf_image(
+            stored = xobj.copy()
+            if self._replace_pdf_image(
                 page,
                 img_pos.name,
                 turn_image(
                     apply_independent_effects(processed_img, self.config),
                     (mirrored, degrees if mirrored else -degrees),
                 ),
-                geometry_kept=not (
-                    self.preprocessor.geometry_applied or self.preprocessor.crop_applied
-                ),
-            )
+                geometry_kept=geometry_kept,
+            ):
+                self._original_images[xobj.objgen] = stored
         record_ocr_page(
             stats,
             page_num,
@@ -350,9 +357,10 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     @staticmethod
     def _replace_pdf_image(
         page, img_name: str, img_array: np.ndarray, *, geometry_kept: bool
-    ) -> None:
+    ) -> bool:
         """Replace a PDF image XObject with a preprocessed image, unless the
-        JPEG would not be drawn as the original was (``_jpeg_can_replace``)."""
+        JPEG would not be drawn as the original was (``_jpeg_can_replace``);
+        whether it was replaced."""
         import io
 
         from PIL import Image
@@ -361,13 +369,13 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             xobj = page.Resources.XObject[img_name]
         except (AttributeError, KeyError):
             logger.warning(f"Could not find image {img_name} to replace")
-            return
+            return False
 
         h, w = img_array.shape[:2]
         same_pixels = geometry_kept and (h, w) == (int(xobj.Height), int(xobj.Width))
         if not _jpeg_can_replace(xobj, same_pixels):
             logger.debug(f"Keeping {img_name}: its masks or decoding do not carry over")
-            return
+            return False
         is_gray = len(img_array.shape) == 2
 
         if is_gray:
@@ -390,6 +398,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         for key in (pikepdf.Name.Decode, pikepdf.Name.SMaskInData):
             if key in xobj:
                 del xobj[key]
+        return True
 
 
 def _displayed_turn(img_pos: ImagePosition, frame: DisplayFrame) -> tuple[bool, int]:
