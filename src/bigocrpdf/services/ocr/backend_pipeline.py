@@ -21,6 +21,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
     PagePlan,
     convert_to_pdfa,
     merge_text_layer,
+    remove_pdfa_claim,
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
     get_page_image_encodings,
@@ -381,20 +382,18 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                     missing=False,
                 )
             )
-        if self.config.page_layout != "default":
-            # Non-PDF/A: write /PageLayout into the catalog. Only re-save via
-            # pikepdf when a non-default layout was requested; the common
-            # default path keeps the instant rename below.
-            import pikepdf
+        from bigocrpdf.utils.pdf_utils import set_root_page_layout
 
-            from bigocrpdf.utils.pdf_utils import set_root_page_layout
-
-            with pikepdf.open(merged_pdf) as pdf:
+        # A regular PDF is saved again only for a non-default /PageLayout or to
+        # drop a PDF/A claim the input carried; otherwise it is an instant rename.
+        with pikepdf.open(merged_pdf) as pdf:
+            resave = remove_pdfa_claim(pdf) or self.config.page_layout != "default"
+            if resave:
                 set_root_page_layout(pdf, self.config.page_layout)
                 pdf.save(output_pdf)
+        if resave:
             merged_pdf.unlink(missing_ok=True)
         else:
-            # Move instead of copy: an instant rename on the same filesystem
             shutil.move(str(merged_pdf), str(output_pdf))
 
         return self._split_if_over_limit(output_pdf, progress_callback)

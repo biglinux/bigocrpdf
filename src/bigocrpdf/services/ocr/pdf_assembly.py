@@ -1052,8 +1052,6 @@ def _pdfa_obstacle(pdf: pikepdf.Pdf) -> str | None:
     """
     if pdf.is_encrypted:
         return _("it is encrypted")
-    if pdf.open_metadata().get("pdfaid:part"):
-        return _("it already declares a PDF/A conformance level")
     intents = pdf.Root.get("/OutputIntents")
     for intent in intents if isinstance(intents, pikepdf.Array) else []:
         profile = _dictionary(intent).get("/DestOutputProfile")
@@ -1064,6 +1062,24 @@ def _pdfa_obstacle(pdf: pikepdf.Pdf) -> str | None:
         if obstacle := _drawing_obstacle(page, checked):
             return obstacle
     return _object_obstacle(pdf)
+
+
+# The XMP properties of a PDF/A conformance claim (ISO 19005-1 to 19005-4).
+_PDFA_CLAIM_KEYS = ("pdfaid:part", "pdfaid:conformance", "pdfaid:amd", "pdfaid:rev")
+
+
+def remove_pdfa_claim(pdf: pikepdf.Pdf) -> bool:
+    """Remove the PDF/A conformance claim ``pdf`` carries; True when it had one.
+
+    Output the app changed keeps no claim it did not check.
+    """
+    if not pdf.open_metadata().get("pdfaid:part"):
+        return False
+    with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+        for key in _PDFA_CLAIM_KEYS:
+            if key in meta:
+                del meta[key]
+    return True
 
 
 def _declare_pdfa(pdf: pikepdf.Pdf, icc_data: bytes) -> None:
@@ -1086,6 +1102,7 @@ def _declare_pdfa(pdf: pikepdf.Pdf, icc_data: bytes) -> None:
     pdf.Root.OutputIntents = pikepdf.Array([output_intent])
 
     # 4. Set XMP metadata with PDF/A-2b conformance
+    remove_pdfa_claim(pdf)
     with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
         meta["pdfaid:part"] = "2"
         meta["pdfaid:conformance"] = "B"

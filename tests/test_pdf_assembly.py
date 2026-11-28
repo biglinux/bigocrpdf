@@ -651,7 +651,6 @@ class TestConvertToPdfa:
             ("cmyk_fill", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_image", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_intent", "its color output intent is not RGB"),
-            ("pdfa_claim", "it already declares a PDF/A conformance level"),
             ("attachment", "it contains embedded files"),
             ("javascript", "it contains JavaScript"),
             ("link_javascript", "it contains JavaScript"),
@@ -686,17 +685,26 @@ class TestConvertToPdfa:
 
     @pytest.mark.parametrize(
         "build",
-        ["ocr_layer", "embedded_font", "invisible_unembedded_font", "rgb_intent", "gray_image"],
+        [
+            "ocr_layer",
+            "embedded_font",
+            "invisible_unembedded_font",
+            "rgb_intent",
+            "gray_image",
+            "pdfa_claim",
+        ],
     )
     def test_ordinary_output_becomes_pdfa(self, tmp_path: Path, build: str):
         """Text drawn in render mode 3 needs no font program (ISO 19005-2,
-        6.2.11.4.1), so the OCR layer's Helvetica is no obstacle."""
+        6.2.11.4.1), so the OCR layer's Helvetica is no obstacle; an earlier
+        claim, checked again, gives way to PDF/A-2b's."""
         source = _pdfa_case(tmp_path, build)
         target = tmp_path / "out.pdf"
 
         assert pdf_assembly.convert_to_pdfa(source, target) is None
         with pikepdf.open(target) as result:
             assert result.open_metadata()["pdfaid:part"] == "2"
+            assert result.open_metadata()["pdfaid:conformance"] == "B"
 
 
 def _font(pdf: pikepdf.Pdf, *, embedded: bool) -> pikepdf.Dictionary:

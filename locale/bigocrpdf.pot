@@ -963,10 +963,6 @@ msgid "it is encrypted"
 msgstr ""
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
-msgid "it already declares a PDF/A conformance level"
-msgstr ""
-
-#: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "its color output intent is not RGB"
 msgstr ""
 

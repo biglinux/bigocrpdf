@@ -943,6 +943,12 @@ msgstr[1] ""
 "alterações. Ative “Substituir OCR existente” para lê-las novamente."
 
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Arquivo de imagem não suportado ou corrompido."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
 msgid "Processing page {0}/{1}..."
@@ -989,11 +995,6 @@ msgstr "Salvo como PDF comum, não PDF/A: {reason}"
 msgid "Splitting PDF by size limit..."
 msgstr "Dividindo PDF por limite de tamanho..."
 
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Arquivo de imagem não suportado ou corrompido."
-
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "não foi possível adicionar a camada de texto"
@@ -1017,10 +1018,6 @@ msgstr "o documento contém arquivos incorporados"
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "it is encrypted"
 msgstr "o documento está criptografado"
-
-#: src/bigocrpdf/services/ocr/pdf_assembly.py
-msgid "it already declares a PDF/A conformance level"
-msgstr "o documento já declara um nível de conformidade PDF/A"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "its color output intent is not RGB"

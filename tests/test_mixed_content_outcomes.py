@@ -602,6 +602,32 @@ def test_mixed_output_with_unembedded_font_is_not_pdfa(tmp_path: Path) -> None:
     assert not_pdfa in stats.output_notes
 
 
+@pytest.mark.parametrize("convert_to_pdfa", [False, True])
+def test_regular_output_drops_inherited_pdfa_claim(tmp_path: Path, convert_to_pdfa: bool) -> None:
+    """A PDF/A input whose output is not declared PDF/A again, unasked or
+    refused, loses its claim: the app changed the file and did not check it."""
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "typed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    # ReportLab's Helvetica is not embedded, so PDF/A is refused when asked.
+    document.drawString(72, 720, "Typed in Helvetica")
+    document.save()
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"] = "1"
+            meta["pdfaid:conformance"] = "B"
+            meta["pdfaid:amd"] = "2005"
+        pdf.save(source)
+    output = tmp_path / "output.pdf"
+
+    _run_mixed_pipeline(source, output, {}, [], convert_to_pdfa=convert_to_pdfa)
+
+    with pikepdf.open(output) as result:
+        metadata = result.open_metadata()
+        assert [key for key in ("part", "conformance", "amd") if f"pdfaid:{key}" in metadata] == []
+
+
 @requires_pdftotext
 def test_mixed_text_keeps_page_order(tmp_path: Path) -> None:
     """The text a mixed-content PDF shows holds each page's own text and the
