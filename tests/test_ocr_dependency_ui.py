@@ -368,6 +368,20 @@ def test_editor_shows_while_converting(tmp_path) -> None:
     editor._add_files_to_document.assert_called_once_with([str(second)])
 
 
+def test_first_image_opens_as_image_pages(tmp_path) -> None:
+    photo, second = tmp_path / "photo.png", tmp_path / "second.png"
+    for path in (photo, second):
+        Image.new("RGB", (8, 8)).save(path)
+
+    editor = _open_in_editor([str(photo), str(second)])
+
+    # The editor builds its document from this state when show_document loads it.
+    state = editor._initial_state
+    pdf_path, _source_path = editor.show_document.call_args.args
+    assert state["path"] == pdf_path
+    assert [page["source_file"] for page in state["pages"]] == [str(photo)]
+
+
 def test_unreadable_first_image_opens_an_editor_that_says_why(tmp_path) -> None:
     broken = tmp_path / "broken.png"
     broken.write_bytes(b"not an image")

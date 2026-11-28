@@ -31,7 +31,7 @@ from bigocrpdf.ui.widgets import load_css
 from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.icons import setup_icons
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_image_file
+from bigocrpdf.utils.pdf_utils import get_pdf_page_count, is_image_file
 from bigocrpdf.window import BigOcrPdfWindow
 
 if TYPE_CHECKING:
@@ -554,9 +554,11 @@ class BigOcrPdfApp(Adw.Application):
     def _open_images_in_editor(self, app: Adw.Application, image_paths: list[str]) -> None:
         """Open the images in a new editor, shown at once and busy while the
         first readable one becomes a temporary PDF off the main loop; the
-        images after it are added once it shows that PDF. The editor names
-        each image it could not open."""
+        images after it are added once it shows that PDF. Every page is an
+        image page, so what keys on a page's file sees the image. The editor
+        names each image it could not open."""
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+        from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
         from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
         from bigocrpdf.utils.image_pages import images_to_pdf
         from bigocrpdf.utils.temp_manager import remove_file
@@ -565,20 +567,22 @@ class BigOcrPdfApp(Adw.Application):
         editor.present()
         editor._set_saving(True, _("Adding pages…"))
 
-        def convert() -> tuple[int, str | None, list[tuple[str, Exception]]]:
-            """The index of the first image converted and its PDF, and the
-            images before it that failed, with why."""
+        def convert() -> tuple[int, str | None, int, list[tuple[str, Exception]]]:
+            """The index of the first image converted, its PDF and its pages,
+            and the images before it that failed, with why."""
             failures: list[tuple[str, Exception]] = []
             for index, path in enumerate(image_paths):
                 try:
-                    return index, images_to_pdf([path]), failures
+                    pdf_path = images_to_pdf([path])
                 except Exception as error:  # the editor reports it once the main loop has it
                     logger.exception("Failed to convert %s for the editor", path)
                     failures.append((path, error))
-            return len(image_paths), None, failures
+                    continue
+                return index, pdf_path, get_pdf_page_count(pdf_path), failures
+            return len(image_paths), None, 0, failures
 
-        def converted(result: tuple[int, str | None, list[tuple[str, Exception]]]) -> None:
-            index, pdf_path, failures = result
+        def converted(result: tuple[int, str | None, int, list[tuple[str, Exception]]]) -> None:
+            index, pdf_path, page_count, failures = result
             if editor._close_prepared:
                 # Closed by a quit while the image converted.
                 if pdf_path is not None:
@@ -603,6 +607,15 @@ class BigOcrPdfApp(Adw.Application):
                 )
             if pdf_path is None:
                 return
+            editor._initial_state = PDFDocument(
+                path=pdf_path,
+                pages=[
+                    PageState(
+                        page_number=number, position=number - 1, source_file=image_paths[index]
+                    )
+                    for number in range(1, page_count + 1)
+                ],
+            ).to_dict()
             if not editor.show_document(pdf_path, image_paths[index]):
                 remove_file(pdf_path)
             elif index + 1 < len(image_paths):
