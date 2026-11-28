@@ -1874,6 +1874,7 @@ msgid "Merge into One PDF"
 msgstr "Mesclar em um único PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"

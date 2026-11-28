@@ -1768,6 +1768,7 @@ msgid "Merge into One PDF"
 msgstr "合併為一個 PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -3576,14 +3577,14 @@ msgstr "您的設定未能儲存，關閉應用程式後將會遺失：{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "無法判斷可用空間：{error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr "磁碟空間不足。需要 {needed:.0f} MB，但僅有 {free:.0f} MB 可用。"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "無法判斷可用空間：{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

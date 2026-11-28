@@ -1893,6 +1893,7 @@ msgid "Merge into One PDF"
 msgstr "Zu einer PDF-Datei zusammenführen"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -3756,16 +3757,16 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "Freier Speicherplatz kann nicht ermittelt werden: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "Nicht genügend Speicherplatz. {needed:.0f} MB benötigt, aber nur {free:.0f} "
 "MB verfügbar."
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Freier Speicherplatz kann nicht ermittelt werden: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
