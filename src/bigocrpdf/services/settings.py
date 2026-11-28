@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import fields
 from typing import Any
@@ -191,6 +192,8 @@ class OcrSettings:
         self.selected_files: list[str] = []
         self.processed_files: list[str] = []
         self.original_file_paths: dict[str, str] = {}
+        # Every image a queued PDF was made from, which counts as queued with it.
+        self.generated_sources: dict[str, tuple[str, ...]] = {}
         # The temporary PNG of each pasted image, and the file its output is named after.
         self._pasted_image_names: dict[str, str] = {}
         self.file_modifications: dict[str, dict[str, Any]] = {}
@@ -310,8 +313,11 @@ class OcrSettings:
         after *original_path*, a file that need not exist."""
         self._pasted_image_names[png_path] = original_path
 
-    def _add_generated_file(self, file_path: str, original_path: str) -> bool:
-        """Queue a generated PDF and publish its display-name source atomically."""
+    def _add_generated_file(
+        self, file_path: str, original_path: str, sources: Sequence[str] = ()
+    ) -> bool:
+        """Queue a generated PDF and publish its display-name source atomically,
+        with the ``sources`` it was made from."""
         was_queued = any(
             os.path.realpath(queued_path) == os.path.realpath(file_path)
             for queued_path in self.selected_files
@@ -331,6 +337,7 @@ class OcrSettings:
 
                 remove_tracked_file(file_path)
             return False
+        self.generated_sources[file_path] = tuple(sources)
         return True
 
     def _remove_file(self, file_path: str) -> bool:
@@ -342,6 +349,7 @@ class OcrSettings:
             return False
         self.file_modifications.pop(file_path, None)
         self.original_file_paths.pop(file_path, None)
+        self.generated_sources.pop(file_path, None)
         if was_generated:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
 
@@ -358,6 +366,8 @@ class OcrSettings:
         self.selected_files[index] = replacement_path
         original_path = self.original_file_paths.pop(file_path, file_path)
         self.original_file_paths[replacement_path] = original_path
+        if file_path in self.generated_sources:
+            self.generated_sources[replacement_path] = self.generated_sources.pop(file_path)
         self.file_modifications.pop(file_path, None)
         if was_generated and replacement_path != file_path:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
@@ -390,6 +400,7 @@ class OcrSettings:
         self.selected_files.clear()
         self.file_modifications.clear()
         self.original_file_paths.clear()
+        self.generated_sources.clear()
         if generated_files:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
 

@@ -282,7 +282,7 @@ def test_images_convert_off_the_main_thread_and_queue_on_it(finish_image_convers
         converting_threads.append(threading.current_thread())
         return "/tmp/merged.pdf"
 
-    def add_generated_file(_pdf_path, _original_path):
+    def add_generated_file(_pdf_path, _original_path, _sources):
         queueing_threads.append(threading.current_thread())
         return True
 

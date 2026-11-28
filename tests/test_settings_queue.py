@@ -133,6 +133,7 @@ def test_queued_image_not_queued_again(tmp_path: Path, origin: str) -> None:
     settings = SimpleNamespace(
         selected_files=["/tmp/bigocr_images_1.pdf"],
         original_file_paths={"/tmp/bigocr_images_1.pdf": str(image)},
+        generated_sources={},
         add_files=MagicMock(),
     )
     show_toast = MagicMock()
@@ -166,6 +167,7 @@ def test_queue_split_refuses_duplicates_aliases_and_non_regular_files(tmp_path: 
     settings = SimpleNamespace(
         selected_files=[str(queued)],
         original_file_paths={"/tmp/generated.pdf": str(original_image)},
+        generated_sources={},
     )
     manager = DialogsManager(
         MagicMock(), settings, MagicMock(), is_queue_page=lambda: True, show_converting=MagicMock()
@@ -268,3 +270,26 @@ def test_extract_image_saves_each_ccitt_image_as_png(tmp_path: Path) -> None:
         assert SettingsQueueMixin._publish_extracted_image(str(source), img_info, str(target))
         with Image.open(target) as saved:
             assert (saved.format, saved.size) == ("PNG", ((64, 48)[index], 32))
+
+
+def test_merged_images_count_as_queued(tmp_path: Path) -> None:
+    images = [tmp_path / f"page{number}.png" for number in (1, 2, 3)]
+    for image in images:
+        image.write_bytes(b"png")
+    merged, removed = "/tmp/bigocr_images_merged.pdf", "/tmp/bigocr_images_removed.pdf"
+    settings = SimpleNamespace(
+        selected_files=[merged],
+        original_file_paths={merged: str(images[0])},
+        generated_sources={
+            merged: (str(images[0]), str(images[1])),
+            removed: (str(images[2]),),
+        },
+    )
+    manager = DialogsManager(
+        MagicMock(), settings, MagicMock(), is_queue_page=lambda: True, show_converting=MagicMock()
+    )
+
+    new_files, already_queued = manager._split_queued_files([str(image) for image in images])
+
+    assert already_queued == [str(images[0]), str(images[1])]
+    assert new_files == [str(images[2])]

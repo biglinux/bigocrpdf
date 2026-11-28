@@ -681,3 +681,27 @@ def test_queue_takes_only_regular_files(
 
     assert added == 1
     assert settings.selected_files == [str(document)]
+
+
+def test_generated_pdf_keeps_its_images(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+    tmp_path: Path,
+) -> None:
+    from bigocrpdf.utils import temp_manager
+
+    merged = tmp_path / "bigocr_images_merged.pdf"
+    merged.write_bytes(b"%PDF-1.4\n")
+    temp_manager.track_file(str(merged))
+    images = [str(tmp_path / f"page{number}.png") for number in (1, 2, 3)]
+    settings = OcrSettings()
+
+    assert settings._add_generated_file(str(merged), images[0], images)
+    assert settings.generated_sources == {str(merged): tuple(images)}
+
+    replacement = tmp_path / "edited.pdf"
+    replacement.write_bytes(b"%PDF-1.4\n")
+    assert settings._replace_file(str(merged), str(replacement))
+    assert settings.generated_sources == {str(replacement): tuple(images)}
+
+    assert settings._remove_file(str(replacement))
+    assert settings.generated_sources == {}
