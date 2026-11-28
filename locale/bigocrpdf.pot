@@ -74,6 +74,11 @@ msgid "Discard and Quit"
 msgstr ""
 
 #: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr ""
+
+#: src/bigocrpdf/application.py
 msgid "Application started successfully"
 msgstr ""
 

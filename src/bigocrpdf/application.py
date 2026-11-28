@@ -175,7 +175,7 @@ class BigOcrPdfApp(Adw.Application):
                 "Changes in this editor are not saved:\n{editors}",
                 "Changes in these editors are not saved:\n{editors}",
                 len(unsaved),
-            ).format(editors="\n".join(window.get_title() or "" for window in unsaved)),
+            ).format(editors="\n".join(self._quit_question_name(window) for window in unsaved)),
         )
         dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("quit", _("Discard and Quit"))
@@ -184,6 +184,14 @@ class BigOcrPdfApp(Adw.Application):
         dialog.set_close_response("cancel")
         dialog.connect("response", self._on_quit_answered)
         dialog.present(self.get_active_window() or unsaved[0])
+
+    @staticmethod
+    def _quit_question_name(editor: "PDFEditorWindow") -> str:
+        """The editor's title, saying so when what it would lose are the files it still adds."""
+        title = editor.get_title() or ""
+        if editor._saving and not editor.has_unsaved_changes():
+            return _("{title} (still adding files)").format(title=title)
+        return title
 
     def _on_quit_answered(self, _dialog: Adw.AlertDialog, response: str) -> None:
         if response == "quit":

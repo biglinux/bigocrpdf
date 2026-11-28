@@ -908,6 +908,7 @@ def _quit(open_windows: list[Any]) -> tuple[SimpleNamespace, MagicMock]:
     )
     app._close_every_window = MethodType(BigOcrPdfApp._close_every_window, app)
     app._on_quit_answered = MethodType(BigOcrPdfApp._on_quit_answered, app)
+    app._quit_question_name = BigOcrPdfApp._quit_question_name
     app._prepare_windows_for_shutdown = lambda windows: [
         setattr(window, "prepared", True) for window in windows
     ]
@@ -986,7 +987,7 @@ def test_quit_asks_about_reading_editor() -> None:
     app, alert_class = _quit(open_windows)
 
     alert_class.assert_called_once()
-    assert "PDF Editor - photo.png" in alert_class.call_args.kwargs["body"]
+    assert "PDF Editor - photo.png (still adding files)" in alert_class.call_args.kwargs["body"]
     question = alert_class.return_value
     [(_signal, answer)] = [entry.args for entry in question.connect.call_args_list]
     answer(question, "quit")
