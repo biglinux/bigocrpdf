@@ -94,6 +94,9 @@ class EditorPageActionsMixin(EditorWindowHost):
         origin: str,
         on_added: Callable[[int], None] | None,
     ) -> None:
+        if self._close_prepared:
+            # Closed by a quit while the files were read: nothing shows them.
+            return
         self._set_saving(False)
         added_pages: list[PageState] = []
         for path, page_count in counts:

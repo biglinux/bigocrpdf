@@ -41,6 +41,7 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             _saving=False,
             _set_saving=MagicMock(),
             _close_after_save=False,
+            _close_prepared=False,
             _display_path=document.path,
         ),
     )

@@ -132,6 +132,8 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         # out once it succeeds.
         self._saving = False
         self._close_after_save = False
+        # A save to a file runs: quitting lets it end, unlike a read of files.
+        self._writing = False
 
         # Window configuration
         if self._display_path:
@@ -393,6 +395,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             return None
 
         def finish(error: Exception | None) -> None:
+            self._writing = False
             self._set_saving(False)
             if error is None:
                 on_written()
@@ -407,6 +410,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
                 )
             )
 
+        self._writing = True
         self._set_saving(True)
         run_in_worker(work, finish)
 
@@ -678,7 +682,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
     def _prepare_close(self) -> None:
         """Idempotently save the window size and cancel window-owned timers
         and thumbnail requests."""
-        if getattr(self, "_close_prepared", False):
+        if self._close_prepared:
             return
         self._close_prepared = True
         self._save_editor_window_size()
