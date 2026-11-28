@@ -211,6 +211,37 @@ def test_run_refused_for_unwritable_input_folder(tmp_path: Path):
     assert str(read_only) in toast
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes to any folder")
+def test_generated_input_checked_at_original(tmp_path: Path):
+    generated_folder, read_only = tmp_path / "generated", tmp_path / "read-only"
+    for folder in (generated_folder, read_only):
+        folder.mkdir()
+    generated = generated_folder / "photo.pdf"
+    generated.write_bytes(b"%PDF-1.7\n")
+    (read_only / "photo.jpg").write_bytes(b"\xff\xd8\xff")
+    read_only.chmod(0o500)
+    controller = SimpleNamespace(
+        ui=SimpleNamespace(show_toast=MagicMock()),
+        settings=SimpleNamespace(
+            selected_files=[str(generated)],
+            original_file_paths={str(generated): str(read_only / "photo.jpg")},
+            destination_folder="",
+        ),
+        get_save_in_same_folder=lambda: True,
+    )
+    controller._validate_output_destinations = MethodType(
+        ProcessingController._validate_output_destinations, controller
+    )
+    try:
+        accepted = ProcessingController._validate_ocr_settings(controller)
+    finally:
+        read_only.chmod(0o700)
+
+    assert accepted is False
+    (toast,) = controller.ui.show_toast.call_args.args
+    assert str(read_only) in toast
+
+
 def test_run_refused_without_room_for_its_output(tmp_path: Path):
     controller = SimpleNamespace(ui=SimpleNamespace(show_toast=MagicMock()))
     free = shutil.disk_usage(tmp_path).free
@@ -732,6 +763,27 @@ def test_text_copies_of_same_named_outputs_share_a_folder(tmp_path: Path):
 
     assert (tmp_path / "txt" / "scan-ocr.txt").read_text(encoding="utf-8") == "first"
     assert (tmp_path / "txt" / "scan-ocr-1.txt").read_text(encoding="utf-8") == "second"
+
+
+@requires_pdftotext
+def test_copies_keep_existing_files(tmp_path: Path):
+    pdf = _text_pdf(tmp_path / "scan-ocr.pdf", "Delta")
+    existing_txt, existing_odt = tmp_path / "scan-ocr.txt", tmp_path / "scan-ocr.odt"
+    existing_txt.write_text("kept", encoding="utf-8")
+    existing_odt.write_bytes(b"kept")
+    settings = _copy_settings()
+    # The TXT name was free when claimed; another program took it before the write.
+    processor = SimpleNamespace(
+        claim_text_copy_path=lambda _output: existing_txt, overwrites_existing=False
+    )
+    controller = SimpleNamespace(settings=settings, ocr_processor=processor)
+
+    assert ProcessingController._save_copies(controller, str(pdf), "Delta", []) == []
+
+    assert existing_txt.read_text(encoding="utf-8") == "kept"
+    assert existing_odt.read_bytes() == b"kept"
+    assert "Delta" in (tmp_path / "scan-ocr-1.txt").read_text(encoding="utf-8")
+    assert "Delta" in _odt_text(tmp_path / "scan-ocr-1.odt")
 
 
 def _odt_text(path: Path) -> str:

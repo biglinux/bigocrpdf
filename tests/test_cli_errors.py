@@ -496,6 +496,29 @@ def test_log_records_cannot_drive_the_terminal() -> None:
     assert "\x1b" not in text
 
 
+def test_traceback_frames_cannot_drive_the_terminal() -> None:
+    import logging
+
+    from bigocrpdf.cli_terminal import TerminalSafeFormatter
+
+    record = logging.LogRecord("bigocrpdf", logging.ERROR, __file__, 1, "Failed", (), None)
+
+    def fail() -> None:
+        raise ValueError("failed")
+
+    fail.__code__ = fail.__code__.replace(co_filename=_HOSTILE_NAME)
+    try:
+        fail()
+    except ValueError:
+        record.exc_info = sys.exc_info()
+
+    text = TerminalSafeFormatter("%(message)s").format(record)
+
+    assert 'File "evil\\x1b]0;PWNED\\x07.pdf", line ' in text
+    assert "\x1b" not in text
+    assert "\x07" not in text
+
+
 def test_exception_message_cannot_forge_lines() -> None:
     import logging
 
