@@ -11,7 +11,7 @@ import pytest
 
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gio", "2.0")
-from gi.repository import Gdk, Gio
+from gi.repository import Gdk, Gio, GObject, Gtk
 
 from bigocrpdf.ui.dialogs_manager import DialogsManager
 from bigocrpdf.ui.settings_queue_mixin import SettingsQueueMixin
@@ -319,3 +319,20 @@ def test_inline_image_size_is_its_size(tmp_path: Path) -> None:
 
     # pdfimages -list prints the size in bytes with a B and the ratio with a %.
     assert [detail["size"][-1] for detail in details] == ["B", "B"]
+
+
+def test_reorder_target_refuses_text() -> None:
+    manager = _manager(SimpleNamespace())
+    item = Gtk.Box()
+
+    manager._attach_queue_item_controllers(item, 0)
+
+    [drop] = [
+        controller
+        for controller in item.observe_controllers()
+        if isinstance(controller, Gtk.DropTarget)
+    ]
+    # The formats a drop from another program can be read into.
+    readable = drop.get_formats().union_deserialize_mime_types()
+    assert not readable.contain_mime_type("text/plain;charset=utf-8")
+    assert drop.get_formats().contain_gtype(GObject.TYPE_INT)

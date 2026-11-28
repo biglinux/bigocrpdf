@@ -605,15 +605,16 @@ class SettingsQueueMixin:
         drag.connect(
             "prepare",
             lambda _source, _x, _y: Gdk.ContentProvider.new_for_value(
-                GObject.Value(GObject.TYPE_STRING, str(idx))
+                GObject.Value(GObject.TYPE_INT, idx)
             ),
         )
         widget.add_controller(drag)
 
-        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
+        # An int has no text form, so text dragged from another program is refused.
+        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_INT), Gdk.DragAction.MOVE)
         drop.connect(
             "drop",
-            lambda _target, value, _x, _y: self._on_reorder_drop(int(value), idx),
+            lambda _target, value, _x, _y: self._on_reorder_drop(value, idx),
         )
         widget.add_controller(drop)
 
