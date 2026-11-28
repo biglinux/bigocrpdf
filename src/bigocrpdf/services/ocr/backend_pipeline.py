@@ -341,14 +341,14 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         if jbig2enc_available():
             note = ngettext(
                 "{count} image re-encoded with JBIG2", "{count} images re-encoded with JBIG2", n_opt
-            )
+            ).format(count=n_opt)
         else:
             note = ngettext(
                 "{count} image re-encoded with CCITT G4",
                 "{count} images re-encoded with CCITT G4",
                 n_opt,
-            )
-        stats.output_notes.append(OutputNote(note.format(count=n_opt), missing=False))
+            ).format(count=n_opt)
+        stats.output_notes.append(OutputNote(note, missing=False))
 
     def _finalize_output(
         self,
