@@ -324,7 +324,6 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         self._filename_label.add_css_class("dim-label")
         self._filename_label.set_halign(Gtk.Align.START)
         self._filename_label.set_ellipsize(Pango.EllipsizeMode.END)
-        set_a11y_label(self._filename_label, _("Current file"))
         status_box.append(self._filename_label)
         filler = Gtk.Box()
         filler.set_hexpand(True)
