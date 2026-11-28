@@ -828,3 +828,95 @@ def test_answer_of_another_request_refused(monkeypatch, fields, answer) -> None:
         pytest.raises(decoding_process.ImageDecodeError, match="malformed answer"),
     ):
         list(process.frames(fields, b"payload", decoding_process.MODE_BITS))
+
+
+def test_parent_refuses_without_asking_child() -> None:
+    """Guards: security refusal: a declared size past the budget and a stream
+    of another format under a JPEG filter never reach the decoding process."""
+    with (
+        PdfImageDecoder() as decoder,
+        patch.object(decoder._process, "frames", side_effect=AssertionError),
+        pikepdf.Pdf.new() as pdf,
+    ):
+        assert decoder.open(_image(pdf, Name.DeviceGray), 99 * 100) is None
+        assert decoder.open_stored(_png(), "/DCTDecode", 1e6) is None
+        assert decoder.open_stored(_png(), "/JPXDecode", 1e6) is None
+
+
+def _decoded_in_child(monkeypatch, image: pikepdf.Stream, max_pixels: int):
+    """``pdf_image_child.decode_image`` of the image, here without its memory limit."""
+    from bigocrpdf.services.ocr import pdf_image_child
+    from bigocrpdf.services.ocr.pdf_image_decoder import _standalone_pdf
+
+    monkeypatch.setattr(pdf_image_child, "limit_memory", lambda _extra: None)
+    return pdf_image_child.decode_image(_standalone_pdf(image), max_pixels)
+
+
+@pytest.mark.parametrize(
+    ("build", "max_pixels", "refusal", "match"),
+    [
+        (lambda pdf: _dct(pdf, _png(), Name.DeviceGray), _MAX_PIXELS, ValueError, "another format"),
+        (
+            lambda pdf: _image(pdf, Name.DeviceGray, BitsPerComponent=32),
+            _MAX_PIXELS,
+            ValueError,
+            "32 bits per component",
+        ),
+        # Pillow's bomb check refuses past twice its limit, before decoding.
+        (lambda pdf: _image(pdf, Name.DeviceGray), 4999, Image.DecompressionBombError, "exceeds"),
+        (
+            lambda pdf: _dct(pdf, _jpeg("L", (120, 80)), Name.DeviceGray, size=(10, 10)),
+            120 * 80 - 1,
+            ValueError,
+            "decodes to 120x80",
+        ),
+    ],
+    ids=["other format", "sample depth", "declared size", "decoded size"],
+)
+def test_child_refusal_holds_alone(monkeypatch, build, max_pixels, refusal, match) -> None:
+    """Guards: security refusal: each of the decoding fork's own checks refuses
+    its image when the parent's checks are bypassed."""
+    with pikepdf.Pdf.new() as pdf, pytest.raises(refusal, match=match):
+        _decoded_in_child(monkeypatch, build(pdf), max_pixels)
+
+
+def _icc_jpeg(pdf: pikepdf.Pdf, mode: str, profile: pikepdf.Stream) -> pikepdf.Stream:
+    """A flat JPEG in ``mode`` under the ICCBased space of ``profile``, drawn
+    through an inverting /Decode."""
+    buffer = io.BytesIO()
+    Image.new(mode, (40, 20), (30,) * len(mode)).save(buffer, "JPEG")
+    return _dct(
+        pdf,
+        buffer.getvalue(),
+        pikepdf.Array([Name.ICCBased, profile]),
+        size=(40, 20),
+        Decode=pikepdf.Array([1, 0] * len(mode)),
+    )
+
+
+def test_icc_rgb_jpeg_drawn_through_decode(decoder) -> None:
+    """An ICCBased space of three components reads as RGB: its /Decode
+    inverts the stored 30 to 225 (ISO 32000-2, 8.9.5.2)."""
+    with pikepdf.Pdf.new() as pdf:
+        decoded = decoder.open(_icc_jpeg(pdf, "RGB", _srgb_profile(pdf)), _MAX_PIXELS)
+
+    assert decoded is not None
+    assert np.asarray(decoded.convert("RGB"), dtype=float).mean() == pytest.approx(225, abs=2)
+
+
+_CMYK_PROFILE = Path("/usr/share/color/icc/colord/FOGRA39L_coated.icc")
+
+
+@pytest.mark.skipif(not _CMYK_PROFILE.is_file(), reason="colord's CMYK profiles are not installed")
+def test_icc_cmyk_jpeg_read_as_stored(decoder) -> None:
+    """Four components read as CMYK, whose /Decode undoes the Adobe inversion
+    the JPEG decoder already undid: the pixels are the JPEG's own."""
+    with pikepdf.Pdf.new() as pdf:
+        profile = pdf.make_stream(_CMYK_PROFILE.read_bytes(), N=4)
+        image = _icc_jpeg(pdf, "CMYK", profile)
+        with pikepdf.PdfImage(image).as_pil_image() as stored:
+            expected = np.asarray(stored.convert("RGB"), dtype=int)
+        decoded = decoder.open(image, _MAX_PIXELS)
+
+    assert decoded is not None
+    assert np.abs(np.asarray(decoded.convert("RGB"), dtype=int) - expected).max() <= 2
