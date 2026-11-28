@@ -2357,7 +2357,7 @@ msgstr "Przeciągnij zewnętrzne pliki do edytora, aby je dodać"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Use the sidebar to compress or split documents"
-msgstr "Użyj panelu bocznego, aby skompresować lub podzielić dokumenty"
+msgstr "Użyj paska bocznego, aby skompresować lub podzielić dokumenty"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"

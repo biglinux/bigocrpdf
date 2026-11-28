@@ -49,7 +49,7 @@ msgstr "Greška: nije dostupan nijedan grafički zaslon"
 #: src/bigocrpdf/__init__.py
 #, python-brace-format
 msgid "Error: Missing dependencies: {error}"
-msgstr "Greška: nedostaju zavisnosti: {error}"
+msgstr "Greška: nedostaju ovisnosti: {error}"
 
 #: src/bigocrpdf/__init__.py
 #, python-brace-format
@@ -1917,7 +1917,7 @@ msgstr[2] "Nije moguće pročitati slike {files}"
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
 msgid "Go back to the queue to add {files}"
-msgstr "Vratite se u red kako biste dodali {files}"
+msgstr "Vratite se na red čekanja kako biste dodali {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
@@ -1930,7 +1930,7 @@ msgstr[2] "{names} i još {count}"
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
 msgid "Already in the queue: {files}"
-msgstr "Već u redu: {files}"
+msgstr "Već u redu čekanja: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
