@@ -831,7 +831,6 @@ msgid "Some files were not processed"
 msgstr "Alguns arquivos não foram processados"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Salvos: {ok}; falhas: {n}"
@@ -1591,8 +1590,17 @@ msgstr "Exportando arquivos selecionados…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Cancelado — arquivos salvos: {ok} de {total}"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Cancelado: {ok} de {total} arquivo salvo"
+msgstr[1] "Cancelado: {ok} de {total} arquivos salvos"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Salvos: {ok}; {n} arquivo falhou"
+msgstr[1] "Salvos: {ok}; {n} arquivos falharam"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
