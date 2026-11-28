@@ -15,14 +15,18 @@ import pikepdf
 from bigocrpdf.services.ocr.config import OcrLine, OCRResult, OcrWord
 from bigocrpdf.services.ocr.pdf_assembly import strip_invisible_text
 from bigocrpdf.services.ocr.pdf_extractor import page_has_ocr_text
+from bigocrpdf.services.ocr.pdf_validation import (
+    MAX_NONPRINT_RATIO,
+    MAX_SUSPICIOUS_RATIO,
+    nonprint_ratio,
+    suspicious_glyph_ratio,
+)
 from bigocrpdf.services.ocr.ppocr_native import temp_file
 from bigocrpdf.utils.pdf_utils import run_confined
 
 _MIN_OVERLAP_RATIO = 0.20
 _MIN_TEXT_SIMILARITY = 0.45
 _MIN_LENGTH_RATIO = 0.45
-_MAX_SUSPICIOUS_RATIO = 0.03
-_MAX_NONPRINT_RATIO = 0.02
 
 
 @dataclass(frozen=True)
@@ -431,9 +435,9 @@ def _should_accept_native_text(ocr_text: str, native_text: str) -> bool:
     ocr_text = _normalize_text(ocr_text)
     if not native_text or not _has_meaningful_text(native_text):
         return False
-    if _suspicious_ratio(native_text) > _MAX_SUSPICIOUS_RATIO:
+    if suspicious_glyph_ratio(native_text) > MAX_SUSPICIOUS_RATIO:
         return False
-    if _nonprint_ratio(native_text) > _MAX_NONPRINT_RATIO:
+    if nonprint_ratio(native_text) > MAX_NONPRINT_RATIO:
         return False
 
     native_len = len(native_text)
@@ -490,16 +494,6 @@ def _comparison_key(text: str) -> str:
 
 def _has_meaningful_text(text: str) -> bool:
     return any(char.isalnum() for char in text)
-
-
-def _suspicious_ratio(text: str) -> float:
-    suspicious = sum(1 for char in text if char in "�□")
-    question_runs = text.count("???")
-    return (suspicious + question_runs * 3) / max(len(text.strip()), 1)
-
-
-def _nonprint_ratio(text: str) -> float:
-    return sum(1 for char in text if ord(char) < 32 and char not in "\n\r\t") / max(len(text), 1)
 
 
 def _normalize_text(text: str) -> str:
