@@ -58,12 +58,12 @@ class SettingsResetController:
         try:
             self._settings.reset_to_defaults()
         except OSError as error:
+            # Nothing changed: the settings and the banner stay as they were.
             logger.error("Failed to reset settings: %s", error)
             self._show_toast(_("Error saving settings: {0}").format(describe_error(error)))
             return
-        finally:
-            self._sync_ui_to_settings()
-            self._report_settings_saved(self._settings.save_error is None)
 
+        self._sync_ui_to_settings()
+        self._report_settings_saved(self._settings.save_error is None)
         logger.info("Settings reset to defaults via menu")
         self._show_toast(_("Settings restored to defaults"))

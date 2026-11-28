@@ -566,9 +566,8 @@ class OcrSettings:
 
     def reset_to_defaults(self) -> None:
         """Reset all settings to their default values and save; the file queue
-        and the results of the current run stay."""
-        if not self._config.reset_to_defaults():
-            raise OSError(self._config.save_error)
-
+        and the results of the current run stay. Raises OSError, nothing
+        changed, when the settings file cannot be written."""
+        self._config.reset_to_defaults()
         self._load_persisted_settings()
         logger.info("All settings have been reset to defaults")

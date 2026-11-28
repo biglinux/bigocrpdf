@@ -373,8 +373,9 @@ class TestConfigManager:
 
         assert manager.get("ocr.quality") == DEFAULT_CONFIG["ocr"]["quality"]
         assert manager.save_error == f"Not a directory: {config_path}"
-        assert manager.reset_to_defaults() is False
-        assert manager.save_error is not None
+        with pytest.raises(NotADirectoryError):
+            manager.reset_to_defaults()
+        assert manager.save_error == f"Not a directory: {config_path}"
         assert blocker.read_text(encoding="utf-8") == ""
 
     def test_save_refuses_merge_into_invalid_document(self, tmp_path: Path):

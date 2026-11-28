@@ -629,9 +629,11 @@ def test_reset_syncs_settings_owner_before_toast():
     assert event_order == ["sync", "toast"]
 
 
-def test_failed_reset_resyncs_and_reports_error():
+def test_failed_reset_leaves_banner_alone():
+    """A reset that could not write changed nothing: the toast names the
+    cause, and the page and the settings banner stay as they were."""
     settings = SimpleNamespace(
-        reset_to_defaults=MagicMock(side_effect=OSError("disk full")), save_error="disk full"
+        reset_to_defaults=MagicMock(side_effect=OSError("disk full")), save_error=None
     )
     sync = MagicMock()
     show_toast = MagicMock()
@@ -640,9 +642,9 @@ def test_failed_reset_resyncs_and_reports_error():
 
     reset._on_response(MagicMock(), "reset")
 
-    sync.assert_called_once_with()
+    sync.assert_not_called()
     show_toast.assert_called_once_with("Error saving settings: disk full")
-    report_settings_saved.assert_called_once_with(False)
+    report_settings_saved.assert_not_called()
 
 
 def test_full_width_header_uses_system_decoration_layout():

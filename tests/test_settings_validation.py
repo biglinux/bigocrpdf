@@ -18,6 +18,7 @@ from bigocrpdf.services.ocr.config import (
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.utils import config_manager as config_manager_module
 from bigocrpdf.utils.config_manager import ConfigManager
+from bigocrpdf.utils.i18n import describe_error
 
 
 @pytest.fixture
@@ -198,11 +199,13 @@ def test_failed_reset_names_its_cause(
     settings.pdf_suffix = "custom"
     _refuse_settings_writes(monkeypatch, config_path)
 
-    with pytest.raises(OSError, match=f"^Read-only file system: {config_path}$"):
+    with pytest.raises(OSError) as raised:
         settings.reset_to_defaults()
 
+    assert describe_error(raised.value) == f"Read-only file system: {config_path}"
+
     assert settings.pdf_suffix == "custom"
-    assert settings.save_error == f"Read-only file system: {config_path}"
+    assert settings.save_error is None
     monkeypatch.undo()
     settings.reset_to_defaults()
     assert settings.save_error is None
