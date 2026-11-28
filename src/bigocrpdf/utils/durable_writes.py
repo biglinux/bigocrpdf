@@ -84,8 +84,9 @@ def write_file_atomically(
             _fsync_file(temp_path)
         if replaced_mode is not None:
             os.chmod(temp_path, replaced_mode)
-        # Beside the target, so publication never copies it across filesystems.
-        return _publish(temp_path, target, overwrite=overwrite, durable=durable, synced=True)
+        return publish_file_atomically(
+            temp_path, target, overwrite=overwrite, durable=durable, synced=True
+        )
     finally:
         temp_path.unlink(missing_ok=True)
 
@@ -139,17 +140,19 @@ def publish_file_atomically(
     *,
     overwrite: bool,
     durable: bool = True,
+    synced: bool = False,
 ) -> Path:
     """Move a complete staged file onto its destination and return the path used.
 
     Without ``overwrite`` an existing name is never replaced: the file gets the
     first free ``name-N`` instead. A staged file on another filesystem is
-    copied beside the destination first.
+    copied beside the destination first. ``synced`` says the caller already
+    synced the staged file.
     """
     staged = Path(source)
     target = Path(requested_target)
     try:
-        return _publish(staged, target, overwrite=overwrite, durable=durable)
+        return _publish(staged, target, overwrite=overwrite, durable=durable, synced=synced)
     except OSError as error:
         if error.errno != errno.EXDEV:
             raise
