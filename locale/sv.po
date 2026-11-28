@@ -76,7 +76,7 @@ msgstr "Aktivera detaljerad utdata"
 
 #: src/bigocrpdf/application.py
 msgid "Quit and Discard Changes?"
-msgstr "Avsluta och förkasta ändringarna?"
+msgstr "Avsluta och kasta bort ändringarna?"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -106,7 +106,7 @@ msgstr "Avbryt"
 
 #: src/bigocrpdf/application.py
 msgid "Discard and Quit"
-msgstr "Förkasta och avsluta"
+msgstr "Kasta bort och avsluta"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -2526,7 +2526,7 @@ msgstr "Sparat: {}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Include at least one page to save the PDF."
-msgstr "Ta med minst en sida för att spara PDF-filen."
+msgstr "Inkludera minst en sida för att spara PDF-filen."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."

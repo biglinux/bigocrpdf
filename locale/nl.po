@@ -3713,7 +3713,7 @@ msgstr "Hoofdweergave"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Converting images to PDF"
-msgstr "Afbeeldingen omzetten naar PDF"
+msgstr "Afbeeldingen converteren naar PDF"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"

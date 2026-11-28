@@ -304,8 +304,8 @@ msgstr "Impossible d’ouvrir le fichier PDF ou le fichier n’a pas de pages."
 msgid ""
 "{json} does not describe {pdf}; exporting from the PDF text layer instead"
 msgstr ""
-"{json} ne décrit pas {pdf} ; exportation à partir de la couche de texte du "
-"PDF"
+"{json} ne décrit pas {pdf} ; exportation à partir de la couche de texte du "
+"PDF à la place"
 
 #: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
 #, python-brace-format
@@ -1269,7 +1269,7 @@ msgstr[1] "{count} pages pivotées de {angle}°"
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
 msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
-msgstr "Déjà compact avec {size:.2f} Mo : copie inchangée enregistrée"
+msgstr "Déjà compact ({size:.2f} Mo) : copie inchangée enregistrée"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format

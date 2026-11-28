@@ -297,7 +297,8 @@ msgstr "Impossibile aprire il file PDF o il file non ha pagine."
 #, python-brace-format
 msgid ""
 "{json} does not describe {pdf}; exporting from the PDF text layer instead"
-msgstr "{json} non descrive {pdf}; esportazione dal livello di testo del PDF"
+msgstr ""
+"{json} non descrive {pdf}; si esporta invece dal livello di testo del PDF"
 
 #: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
 #, python-brace-format
@@ -1255,7 +1256,7 @@ msgstr[1] "{count} pagine ruotate di {angle}°"
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
 msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
-msgstr "Già compatto a {size:.2f} MB: salvata una copia invariata"
+msgstr "Già compatto ({size:.2f} MB): salvata una copia invariata"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format

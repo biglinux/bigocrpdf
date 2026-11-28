@@ -299,7 +299,7 @@ msgstr ""
 msgid ""
 "{json} does not describe {pdf}; exporting from the PDF text layer instead"
 msgstr ""
-"{json} beschreibt nicht {pdf}; stattdessen wird aus der Textebene des PDF "
+"{json} beschreibt {pdf} nicht; stattdessen wird aus der Textebene des PDF "
 "exportiert"
 
 #: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py

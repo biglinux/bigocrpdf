@@ -294,7 +294,9 @@ msgstr "No se pudo abrir el archivo PDF o el archivo no tiene páginas."
 #, python-brace-format
 msgid ""
 "{json} does not describe {pdf}; exporting from the PDF text layer instead"
-msgstr "{json} no describe {pdf}; se exporta desde la capa de texto del PDF"
+msgstr ""
+"{json} no describe {pdf}; se exporta desde la capa de texto del PDF en su "
+"lugar"
 
 #: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
 #, python-brace-format
