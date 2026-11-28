@@ -34,7 +34,7 @@ from bigocrpdf.utils.tsv_odf_converter import (
 )
 from bigocrpdf.utils.tsv_parser import Word
 
-_FORM_FIELD_GAP_PX = 120.0
+_FORM_FIELD_GAP_PT = 120.0
 _SYNTHETIC_WORD_HEIGHT = 12.0
 _SYNTHETIC_WORD_WIDTH = 8.0
 _SYNTHETIC_LINE_GAP = 18.0
@@ -139,7 +139,7 @@ def _odf_body_font_size_pt(document: OcrDocument) -> float:
     return min(max(median(sizes), 6.5), 10.5) if sizes else 9.0
 
 
-def _page_words(text_results: list[OCRResult]) -> list[Word]:
+def _page_words(text_results: list[OCRResult], scale: float) -> list[Word]:
     sorted_results = [
         result
         for _original_index, result in sorted(
@@ -149,7 +149,7 @@ def _page_words(text_results: list[OCRResult]) -> list[Word]:
     ]
     words: list[Word] = []
     for line_index, result in enumerate(sorted_results):
-        words.extend(_ocr_result_words(result, fallback_top=line_index * _SYNTHETIC_LINE_GAP))
+        words.extend(_ocr_result_words(result, line_index * _SYNTHETIC_LINE_GAP, scale))
     return words
 
 
@@ -163,12 +163,23 @@ def _page_elements(page: OcrPage) -> list[DocElement]:
     return _page_elements_without_blocks(page)
 
 
+def _points_per_pixel(page: OcrPage) -> float:
+    """The scale from the page's pixels to the points the layout analysis is
+    tuned for, as ``pdftotext -tsv`` reports them."""
+    return 72.0 / page.dpi if page.dpi > 0 else 1.0
+
+
 def _page_elements_without_blocks(page: OcrPage) -> list[DocElement]:
-    words = _page_structured_words(page.lines)
+    scale = _points_per_pixel(page)
+    words = _page_structured_words(page.lines, scale)
     if not words:
-        words = _page_words(page.text_results)
+        words = _page_words(page.text_results, scale)
     if words:
-        return process_page(words)
+        elements = process_page(words)
+        # Block tops stay in the page's pixels, as its lines and records hold them.
+        for element in elements:
+            element.y_top /= scale
+        return elements
     if page.native_text.strip():
         return _native_text_elements(page.native_text)
     return []
@@ -221,7 +232,7 @@ def _layout_blocks_to_elements(blocks: list[OcrLayoutBlock]) -> list[DocElement]
     ]
 
 
-def _page_structured_words(lines: list[OcrLine]) -> list[Word]:
+def _page_structured_words(lines: list[OcrLine], scale: float) -> list[Word]:
     words: list[Word] = []
     for fallback_top, line in enumerate(
         sorted(
@@ -231,14 +242,16 @@ def _page_structured_words(lines: list[OcrLine]) -> list[Word]:
     ):
         if line.words:
             for word in line.words:
-                words.extend(_structured_word_to_words(word, fallback_top * _SYNTHETIC_LINE_GAP))
+                words.extend(
+                    _structured_word_to_words(word, fallback_top * _SYNTHETIC_LINE_GAP, scale)
+                )
         elif line.text.strip():
             result = OCRResult(line.text, _box_from_bbox(line.bbox), 0.0)
-            words.extend(_ocr_result_words(result, fallback_top * _SYNTHETIC_LINE_GAP))
+            words.extend(_ocr_result_words(result, fallback_top * _SYNTHETIC_LINE_GAP, scale))
     return words
 
 
-def _structured_word_to_words(word: OcrWord, fallback_top: float) -> list[Word]:
+def _structured_word_to_words(word: OcrWord, fallback_top: float, scale: float) -> list[Word]:
     text = word.text.strip()
     if not text:
         return []
@@ -249,7 +262,7 @@ def _structured_word_to_words(word: OcrWord, fallback_top: float) -> list[Word]:
         return _synthetic_words(tokens, fallback_top)
 
     left, top, right, bottom = (float(value) for value in word.bbox)
-    return _words_across(tokens, left, top, max(right - left, 1.0), max(bottom - top, 1.0))
+    return _words_across(tokens, left, top, max(right - left, 1.0), max(bottom - top, 1.0), scale)
 
 
 def _bbox_left(bbox: list[float]) -> float:
@@ -267,7 +280,7 @@ def _box_from_bbox(bbox: list[float]) -> list[list[float]]:
     return [[left, top], [right, top], [right, bottom], [left, bottom]]
 
 
-def _ocr_result_words(result: OCRResult, fallback_top: float) -> list[Word]:
+def _ocr_result_words(result: OCRResult, fallback_top: float, scale: float) -> list[Word]:
     text = result.text.strip()
     if not text:
         return []
@@ -280,17 +293,30 @@ def _ocr_result_words(result: OCRResult, fallback_top: float) -> list[Word]:
         return _synthetic_words(tokens, fallback_top)
 
     left, top, right, bottom = bbox
-    return _words_across(tokens, left, top, right - left, max(bottom - top, 1.0))
+    return _words_across(tokens, left, top, right - left, max(bottom - top, 1.0), scale)
 
 
 def _words_across(
-    tokens: list[_OcrToken], left: float, top: float, width: float, height: float
+    tokens: list[_OcrToken],
+    left: float,
+    top: float,
+    width: float,
+    height: float,
+    scale: float,
 ) -> list[Word]:
+    """The tokens spread across a box of the page's pixels, as words in points.
+
+    The gaps between tokens are points: a form field's gap must pass the
+    analysis's two-column threshold at any resolution.
+    """
     spans = spread_by_characters(
-        [token.text for token in tokens], [token.gap_after for token in tokens], left, width
+        [token.text for token in tokens],
+        [token.gap_after for token in tokens],
+        left * scale,
+        width * scale,
     )
     return [
-        Word(token.text, x, top, token_width, height)
+        Word(token.text, x, top * scale, token_width, height * scale)
         for token, (x, token_width) in zip(tokens, spans, strict=True)
     ]
 
@@ -316,7 +342,7 @@ def _split_form_token(raw_token: str) -> list[_OcrToken]:
             separator_end += 1
         before = raw_token[cursor:separator_end]
         if before:
-            token_parts.append(_OcrToken(before, _FORM_FIELD_GAP_PX))
+            token_parts.append(_OcrToken(before, _FORM_FIELD_GAP_PT))
         cursor = separator_end
     if cursor < len(raw_token):
         token_parts.append(_OcrToken(raw_token[cursor:]))

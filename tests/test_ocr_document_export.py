@@ -168,7 +168,8 @@ def test_ocr_document_markdown_uses_structured_table_rows(tmp_path: Path) -> Non
                 page_index=1,
                 width_px=800,
                 height_px=1000,
-                dpi=300,
+                # Laid out in points, the units the layout analysis takes.
+                dpi=72,
                 text_results=[
                     OCRResult("Name", _box(20, 20, 40), 0.99),
                     OCRResult("Age", _box(180, 20, 30), 0.99),
@@ -197,7 +198,8 @@ def test_ocr_document_splits_form_separators_into_table_columns() -> None:
                 page_index=1,
                 width_px=800,
                 height_px=1000,
-                dpi=300,
+                # Laid out in points, the units the layout analysis takes.
+                dpi=72,
                 text_results=[
                     OCRResult("Name:Alice", _box(20, 20, 260), 0.99),
                     OCRResult("Date:2026", _box(20, 42, 260), 0.99),
@@ -828,7 +830,8 @@ def test_write_ocr_document_json_enriches_layout_blocks(tmp_path: Path) -> None:
                 page_index=1,
                 width_px=800,
                 height_px=1000,
-                dpi=300,
+                # Laid out in points, the units the layout analysis takes.
+                dpi=72,
                 text_results=[
                     OCRResult("Name", _box(20, 20, 40), 0.99),
                     OCRResult("Age", _box(180, 20, 30), 0.99),

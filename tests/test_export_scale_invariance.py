@@ -2,31 +2,23 @@
 
 Every threshold in ``tsv_parser`` (Y_TOLERANCE, COLUMN_MIN_VALLEY_WIDTH,
 FOOTER_REGION_Y and the rest) is tuned for PDF points, because the layout
-analyser reads ``pdftotext -tsv`` output. ``ocr_document_export`` feeds the
-same analyser OCR coordinates in *pixels at page.dpi*, which at 300 DPI are
-about 4.17x larger, and nothing converts between the two.
+analyser reads ``pdftotext -tsv`` output. ``ocr_document_export`` holds OCR
+coordinates in pixels at page.dpi and converts them to points before the
+analyser sees them.
 
 A layout is declared once in points and materialised at several DPIs; the
 physical page is identical every time, so any change in the exported structure
-is the unit mismatch showing through.
+is a unit mismatch showing through.
 
-Exported structure is identical from 72 to 600 DPI for prose, footers and
-table-shaped input alike. The reason is the shape of the data rather than the
-thresholds: the OCR worker returns one region per text line, so
-``_ocr_result_words`` emits a single Word per line and the line-grouping and
-column-splitting thresholds never get a decision to make. They would bite on
-``pdftotext -tsv`` output, which is per-word, and that path receives points.
-
-The constants are inconsistent in physical terms, which
-``TestThresholdsAgainstRealPixelSizes`` records. That becomes a live problem as
-soon as anything feeds the analyser per-word OCR geometry, and these tests are
-what will notice.
+``TestThresholdsAgainstRealPixelSizes`` records what the constants would mean
+if pixels reached them.
 """
 
 import pytest
 
 from bigocrpdf.services.ocr.config import OcrDocument, OcrPage, OCRResult
 from bigocrpdf.services.ocr.ocr_document_export import (
+    convert_ocr_document_to_text,
     ocr_document_to_pages_elements,
 )
 from bigocrpdf.utils.tsv_parser import (
@@ -186,15 +178,14 @@ class TestFormGapEntanglement:
     def test_the_synthetic_form_gap_is_tuned_to_the_table_threshold(self):
         """The two unit systems are already entangled by design.
 
-        ``ocr_document_export`` inserts a 120-*pixel* gap between a form label
-        and its value precisely so ``is_table_line``'s 100-*point* threshold
-        fires. Any DPI normalisation has to move both together, so it is not a
-        one-line change.
+        ``ocr_document_export`` inserts a 120-point gap between a form label
+        and its value, after converting the label's box to points, precisely
+        so ``is_table_line``'s 100-point threshold fires.
         """
-        from bigocrpdf.services.ocr.ocr_document_export import _FORM_FIELD_GAP_PX
+        from bigocrpdf.services.ocr.ocr_document_export import _FORM_FIELD_GAP_PT
         from bigocrpdf.utils.tsv_parser import TABLE_TWO_COL_GAP
 
-        assert _FORM_FIELD_GAP_PX > TABLE_TWO_COL_GAP
+        assert _FORM_FIELD_GAP_PT > TABLE_TWO_COL_GAP
 
 
 # Two regions sharing a visual line, with the sub-point vertical jitter real
@@ -220,3 +211,14 @@ class TestTableShapedInputIsAlsoInvariant:
 
         for entry in TABLE_SHAPED:
             assert entry["text"] in exported
+
+
+@pytest.mark.parametrize("dpi", [150, 300, 600])
+def test_label_and_value_share_a_line_at_any_dpi(dpi):
+    """A label and its value 2 pt apart vertically, as separate OCR regions,
+    export on one line at any resolution, as they do in points."""
+    layout = [_line("Nome", 72.0, 200.0), _line("Ana", 300.0, 202.0)]
+
+    exported = convert_ocr_document_to_text(_document(layout, dpi))
+
+    assert exported == convert_ocr_document_to_text(_document(layout, 72))
