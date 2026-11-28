@@ -64,7 +64,7 @@ def optimize_bilevel_images(
             with InterruptedError; the file is left as it was.
 
     Returns:
-        Number of images optimized.
+        Number of pages with an image optimized.
     """
     if not pdf_path.exists():
         return 0
@@ -75,7 +75,7 @@ def optimize_bilevel_images(
             "jbig2enc not found — using CCITT G4 fallback (install jbig2enc for better compression)"
         )
 
-    optimized = 0
+    optimized_pages: set[int] = set()
 
     try:
         with (
@@ -102,15 +102,15 @@ def optimize_bilevel_images(
                         has_jbig2,
                     )
                     if result:
-                        optimized += 1
+                        optimized_pages.add(page_num)
 
-            if optimized > 0:
+            if optimized_pages:
                 pdf.save(
                     str(pdf_path),
                     compress_streams=True,
                     object_stream_mode=pikepdf.ObjectStreamMode.generate,
                 )
-                logger.info(f"Optimized {optimized} bilevel images in {pdf_path.name}")
+                logger.info(f"Optimized bilevel images on {len(optimized_pages)} pages")
 
     except InterruptedError:
         raise
@@ -118,7 +118,7 @@ def optimize_bilevel_images(
         logger.exception("Bilevel optimization failed")
         return 0
 
-    return optimized
+    return len(optimized_pages)
 
 
 def _get_page_xobjects(page: pikepdf.Page) -> pikepdf.Dictionary | None:

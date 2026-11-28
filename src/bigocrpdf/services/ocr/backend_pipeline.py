@@ -328,26 +328,26 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             optimize_bilevel_images,
         )
 
-        n_opt = optimize_bilevel_images(
+        pages = optimize_bilevel_images(
             merged_pdf,
             bilevel_pages,
             self.config.max_image_megapixels * 1_000_000,
             force_bilevel=force_bilevel,
             cancel_event=self.cancel_event,
         )
-        if not n_opt:
+        if not pages:
             return
         # optimize_bilevel_images encodes CCITT G4 wherever jbig2enc is missing.
         if jbig2enc_available():
             note = ngettext(
-                "{count} image re-encoded with JBIG2", "{count} images re-encoded with JBIG2", n_opt
-            ).format(count=n_opt)
+                "{count} page re-encoded with JBIG2", "{count} pages re-encoded with JBIG2", pages
+            ).format(count=pages)
         else:
             note = ngettext(
-                "{count} image re-encoded with CCITT G4",
-                "{count} images re-encoded with CCITT G4",
-                n_opt,
-            ).format(count=n_opt)
+                "{count} page re-encoded with CCITT G4",
+                "{count} pages re-encoded with CCITT G4",
+                pages,
+            ).format(count=pages)
         stats.output_notes.append(OutputNote(note, missing=False))
 
     def _finalize_output(
