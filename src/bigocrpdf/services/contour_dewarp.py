@@ -1,11 +1,12 @@
 """Dewarp algorithms and skew detection using contour analysis.
 
 Primary entry point: **dewarp_3d**
-  Two-pass 3D dewarp that models the page as a curved surface:
-  Pass 1: Perspective correction via homography from detected page
-          corners (cv2.warpPerspective, which preserves text sharpness).
-  Pass 2: Text baseline refinement (handles residual interior curvature
-           from spine binding).
+  Two passes:
+  Pass 1: a homography from the detected page corners (cv2.warpPerspective),
+          only when the page edges curve; it corrects the perspective, not
+          the curvature itself.
+  Pass 2: a degree-4 polynomial displacement field fitted to the text
+          baselines, applied with cv2.remap, for the curvature inside the page.
 
 Fallback: **dewarp_baseline**
   Per-line approach that straightens detected text baselines.
@@ -17,7 +18,6 @@ Also provides: **detect_skew_from_contours**
 Signals used for curvature estimation:
   1. Page boundary edges: cv2 contour detection + Otsu thresholding
   2. Text baselines: morphological ops + polynomial baseline fitting
-  3. Illumination gradient: column-wise brightness for spine detection
 
 The perspective transform uses 4 detected corner points to map the
 page to a rectangular output. This preserves text sharpness because
@@ -301,7 +301,7 @@ def _baseline_refinement_remap(
 
     Fits a 2D polynomial surface to baseline-derived control points
     and generates a vertical displacement field for residual curvature
-    correction after the Coons patch pass.
+    correction after the perspective pass.
 
     Returns:
         (map_x, map_y) float32 arrays, or None if insufficient displacement.
@@ -565,7 +565,7 @@ def _apply_baseline_pass(
 
 
 def dewarp_3d(image: np.ndarray) -> np.ndarray | None:
-    """Dewarp a document page using 3D surface simulation (two-pass)."""
+    """Dewarp a page: a corner homography, then a baseline polynomial remap."""
     h, w = image.shape[:2]
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
 
@@ -826,7 +826,7 @@ def _detect_skew_from_spans(span_points: list[np.ndarray]) -> float:
         span_points: List of (N, 2) arrays of (x, y) points per span.
 
     Returns:
-        Skew angle in degrees (positive = counterclockwise).
+        Skew angle in degrees (positive = clockwise: y points down).
     """
     angles: list[float] = []
     weights: list[float] = []
