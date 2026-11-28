@@ -12,7 +12,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 from bigocrpdf.utils.durable_writes import write_text_atomically
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, describe_error
 from bigocrpdf.utils.logger import logger
 
 
@@ -91,7 +91,7 @@ class FileSaveController:
     def _report_written(self, outcome: Path | OSError | ValueError) -> None:
         if not isinstance(outcome, Path):
             logger.error("Error writing text to file: %s", outcome)
-            self._show_error_dialog(_("Save Failed"), str(outcome))
+            self._show_error_dialog(_("Save Failed"), describe_error(outcome))
             return
         logger.info("Text saved to %s", outcome)
         self._show_toast(_("Text saved to {filename}").format(filename=outcome.name))
