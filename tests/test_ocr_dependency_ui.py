@@ -325,10 +325,13 @@ def test_file_categorization_rejects_unknown_inputs_instead_of_treating_them_as_
     assert unsupported == ["/tmp/archive.pdf.gz", "/tmp/notes.txt"]
 
 
-def _open_in_editor(image_paths: list[str], *, closed_meanwhile: bool = False) -> MagicMock:
+def _open_in_editor(
+    image_paths: list[str], *, closed_meanwhile: bool = False, quit_meanwhile: bool = False
+) -> MagicMock:
     """The editor ``_open_images_in_editor`` shows, its conversion run at
-    once, ``closed_meanwhile`` as when the person closed it during that."""
-    editor = MagicMock(_close_after_save=closed_meanwhile)
+    once, ``closed_meanwhile`` as when the person closed it during that, and
+    ``quit_meanwhile`` as when a quit closed it."""
+    editor = MagicMock(_close_after_save=closed_meanwhile, _close_prepared=quit_meanwhile)
     with (
         patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", return_value=editor),
         patch(
@@ -390,6 +393,18 @@ def test_closed_editor_leaves_no_pdf(tmp_path) -> None:
         editor = _open_in_editor(["photo.png"], closed_meanwhile=True)
 
     editor.close.assert_called_once_with()
+    editor.show_document.assert_not_called()
+    assert not made.exists()
+
+
+def test_editor_quit_meanwhile_leaves_no_pdf(tmp_path) -> None:
+    made = tmp_path / "made.pdf"
+    made.write_bytes(b"%PDF-1.4")
+
+    with patch("bigocrpdf.utils.image_pages.images_to_pdf", return_value=str(made)):
+        editor = _open_in_editor(["photo.png"], quit_meanwhile=True)
+
+    editor.close.assert_not_called()
     editor.show_document.assert_not_called()
     assert not made.exists()
 
@@ -853,12 +868,19 @@ class _Window:
     """A window that leaves the application's list when destroyed."""
 
     def __init__(
-        self, open_windows: list[Any], title: str, *, unsaved: bool = False, saving: bool = False
+        self,
+        open_windows: list[Any],
+        title: str,
+        *,
+        unsaved: bool = False,
+        saving: bool = False,
+        writing: bool = False,
     ) -> None:
         self._open_windows = open_windows
         self.title = title
         self.unsaved = unsaved
-        self._saving = saving
+        self._saving = saving or writing
+        self._writing = writing
         self._close_after_save = False
         self.prepared = False
         open_windows.append(self)
@@ -943,7 +965,7 @@ def test_quit_waits_for_a_running_save() -> None:
     close, and the editor closes, ending the app, once its save ends."""
     open_windows: list[Any] = []
     main = _Window(open_windows, "main")
-    saving = _EditorWindow(open_windows, "PDF Editor - a.pdf", unsaved=True, saving=True)
+    saving = _EditorWindow(open_windows, "PDF Editor - a.pdf", unsaved=True, writing=True)
 
     app, alert_class = _quit(open_windows)
 
@@ -952,6 +974,24 @@ def test_quit_waits_for_a_running_save() -> None:
     assert main.prepared and not saving.prepared
     assert saving._close_after_save
     app.quit.assert_not_called()
+
+
+def test_quit_asks_about_an_editor_reading_files() -> None:
+    """An editor still reading the files it adds holds changes the quit
+    would drop: the one question names it, and quitting closes it."""
+    open_windows: list[Any] = []
+    _Window(open_windows, "main")
+    _EditorWindow(open_windows, "PDF Editor - photo.png", saving=True)
+
+    app, alert_class = _quit(open_windows)
+
+    alert_class.assert_called_once()
+    assert "PDF Editor - photo.png" in alert_class.call_args.kwargs["body"]
+    question = alert_class.return_value
+    [(_signal, answer)] = [entry.args for entry in question.connect.call_args_list]
+    answer(question, "quit")
+    assert open_windows == []
+    app.quit.assert_called_once_with()
 
 
 def test_editor_reports_unsaved_changes() -> None:

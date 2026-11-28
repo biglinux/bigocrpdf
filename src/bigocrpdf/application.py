@@ -153,7 +153,8 @@ class BigOcrPdfApp(Adw.Application):
 
         The one question covers every such editor and no window is asked on
         its own, so a dialog open on a window neither holds nor hides the quit.
-        An editor still saving is not asked about: it closes once its save ends.
+        An editor still reading the files it adds is asked about with them; one
+        writing a file is not: it closes once its save ends.
         """
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
@@ -161,8 +162,8 @@ class BigOcrPdfApp(Adw.Application):
             window
             for window in self.get_windows()
             if isinstance(window, PDFEditorWindow)
-            and window.has_unsaved_changes()
-            and not window._saving
+            and (window.has_unsaved_changes() or window._saving)
+            and not window._writing
         ]
         if not unsaved:
             self._close_every_window()
@@ -191,16 +192,17 @@ class BigOcrPdfApp(Adw.Application):
     def _close_every_window(self) -> None:
         """Release and close every window, whatever dialog it shows, then quit.
 
-        An editor still saving stays until its save ends and closes it, so the
-        app ends with its last window; one whose save fails stays open with its
-        error and its changes.
+        An editor writing a file stays until its save ends and closes it, so
+        the app ends with its last window; one whose save fails stays open with
+        its error and its changes. An editor reading files closes, its read
+        left to end unseen.
         """
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
         saving = [
             window
             for window in self.get_windows()
-            if isinstance(window, PDFEditorWindow) and window._saving
+            if isinstance(window, PDFEditorWindow) and window._writing
         ]
         for editor in saving:
             editor._close_after_save = True
@@ -548,6 +550,11 @@ class BigOcrPdfApp(Adw.Application):
 
         def converted(result: tuple[int, str | None, list[tuple[str, Exception]]]) -> None:
             index, pdf_path, failures = result
+            if editor._close_prepared:
+                # Closed by a quit while the image converted.
+                if pdf_path is not None:
+                    remove_file(pdf_path)
+                return
             editor._set_saving(False)
             if editor._close_after_save:
                 # Closed while the image converted: nothing is left to show it in.

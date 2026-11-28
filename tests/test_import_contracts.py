@@ -83,3 +83,37 @@ def test_opencv_refuses_image_over_pixel_limit(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.split() == ["False", "True"]
+
+
+@pytest.mark.skipif(
+    not any(Path(d, "libtcm.so.1").exists() for d in ("/usr/lib", "/usr/lib64")),
+    reason="oneTBB's libtcm is not installed",
+)
+def test_libtcm_stays_mapped_through_exit() -> None:
+    """A process that set its environment and ran OpenCV never has libtcm
+    unloaded at exit, where a oneTBB worker unloading it under the main
+    thread's exit handler crashes the process. glibc's loader trace names
+    each library it unmaps."""
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = str(Path(__file__).parents[1] / "src")
+    environment["LD_DEBUG"] = "files"
+    script = (
+        "from bigocrpdf import set_process_environment\n"
+        "set_process_environment()\n"
+        "import cv2, numpy\n"
+        "image = numpy.zeros((2000, 2000), numpy.float32)\n"
+        "for _ in range(3):\n"
+        "    cv2.GaussianBlur(image, (31, 31), 0)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=environment,
+    )
+
+    assert result.returncode == 0, result.stderr[-2000:]
+    assert "libtcm.so.1 [0];  dynamically loaded" in result.stderr
+    assert "libtcm.so.1 [0];  destroying link map" not in result.stderr

@@ -19,7 +19,14 @@ import os
 # objects, so a module that resolves a string first would keep the catalog.
 os.environ["LANGUAGE"] = "C"
 
+import atexit
+
 import pytest
+
+from bigocrpdf import keep_thread_composability_manager_mapped
+
+# The suite loads OpenCV as the app does, and exits through the same race.
+atexit.register(keep_thread_composability_manager_mapped)
 
 
 @pytest.fixture(autouse=True)
