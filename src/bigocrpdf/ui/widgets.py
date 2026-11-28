@@ -164,12 +164,27 @@ def close_stream_async(stream: Gio.InputStream) -> None:
     stream.close_async(GLib.PRIORITY_DEFAULT, None, on_closed)
 
 
+# Illustrations are drawn at twice their size, so they stay sharp at scale 2.
+_ILLUSTRATION_DENSITY = 2
+
+
 def load_svg_picture(filename: str, size: int = 92) -> Gtk.Image:
-    """Load an SVG illustration rendered to a fixed pixel size."""
+    """Load an SVG illustration shown ``size`` pixels wide."""
     path = os.path.join(_ILLUSTRATIONS_DIR, filename)
     image = Gtk.Image(accessible_role=Gtk.AccessibleRole.PRESENTATION)
     if os.path.exists(path):
-        image.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(path, size, size, True))
+        side = size * _ILLUSTRATION_DENSITY
+        pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, side, side, True)
+        assert pixbuf is not None  # a failed load raises GLib.Error
+        image.set_from_paintable(
+            Gdk.MemoryTexture.new(
+                pixbuf.get_width(),
+                pixbuf.get_height(),
+                Gdk.MemoryFormat.R8G8B8A8 if pixbuf.get_has_alpha() else Gdk.MemoryFormat.R8G8B8,
+                pixbuf.read_pixel_bytes(),
+                pixbuf.get_rowstride(),
+            )
+        )
     image.set_pixel_size(size)
     image.set_halign(Gtk.Align.CENTER)
     image.set_valign(Gtk.Align.CENTER)

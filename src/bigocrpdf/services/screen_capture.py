@@ -217,6 +217,7 @@ class ImageOcrRequest:
 
 
 MAX_IMAGE_FILE_BYTES = 192 * 1024 * 1024
+# The most pixels image OCR reads: a larger image file is reduced to it.
 DIRECT_IMAGE_HARD_MAX_MEGAPIXELS = 24.0
 
 
@@ -1105,10 +1106,6 @@ class ScreenCaptureService:
                 max_megapixels = float(config.max_image_megapixels)
                 if not math.isfinite(max_megapixels) or max_megapixels <= 0:
                     max_megapixels = DEFAULT_MAX_IMAGE_MEGAPIXELS
-                max_megapixels = min(
-                    max_megapixels,
-                    DIRECT_IMAGE_HARD_MAX_MEGAPIXELS,
-                )
                 max_pixels = int(max_megapixels * 1_000_000)
                 pixels = ScreenCaptureService._decode_snapshot(
                     image_snapshot, image_path, max_pixels, request
@@ -1188,14 +1185,20 @@ class ScreenCaptureService:
         snapshot, image_path: str, max_pixels: int, request: ImageOcrRequest
     ) -> np.ndarray:
         """The 8-bit RGB pixels of the one page the snapshot of ``image_path``
-        holds, whose extension names its format; a JPEG over ``max_pixels``
+        holds, whose extension names its format, reduced to fit within
+        ``DIRECT_IMAGE_HARD_MAX_MEGAPIXELS``; a JPEG over ``max_pixels``
         decodes reduced, any other image over it is refused."""
         try:
             with ImageFile(f"/proc/self/fd/{snapshot.fileno()}", name=image_path) as image:
                 if image.page_count() > 1:
                     raise ImageInputError(_("Animated or multi-page images are not supported."))
                 request.raise_if_cancelled()
-                with image.page(0, max_pixels) as page:
+                width, height = image.first_page_size()
+                shrink = math.sqrt(DIRECT_IMAGE_HARD_MAX_MEGAPIXELS * 1_000_000 / (width * height))
+                fit = None
+                if shrink < 1:
+                    fit = (max(1, int(width * shrink)), max(1, int(height * shrink)))
+                with image.page(0, max_pixels, fit) as page:
                     if page.mode == "RGB":
                         return np.array(page, dtype=np.uint8)
                     with page.convert("RGB") as rgb:

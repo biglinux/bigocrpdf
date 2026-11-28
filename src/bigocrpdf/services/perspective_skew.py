@@ -189,8 +189,6 @@ def mesh_perspective_correction(
     """
     h, w = image.shape[:2]
 
-    y_coords, x_coords = np.mgrid[0:h, 0:w].astype(np.float32)
-
     # Interpolate skew angles across all y positions
     y_positions = np.array([y for y, _ in regional_skew])
     angles = np.array([a for _, a in regional_skew])
@@ -206,22 +204,12 @@ def mesh_perspective_correction(
     # Interpolate angles for all y values
     all_angles = np.interp(np.arange(h), y_positions, angles)
 
-    # Calculate y displacement for each pixel
-    # For angle θ, pixel at x needs y shift of: (x - w/2) * tan(θ)
-    # Negative angle = right side lower, so right pixels move UP (negative y shift)
-    y_displacement = np.zeros((h, w), dtype=np.float32)
-
-    # Vectorized computation
+    # A pixel at x samples from (x - w/2) * tan(θ) rows below it: with y
+    # pointing down, a positive angle means the right side is lower.
     x_offset = np.arange(w, dtype=np.float32) - w / 2
-
-    for y in range(h):
-        angle_rad = np.radians(all_angles[y])
-        y_displacement[y, :] = x_offset * np.tan(angle_rad)
-
-    # Create the remapping coordinates
-    # To correct, we sample from shifted position
-    map_x = x_coords
-    map_y = y_coords + y_displacement  # Add displacement to move pixels up/down
+    y_displacement = (np.tan(np.radians(all_angles))[:, None] * x_offset).astype(np.float32)
+    map_y = np.arange(h, dtype=np.float32)[:, None] + y_displacement
+    map_x = np.ascontiguousarray(np.broadcast_to(np.arange(w, dtype=np.float32), (h, w)))
 
     result = cv2.remap(
         image,
@@ -249,7 +237,7 @@ def correct_skew(image: np.ndarray, angle: float) -> np.ndarray:
     h, w = image.shape[:2]
     center = (w // 2, h // 2)
 
-    # Get rotation matrix (negative angle because we're correcting)
+    # OpenCV turns a positive angle counterclockwise on screen.
     matrix = cv2.getRotationMatrix2D(center, angle, 1.0)
 
     # Calculate new bounding box size

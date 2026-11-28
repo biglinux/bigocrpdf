@@ -150,7 +150,13 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
     with Image.open(BytesIO(payload), formats=[request["format"]]) as image:
         pages = _page_count(image, request["max_pages"]) if image.format == "TIFF" else 1
         if request["action"] == "count":
-            _write_frame({"pages": pages})
+            image.seek(0)
+            width, height = image.size
+            # A PNG without an eXIf chunk before its pixels would decode them to look for one.
+            header_exif = image.format != "PNG" or "exif" in image.info
+            if header_exif and image.getexif().get(_ORIENTATION, 1) in (5, 6, 7, 8):
+                width, height = height, width
+            _write_frame({"pages": pages, "size": [width, height]})
             return
         first, count = request["first"], request["count"]
         stop = pages if count < 0 else first + count

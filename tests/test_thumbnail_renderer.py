@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock
 
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
 from bigocrpdf.ui.pdf_editor import thumbnail_renderer
 from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
@@ -298,13 +298,17 @@ def test_loaded_thumbnail_reapplies_persisted_flips(monkeypatch) -> None:
 def test_thumbnail_accessible_name_reports_rotation_and_flips(monkeypatch) -> None:
     thumbnail = PageThumbnail.__new__(PageThumbnail)
     thumbnail._page_state = SimpleNamespace(
-        page_number=3,
+        page_number=1,
+        position=2,
+        source_file="/tmp/photo.png",
         deleted=False,
         rotation=90,
         flip_horizontal=True,
         flip_vertical=True,
     )
     thumbnail._page_label = MagicMock()
+    for name in ("_ocr_check", "_rotate_left_btn", "_rotate_right_btn", "_flip_btn"):
+        setattr(thumbnail, name, MagicMock())
     wrapper = MagicMock(spec=Gtk.FlowBoxChild)
     thumbnail.get_parent = MagicMock(return_value=wrapper)
     monkeypatch.setattr(
@@ -315,6 +319,10 @@ def test_thumbnail_accessible_name_reports_rotation_and_flips(monkeypatch) -> No
     thumbnail._update_page_label()
 
     thumbnail._page_label.set_text.assert_called_once_with("3")
+    thumbnail._page_label.set_tooltip_text.assert_called_once_with("photo.png, page 1")
+    assert thumbnail._rotate_left_btn.update_property.call_args.args[1] == [
+        "Rotate page 3 to the left"
+    ]
     assert wrapper.update_property.call_args.args[1] == [
         "Page 3 — Rotated 90° — Horizontal Flip — Vertical Flip"
     ]
@@ -502,7 +510,7 @@ def test_the_list_item_holding_a_page_is_named_after_it_even_after_a_swap() -> N
     """A screen reader reads the wrapper; an unnamed one read every child's text."""
     from bigocrpdf.ui.pdf_editor.page_model import PageState
 
-    thumbnail = PageThumbnail(PageState(page_number=4), pdf_path="", size=40)
+    thumbnail = PageThumbnail(PageState(page_number=1, position=3), pdf_path="", size=40)
     first, second = _RecordingListItem(), _RecordingListItem()
 
     first.set_child(thumbnail)
@@ -511,3 +519,18 @@ def test_the_list_item_holding_a_page_is_named_after_it_even_after_a_swap() -> N
 
     assert first.names[-1].endswith("4")
     assert second.names[-1] == first.names[-1]
+
+
+def test_menu_key_on_a_focused_page_opens_its_menu() -> None:
+    """Focus sits on the page's list item, so the grid listens for the menu keys."""
+    page = MagicMock(spec=PageThumbnail)
+    item = MagicMock(spec=Gtk.FlowBoxChild)
+    item.get_child.return_value = page
+    grid = PageGrid.__new__(PageGrid)
+    grid._flowbox = MagicMock()
+    grid._flowbox.get_focus_child.return_value = item
+
+    handled = grid._on_page_menu_key(MagicMock(), Gdk.KEY_F10, 0, Gdk.ModifierType.SHIFT_MASK)
+
+    assert handled
+    page.popup_context_menu.assert_called_once_with()

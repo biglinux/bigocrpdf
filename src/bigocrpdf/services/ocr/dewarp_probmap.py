@@ -46,8 +46,8 @@ _BASELINE_PROB_EPS = 0.01  # min column probability to count as valid
 _CURVATURE_CHUNK = 128  # pixels: row chunk size for vectorised remap
 _FADE_MARGIN_GAP_MULT = 3.0  # fade margin = typical_gap × this
 _SMOOTH_DOWNSCALE = 4  # downscale factor for Gaussian smoothing
-_SMOOTH_SIGMA_Y_MULT = 0.4  # σ_y = downscaled_height × this
-_SMOOTH_SIGMA_X_RATIO = 0.03  # σ_x = σ_y × this ratio (σ_x/σ_y≈0.075)
+_SMOOTH_SIGMA_Y_MULT = 0.4  # σ_y = typical baseline gap × this, at least 10 px
+_SMOOTH_SIGMA_X_RATIO = 0.03  # σ_x = image width × this
 
 # DBNet inference
 _INFERENCE_ALIGN_STRIDE = 32  # resize dimensions must be multiples of this

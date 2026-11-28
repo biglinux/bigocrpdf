@@ -496,6 +496,29 @@ def test_log_records_cannot_drive_the_terminal() -> None:
     assert "\x1b" not in text
 
 
+def test_exception_message_cannot_forge_lines() -> None:
+    import logging
+
+    from bigocrpdf.cli_terminal import TerminalSafeFormatter
+
+    record = logging.LogRecord("bigocrpdf", logging.ERROR, __file__, 1, "Failed", (), None)
+    try:
+        try:
+            raise OSError("inner\nINFO - forged")
+        except OSError as error:
+            raise ValueError("outer\nINFO - forged") from error
+    except ValueError:
+        record.exc_info = sys.exc_info()
+
+    text = TerminalSafeFormatter("%(levelname)s - %(message)s").format(record)
+
+    assert "\nINFO - forged" not in text
+    assert "OSError: inner\\nINFO - forged" in text
+    assert text.endswith("ValueError: outer\\nINFO - forged")
+    assert "direct cause" in text
+    assert text.count("Traceback (most recent call last):") == 2
+
+
 def test_log_message_cannot_forge_lines() -> None:
     import logging
 

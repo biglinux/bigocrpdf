@@ -32,7 +32,6 @@ _FORMATS = {
     ".jpe": "JPEG",
     ".jfif": "JPEG",
     ".png": "PNG",
-    ".apng": "PNG",
     ".webp": "WEBP",
     ".gif": "GIF",
     ".bmp": "BMP",
@@ -109,6 +108,7 @@ class ImageFile:
             os.close(self._fd)
             raise UnreadableImageError(f"{self.name} is not a regular file")
         self._process = DecodingProcess(cancel_event)
+        self._layout_header: dict[str, Any] | None = None
 
     def __enter__(self) -> Self:
         return self
@@ -122,7 +122,17 @@ class ImageFile:
 
     def page_count(self) -> int:
         """The pages the file makes, after reading its header."""
-        return self._frame("count", 0, None, 0).header["pages"]
+        return self._layout()["pages"]
+
+    def first_page_size(self) -> tuple[int, int]:
+        """The first page's size in pixels as it is shown, from the file's header."""
+        width, height = self._layout()["size"]
+        return width, height
+
+    def _layout(self) -> dict[str, Any]:
+        if self._layout_header is None:
+            self._layout_header = self._frame("count", 0, None, 0).header
+        return self._layout_header
 
     def pages(
         self,

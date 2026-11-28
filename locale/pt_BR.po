@@ -96,6 +96,7 @@ msgstr[1] ""
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
 #: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #: src/bigocrpdf/ui/pdf_options_controller.py
 #: src/bigocrpdf/ui/session_recovery_controller.py
 #: src/bigocrpdf/ui/settings_reset_controller.py
@@ -426,8 +427,12 @@ msgid "Output PDF file"
 msgstr "Arquivo PDF de saída"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
-msgstr "Páginas a processar (ex.: '7', '3-10', '1,3,7'). Padrão: todas."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
+msgstr ""
+"Páginas a processar (ex.: '7', '3-10', '1,3,7'); só essas páginas são "
+"gravadas na saída. Padrão: todas."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -452,8 +457,16 @@ msgstr ""
 "editor)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "Modo de tratamento de texto do PDF (padrão: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Como são tratadas as páginas que já têm texto: 'auto' mantém o texto "
+"confiável e lê o restante; 'auto_verified' lê todas as páginas e usa o texto "
+"existente em cada linha que a leitura confirma; 'ocr' lê todas as páginas "
+"como imagem. 'geometric' é outro nome para 'auto'. Padrão: auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -524,8 +537,12 @@ msgid "Remove dark borders"
 msgstr "Remover bordas escuras"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Ativar visual vintage (sépia/PB)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr ""
+"Ativa o visual antigo: levemente suavizado, ou em preto e branco com --"
+"vintage-bw."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -747,12 +764,9 @@ msgstr "Abrir editor gráfico interativo"
 msgid "PDF file to edit"
 msgstr "Arquivo PDF para editar"
 
-#: src/bigocrpdf/cli_pdf_commands.py
-msgid "Error: specify --pages, --size, or --ranges"
-msgstr "Erro: especifique --pages, --size ou --ranges"
-
-#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/history_dialog.py src/bigocrpdf/ui/settings_queue_mixin.py
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
@@ -844,7 +858,6 @@ msgid "Some files were not processed"
 msgstr "Alguns arquivos não foram processados"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Salvos: {ok}; falhas: {n}"
@@ -1109,6 +1122,11 @@ msgstr "Não foi possível encontrar o arquivo. Ele foi movido ou excluído?"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Não foi possível encontrar {name}. Ele foi movido ou excluído?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
 msgid "You do not have permission to read {name}."
 msgstr "Você não tem permissão para ler {name}."
 
@@ -1126,8 +1144,140 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "O arquivo PDF parece estar danificado ou inválido: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Páginas fora do documento ({total} página): {pages}"
+msgstr[1] "Páginas fora do documento ({total} páginas): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Nenhum intervalo de páginas para dividir"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Intervalos fora do documento ({total} página): {ranges}"
+msgstr[1] "Intervalos fora do documento ({total} páginas): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Intervalos informados mais de uma vez: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Nenhum arquivo de entrada fornecido."
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "{count} arquivo mesclado em {pages}"
+msgstr[1] "{count} arquivos mesclados em {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Nenhuma página para extrair"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "{count} página extraída"
+msgstr[1] "{count} páginas extraídas"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Nenhuma página para excluir"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Não é possível excluir todas as páginas do documento"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "{count} página excluída; no documento: {remaining}"
+msgstr[1] "{count} páginas excluídas; no documento: {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Nenhuma página para inserir"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"A posição {position} está fora do documento (de 1 a {last}, ou 0 para "
+"acrescentar no fim)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "{count} página inserida na posição {position}"
+msgstr[1] "{count} páginas inseridas na posição {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "As páginas giram 90, 180 ou 270 graus, não {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Nenhuma rotação necessária"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Nenhuma página para girar"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "{count} página girada em {angle}°"
+msgstr[1] "{count} páginas giradas em {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr ""
+"Já está compacto, com {size:.2f} MB: foi salva uma cópia sem alterações"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr ""
+"Comprimido de {before:.2f} MB para {after:.2f} MB ({percent:.1f}% menor)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "faltam {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "repetidas {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] "A ordem deve listar a única página do documento uma vez: {problems}"
+msgstr[1] ""
+"A ordem deve listar cada uma das {total} páginas uma vez: {problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "{count} página reordenada"
+msgstr[1] "{count} páginas reordenadas"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -1243,7 +1393,6 @@ msgid "Animated or multi-page images are not supported."
 msgstr "Imagens animadas ou com várias páginas não são suportadas."
 
 #: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image dimensions exceed the configured safety limit."
 msgstr "As dimensões da imagem excedem o limite de segurança configurado."
 
@@ -1467,8 +1616,17 @@ msgstr "Exportando arquivos selecionados…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Cancelado — arquivos salvos: {ok} de {total}"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Cancelado: {ok} de {total} arquivo salvo"
+msgstr[1] "Cancelado: {ok} de {total} arquivos salvos"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Salvos: {ok}; {n} arquivo falhou"
+msgstr[1] "Salvos: {ok}; {n} arquivos falharam"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1609,11 +1767,11 @@ msgstr "Corrigir orientação da página"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Detecta e corrige páginas que estão de cabeça para baixo ou de lado, girando-"
-"as automaticamente para a orientação correta."
+"Detecta páginas de lado e as coloca em pé, lendo cada uma nos dois sentidos "
+"para escolher a direção."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1867,6 +2025,13 @@ msgid "No image found in clipboard"
 msgstr "Nenhuma imagem encontrada na área de transferência"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Imagens coladas podem ter no máximo {limit} megapixels; abra o arquivo em "
+"vez disso"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not read the clipboard image"
 msgstr "Não foi possível ler a imagem da área de transferência"
 
@@ -1937,6 +2102,14 @@ msgstr "Capturar uma região da tela"
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open an image file"
 msgstr "Abrir um arquivo de imagem"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Não foi possível ler a imagem. Tente novamente."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Não foi possível ler a imagem"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
@@ -2491,10 +2664,6 @@ msgid "Save changes and go back"
 msgstr "Salvar alterações e voltar"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Arquivo atual"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Status do documento"
 
@@ -2597,27 +2766,12 @@ msgid "Include this page in the final document"
 msgstr "Incluir esta página no documento final"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Incluir página {} no documento final"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Girar esta página para a esquerda"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Girar página {} para a esquerda"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Girar esta página para a direita"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Girar página {} para a direita"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2632,17 +2786,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Espelhar esta página (horizontal/vertical)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Espelhar página {}"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Salvar página como imagem"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Salvar página como PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, página {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Incluir página {} no documento final"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Girar página {} para a esquerda"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Girar página {} para a direita"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Espelhar página {}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2698,11 +2872,11 @@ msgstr "Aviso"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Para substituir os arquivos originais, ative também 'Sobrescrever arquivos "
-"existentes' abaixo e salve na mesma pasta."
+"Se já houver um arquivo com esse nome na pasta de saída, o novo nome ganha "
+"-1; para substituí-lo, ative também 'Sobrescrever arquivos existentes' abaixo"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -3129,11 +3303,6 @@ msgid "Settings restored to defaults"
 msgstr "Configurações restauradas para os padrões"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "{active} de {total} opções ativadas"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Manter original"
 
@@ -3160,6 +3329,11 @@ msgstr "Máxima (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Preto e branco"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "{active} de {total} opções ativadas"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -3235,11 +3409,6 @@ msgstr "Progresso do processamento OCR"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Preparando processamento..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3342,12 +3511,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"O processamento de OCR foi concluído para este arquivo, mas não foi possível "
-"localizar o texto extraído."
+msgid "No Text Found"
+msgstr "Nenhum texto encontrado"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "O OCR deste arquivo terminou, mas nenhum texto foi encontrado nele."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format

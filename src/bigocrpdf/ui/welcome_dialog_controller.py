@@ -166,7 +166,7 @@ class WelcomeDialogController:
             "notify::active",
             lambda switch, _param: self.set_show(switch.get_active()),
         )
-        start_button.connect("clicked", lambda _: dialog.close())
+        start_button.connect("clicked", lambda button: button.get_ancestor(Adw.Dialog).close())
         dialog.set_default_widget(start_button)
         dialog.present(self._parent)
         # The first focusable widget is the startup switch, which Space would turn off.

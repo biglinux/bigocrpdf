@@ -47,7 +47,7 @@ def test_cancelled_bulk_export_reports_original_total() -> None:
 
     assert result is False
     dialog.force_close.assert_called_once_with()
-    toast.assert_called_once_with("Cancelled — saved 1 of 4")
+    toast.assert_called_once_with("Cancelled: saved 1 of 4 files")
 
 
 def test_bulk_worker_marks_preexisting_cancellation() -> None:
@@ -125,6 +125,7 @@ def _chosen_export_path(tmp_path, typed_name: str) -> tuple[Any, MagicMock]:
         owner._show_export_file_dialog(
             title="Export",
             initial_name="scan-ocr.md",
+            initial_folder=str(tmp_path),
             filter_name="Markdown",
             patterns=("*.md",),
             mime_type="text/markdown",

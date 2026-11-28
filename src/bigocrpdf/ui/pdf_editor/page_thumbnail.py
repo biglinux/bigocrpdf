@@ -2,6 +2,7 @@
 deletion overlay.
 """
 
+import os
 from collections.abc import Callable
 from typing import ClassVar
 
@@ -167,17 +168,12 @@ class PageThumbnail(Gtk.Box):
         self._ocr_check = Gtk.CheckButton()
         self._ocr_check.set_active(not self._page_state.deleted)
         self._ocr_check.set_tooltip_text(_("Include this page in the final document"))
-        self._ocr_check.update_property(
-            [Gtk.AccessibleProperty.LABEL],
-            [_("Include page {} in the final document").format(self._page_state.page_number)],
-        )
         self._ocr_check.connect("toggled", self._on_ocr_toggled)
         info_box.append(self._ocr_check)
 
         # Page number label
         self._page_label = Gtk.Label()
         self._page_label.add_css_class("page-number-label")
-        self._update_page_label()
         info_box.append(self._page_label)
 
         # Rotate left button
@@ -186,10 +182,6 @@ class PageThumbnail(Gtk.Box):
         self._rotate_left_btn.add_css_class("flat")
         self._rotate_left_btn.add_css_class("circular")
         self._rotate_left_btn.set_tooltip_text(_("Rotate this page to the left"))
-        self._rotate_left_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL],
-            [_("Rotate page {} to the left").format(self._page_state.page_number)],
-        )
         self._rotate_left_btn.connect("clicked", self._on_rotate_left_clicked)
         info_box.append(self._rotate_left_btn)
 
@@ -199,10 +191,6 @@ class PageThumbnail(Gtk.Box):
         self._rotate_right_btn.add_css_class("flat")
         self._rotate_right_btn.add_css_class("circular")
         self._rotate_right_btn.set_tooltip_text(_("Rotate this page to the right"))
-        self._rotate_right_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL],
-            [_("Rotate page {} to the right").format(self._page_state.page_number)],
-        )
         self._rotate_right_btn.connect("clicked", self._on_rotate_right_clicked)
         info_box.append(self._rotate_right_btn)
 
@@ -233,11 +221,8 @@ class PageThumbnail(Gtk.Box):
         self.insert_action_group("thumbnail", action_group)
 
         self._flip_btn.set_tooltip_text(_("Mirror this page (Horizontal/Vertical)"))
-        self._flip_btn.update_property(
-            [Gtk.AccessibleProperty.LABEL],
-            [_("Mirror page {}").format(self._page_state.page_number)],
-        )
         info_box.append(self._flip_btn)
+        self._update_page_label()
 
         self.append(info_box)
 
@@ -251,11 +236,6 @@ class PageThumbnail(Gtk.Box):
         right_click.set_button(3)  # secondary button
         right_click.connect("released", self._on_right_clicked)
         self.add_controller(right_click)
-
-        # Keyboard context menu (Shift+F10 / Menu key)
-        key_ctrl = Gtk.EventControllerKey()
-        key_ctrl.connect("key-pressed", self._on_key_for_context_menu)
-        self.add_controller(key_ctrl)
 
         save_img_action = Gio.SimpleAction.new("save-image", None)
         save_img_action.connect("activate", lambda *_: self._save_page_as_image())
@@ -318,26 +298,15 @@ class PageThumbnail(Gtk.Box):
         """
         self.emit("thumbnail-clicked")
 
-    def _on_key_for_context_menu(
-        self,
-        _controller: Gtk.EventControllerKey,
-        keyval: int,
-        _keycode: int,
-        state: Gdk.ModifierType,
-    ) -> bool:
-        """Show context menu via Shift+F10 or Menu key."""
-        if keyval == Gdk.KEY_Menu or (
-            keyval == Gdk.KEY_F10 and state & Gdk.ModifierType.SHIFT_MASK
-        ):
-            rect = Gdk.Rectangle()
-            rect.x = self.get_width() // 2
-            rect.y = self.get_height() // 2
-            rect.width = 1
-            rect.height = 1
-            self._ctx_popover.set_pointing_to(rect)
-            self._ctx_popover.popup()
-            return True
-        return False
+    def popup_context_menu(self) -> None:
+        """Open the page's menu at its middle, as Shift+F10 and the Menu key do."""
+        rect = Gdk.Rectangle()
+        rect.x = self.get_width() // 2
+        rect.y = self.get_height() // 2
+        rect.width = 1
+        rect.height = 1
+        self._ctx_popover.set_pointing_to(rect)
+        self._ctx_popover.popup()
 
     def _on_right_clicked(
         self, gesture: Gtk.GestureClick, _n_press: int, x: float, y: float
@@ -387,9 +356,24 @@ class PageThumbnail(Gtk.Box):
         self.emit("flip-vertical-clicked")
 
     def _update_page_label(self) -> None:
-        """Update the page number label and the accessible name of its list item."""
-        page_num = self._page_state.page_number
+        """Number the page by its place in the document, on its label, its
+        list item's accessible name and its buttons' names; the tooltip says
+        which file and page it comes from."""
+        page_num = self._page_state.position + 1
         self._page_label.set_text(str(page_num))
+        self._page_label.set_tooltip_text(
+            _("{file}, page {page}").format(
+                file=os.path.basename(self._page_state.source_file),
+                page=self._page_state.page_number,
+            )
+        )
+        for widget, name in (
+            (self._ocr_check, _("Include page {} in the final document")),
+            (self._rotate_left_btn, _("Rotate page {} to the left")),
+            (self._rotate_right_btn, _("Rotate page {} to the right")),
+            (self._flip_btn, _("Mirror page {}")),
+        ):
+            widget.update_property([Gtk.AccessibleProperty.LABEL], [name.format(page_num)])
         # Build accessible label with state for screen readers
         parts = [_("Page {n}").format(n=page_num)]
         if self._page_state.deleted:

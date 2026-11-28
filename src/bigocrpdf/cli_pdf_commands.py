@@ -31,12 +31,9 @@ def _cmd_split(args: argparse.Namespace, logger: logging.Logger) -> int:
         result = split_by_pages(args.input, args.output, args.pages, prefix=args.prefix)
     elif args.size is not None:
         result = split_by_size(args.input, args.output, args.size, prefix=args.prefix)
-    elif args.ranges:
+    else:
         ranges = _parse_ranges(args.ranges)
         result = split_by_ranges(args.input, args.output, ranges, prefix=args.prefix)
-    else:
-        print(_("Error: specify --pages, --size, or --ranges"), file=sys.stderr)
-        return 1
 
     pages = ngettext("{count} page", "{count} pages", result.total_pages).format(
         count=result.total_pages

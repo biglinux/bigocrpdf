@@ -1,6 +1,8 @@
 """Save extracted text through native GTK dialogs."""
 
+import os
 from collections.abc import Callable
+from pathlib import Path
 
 import gi
 
@@ -8,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
+from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 from bigocrpdf.utils.durable_writes import write_text_atomically
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
@@ -24,12 +27,15 @@ class FileSaveController:
         self._parent = parent
         self._show_toast = show_toast
 
-    def save_text(self, text: str) -> None:
-        """Select a destination for extracted plain text."""
+    def save_text(self, text: str, source_path: str) -> None:
+        """Select a destination for the plain text extracted from ``source_path``,
+        proposing its name and folder."""
+        stem = os.path.splitext(os.path.basename(source_path))[0]
         dialog = Gtk.FileDialog(
             title=_("Save Extracted Text"),
             modal=True,
-            initial_name="extracted_text.txt",
+            initial_name=f"{stem}.txt",
+            initial_folder=Gio.File.new_for_path(os.path.dirname(source_path) or os.curdir),
         )
         file_filter = Gtk.FileFilter(name=_("Text Extraction"))
         file_filter.add_mime_type("text/plain")
@@ -71,15 +77,24 @@ class FileSaveController:
             self._write_text_to_file(file_path, text)
 
     def _write_text_to_file(self, file_path: str, text: str) -> None:
-        try:
-            saved_path = write_text_atomically(file_path, text)
-        except (OSError, ValueError) as error:
-            logger.error("Error writing text to file: %s", error)
-            self._show_error_dialog(_("Save Failed"), str(error))
-            return
+        """Write on a worker, since a durable write can stall on a slow disk,
+        and report on the main loop."""
 
-        logger.info("Text saved to %s", saved_path)
-        self._show_toast(_("Text saved to {filename}").format(filename=saved_path.name))
+        def write() -> Path | OSError | ValueError:
+            try:
+                return write_text_atomically(file_path, text)
+            except (OSError, ValueError) as error:
+                return error
+
+        run_in_worker(write, self._report_written)
+
+    def _report_written(self, outcome: Path | OSError | ValueError) -> None:
+        if not isinstance(outcome, Path):
+            logger.error("Error writing text to file: %s", outcome)
+            self._show_error_dialog(_("Save Failed"), str(outcome))
+            return
+        logger.info("Text saved to %s", outcome)
+        self._show_toast(_("Text saved to {filename}").format(filename=outcome.name))
 
     def _show_error_dialog(self, title: str, message: str) -> None:
         dialog = Adw.AlertDialog(heading=title, body=message)

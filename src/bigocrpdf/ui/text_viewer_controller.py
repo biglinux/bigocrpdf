@@ -78,9 +78,7 @@ class TextViewerController:
                     self._settings.extracted_text[file_path] = structured
                     return structured
 
-        return _(
-            "OCR processing was completed for this file, but the extracted text could not be found."
-        )
+        return ""
 
     def _create_text_viewer_window(self, file_path: str, extracted_text: str) -> Adw.Window:
         """Create a resizable text viewer window.
@@ -116,9 +114,21 @@ class TextViewerController:
         )
 
         toolbar_view.add_top_bar(self._text_viewer_header(file_path, extracted_text))
-        toolbar_view.set_content(self._text_viewer_content_box(text_view, search_bar))
+        if extracted_text.strip():
+            toolbar_view.set_content(self._text_viewer_content_box(text_view, search_bar))
+        else:
+            toolbar_view.set_content(
+                Adw.StatusPage(
+                    icon_name="x-office-document-symbolic",
+                    title=_("No Text Found"),
+                    description=_("OCR finished for this file, but no text was found in it."),
+                    vexpand=True,
+                )
+            )
         toolbar_view.add_bottom_bar(
-            self._text_viewer_action_bar(extracted_text, state, zoom_out_btn, zoom_in_btn)
+            self._text_viewer_action_bar(
+                file_path, extracted_text, state, zoom_out_btn, zoom_in_btn
+            )
         )
         # The viewer sits above the main window, so its feedback needs its own overlay.
         toast_overlay = Adw.ToastOverlay()
@@ -180,6 +190,7 @@ class TextViewerController:
 
     def _text_viewer_action_bar(
         self,
+        file_path: str,
         extracted_text: str,
         state: TextViewerState,
         zoom_out_btn: Gtk.Button,
@@ -206,7 +217,10 @@ class TextViewerController:
 
         save_txt_btn = Gtk.Button(label=_("Save TXT"))
         save_txt_btn.add_css_class("suggested-action")
-        save_txt_btn.connect("clicked", self._save_text, extracted_text)
+        save_txt_btn.connect("clicked", self._save_text, file_path, extracted_text)
+        has_text = bool(extracted_text.strip())
+        copy_btn.set_sensitive(has_text)
+        save_txt_btn.set_sensitive(has_text)
         set_a11y_label(save_txt_btn, _("Save TXT"))
         action_bar.append(save_txt_btn)
 
@@ -596,10 +610,10 @@ class TextViewerController:
         _show_viewer_toast(button, _("Copied to clipboard"))
 
     @staticmethod
-    def _save_text(button: Gtk.Button, text: str) -> None:
+    def _save_text(button: Gtk.Button, file_path: str, text: str) -> None:
         FileSaveController(
             cast(Gtk.Window, button.get_root()), lambda message: _show_viewer_toast(button, message)
-        ).save_text(text)
+        ).save_text(text, file_path)
 
 
 def _show_viewer_toast(source: Gtk.Widget, message: str) -> None:

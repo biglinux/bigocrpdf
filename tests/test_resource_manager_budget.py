@@ -101,13 +101,9 @@ class _FakeCgroupFS:
 def host_memory(monkeypatch):
     """Pin the host to 16 GB total / 12 GB available, before cgroup clamping."""
 
-    class _Memory:
-        total = 16 * 1024 * 1024 * 1024
-        available = 12 * 1024 * 1024 * 1024
+    from bigocrpdf.services.ocr import resource_manager
 
-    import psutil
-
-    monkeypatch.setattr(psutil, "virtual_memory", lambda: _Memory())
+    monkeypatch.setattr(resource_manager, "_meminfo_mb", lambda: (16 * 1024, 12 * 1024))
     monkeypatch.setattr("os.sched_getaffinity", lambda _pid: set(range(8)))
 
 

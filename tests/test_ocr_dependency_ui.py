@@ -631,6 +631,25 @@ def test_image_processing_removes_owned_input_after_async_callback() -> None:
     window._on_processing_complete.assert_called_once_with(outcome)
 
 
+def test_unreadable_settings_are_reported_when_an_image_is_opened() -> None:
+    window = SimpleNamespace(
+        _require_ocr_available=MagicMock(return_value=True),
+        _stack=MagicMock(),
+        _copy_button=MagicMock(),
+        _screen_capture_service=MagicMock(),
+        _settings=SimpleNamespace(
+            load_settings=MagicMock(side_effect=OSError("Could not refresh settings from disk")),
+        ),
+        _show_error=MagicMock(),
+    )
+    _bind_image_lifecycle(window)
+
+    assert not ImageOcrWindow._start_processing(window, "/tmp/scan.png")
+
+    window._screen_capture_service.process_image_file.assert_not_called()
+    assert "Could not refresh settings" in window._show_error.call_args.args[1]
+
+
 def test_latest_image_processing_request_owns_the_visible_result() -> None:
     config = OCRConfig()
     window = SimpleNamespace(

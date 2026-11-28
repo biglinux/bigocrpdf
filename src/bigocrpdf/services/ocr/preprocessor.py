@@ -150,7 +150,7 @@ class ImagePreprocessor:
 
         # Step 1: Dewarp: correct page curvature
         # Primary: DBNet probability-map dewarp
-        # Fallback: 3D Coons patch + baseline refinement
+        # Fallback: corner homography + baseline polynomial remap (dewarp_3d)
         # Must run before deskew/perspective: curved pages confuse deskew.
         if self.config.enable_baseline_dewarp:
             self._check_cancel(cancel_check)
@@ -340,13 +340,11 @@ class ImagePreprocessor:
             return image, None
 
     def _try_3d_dewarp(self, image: np.ndarray, step: GeometryStep) -> np.ndarray:
-        """Apply 3D page dewarp using Coons patch surface simulation, the
-        dewarp fallback when the probability map cannot be read.
+        """Apply dewarp_3d, the dewarp fallback when the probability map
+        cannot be read.
 
-        Two-pass approach:
-        Pass 1: Coons patch from detected page boundary curves (handles
-                 perspective + gross curvature from edges).
-        Pass 2: Text baseline refinement (handles residual interior curvature).
+        Pass 1: a homography from the detected page corners (perspective).
+        Pass 2: a polynomial remap fitted to the text baselines (curvature).
 
         Falls back to baseline-only dewarp if the 3D approach fails or the
         page boundaries cannot be detected.

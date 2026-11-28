@@ -13,7 +13,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, Gdk, GObject, Gtk, Pango
 
-from bigocrpdf.utils.a11y import set_a11y_label
+from bigocrpdf.utils.a11y import offer_activation, set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
 from bigocrpdf.utils.i18n import _, ngettext
 
@@ -34,6 +34,8 @@ class MultiPdfOpenDialog(Adw.Window):
         self._on_open_individual = on_open_individual
         self._on_open_combined = on_open_combined
         self._order_list: Gtk.ListBox | None = None
+        # Each listed file's Move up and Move down buttons, in list order.
+        self._move_buttons: list[tuple[Gtk.Button, Gtk.Button]] = []
 
         self.set_title(_("Open selected PDFs"))
         width, height = self._load_dialog_size()
@@ -123,6 +125,7 @@ class MultiPdfOpenDialog(Adw.Window):
         row.set_activatable(True)
         set_a11y_label(row, f"{title}. {subtitle}")
         row.connect("activated", lambda _row: callback())
+        offer_activation(row, callback)
         row.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
         return row
 
@@ -187,6 +190,7 @@ class MultiPdfOpenDialog(Adw.Window):
         while row := self._order_list.get_row_at_index(0):
             self._order_list.remove(row)
 
+        self._move_buttons = []
         for index, path in enumerate(self._file_paths):
             self._order_list.append(self._build_file_row(index, path))
 
@@ -256,6 +260,7 @@ class MultiPdfOpenDialog(Adw.Window):
         set_a11y_label(down_button, _("Move down"))
         down_button.connect("clicked", lambda _button, i=index: self._move_file(i, 1))
         box.append(down_button)
+        self._move_buttons.append((up_button, down_button))
 
         row.set_child(box)
         self._setup_file_drop_target(row, index)
@@ -301,6 +306,11 @@ class MultiPdfOpenDialog(Adw.Window):
             self._file_paths[index],
         )
         self._refresh_order_list()
+        # The list is rebuilt: keep focus on the moved file's button, or on
+        # the other one once the file reached the end of the list.
+        up_button, down_button = self._move_buttons[new_index]
+        pressed, other = (up_button, down_button) if direction < 0 else (down_button, up_button)
+        (pressed if pressed.get_sensitive() else other).grab_focus()
 
     def _move_file_to_position(self, source_index: int, target_index: int) -> bool:
         if (
