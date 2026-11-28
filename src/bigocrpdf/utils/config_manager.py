@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
+from bigocrpdf.config import CONFIG_DIR
 from bigocrpdf.utils.durable_writes import (
     read_program_state_bytes,
     write_file_atomically,
@@ -18,9 +19,6 @@ from bigocrpdf.utils.durable_writes import (
 )
 from bigocrpdf.utils.i18n import describe_error
 from bigocrpdf.utils.logger import logger
-
-# Configuration directory - defined locally to avoid circular imports
-CONFIG_DIR: Final[str] = os.path.expanduser("~/.config/bigocrpdf")
 
 # Configuration file path
 CONFIG_FILE_PATH: Final[str] = os.path.join(CONFIG_DIR, "settings.json")
