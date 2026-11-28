@@ -71,6 +71,26 @@ def test_cross_page_merge_preserves_raw_lines_in_plain_text() -> None:
     assert text.index("continued here") < text.index("--- Page 2 ---")
 
 
+def test_structured_odt_keeps_each_page_size(tmp_path: Path) -> None:
+    """An A5 and a US Letter page scanned at 300 dpi keep their real sizes,
+    148 x 210 mm and 8.5 x 11 in; a page without a size takes the first
+    page's."""
+    document = OcrDocument(
+        pages=[
+            OcrPage(page_index=1, width_px=1748, height_px=2480, dpi=300),
+            OcrPage(page_index=2, width_px=2550, height_px=3300, dpi=300),
+            OcrPage(page_index=3, width_px=0, height_px=0, dpi=300),
+        ]
+    )
+
+    with patch("bigocrpdf.services.ocr.ocr_document_export.create_odf") as create:
+        convert_ocr_document_to_odf(document, str(tmp_path / "out.odt"))
+
+    sizes = create.call_args.kwargs["page_sizes_cm"]
+    expected = [(14.8, 21.0), (21.59, 27.94), (14.8, 21.0)]
+    assert [pytest.approx(size, abs=0.01) for size in expected] == sizes
+
+
 def test_ocr_document_text_preserves_page_order() -> None:
     document = OcrDocument(
         pages=[
@@ -254,8 +274,8 @@ def test_ocr_document_odt_export_writes_content_xml(tmp_path: Path) -> None:
         pages=[
             OcrPage(
                 page_index=1,
-                width_px=600,
-                height_px=800,
+                width_px=2480,
+                height_px=3508,
                 dpi=300,
                 text_results=[OCRResult("Contract heading", _box(20, 20, 120), 0.97)],
             )
@@ -270,7 +290,8 @@ def test_ocr_document_odt_export_writes_content_xml(tmp_path: Path) -> None:
         content = odt.read("content.xml").decode("utf-8")
         styles = odt.read("styles.xml").decode("utf-8")
     assert "Contract heading" in content
-    assert 'fo:page-width="22.27cm"' in styles
+    # A4 scanned at 300 dpi keeps its 210 x 297 mm.
+    assert 'fo:page-width="21.00cm"' in styles
     assert 'fo:page-height="29.70cm"' in styles
 
 
@@ -284,7 +305,7 @@ def test_ocr_document_odt_sizes_each_page(tmp_path: Path) -> None:
                 dpi=300,
                 text_results=[OCRResult(f"Page {page_index} text", _box(20, 20, 120), 0.97)],
             )
-            for page_index, width_px, height_px in ((1, 600, 800), (2, 1200, 800))
+            for page_index, width_px, height_px in ((1, 2480, 3508), (2, 3508, 2480))
         ]
     )
     output_path = tmp_path / "out.odt"
@@ -294,8 +315,8 @@ def test_ocr_document_odt_sizes_each_page(tmp_path: Path) -> None:
     with zipfile.ZipFile(output_path) as odt:
         content = odt.read("content.xml").decode("utf-8")
         styles = odt.read("styles.xml").decode("utf-8")
-    assert 'fo:page-width="22.27cm" fo:page-height="29.70cm"' in styles
-    assert 'fo:page-width="29.70cm" fo:page-height="19.80cm"' in styles
+    assert 'fo:page-width="21.00cm" fo:page-height="29.70cm"' in styles
+    assert 'fo:page-width="29.70cm" fo:page-height="21.00cm"' in styles
     assert 'style:master-page-name="SourceMaster2"' in content
 
 

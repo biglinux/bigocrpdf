@@ -26,6 +26,7 @@ from bigocrpdf.services.ocr.ocr_document_structure import (
 from bigocrpdf.utils.odf_builder import ExportCancelled, create_odf
 from bigocrpdf.utils.tsv_odf_converter import (
     _build_front_matter,
+    _page_size_cm,
     create_markdown,
     create_text,
     fix_cross_page_breaks,
@@ -104,18 +105,16 @@ def convert_ocr_document_to_odf(
 
 
 def _odf_page_sizes_cm(document: OcrDocument) -> list[tuple[float, float]]:
-    """Scale each page's aspect ratio to an A4-length edge; A4 for a page without size."""
-    sizes = []
-    for page in _sorted_pages(document):
-        if page.width_px <= 0 or page.height_px <= 0:
-            sizes.append((21.0, 29.7))
-            continue
-        width_ratio = page.width_px / page.height_px
-        if width_ratio <= 1:
-            sizes.append((29.7 * width_ratio, 29.7))
-        else:
-            sizes.append((29.7, 29.7 / width_ratio))
-    return sizes
+    """Each page's real size, as the PDF route keeps it; a page without a
+    size takes the first sized page's, A4 when none has one."""
+    sizes: list[tuple[float, float] | None] = [
+        _page_size_cm(page.width_px / page.dpi * 72, page.height_px / page.dpi * 72)
+        if min(page.width_px, page.height_px, page.dpi) > 0
+        else None
+        for page in _sorted_pages(document)
+    ]
+    fallback = next((size for size in sizes if size is not None), (21.0, 29.7))
+    return [fallback if size is None else size for size in sizes]
 
 
 def _odf_body_font_size_pt(document: OcrDocument) -> float:
