@@ -20,6 +20,7 @@ from bigocrpdf.utils.column_detector import (
     is_table_line,
     split_words_by_columns,
 )
+from bigocrpdf.utils.i18n import display_text
 from bigocrpdf.utils.line_spacing import paragraph_gap_threshold
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.odf_builder import create_odf, create_positioned_text_odf
@@ -645,7 +646,8 @@ def _yaml_escape(value: str) -> str:
     """Escape a value for safe inclusion in a single-line YAML scalar."""
     # Strip control characters (including NUL, newlines, tabs): they can't
     # appear in a single-line YAML scalar regardless of quoting.
-    sanitized = "".join(c for c in value if ord(c) >= 0x20 or c == " ")
+    # A file name that is not UTF-8 shows as text: the export is written as UTF-8.
+    sanitized = display_text("".join(c for c in value if ord(c) >= 0x20 or c == " "))
     return sanitized.replace("\\", "\\\\").replace('"', '\\"')
 
 

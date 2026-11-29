@@ -434,3 +434,13 @@ class TestFixedLayoutOdtPlacesTextWhereItWas:
         bottom = abs(rendered_words["RODAPEFINAL"].y_top - source_words["RODAPEFINAL"].y_top)
 
         assert bottom - top < 1.0, f"error grows down the page: top={top:.1f} bottom={bottom:.1f}"
+
+
+def test_front_matter_of_any_file_name_is_utf8() -> None:
+    """A file name that is not UTF-8 is written as text the export can hold."""
+    from bigocrpdf.utils.tsv_odf_converter import _build_front_matter
+
+    lines = _build_front_matter("/scans/relat\udcf3rio.pdf", 1)
+
+    "\n".join(lines).encode("utf-8")
+    assert 'title: "relat\ufffdrio"' in lines
