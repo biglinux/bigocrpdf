@@ -152,6 +152,40 @@ def test_link_follows_upside_down_page(tmp_path: Path) -> None:
 
 
 @requires_pdftoppm
+@pytest.mark.parametrize("trimmed", [False, True])
+def test_link_follows_page_read_other_way_up(tmp_path: Path, trimmed: bool) -> None:
+    """The worker turned the page 90 degrees, then the reading turned 270
+    won: the page draws the stored image upside down, 270 degrees in all."""
+    original = tmp_path / "in.pdf"
+    _original(original, _scan())
+    page_info = {"rotation": 0, "mediabox": [0, 0, WIDTH, HEIGHT]}
+    stored = cv2.rotate(_scan(), cv2.ROTATE_90_CLOCKWISE)
+    trim = (
+        {
+            "crop_applied": True,
+            "crop_offset_px": (15, 10),
+            "crop_original_size_px": (HEIGHT, WIDTH),
+        }
+        if trimmed
+        else {}
+    )
+    if trimmed:
+        stored = stored[10:190, 15:285]
+
+    merged = _redraw(
+        tmp_path,
+        original,
+        stored,
+        page_info,
+        orientation_angle=270,
+        image_upside_down=True,
+        **trim,
+    )
+
+    assert _ink_under_link(merged, tmp_path) < 32
+
+
+@requires_pdftoppm
 def test_link_follows_trimmed_page(tmp_path: Path) -> None:
     """A border trim over 5% stretches the rest of the scan across the page."""
     original = tmp_path / "in.pdf"
