@@ -331,10 +331,17 @@ class ThumbnailRenderer:
         callbacks: list[tuple[ThumbnailRequest, ThumbnailCallback]],
         pixbuf: GdkPixbuf.Pixbuf | None,
     ) -> bool:
+        # One failing subscriber must not leave the others' thumbnails unfilled.
+        failures: list[Exception] = []
         for request, callback in callbacks:
             if not request._claim_delivery():
                 continue
-            callback(pixbuf)
+            try:
+                callback(pixbuf)
+            except Exception as error:  # noqa: BLE001  # raised as a group after the loop
+                failures.append(error)
+        if failures:
+            raise ExceptionGroup("Thumbnail callbacks failed", failures)
         return False
 
     @staticmethod
