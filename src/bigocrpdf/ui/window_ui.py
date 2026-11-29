@@ -6,7 +6,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from typing import TYPE_CHECKING
 
-from gi.repository import Adw, Gio, Gtk
+from gi.repository import Adw, Gio, GObject, Gtk
 
 from bigocrpdf.config import APP_ICON_NAME
 from bigocrpdf.ui.conclusion_page import ConclusionPageManager
@@ -290,6 +290,15 @@ class BigOcrPdfUI:
         header.pack_end(menu_button)
 
         toolbar_view.add_top_bar(header)
+
+        # A save that fails as processing starts must stay in view on this page too.
+        banner = Adw.Banner(use_markup=False, button_label=_("Try Again"))
+        for name in ("title", "revealed"):
+            self.settings_banner.bind_property(name, banner, name, GObject.BindingFlags.SYNC_CREATE)
+        banner.connect(
+            "button-clicked", lambda _banner: self.settings_banner.emit("button-clicked")
+        )
+        toolbar_view.add_top_bar(banner)
 
         return toolbar_view
 
