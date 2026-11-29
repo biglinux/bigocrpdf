@@ -29,7 +29,7 @@ dependencies = [
     "pycairo>=1.20.0",
     # The OCR engine, ppocr-native, is an executable from its own package.
     # PDF processing
-    "pikepdf>=10.0.0",
+    "pikepdf>=10.14.0",
     "reportlab>=4.0.0",
     # Image processing
     "opencv-python>=5.0.0",
