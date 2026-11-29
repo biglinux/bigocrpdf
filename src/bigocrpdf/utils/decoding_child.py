@@ -154,7 +154,7 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
             width, height = image.size
             # A PNG without an eXIf chunk before its pixels would decode them to look for one.
             header_exif = image.format != "PNG" or "exif" in image.info
-            if header_exif and image.getexif().get(_ORIENTATION, 1) in (5, 6, 7, 8):
+            if header_exif and _orientation(image) in (5, 6, 7, 8):
                 width, height = height, width
             _write_frame({"pages": pages, "size": [width, height]})
             return
@@ -186,9 +186,17 @@ def _upright_dpi(image: Image.Image) -> list[float] | None:
     if not (isinstance(dpi, tuple) and len(dpi) == 2):
         return None
     across, down = float(dpi[0]), float(dpi[1])
-    if image.getexif().get(_ORIENTATION, 1) in (5, 6, 7, 8):
+    if _orientation(image) in (5, 6, 7, 8):
         across, down = down, across
     return [across, down]
+
+
+def _orientation(image: Image.Image) -> int:
+    """The Exif orientation; 1, as viewers show the file, when its Exif block does not parse."""
+    try:
+        return image.getexif().get(_ORIENTATION, 1)
+    except SyntaxError:
+        return 1
 
 
 def _page_count(image: Image.Image, max_pages: int) -> int:
@@ -214,7 +222,7 @@ def _jpeg_page(
         with JpegImagePlugin.JpegImageFile(BytesIO(payload)) as header:
             width, height = header.size
             # ``fit`` boxes the page upright; these orientations store it on its side.
-            on_side = header.getexif().get(_ORIENTATION, 1) in (5, 6, 7, 8)
+            on_side = _orientation(header) in (5, 6, 7, 8)
         divisor = divisor_covering(width, height, (fit[1], fit[0]) if on_side else fit)
         reduced = min(reduced, -(-width // divisor) * -(-height // divisor))
     try:
@@ -237,7 +245,7 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
     with JpegImagePlugin.JpegImageFile(BytesIO(payload)) as header:
         stored_size, mode, bits = header.size, header.mode, header.bits
         adobe = "adobe" in header.info
-        orientation = header.getexif().get(_ORIENTATION, 1)
+        orientation = _orientation(header)
     data = _without_metadata(payload)
     if orientation not in _TURNED or mode not in _DCT_MODES or bits != 8 or data is None:
         _write_frame({"stored": None})
@@ -335,7 +343,7 @@ def _page(image: Image.Image, fit: tuple[int, int] | None) -> Image.Image:
     image.load()
     # Pillow turns some TIFFs by their orientation as it loads them, and then
     # drops the tag: a page still carrying it has not been turned.
-    if image.getexif().get(_ORIENTATION, 1) != 1:
+    if _orientation(image) != 1:
         with ImageOps.exif_transpose(image) as upright:
             page = as_page_mode(upright)
     else:
