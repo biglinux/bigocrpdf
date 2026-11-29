@@ -677,16 +677,15 @@ class OcrProcessor:
 
     def _create_output_file_path(self, output_dir: str, base_name: str) -> str:
         """Create the output file path based on settings."""
-        if self._run_output.use_original_filename:
-            ending = ".pdf"
-        else:
-            ending = f"-{self._run_output.suffix}.pdf"
+        suffix = "" if self._run_output.use_original_filename else f"-{self._run_output.suffix}"
         # NAME_MAX is 255 bytes; the rest leaves room for a collision number
-        # and a split part's number.
-        budget = 255 - len("-9999-999") - len(os.fsencode(ending))
-        while len(os.fsencode(base_name)) > budget:
+        # and a split part's number. A suffix takes at most half of it.
+        room = 255 - len("-9999-999") - len(".pdf")
+        while len(os.fsencode(suffix)) > room // 2:
+            suffix = suffix[:-1]
+        while len(os.fsencode(base_name + suffix)) > room:
             base_name = base_name[:-1]
-        return os.path.join(output_dir, f"{base_name}{ending}")
+        return os.path.join(output_dir, f"{base_name}{suffix}.pdf")
 
     def get_progress(self) -> float:
         """Get the current OCR processing progress.
