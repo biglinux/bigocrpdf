@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         check_arguments(args)
     except ValueError as error:
-        parser.error(str(error))
+        parser.error(terminal_safe(error))
 
     # Other libraries log at WARNING unless --verbose; this program's own
     # progress shows at INFO.

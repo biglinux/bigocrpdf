@@ -39,6 +39,7 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["delete", "-o", "out.pdf", "--pages", " , "], "--pages names no page"),
         (["reorder", "-o", "out.pdf", "--order", "1,,2"], "Invalid page order '1,,2'"),
         (["reorder", "-o", "out.pdf", "--order", "0,1"], "Invalid page order '0,1'"),
+        (["reorder", "-o", "out.pdf", "--order", "1\x1b]0;x\x07"], r"'1\x1b]0;x\x07'"),
         (["extract", "-o", "out.pdf", "--pages", "2-x"], "Invalid page specification '2-x'"),
         (["rotate", "-o", "out.pdf", "--angle", "90", "--pages", "0"], "'0'"),
         (["insert", "-o", "out.pdf", "--from", "{source}", "--at", "-1"], "--at must be"),
