@@ -65,7 +65,7 @@ class OCRJobHost:
         def _ocr_image_in_page(
             self,
             img_pos,
-            pdf: pikepdf.Pdf,
+            source_pdf: Path | None,
             page: pikepdf.Page,
             page_num: int,
             frame: DisplayFrame,
