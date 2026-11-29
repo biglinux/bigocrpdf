@@ -2,6 +2,7 @@
 
 import json
 import os
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -218,8 +219,10 @@ def _history_integer(value: object, field_name: str) -> int:
     return value
 
 
-# Global history manager instance
+# Global history manager instance; the GUI and the processing worker can
+# both ask for it first.
 _history_manager: HistoryManager | None = None
+_history_manager_lock = threading.Lock()
 
 
 def get_history_manager() -> HistoryManager:
@@ -229,6 +232,7 @@ def get_history_manager() -> HistoryManager:
         HistoryManager instance
     """
     global _history_manager
-    if _history_manager is None:
-        _history_manager = HistoryManager()
-    return _history_manager
+    with _history_manager_lock:
+        if _history_manager is None:
+            _history_manager = HistoryManager()
+        return _history_manager
