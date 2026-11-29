@@ -283,22 +283,22 @@ class _PageFacts(NamedTuple):
     # Pages that draw visible text or paths, or whose content does not parse:
     # what a page drawn anew from one of its images would lose.
     drawing_pages: set[int]
-    # Object numbers of the JPEGs drawn through a /Decode, which pdfimages
-    # writes as stored (jpeg_decode_map).
-    decoded_jpegs: set[int]
+    # Object numbers and generations of the JPEGs drawn through a /Decode,
+    # which pdfimages writes as stored (jpeg_decode_map).
+    decoded_jpegs: set[tuple[int, int]]
 
 
 def _page_facts(
-    pdf_path: Path, start_page: int, end_page: int, image_objects: set[int]
+    pdf_path: Path, start_page: int, end_page: int, image_objects: set[tuple[int, int]]
 ) -> _PageFacts:
     """Page sizes, text-rich pages, and which of ``image_objects`` (those
     pdfimages lists, forms included) are JPEGs drawn through a /Decode."""
     facts = _PageFacts({}, set(), set(), set())
     with open_pdf(pdf_path) as pdf:
-        for number in image_objects:
-            image = pdf.get_object((number, 0))
+        for object_id in image_objects:
+            image = pdf.get_object(object_id)
             if isinstance(image, pikepdf.Stream) and jpeg_decode_map(image):
-                facts.decoded_jpegs.add(number)
+                facts.decoded_jpegs.add(object_id)
         for page_num, page in enumerate(pdf.pages, 1):
             if not start_page <= page_num <= end_page:
                 continue
@@ -534,7 +534,7 @@ class PDFImageExtractor:
         _skip = skip_pages or set()
         fallback_pages: list[int] = []
         image_objects = {
-            image.object_number
+            (image.object_number, image.object_generation)
             for images in image_mapping.values()
             for image in images
             if image.object_number is not None
@@ -611,7 +611,7 @@ class PDFImageExtractor:
         fallback_pages: list[int],
         extraction: Extraction,
         *,
-        decoded_jpegs: set[int],
+        decoded_jpegs: set[tuple[int, int]],
     ) -> None:
         img_entries = image_mapping.get(current_page, [])
         if not img_entries:
@@ -642,7 +642,7 @@ class PDFImageExtractor:
             return
 
         valid_img_path, best_image = image_choice
-        if best_image.object_number in decoded_jpegs:
+        if (best_image.object_number, best_image.object_generation) in decoded_jpegs:
             fallback_pages.append(current_page)
             logger.info(
                 f"Page {current_page}: its JPEG is drawn through a /Decode, "

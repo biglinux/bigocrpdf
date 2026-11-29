@@ -222,11 +222,29 @@ def _layered_pdf(path: Path) -> Path:
     return path
 
 
+def _renumber_generation(path: Path, generation: int) -> None:
+    """Give the file's image object ``generation``, as an incremental update
+    leaves an object it replaced; offsets stay, the edits keep each length."""
+    with pikepdf.open(path) as pdf:
+        [number] = [obj.objgen[0] for obj in pdf.objects if obj.get("/Subtype") == "/Image"]
+    data = path.read_bytes()
+    data = data.replace(f"\n{number} 0 obj".encode(), f"\n{number} {generation} obj".encode())
+    data = data.replace(f" {number} 0 R".encode(), f" {number} {generation} R".encode())
+    xref = data.rindex(b"\nxref\n")
+    lines = data[xref:].split(b"\n")
+    # "xref", "0 N", then one 20-byte entry per object from 0.
+    entry = lines[3 + number]
+    lines[3 + number] = entry[:11] + f"{generation:05d}".encode() + entry[16:]
+    path.write_bytes(data[:xref] + b"\n".join(lines))
+
+
+@pytest.mark.parametrize("generation", [0, 1])
 @pytest.mark.parametrize("in_form", [False, True])
-def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool):
+def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool, generation: int):
     """pdfimages writes a JPEG as stored, so a page drawing it through a
     /Decode of [1 0], itself or from inside a form, is read from a render,
-    which shows 255 - 30."""
+    which shows 255 - 30; also when an update left the image a later
+    generation."""
     source = tmp_path / "negative.pdf"
     buffer = io.BytesIO()
     Image.new("L", (612, 792), 30).save(buffer, "JPEG")
@@ -257,7 +275,13 @@ def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool):
             drawing = b"/Fm0 Do"
         page.Resources = resources
         page.Contents = pdf.make_stream(drawing)
-        pdf.save(source)
+        pdf.save(
+            source,
+            object_stream_mode=pikepdf.ObjectStreamMode.disable,
+            compress_streams=False,
+        )
+    if generation:
+        _renumber_generation(source, generation)
 
     extraction = PDFImageExtractor().extract(source, tmp_path / "images")
 
