@@ -1348,3 +1348,25 @@ class TestFormatText:
         text = self._format(results)
         assert text.split() == ["Nome:", "Joao", "Silva"]
         assert "\n" not in text.strip()
+
+
+def test_cancel_during_decode_is_a_cancellation(monkeypatch, tmp_path):
+    """A request superseded while its image decodes ends that decode, and it
+    reads as a cancellation, not as an image that failed to load."""
+    from bigocrpdf.utils import image_pages
+
+    image_path = tmp_path / "photo.png"
+    Image.new("RGB", (40, 30), "white").save(image_path)
+    request = ImageOcrRequest()
+    decode_page = image_pages.ImageFile.page
+
+    def superseded_while_decoding(image, *args):
+        request.cancel()
+        return decode_page(image, *args)
+
+    monkeypatch.setattr(image_pages.ImageFile, "page", superseded_while_decoding)
+
+    with pytest.raises(ImageOcrCancelled):
+        ScreenCaptureService._load_image_for_ocr(
+            str(image_path), OCRConfig(font_path=None), request=request
+        )
