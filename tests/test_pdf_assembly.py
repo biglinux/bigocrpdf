@@ -162,8 +162,18 @@ def test_strip_keeps_group_with_visible_marks(marks: list) -> None:
 
 
 def test_strip_keeps_render_mode_for_later_text() -> None:
-    # Text render mode outlives the text object that set it (ISO 32000-1, 9.3.1).
-    operations = [*_HIDDEN_TEXT, ([], "BT"), (["later"], "Tj"), ([], "ET")]
+    # Text render mode outlives the text object that set it (ISO 32000-1, 9.3.1):
+    # text that a kept group draws beside its marks stays invisible.
+    operations = [
+        *_HIDDEN_TEXT,
+        ([], "q"),
+        ([0, 0, 10, 10], "re"),
+        ([], "f"),
+        ([], "BT"),
+        (["later"], "Tj"),
+        ([], "ET"),
+        ([], "Q"),
+    ]
 
     filtered, removed = _filter_invisible_text_ops(operations)
 
@@ -176,6 +186,26 @@ def test_strip_keeps_render_mode_for_later_text() -> None:
         elif str(operator) == "Tj":
             shown.append((operands[0], render_mode))
     assert shown == [("later", 3)]
+
+
+def test_strip_removes_text_an_earlier_object_left_invisible() -> None:
+    """An OCR layer may set render mode 3 once and draw its lines in later
+    text objects; text drawn after it is set back to 0 is the page's own."""
+    operations = [
+        *_HIDDEN_TEXT,
+        ([], "BT"),
+        (["also old"], "Tj"),
+        ([], "ET"),
+        ([0], "Tr"),
+        ([], "BT"),
+        (["typed"], "Tj"),
+        ([], "ET"),
+    ]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert removed == 2
+    assert [operands[0] for operands, operator in filtered if str(operator) == "Tj"] == ["typed"]
 
 
 def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Path) -> None:

@@ -279,12 +279,18 @@ _TEXT_OBJECT_OPERATORS = frozenset(
 )
 
 
-def _is_invisible_text_group(group: list[Any], invisible_forms: frozenset[str]) -> bool:
-    """Whether a q/Q group or BT/ET block draws invisible text and nothing else;
-    drawing one of ``invisible_forms`` counts as invisible text."""
+# Whether the text drawn next is invisible: by render mode 3, and by the OCR
+# layer's graphics state.
+_TextState = tuple[bool, bool]
+
+
+def _is_invisible_text_group(
+    group: list[Any], invisible_forms: frozenset[str], state: _TextState = (False, False)
+) -> bool:
+    """Whether a q/Q group or BT/ET block draws invisible text and nothing else,
+    starting in ``state``; drawing one of ``invisible_forms`` counts as invisible text."""
     has_invisible_text = False
-    render_mode_is_invisible = False
-    graphics_state_is_invisible = False
+    render_mode_is_invisible, graphics_state_is_invisible = state
     saved_states: list[tuple[bool, bool]] = []
 
     for operands, operator in group:
@@ -307,6 +313,19 @@ def _is_invisible_text_group(group: list[Any], invisible_forms: frozenset[str]) 
             return False
 
     return has_invisible_text
+
+
+def _text_state_after(ops: list[Any], state: _TextState) -> _TextState:
+    """The text state ``state`` becomes through ``ops``, which hold no q or Q:
+    a render mode or graphics state outlives the text object that sets it."""
+    render_mode_is_invisible, graphics_state_is_invisible = state
+    for operands, operator in ops:
+        op = str(operator)
+        if op == "Tr" and operands:
+            render_mode_is_invisible = is_invisible_render_mode(operands)
+        elif op == "gs":
+            graphics_state_is_invisible = is_ocr_invisible_graphics_state(operands)
+    return render_mode_is_invisible, graphics_state_is_invisible
 
 
 def _collect_bt_block(ops: list[Any], start: int) -> tuple[list[Any], int]:
@@ -485,9 +504,11 @@ def _filter_invisible_text_ops(
     scope: _StripScope | None = None,
     *,
     text_objects: bool = True,
+    state: _TextState = (False, False),
 ) -> tuple[list[Any], int]:
-    """``ops`` without their invisible text groups, as deep as q/Q nests them,
-    and the count removed; the forms they draw are stripped into ``scope``.
+    """``ops``, drawn in ``state``, without their invisible text groups, as
+    deep as q/Q nests them, and the count removed; the forms they draw are
+    stripped into ``scope``.
 
     A text object goes only where ``text_objects`` says one is an OCR layer's,
     at the top of a drawing: beside the marks of a group that also paints, it
@@ -505,7 +526,7 @@ def _filter_invisible_text_ops(
 
         if op == "q":
             group, i = _collect_q_group(ops, i)
-            if _is_invisible_text_group(group, scope.invisible_forms):
+            if _is_invisible_text_group(group, scope.invisible_forms, state):
                 removed += 1
                 continue
             closed = len(group) > 1 and str(group[-1][1]) == "Q"
@@ -513,13 +534,16 @@ def _filter_invisible_text_ops(
                 group[1:-1] if closed else group[1:],
                 scope,
                 text_objects=False,
+                state=state,
             )
             filtered.extend([group[0], *inner, *group[-1:]] if closed else [group[0], *inner])
             removed += inner_removed
 
         elif op == "BT":
             group, i = _collect_bt_block(ops, i)
-            if text_objects and _is_invisible_text_group(group, scope.invisible_forms):
+            invisible = _is_invisible_text_group(group, scope.invisible_forms, state)
+            state = _text_state_after(group, state)
+            if text_objects and invisible:
                 removed += 1
                 filtered.extend(_state_left_by_text_block(group))
                 continue
@@ -528,6 +552,8 @@ def _filter_invisible_text_ops(
         else:
             if op == "Do":
                 scope.strip_form(operands)
+            elif op in ("Tr", "gs"):
+                state = _text_state_after([ops[i]], state)
             filtered.append(ops[i])
             i += 1
 
