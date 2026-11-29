@@ -166,6 +166,24 @@ def test_regenerated_output_keeps_the_replaced_mode(tmp_path: Path, beside_sourc
     assert target.stat().st_mode & 0o777 == 0o600
 
 
+@pytest.mark.parametrize("mode", (0o200, 0o000))
+def test_output_replacing_an_unreadable_file_is_published(tmp_path: Path, mode: int) -> None:
+    """A replaced output its owner cannot read gives its mode to the new one,
+    which is still synced and published: the finished job is not lost."""
+    target = tmp_path / "scan-ocr.pdf"
+    _write_pdf(target)
+    target.chmod(mode)
+    staged = tmp_path / ".scan-ocr.staged"
+    _write_pdf(staged, pages=2)
+
+    published = publish_ocr_pdfs([(staged, target)], overwrite=True, family_root=target)
+
+    assert published == [target]
+    assert target.stat().st_mode & 0o777 == mode
+    target.chmod(0o600)
+    assert _pdf_page_count(target) == 2
+
+
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
@@ -1110,10 +1128,10 @@ def test_racing_writer_moves_whole_batch_to_next_suffix(
         _write_pdf(path)
     real_publish = ocr_document_io.publish_file_exclusively
 
-    def racing_writer_takes_second_name(source: Path, target: Path) -> None:
+    def racing_writer_takes_second_name(source: Path, target: Path, **options: bool) -> None:
         if target == tmp_path / "part_002.pdf":
             target.write_bytes(b"another writer")
-        real_publish(source, target)
+        real_publish(source, target, **options)
 
     monkeypatch.setattr(
         ocr_document_io, "publish_file_exclusively", racing_writer_takes_second_name

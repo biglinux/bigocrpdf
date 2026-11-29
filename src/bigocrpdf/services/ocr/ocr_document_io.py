@@ -37,6 +37,7 @@ from bigocrpdf.services.ocr.config import (
 )
 from bigocrpdf.utils.durable_writes import (
     fsync_directory,
+    fsync_file,
     numbered_path,
     publish_file_atomically,
     publish_file_exclusively,
@@ -250,12 +251,15 @@ def publish_ocr_pdfs(
             mode = replaced_mode
         else:
             mode = source_mode
+        # Synced before the mode is set: a replaced file's mode may deny its
+        # owner the read a sync opens.
+        fsync_file(staged_pdf)
         if mode is not None:
             os.chmod(staged_pdf, mode)
 
     if overwrite:
         published = [
-            publish_file_atomically(staged, requested, overwrite=True)
+            publish_file_atomically(staged, requested, overwrite=True, synced=True)
             for staged, requested in items
         ]
         if canonical_family_root is not None:
@@ -271,7 +275,7 @@ def publish_ocr_pdfs(
         installed: list[tuple[Path, Path]] = []
         try:
             for (staged, _requested), target in zip(items, targets, strict=True):
-                publish_file_exclusively(staged, target)
+                publish_file_exclusively(staged, target, synced=True)
                 installed.append((staged, target))
         except FileExistsError:
             # Another writer took one of these names: take this batch's parts

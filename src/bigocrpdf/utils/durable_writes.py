@@ -81,7 +81,7 @@ def write_file_atomically(
         writer(temp_path)
         # Synced first: the replaced mode may deny its owner the read the sync opens.
         if durable:
-            _fsync_file(temp_path)
+            fsync_file(temp_path)
         if replaced_mode is not None:
             os.chmod(temp_path, replaced_mode)
         return publish_file_atomically(
@@ -174,7 +174,7 @@ def _publish(
     if mode & 0o7000:
         os.chmod(staged, stat.S_IMODE(mode) & 0o777)
     if durable and not synced:
-        _fsync_file(staged)
+        fsync_file(staged)
     if overwrite:
         os.replace(staged, target)  # noqa: TID251  # the owner of atomic publication
     else:
@@ -192,10 +192,13 @@ def _publish(
     return target
 
 
-def publish_file_exclusively(source: Path, target: Path, *, durable: bool = True) -> None:
-    """Rename a staged file to *target*; raise FileExistsError if it exists."""
-    if durable:
-        _fsync_file(source)
+def publish_file_exclusively(
+    source: Path, target: Path, *, durable: bool = True, synced: bool = False
+) -> None:
+    """Rename a staged file to *target*; raise FileExistsError if it exists.
+    ``synced`` says the caller already synced the staged file."""
+    if durable and not synced:
+        fsync_file(source)
     try:
         _rename_without_replacement(source, target)
     except OSError as error:
@@ -292,7 +295,8 @@ def _link_without_replacement(source: Path, target: Path) -> None:
     source.unlink()
 
 
-def _fsync_file(path: Path) -> None:
+def fsync_file(path: Path) -> None:
+    """Sync a file the owner can read to disk."""
     descriptor = os.open(path, _NOFOLLOW_READ)
     try:
         os.fsync(descriptor)
