@@ -151,3 +151,25 @@ def test_save_proposes_the_document_name_and_folder(monkeypatch, tmp_path: Path)
     [dialog] = shown
     assert dialog.get_initial_name() == "scan-ocr.txt"
     assert dialog.get_initial_folder().get_path() == str(tmp_path)
+
+
+@pytest.mark.parametrize("written", [True, False])
+def test_text_save_holds_the_application(monkeypatch, tmp_path: Path, written: bool) -> None:
+    """Closing the last window while its text is written leaves the
+    application running until the outcome is reported."""
+    pending = []
+    monkeypatch.setattr(
+        file_save_controller, "run_in_worker", lambda work, done: pending.append((work, done))
+    )
+    controller = _controller()
+    controller._show_error_dialog = MagicMock()
+    app = controller._parent.get_application.return_value
+    target = tmp_path / "text.txt" if written else tmp_path / "missing" / "text.txt"
+
+    controller._write_text_to_file(str(target), "words", overwrite=False)
+
+    app.hold.assert_called_once_with()
+    app.release.assert_not_called()
+    work, done = pending.pop()
+    done(work())
+    app.release.assert_called_once_with()

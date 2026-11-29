@@ -104,7 +104,19 @@ class FileSaveController:
                 return error
 
         _saves_in_progress[self._parent] += 1
-        run_in_worker(write, self._report_written)
+        # Held until reported: closing the last window must not end the write.
+        application = self._parent.get_application()
+        if application is not None:
+            application.hold()
+
+        def report(outcome: Path | OSError | ValueError) -> None:
+            try:
+                self._report_written(outcome)
+            finally:
+                if application is not None:
+                    application.release()
+
+        run_in_worker(write, report)
 
     def _report_written(self, outcome: Path | OSError | ValueError) -> None:
         window = self._parent

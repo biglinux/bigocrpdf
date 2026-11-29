@@ -966,6 +966,9 @@ class _Window:
     def get_title(self) -> str:
         return self.title
 
+    def get_application(self) -> None:
+        return None
+
     def has_unsaved_changes(self) -> bool:
         return self.unsaved
 
