@@ -231,8 +231,7 @@ def _compose_matrices(
 
 
 def _normalized_box(values) -> tuple[float, float, float, float] | None:
-    if values is None or len(values) != 4:
-        return None
+    # Unpacking refuses a missing box, a scalar and a wrong length alike.
     try:
         raw_x0, raw_y0, raw_x1, raw_y1 = (float(value) for value in values)
     except (TypeError, ValueError):
