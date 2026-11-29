@@ -200,8 +200,11 @@ def test_cancelled_capture_restores_stable_page_without_showing_error():
         _show_error=MagicMock(),
         _stack=MagicMock(),
         _stable_page_name="welcome",
+        _stable_title="Big Image OCR",
         _text_buffer=text_buffer,
         _copy_button=MagicMock(),
+        set_title=MagicMock(),
+        get_title=MagicMock(return_value="Big Image OCR"),
     )
     window._sync_copy_button_state = ImageOcrWindow._sync_copy_button_state.__get__(window)
 
@@ -223,8 +226,11 @@ def test_failed_image_ocr_restores_copy_for_previous_result():
         _show_error=MagicMock(),
         _stack=MagicMock(),
         _stable_page_name="results",
+        _stable_title="Big Image OCR",
         _text_buffer=text_buffer,
         _copy_button=MagicMock(),
+        set_title=MagicMock(),
+        get_title=MagicMock(return_value="Big Image OCR"),
     )
     window._sync_copy_button_state = ImageOcrWindow._sync_copy_button_state.__get__(window)
 
@@ -245,8 +251,11 @@ def test_empty_result_shows_the_empty_page_instead_of_placeholder_prose():
         _show_error=MagicMock(),
         _stack=MagicMock(),
         _stable_page_name="welcome",
+        _stable_title="Big Image OCR",
         _text_buffer=text_buffer,
         _copy_button=MagicMock(),
+        set_title=MagicMock(),
+        get_title=MagicMock(return_value="Big Image OCR"),
     )
 
     ImageOcrWindow._on_processing_complete(window, ImageOcrOutcome(ImageOcrStatus.EMPTY))
@@ -266,8 +275,11 @@ def test_failure_after_an_empty_result_keeps_copy_disabled(status):
         _show_error=MagicMock(),
         _stack=MagicMock(),
         _stable_page_name="empty",
+        _stable_title="Big Image OCR",
         _text_buffer=text_buffer,
         _copy_button=MagicMock(),
+        set_title=MagicMock(),
+        get_title=MagicMock(return_value="Big Image OCR"),
     )
     window._sync_copy_button_state = ImageOcrWindow._sync_copy_button_state.__get__(window)
 

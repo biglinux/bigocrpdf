@@ -35,10 +35,12 @@ from bigocrpdf.ui.widgets import (
 )
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, display_text
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import remove_file
 from bigocrpdf.utils.timer import safe_remove_source
+
+_APP_TITLE = "Big Image OCR"
 
 
 def shortcuts_dialog() -> Adw.ShortcutsDialog:
@@ -101,7 +103,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         )
 
         self.add_css_class("bigocrimage")
-        self.set_title("Big Image OCR")
+        self.set_title(_APP_TITLE)
         self.set_icon_name("bigocrimage")
 
         self.ocr_dependency = ocr_dependency
@@ -121,6 +123,8 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         self._input_cancellable: Gio.Cancellable | None = None
         self._input_generation = 0
         self._stable_page_name = "welcome"
+        # The title of the result on screen, which a failed or cancelled read keeps.
+        self._stable_title = _APP_TITLE
         self._clipboard_encode_lock = threading.Lock()
         self._clipboard_encode_pending: _ClipboardEncodeJob | None = None
         self._clipboard_encode_active: _ClipboardEncodeJob | None = None
@@ -217,6 +221,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         self._restore_after_capture(generation)
         self._processing_generation += 1
         self._stack.set_visible_child_name(self._stable_page_name)
+        self.set_title(self._stable_title)
         self._sync_copy_button_state()
         self._set_cancel_enabled(False)
 
@@ -767,9 +772,11 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         self._stack.set_visible_child_name("loading")
         self._copy_button.set_sensitive(False)
         # Each image has a window of its own: its title tells them apart. A
-        # pasted image's file is private, so its window keeps the app's name.
+        # pasted image's file is private, so its window takes the app's name.
         if cleanup_path is None:
-            self.set_title(f"Big Image OCR - {os.path.basename(image_path)}")
+            self.set_title(f"{_APP_TITLE} - {display_text(os.path.basename(image_path))}")
+        else:
+            self.set_title(_APP_TITLE)
         self._set_cancel_enabled(True)
 
         request: ImageOcrRequest | None = None
@@ -803,6 +810,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                 remove_file(cleanup_path)
             if self._is_current_operation(generation):
                 self._stack.set_visible_child_name(self._stable_page_name)
+                self.set_title(self._stable_title)
                 self._sync_copy_button_state()
                 self._set_cancel_enabled(False)
                 self._show_error(
@@ -821,6 +829,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         """
         if outcome.status == ImageOcrStatus.CANCELLED:
             self._stack.set_visible_child_name(self._stable_page_name)
+            self.set_title(self._stable_title)
             self._sync_copy_button_state()
             return
 
@@ -831,9 +840,11 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                 heading=outcome.heading,
             )
             self._stack.set_visible_child_name(self._stable_page_name)
+            self.set_title(self._stable_title)
             self._sync_copy_button_state()
             return
 
+        self._stable_title = self.get_title()
         if outcome.status == ImageOcrStatus.SUCCESS and outcome.text:
             self._text_buffer.set_text(outcome.text)
             self._copy_button.set_sensitive(True)
@@ -951,6 +962,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         if not self._is_current_operation(generation):
             return
         self._stack.set_visible_child_name("loading")
+        self.set_title(_APP_TITLE)
         self._restore_after_capture(generation)
         self._set_cancel_enabled(True)
 
