@@ -22,7 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 from bigocrpdf.ui.widgets import launch_file
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.durable_writes import copy_file_atomically
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 
@@ -652,7 +652,7 @@ class SettingsQueueMixin:
 
         original = self.window.settings.original_file_paths.get(file_path)
         directory = os.path.dirname(original or file_path)
-        row.set_subtitle(directory)
+        row.set_subtitle(display_text(directory))
 
         page_label = Gtk.Label()
         page_label.add_css_class("caption")
@@ -887,7 +887,7 @@ class SettingsQueueMixin:
         file_path: str,
     ) -> None:
         all_info.append(("", _("Name"), self._display_name(file_path)))
-        all_info.append(("", _("Path"), os.path.dirname(file_path)))
+        all_info.append(("", _("Path"), display_text(os.path.dirname(file_path))))
 
         try:
             size = GLib.format_size_full(

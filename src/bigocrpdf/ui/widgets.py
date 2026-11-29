@@ -16,7 +16,7 @@ from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango
 
 from bigocrpdf.config import RESOURCES_DIR
 from bigocrpdf.services.ocr.ppocr_native import WORKER
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, display_text
 from bigocrpdf.utils.logger import logger
 
 if TYPE_CHECKING:
@@ -309,7 +309,7 @@ def launch_file(window: "BigOcrPdfWindow", path: str, *, in_folder: bool = False
                 launch_file(window, os.path.dirname(path))
                 return
             message = _("Could not open {name}: {error}").format(
-                name=os.path.basename(path) or path, error=error.message
+                name=display_text(os.path.basename(path) or path), error=error.message
             )
             window.ui.show_toast(message, timeout=6)
 

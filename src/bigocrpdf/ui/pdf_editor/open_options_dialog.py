@@ -15,7 +15,7 @@ from gi.repository import Adw, Gdk, GObject, Gtk, Pango
 
 from bigocrpdf.utils.a11y import offer_activation, set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 
 
 class MultiPdfOpenDialog(Adw.Window):
@@ -202,7 +202,7 @@ class MultiPdfOpenDialog(Adw.Window):
             row,
             _("{position}. {filename}").format(
                 position=index + 1,
-                filename=os.path.basename(path),
+                filename=display_text(os.path.basename(path)),
             ),
         )
 
@@ -227,12 +227,12 @@ class MultiPdfOpenDialog(Adw.Window):
         labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         labels.set_hexpand(True)
 
-        name = Gtk.Label(label=os.path.basename(path))
+        name = Gtk.Label(label=display_text(os.path.basename(path)))
         name.set_xalign(0)
         name.set_ellipsize(Pango.EllipsizeMode.END)
         labels.append(name)
 
-        folder = Gtk.Label(label=os.path.dirname(path))
+        folder = Gtk.Label(label=display_text(os.path.dirname(path)))
         folder.set_xalign(0)
         folder.set_ellipsize(Pango.EllipsizeMode.END)
         folder.add_css_class("caption")

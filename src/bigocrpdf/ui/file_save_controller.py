@@ -13,7 +13,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 from bigocrpdf.utils.durable_writes import write_text_atomically
-from bigocrpdf.utils.i18n import _, describe_error
+from bigocrpdf.utils.i18n import _, describe_error, display_text
 from bigocrpdf.utils.logger import logger
 
 # The text saves each window waits for, and the windows a quit closes once
@@ -46,7 +46,7 @@ class FileSaveController:
     def save_text(self, text: str, source_path: str) -> None:
         """Select a destination for the plain text extracted from ``source_path``,
         proposing its name and folder."""
-        stem = os.path.splitext(os.path.basename(source_path))[0]
+        stem = display_text(os.path.splitext(os.path.basename(source_path))[0])
         dialog = Gtk.FileDialog(
             title=_("Save Extracted Text"),
             modal=True,
@@ -124,7 +124,7 @@ class FileSaveController:
             # As a person's close does, so the window releases what it holds.
             window.close()
             return
-        self._show_toast(_("Text saved to {filename}").format(filename=outcome.name))
+        self._show_toast(_("Text saved to {filename}").format(filename=display_text(outcome.name)))
 
     def _show_error_dialog(self, title: str, message: str) -> None:
         dialog = Adw.AlertDialog(heading=title, body=message)

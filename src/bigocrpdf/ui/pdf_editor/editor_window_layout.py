@@ -11,7 +11,7 @@ from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
 from bigocrpdf.ui.widgets import window_buttons_on_left
 from bigocrpdf.utils.a11y import offer_activation, set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, display_text
 
 
 class EditorWindowLayoutMixin(EditorWindowHost):
@@ -305,7 +305,7 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         status_box.set_margin_end(12)
         status_box.set_margin_top(4)
         status_box.set_margin_bottom(4)
-        self._filename_label = Gtk.Label(label=self._display_path or "")
+        self._filename_label = Gtk.Label(label=display_text(self._display_path or ""))
         self._filename_label.add_css_class("dim-label")
         self._filename_label.set_halign(Gtk.Align.START)
         self._filename_label.set_ellipsize(Pango.EllipsizeMode.END)

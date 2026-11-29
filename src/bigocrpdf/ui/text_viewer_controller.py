@@ -16,7 +16,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 
 from bigocrpdf.ui.file_save_controller import FileSaveController
 from bigocrpdf.utils.a11y import set_a11y_label
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.text_utils import read_text_from_sidecar
 
@@ -91,7 +91,7 @@ class TextViewerController:
             Resizable Adw.Window
         """
         win = Adw.Window()
-        win.set_title(os.path.basename(file_path))
+        win.set_title(display_text(os.path.basename(file_path)))
         win.set_default_size(900, 650)
         win.set_transient_for(self._parent)
         win.set_destroy_with_parent(True)
@@ -150,7 +150,7 @@ class TextViewerController:
 
         title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         title_box.set_valign(Gtk.Align.CENTER)
-        title_label = Gtk.Label(label=os.path.basename(file_path))
+        title_label = Gtk.Label(label=display_text(os.path.basename(file_path)))
         title_label.add_css_class("heading")
         title_box.append(title_label)
 

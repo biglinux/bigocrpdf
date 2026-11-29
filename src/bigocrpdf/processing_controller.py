@@ -21,7 +21,7 @@ from bigocrpdf.services.ocr.config import OutputNote
 from bigocrpdf.services.processor import OcrProcessor
 from bigocrpdf.ui.widgets import failure_details
 from bigocrpdf.utils.comparison import compare_pdfs
-from bigocrpdf.utils.i18n import _, describe_error, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import check_disk_space, check_writable
 from bigocrpdf.utils.timer import safe_remove_source
@@ -540,7 +540,7 @@ class ProcessingController:
             details += ["", _("Saved, but incomplete:")]
         details += lines(incomplete)
         if details:
-            dialog.set_extra_child(failure_details("\n".join(details)))
+            dialog.set_extra_child(failure_details(display_text("\n".join(details))))
         dialog.present(cast(Gtk.Widget, self.parent))
 
     def cancel(self) -> None:

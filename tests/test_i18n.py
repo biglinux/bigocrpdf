@@ -48,7 +48,12 @@ def test_find_locale_dir_supports_staged_source_tree(
             OSError(errno.ENOSPC, "No space left on device", b"/out/b.txt"),
             "No space left on device: /out/b.txt",
         ),
+        (
+            OSError(errno.ENOSPC, "No space left on device", b"/out/b\xff.txt"),
+            "No space left on device: /out/b\ufffd.txt",
+        ),
         (OSError(errno.ENOSPC, "No space left on device"), "No space left on device"),
+        (OSError("Not a regular file: /out/c\udcff"), "Not a regular file: /out/c\ufffd"),
         (OSError("Not a regular file: /out/c"), "Not a regular file: /out/c"),
         (ValueError("bad table"), "bad table"),
     ),

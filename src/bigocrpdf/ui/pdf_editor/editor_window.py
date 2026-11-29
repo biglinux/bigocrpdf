@@ -20,7 +20,7 @@ from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
-from bigocrpdf.utils.i18n import _, describe_error, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 
 
@@ -143,7 +143,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
         # Window configuration
         if self._display_path:
-            self.set_title(_("PDF Editor - {}").format(os.path.basename(self._display_path)))
+            self.set_title(
+                _("PDF Editor - {}").format(display_text(os.path.basename(self._display_path)))
+            )
         else:
             self.set_title(_("PDF Editor"))
         w, h = self._load_editor_window_size()
@@ -274,8 +276,8 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         without a document while it was made; False, the error shown, when it
         cannot be read."""
         self._source_path = self._display_path = source_path
-        self.set_title(_("PDF Editor - {}").format(os.path.basename(source_path)))
-        self._filename_label.set_text(source_path)
+        self.set_title(_("PDF Editor - {}").format(display_text(os.path.basename(source_path))))
+        self._filename_label.set_text(display_text(source_path))
         self._pdf_path = pdf_path
         self._load_document()
         return self._document is not None
@@ -601,7 +603,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         dialog.set_filters(filters)
 
         if self._display_path:
-            name = os.path.splitext(os.path.basename(self._display_path))[0]
+            name = display_text(os.path.splitext(os.path.basename(self._display_path))[0])
             dialog.set_initial_name(f"{name}-edited.pdf")
         else:
             dialog.set_initial_name(_("document.pdf"))
@@ -631,7 +633,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
         from bigocrpdf.ui.pdf_editor.page_operations import publish_changes_to_pdf
 
-        name = os.path.basename(dest_path)
+        name = display_text(os.path.basename(dest_path))
         snapshot = document.snapshot()
 
         def saved() -> None:
@@ -707,7 +709,9 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             logger.info(f"Merged PDF saved to {temp_path}")
             self._close_window()
 
-        self._run_save(os.path.basename(document.path), write, written, reaches_document=False)
+        self._run_save(
+            display_text(os.path.basename(document.path)), write, written, reaches_document=False
+        )
 
     def _deliver(self, document: PDFDocument) -> bool:
         """Pass the edited document to the caller; report a refusal."""

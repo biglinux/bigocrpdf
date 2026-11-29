@@ -14,7 +14,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.comparison import PDFComparisonResult, get_batch_statistics
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 
 
@@ -139,15 +139,15 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
         """
         row = Adw.ActionRow()
         row.set_use_markup(False)
-        row.set_title(os.path.basename(output_file))
+        row.set_title(display_text(os.path.basename(output_file)))
         notes = self.window.settings.result_notes.get(output_file, [])
         if notes:
             # What the person should know about the file stays in view, selectable.
             texts = "\n".join(note.text for note in notes)
-            row.set_subtitle(f"{os.path.dirname(output_file)}\n{texts}")
+            row.set_subtitle(display_text(f"{os.path.dirname(output_file)}\n{texts}"))
             row.set_subtitle_selectable(True)
         else:
-            row.set_subtitle(os.path.dirname(output_file))
+            row.set_subtitle(display_text(os.path.dirname(output_file)))
         incomplete = any(note.missing for note in notes)
 
         self._add_file_statistics_to_row(row, pages, file_size, comparison)
@@ -158,7 +158,7 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
             check = Gtk.CheckButton()
             check.set_active(output_file in self._selected_files)
             check.connect("toggled", self._on_row_check_toggled, output_file)
-            set_a11y_label(check, os.path.basename(output_file))
+            set_a11y_label(check, display_text(os.path.basename(output_file)))
             row.add_prefix(check)
             row.set_activatable_widget(check)
         else:

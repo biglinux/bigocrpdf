@@ -15,7 +15,7 @@ from gi.repository import Adw, GLib
 from bigocrpdf.services.settings import is_queueable_file
 from bigocrpdf.ui.pdf_options_controller import PDFOptionsController
 from bigocrpdf.ui.text_viewer_controller import TextViewerController
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_image_file
 from bigocrpdf.utils.temp_manager import remove_file
@@ -309,7 +309,9 @@ class DialogsManager:
                     "Could not read the image {files}",
                     "Could not read the images {files}",
                     len(unreadable),
-                ).format(files=", ".join(os.path.basename(path) for path in unreadable))
+                ).format(
+                    files=display_text(", ".join(os.path.basename(path) for path in unreadable))
+                )
             )
         elif other_failure:
             self._show_toast(_("Error adding files"))
@@ -318,7 +320,7 @@ class DialogsManager:
         return GLib.SOURCE_REMOVE
 
     def _show_not_queued(self, file_paths: list[str]) -> None:
-        names = ", ".join(os.path.basename(path) for path in file_paths)
+        names = display_text(", ".join(os.path.basename(path) for path in file_paths))
         logger.warning("Not queued while the queue is not shown: %s", names)
         self._show_toast(_("Go back to the queue to add {files}").format(files=names))
 
@@ -326,7 +328,7 @@ class DialogsManager:
 def _already_queued_message(paths: list[str]) -> str:
     """Name up to three files already queued, and count the rest, reason first:
     a toast cuts what does not fit."""
-    names = ", ".join(os.path.basename(path) for path in paths[:3])
+    names = display_text(", ".join(os.path.basename(path) for path in paths[:3]))
     if len(paths) > 3:
         rest = len(paths) - 3
         names = ngettext("{names} and {count} more", "{names} and {count} more", rest).format(

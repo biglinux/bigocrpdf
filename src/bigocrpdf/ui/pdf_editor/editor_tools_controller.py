@@ -15,7 +15,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from bigocrpdf.utils.a11y import set_a11y_label
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, display_text
 from bigocrpdf.utils.logger import logger
 
 if TYPE_CHECKING:
@@ -179,7 +179,7 @@ class EditorToolsController:
     def _choose_compressed_destination(self, tmp_compressed: str, message: str) -> None:
         dialog = Gtk.FileDialog()
         dialog.set_title(_("Save Compressed PDF"))
-        stem = Path(self._owner._display_path or "document").stem
+        stem = display_text(Path(self._owner._display_path or "document").stem)
         dialog.set_initial_name(f"compressed_{stem}.pdf")
         dialog.set_initial_folder(Gio.File.new_for_path(self._owner._default_save_dir()))
 
