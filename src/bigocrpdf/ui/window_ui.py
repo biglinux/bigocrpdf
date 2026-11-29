@@ -186,10 +186,7 @@ class BigOcrPdfUI:
 
         # Stays until the settings reach the disk, by Try Again or a later save.
         self.settings_banner = Adw.Banner(use_markup=False, button_label=_("Try Again"))
-        self.settings_banner.connect(
-            "button-clicked",
-            lambda _banner: self.report_settings_saved(self.window.settings._save_all_settings()),
-        )
+        self.settings_banner.connect("button-clicked", self._retry_settings_save)
         right_toolbar_view.add_top_bar(self.settings_banner)
 
         help_action = Gio.SimpleAction.new("help", None)
@@ -295,9 +292,7 @@ class BigOcrPdfUI:
         banner = Adw.Banner(use_markup=False, button_label=_("Try Again"))
         for name in ("title", "revealed"):
             self.settings_banner.bind_property(name, banner, name, GObject.BindingFlags.SYNC_CREATE)
-        banner.connect(
-            "button-clicked", lambda _banner: self.settings_banner.emit("button-clicked")
-        )
+        banner.connect("button-clicked", self._retry_settings_save)
         toolbar_view.add_top_bar(banner)
 
         return toolbar_view
@@ -316,6 +311,9 @@ class BigOcrPdfUI:
         current_page = stack.get_visible_child_name()
         self.window.actions.sync_for_page(current_page)
         logger.debug(f"Main stack changed to: {current_page}")
+
+    def _retry_settings_save(self, _banner: Adw.Banner) -> None:
+        self.report_settings_saved(self.window.settings._save_all_settings())
 
     def report_settings_saved(self, saved: bool) -> None:
         """Show the settings banner while the saved settings lag behind the window."""

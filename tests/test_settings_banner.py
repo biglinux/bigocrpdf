@@ -43,8 +43,11 @@ def test_banner_follows_last_save():
 def test_full_width_pages_show_the_banner():
     banner = Adw.Banner(use_markup=False)
     retries = []
-    banner.connect("button-clicked", lambda _banner: retries.append(True))
-    ui = SimpleNamespace(settings_banner=banner, window=SimpleNamespace())
+    ui = SimpleNamespace(
+        settings_banner=banner,
+        window=SimpleNamespace(),
+        _retry_settings_save=lambda _banner: retries.append(True),
+    )
 
     page = BigOcrPdfUI._create_full_width_page_with_header(ui, is_terminal=True)
     banner.set_title("Your settings were not saved")
