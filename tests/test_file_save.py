@@ -101,6 +101,22 @@ def test_file_created_after_the_chooser_is_kept(monkeypatch, tmp_path: Path) -> 
     show_toast.assert_called_once_with(f"Text saved to {saved.name}")
 
 
+def test_dangling_link_chosen_is_kept(tmp_path: Path) -> None:
+    target = tmp_path / "text.txt"
+    target.symlink_to(tmp_path / "nowhere")
+    show_toast = MagicMock()
+    controller = FileSaveController(MagicMock(), show_toast)
+    dialog = MagicMock()
+    dialog.save_finish.return_value = Gio.File.new_for_path(str(target))
+
+    controller._on_save_dialog_response(dialog, MagicMock(), "new")
+
+    assert target.is_symlink()
+    [saved] = [path for path in tmp_path.iterdir() if path != target]
+    assert saved.read_text(encoding="utf-8") == "new"
+    show_toast.assert_called_once_with(f"Text saved to {saved.name}")
+
+
 def test_overwrite_replaces_symlink_without_touching_target(tmp_path: Path) -> None:
     victim = tmp_path / "victim.txt"
     victim.write_text("KEEP", encoding="utf-8")
