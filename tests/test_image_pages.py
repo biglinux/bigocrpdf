@@ -621,3 +621,17 @@ def test_page_takes_the_size_its_resolution_gives(tmp_path: Path, name, options,
         box = [float(value) for value in pdf.pages[0].MediaBox]
 
     assert (box[2] - box[0], box[3] - box[1]) == points
+
+
+def test_decoder_imports_from_a_virtual_environment(monkeypatch, tmp_path: Path) -> None:
+    """The sandbox runs the base interpreter, which searches only its own
+    site-packages: a virtual environment's reach it through the import path."""
+    import site
+
+    venv = tmp_path / "venv"
+    packages = venv / "lib" / f"python{sys.version_info[0]}.{sys.version_info[1]}" / "site-packages"
+    packages.mkdir(parents=True)
+    monkeypatch.setattr(site, "PREFIXES", [str(venv)])
+    monkeypatch.setattr(sys, "path", [*sys.path, str(packages)])
+
+    assert str(packages) in decoding_process._import_path()
