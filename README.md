@@ -153,8 +153,8 @@ first and the screenshot tools installed on the system after it.
 - PP-OCRv6 small, using one unified model for supported languages
 - [ppocr-native](https://github.com/biglinux/ppocr-native) as the engine: PP-OCRv6 in Rust, on
   the graphics card through Vulkan when one is usable and otherwise on the processor, one
-  thread per physical core; **Use the Graphics Card** in the advanced settings and
-  `bigocrpdf-cli ocr --no-gpu` keep it on the processor
+  thread per physical core; turning off **Use the Graphics Card** in the advanced
+  settings, or `bigocrpdf-cli ocr --no-gpu`, keeps it on the processor
 - Automatic worker selection for parallel OCR
 - Four detection-threshold presets in the graphical settings
 - Invisible Unicode text layers for searchable and selectable output
