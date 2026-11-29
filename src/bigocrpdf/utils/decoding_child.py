@@ -32,6 +32,7 @@ import json
 import os
 import re
 import resource
+import struct
 import sys
 from collections.abc import Callable, Iterator
 from functools import cache
@@ -196,7 +197,7 @@ def _orientation(image: Image.Image) -> int:
     """The Exif orientation; 1, as viewers show the file, when its Exif block does not parse."""
     try:
         return image.getexif().get(_ORIENTATION, 1)
-    except SyntaxError:
+    except (SyntaxError, struct.error):
         return 1
 
 

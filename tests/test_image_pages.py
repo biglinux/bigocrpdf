@@ -172,12 +172,13 @@ def test_mirrored_jpeg_page_is_decoded_upright(tmp_path: Path) -> None:
     assert _close(_quadrant_colors(rendered), _quadrant_colors(shown))
 
 
-def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "exif", [b"Exif\x00\x00NOT-TIFF-HEADER", b"Exif\x00\x00II*\x00"], ids=["signature", "truncated"]
+)
+def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path, exif: bytes) -> None:
     # Viewers show a photo whose Exif block does not parse as stored; so does the page.
     photo = tmp_path / "damaged-exif.jpg"
-    Image.new("RGB", (80, 40), (220, 30, 30)).save(
-        photo, "JPEG", dpi=(300, 300), exif=b"Exif\x00\x00NOT-TIFF-HEADER"
-    )
+    Image.new("RGB", (80, 40), (220, 30, 30)).save(photo, "JPEG", dpi=(300, 300), exif=exif)
     output = images_to_pdf([str(photo)])
 
     with pikepdf.open(output) as pdf:
