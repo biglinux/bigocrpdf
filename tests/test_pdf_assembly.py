@@ -23,6 +23,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
     strip_invisible_text,
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
+    _scan_page_text,
     _scan_page_text_ops,
     get_pages_with_native_text,
     has_native_text,
@@ -142,6 +143,25 @@ def test_text_scanner_follows_render_mode_across_objects(operations, expected) -
     """Render mode is graphics state (ISO 32000-1, 9.3.1): it outlives the
     text object that sets it, and q/Q save and restore it."""
     assert _scan_page_text_ops(operations) == expected
+
+
+def test_form_drawn_hidden_then_shown_is_visible_text() -> None:
+    """A form without a render mode of its own draws in the one it inherits:
+    drawn after 3 Tr and again after 0 Tr, its text shows the second time."""
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 100))
+        form = pdf.make_stream(
+            b"BT /F1 12 Tf 10 10 Td (typed) Tj ET",
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Form,
+            BBox=pikepdf.Array([0, 0, 200, 100]),
+        )
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Fm0=form))
+        page.Contents = pdf.make_stream(b"BT 3 Tr ET /Fm0 Do BT 0 Tr ET /Fm0 Do")
+
+        state = _scan_page_text(page)
+
+    assert (state.has_visible_text, state.has_invisible_ocr_text) == (True, True)
 
 
 def test_invisible_text_filter_preserves_mixed_render_mode_block() -> None:
