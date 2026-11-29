@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock
 
+import pytest
 from gi.repository import Gdk, Gtk
 
 from bigocrpdf.ui.pdf_editor import thumbnail_renderer
@@ -83,6 +84,36 @@ def test_duplicate_thumbnail_requests_share_render_and_notify_every_waiter(
     worker, args = pool.submissions[0]
     worker(*args)
     assert received == [("first", rendered), ("second", rendered)]
+
+
+def test_failing_waiter_spares_the_others(monkeypatch, tmp_path: Path) -> None:
+    renderer, pool = _renderer_with_recording_pool(monkeypatch)
+    pdf_path = tmp_path / "document.pdf"
+    pdf_path.write_bytes(b"%PDF-1.7\n")
+    rendered = object()
+    received: list[object] = []
+    main_loop: list[tuple[Callable[..., Any], tuple[Any, ...]]] = []
+
+    def failing_waiter(_pixbuf: object) -> None:
+        raise RuntimeError("waiter failed")
+
+    monkeypatch.setattr(renderer, "_render_pdf_page_pdftoppm", lambda *_args: rendered)
+    monkeypatch.setattr(
+        thumbnail_renderer.GLib,
+        "idle_add",
+        lambda callback, *args: main_loop.append((callback, args)),
+    )
+
+    renderer.render_page_thumbnail_async(str(pdf_path), 0, failing_waiter)
+    renderer.render_page_thumbnail_async(str(pdf_path), 0, received.append)
+    worker, args = pool.submissions[0]
+    worker(*args)
+
+    [(deliver, delivery)] = main_loop
+    with pytest.raises(ExceptionGroup) as raised:
+        deliver(*delivery)
+    assert received == [rendered]
+    assert [str(error) for error in raised.value.exceptions] == ["waiter failed"]
 
 
 def test_thumbnail_cache_key_changes_when_document_is_replaced(monkeypatch, tmp_path: Path) -> None:
