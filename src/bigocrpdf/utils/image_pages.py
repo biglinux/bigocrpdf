@@ -248,7 +248,7 @@ def _write_stored_jpeg(path: str, stored: Any, data: bytes, name: str) -> None:
     if mode == "CMYK" and adobe:
         # Adobe applications store CMYK JPEGs inverted.
         keys["/Decode"] = pikepdf.Array([1, 0] * 4)
-    points = _page_points((page[0], page[1]), stored.get("dpi"), 1)
+    points = _page_points((page[0], page[1]), stored.get("dpi"), stored.get("scale"))
     _write_page_pdf(path, points, data, keys, turn(*points))
 
 

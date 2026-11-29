@@ -252,7 +252,7 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
         _write_frame({"stored": None})
         return
     try:
-        image, _scale = open_jpeg_within(BytesIO(payload), max_pixels, max_pixels)
+        image, scale = open_jpeg_within(BytesIO(payload), max_pixels, max_pixels)
     except ValueError as error:
         raise _TooLarge(str(error)) from error
     with image:
@@ -262,6 +262,8 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
         "mode": mode,
         "size": stored_size,
         "page": (height, width) if orientation in (6, 8) else (width, height),
+        # The page's pixels are the photo's decoded at 1/scale.
+        "scale": scale,
         "orientation": orientation,
         "adobe": adobe,
         "dpi": _upright_dpi(image),

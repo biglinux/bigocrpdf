@@ -184,16 +184,28 @@ def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path) -> None:
         assert [float(value) for value in pdf.pages[0].MediaBox] == [0, 0, 19.2, 9.6]
 
 
-def test_jpeg_over_budget_keeps_its_data_on_a_reduced_page(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize(
+    ("dpi", "points"),
+    [
+        # No stated resolution: a point a pixel of the photo as decoded, at
+        # libjpeg's 1/4 scale, the largest within 1000 pixels: 25x20.
+        (None, [0, 0, 25, 20]),
+        # A stated one sizes the whole photo the page draws.
+        ((72, 72), [0, 0, 100, 80]),
+        ((300, 300), [0, 0, 24, 19.2]),
+    ],
+)
+def test_jpeg_over_budget_keeps_its_data(tmp_path, monkeypatch, dpi, points) -> None:
     # A model of a 200 MP phone photo against the 128 MP page budget.
     monkeypatch.setattr(image_pages, "MAX_PAGE_PIXELS", 1_000)
     photo = tmp_path / "phone.jpg"
-    _quadrant_photo(photo, (100, 80))
+    stated = {"dpi": dpi} if dpi else {}
+    # The comment is metadata the page leaves out.
+    Image.new("RGB", (100, 80), (220, 30, 30)).save(photo, "JPEG", comment=b"phone", **stated)
     output = images_to_pdf([str(photo)])
 
     with pikepdf.open(output) as pdf:
-        # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
-        assert list(pdf.pages[0].MediaBox) == [0, 0, 25, 20]
+        assert [float(value) for value in pdf.pages[0].MediaBox] == pytest.approx(points)
         assert _holds_jpeg_without_metadata(_page_xobject(pdf), photo)
 
 
@@ -291,9 +303,7 @@ def test_turned_tiff_page_takes_its_resolution_turned(tmp_path: Path) -> None:
         [path] = image.write_pdf_pages(str(tmp_path), 1)
 
     with pikepdf.open(path) as pdf:
-        assert [float(value) for value in pdf.pages[0].mediabox] == pytest.approx(
-            [0, 0, 5.4, 21.6]
-        )
+        assert [float(value) for value in pdf.pages[0].mediabox] == pytest.approx([0, 0, 5.4, 21.6])
 
 
 @pytest.mark.parametrize("compression", [None, "tiff_lzw"])
