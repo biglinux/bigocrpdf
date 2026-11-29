@@ -1643,3 +1643,25 @@ def test_image_window_is_titled_after_its_image() -> None:
     assert ImageOcrWindow._start_processing(window, "/photos/receipt.png")
 
     window.set_title.assert_called_once_with("Big Image OCR - receipt.png")
+
+
+def test_quit_asks_about_an_apply_still_merging() -> None:
+    """The merged PDF an Apply writes reaches the queue only once delivered,
+    which a quit cancels: the edits are lost unless the quit asks."""
+    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+
+    editor = _writing_editor()
+    editor._quit_when_written = False
+    editor._document.mark_modified()
+    editor._set_saving = MagicMock()
+    open_windows: list[Any] = [editor]
+    app = SimpleNamespace(get_windows=lambda: list(open_windows))
+
+    with (
+        patch("bigocrpdf.ui.pdf_editor.page_operations.write_changes_to_pdf"),
+        patch("bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker", MagicMock()),
+    ):
+        editor._apply_merged(editor._document)
+
+    assert isinstance(editor, PDFEditorWindow)
+    assert BigOcrPdfApp._editors_losing_edits(app) == [editor]  # type: ignore[arg-type]

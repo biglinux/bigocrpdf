@@ -390,11 +390,18 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         self._show_notification(message, "emblem-ok-symbolic", timeout)
 
     def _run_save(
-        self, name: str, write: Callable[[], None], on_written: Callable[[], None]
+        self,
+        name: str,
+        write: Callable[[], None],
+        on_written: Callable[[], None],
+        *,
+        reaches_document: bool = True,
     ) -> None:
         """Run ``write`` in a worker with editing locked, then ``on_written`` on the main loop.
 
         On failure the edits stay in the editor and the error names the cause.
+        ``reaches_document`` is False for a write whose result ``on_written``
+        must still hand over, so a quit meanwhile asks about the edits.
         """
 
         def work() -> Exception | None:
@@ -424,7 +431,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
                 )
             )
 
-        self._writing = True
+        self._writing = reaches_document
         self._set_saving(True)
         self._run_file_write(work, finish)
 
@@ -700,7 +707,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             logger.info(f"Merged PDF saved to {temp_path}")
             self._close_window()
 
-        self._run_save(os.path.basename(document.path), write, written)
+        self._run_save(os.path.basename(document.path), write, written, reaches_document=False)
 
     def _deliver(self, document: PDFDocument) -> bool:
         """Pass the edited document to the caller; report a refusal."""
