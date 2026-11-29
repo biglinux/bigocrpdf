@@ -10,6 +10,7 @@ from typing import NamedTuple
 import pikepdf
 
 from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
+from bigocrpdf.services.ocr.rotation import page_user_unit
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import open_pdf, run_confined
 
@@ -61,17 +62,12 @@ def inspect_pdf_resource_metrics(
             raise ValueError(f"PDF has {total_pages} pages; configured limit is {max_pages}")
 
         for page_num, page in enumerate(pdf.pages, 1):
-            mediabox = page.mediabox
             try:
-                user_unit = float(page.get("/UserUnit", 1))
-                width_pts = abs(float(mediabox[2]) - float(mediabox[0])) * user_unit
-                height_pts = abs(float(mediabox[3]) - float(mediabox[1])) * user_unit
+                width_pts, height_pts = page_size_points(page)
             except (TypeError, ValueError, OverflowError) as exc:
                 raise ValueError(f"Page {page_num} has invalid dimensions") from exc
             if (
-                not math.isfinite(user_unit)
-                or user_unit <= 0
-                or not math.isfinite(width_pts)
+                not math.isfinite(width_pts)
                 or not math.isfinite(height_pts)
                 or width_pts <= 0
                 or height_pts <= 0
@@ -301,9 +297,7 @@ def list_pdf_images(pdf_path: Path, page_range: tuple[int, int] | None = None) -
 
 def page_size_points(page: pikepdf.Page) -> tuple[float, float]:
     """The page's MediaBox width and height in points, /UserUnit applied."""
-    user_unit = float(page.get("/UserUnit", 1))
-    if not math.isfinite(user_unit) or user_unit <= 0:
-        raise ValueError("PDF page has an invalid UserUnit")
+    user_unit = page_user_unit(page)
     return (
         abs(float(page.mediabox[2]) - float(page.mediabox[0])) * user_unit,
         abs(float(page.mediabox[3]) - float(page.mediabox[1])) * user_unit,

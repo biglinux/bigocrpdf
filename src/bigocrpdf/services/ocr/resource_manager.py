@@ -31,6 +31,7 @@ from bigocrpdf.constants import (
     RESOURCE_TIER_MODERATE_GB,
 )
 from bigocrpdf.services.ocr.config import OCRConfig
+from bigocrpdf.services.ocr.pdf_image_analysis import page_size_points
 from bigocrpdf.utils.pdf_utils import open_pdf
 
 logger = logging.getLogger(__name__)
@@ -324,17 +325,12 @@ def select_pdf_page_render_dpi(
         raise ValueError(f"Invalid PDF page number for render budget: {page_num}")
     try:
         with open_pdf(pdf_path) as pdf:
-            page = pdf.pages[page_num - 1]
-            mediabox = page.mediabox
-            user_unit = float(page.get("/UserUnit", 1))
-            width_pts = abs(float(mediabox[2]) - float(mediabox[0])) * user_unit
-            height_pts = abs(float(mediabox[3]) - float(mediabox[1])) * user_unit
+            width_pts, height_pts = page_size_points(pdf.pages[page_num - 1])
     except Exception as exc:
         raise ValueError(
-            f"Could not inspect page {page_num} size required for the configured render budget"
+            f"Could not inspect page {page_num} size required for the configured render "
+            f"budget: {exc}"
         ) from exc
-    if not math.isfinite(user_unit) or user_unit <= 0:
-        raise ValueError(f"Page {page_num} has an invalid PDF UserUnit")
     return select_render_dpi_for_page(
         width_pts,
         height_pts,

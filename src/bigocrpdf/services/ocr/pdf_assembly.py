@@ -30,7 +30,7 @@ from bigocrpdf.services.ocr.renderer import (
     snap_baselines,
     text_lines,
 )
-from bigocrpdf.services.ocr.rotation import inherited_rotation
+from bigocrpdf.services.ocr.rotation import inherited_rotation, page_user_unit
 from bigocrpdf.utils import pdf_utils
 from bigocrpdf.utils.i18n import _, describe_error
 from bigocrpdf.utils.pdf_utils import open_pdf
@@ -219,6 +219,8 @@ class DisplayFrame(NamedTuple):
     """Takes the frame's coordinates to the page's user space."""
     width: float
     height: float
+    user_unit: float = 1.0
+    """Points in one unit of the frame, the page's /UserUnit."""
 
 
 def page_display_frame(page: pikepdf.Page) -> DisplayFrame:
@@ -227,13 +229,14 @@ def page_display_frame(page: pikepdf.Page) -> DisplayFrame:
     x0, y0, x1, y1 = (float(value) for value in page.mediabox)
     width, height = x1 - x0, y1 - y0
     rotation = round(inherited_rotation(page) / 90) * 90 % 360
+    unit = page_user_unit(page)
     if rotation == 90:
-        return DisplayFrame(rotation, pikepdf.Matrix(0, 1, -1, 0, x1, y0), height, width)
+        return DisplayFrame(rotation, pikepdf.Matrix(0, 1, -1, 0, x1, y0), height, width, unit)
     if rotation == 180:
-        return DisplayFrame(rotation, pikepdf.Matrix(-1, 0, 0, -1, x1, y1), width, height)
+        return DisplayFrame(rotation, pikepdf.Matrix(-1, 0, 0, -1, x1, y1), width, height, unit)
     if rotation == 270:
-        return DisplayFrame(rotation, pikepdf.Matrix(0, -1, 1, 0, x0, y1), height, width)
-    return DisplayFrame(rotation, pikepdf.Matrix(1, 0, 0, 1, x0, y0), width, height)
+        return DisplayFrame(rotation, pikepdf.Matrix(0, -1, 1, 0, x0, y1), height, width, unit)
+    return DisplayFrame(rotation, pikepdf.Matrix(1, 0, 0, 1, x0, y0), width, height, unit)
 
 
 def in_display_frame(frame: DisplayFrame, text_commands: list[str]) -> list[str]:

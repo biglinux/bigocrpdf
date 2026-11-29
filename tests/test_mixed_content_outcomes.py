@@ -1424,6 +1424,22 @@ def test_shared_figure_kept_under_kept_layer(tmp_path: Path, keeper: int) -> Non
     assert set(stats.failed_pages) == {keeper}
 
 
+def test_image_text_recorded_at_the_page_size_shown() -> None:
+    """A 72-unit page whose /UserUnit is 2 is 2 inches: 600 pixels at 300 dpi,
+    and a word across half its image spans 300 of them."""
+    from bigocrpdf.services.ocr.backend_embedded_image_pipeline import _record_image_text
+
+    frame = DisplayFrame(0, pikepdf.Matrix(), 72, 72, user_unit=2)
+    word = OCRResult("ZEBRAQUOTA", [[0, 0], [50, 0], [50, 10], [0, 10]], 0.9)
+    stats = ProcessingStats()
+
+    _record_image_text(stats, 1, [word], pikepdf.Rectangle(0, 0, 72, 72), (100, 100), frame, 300)
+
+    [page] = stats.ocr_document.pages
+    assert (page.width_px, page.height_px) == (600, 600)
+    assert page.text_results[0].box[1] == pytest.approx([300, 0])
+
+
 def test_image_box_measured_from_page_top() -> None:
     """A word at the top of an image drawn 500-600 pt up a 792 pt page starts 192 pt down."""
     frame = DisplayFrame(0, pikepdf.Matrix(), 612, 792)
