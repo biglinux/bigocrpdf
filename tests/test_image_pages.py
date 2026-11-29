@@ -258,6 +258,19 @@ def test_transparent_16_bit_gray_sample_shows_white(tmp_path: Path) -> None:
         assert list(page.tobytes()) == [0, 255, 255]
 
 
+@pytest.mark.parametrize(("mode", "ink", "key"), [("RGB", (200, 10, 10), (0, 0, 0)), ("L", 200, 0)])
+def test_color_key_shows_white(tmp_path: Path, mode: str, ink, key) -> None:
+    scan = tmp_path / "keyed.png"
+    stored = Image.new(mode, (2, 1), key)
+    stored.putpixel((0, 0), ink)
+    stored.save(scan, transparency=key)
+
+    with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
+        assert page.mode == mode
+        assert page.getpixel((0, 0)) == ink
+        assert page.getpixel((1, 0)) == Image.new(mode, (1, 1), "white").getpixel((0, 0))
+
+
 @pytest.mark.parametrize("name", ["overlay.png", "overlay.tiff"])
 def test_transparency_lies_on_white(tmp_path: Path, name: str) -> None:
     overlay = tmp_path / name

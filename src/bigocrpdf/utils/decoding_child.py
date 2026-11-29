@@ -361,7 +361,7 @@ def as_page_mode(image: Image.Image) -> Image.Image:
     """A new image of ``image`` in mode 1, L or RGB, as a page shows it: wide
     samples scaled to 8 bits and transparency laid on white. Every reader of
     decoded pixels brings them to a page mode this way."""
-    if image.mode in ("1", "L", "RGB"):
+    if image.mode in ("1", "L", "RGB") and not image.has_transparency_data:
         return image.copy()
     if image.mode.startswith("I;16") or image.mode in ("I", "F"):
         page = _scaled(image, _full_scale(image))
@@ -378,7 +378,7 @@ def as_page_mode(image: Image.Image) -> Image.Image:
                 page.paste(255, mask=keyed)
         return page
     if image.has_transparency_data:
-        gray = image.mode in ("LA", "La")
+        gray = image.mode in ("1", "L", "LA", "La")
         mode = "L" if gray else "RGB"
         page = Image.new(mode, image.size, "white")
         with (
