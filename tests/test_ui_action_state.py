@@ -168,13 +168,23 @@ def test_unavailable_processing_stops_before_validation_or_processor_io():
     processing.ocr_processor.process_with_api.assert_not_called()
 
 
-def test_settings_sync_clears_stale_custom_destination():
+@pytest.mark.parametrize(
+    ("stored", "shown", "saved"),
+    [
+        # An emptied entry clears a stale destination.
+        ("/old/output", "", ""),
+        # A folder whose name is not UTF-8, shown as text and left as shown.
+        ("/mnt/relat\udcf3rios", "/mnt/relat\ufffdrios", "/mnt/relat\udcf3rios"),
+        ("/mnt/relat\udcf3rios", "/home/ana/out", "/home/ana/out"),
+    ],
+)
+def test_settings_sync_reads_destination_entry(stored: str, shown: str, saved: str):
     settings = SimpleNamespace(
-        destination_folder="/old/output",
+        destination_folder=stored,
         save_settings=MagicMock(return_value=False),
     )
     settings_page = SimpleNamespace(
-        dest_entry=SimpleNamespace(get_text=MagicMock(return_value="")),
+        dest_entry=SimpleNamespace(get_text=MagicMock(return_value=shown)),
         folder_combo=SimpleNamespace(get_selected=MagicMock(return_value=1)),
     )
     processing = SimpleNamespace(
@@ -188,7 +198,7 @@ def test_settings_sync_clears_stale_custom_destination():
 
     ProcessingController._get_settings_from_ui(processing)
 
-    settings.save_settings.assert_called_once_with("", False)
+    settings.save_settings.assert_called_once_with(saved, False)
     processing.ui.report_settings_saved.assert_called_once_with(False)
 
 

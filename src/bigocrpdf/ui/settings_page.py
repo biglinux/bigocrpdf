@@ -10,6 +10,7 @@ from gi.repository import Gtk
 
 from bigocrpdf.ui.settings_queue_mixin import SettingsQueueMixin
 from bigocrpdf.ui.settings_sidebar_mixin import SettingsSidebarMixin
+from bigocrpdf.utils.i18n import display_text
 
 if TYPE_CHECKING:
     from bigocrpdf.window import BigOcrPdfWindow
@@ -57,7 +58,7 @@ class SettingsPageManager(SettingsSidebarMixin, SettingsQueueMixin):
         if self.folder_combo:
             self.folder_combo.set_selected(0 if settings.save_in_same_folder else 1)
         if self.dest_entry:
-            self.dest_entry.set_text(settings.destination_folder or "")
+            self.dest_entry.set_text(display_text(settings.destination_folder or ""))
 
         self._load_preprocessing_settings()
         self._load_advanced_ocr_settings()

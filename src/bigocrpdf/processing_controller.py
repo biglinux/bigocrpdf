@@ -207,7 +207,11 @@ class ProcessingController:
 
         destination = self.settings.destination_folder
         if settings_page.dest_entry is not None:
-            destination = settings_page.dest_entry.get_text()
+            typed = settings_page.dest_entry.get_text()
+            # The entry shows a folder whose name is not UTF-8 as text; left
+            # as shown, it still means that folder.
+            if typed != display_text(destination or ""):
+                destination = typed
 
         # A failed save is reported, never a reason to refuse the run.
         saved = self.settings.save_settings(destination, save_in_same_folder)

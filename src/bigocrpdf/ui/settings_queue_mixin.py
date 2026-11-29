@@ -307,7 +307,7 @@ class SettingsQueueMixin:
         self.dest_entry = Gtk.Entry()
         self.dest_entry.set_hexpand(True)
         self.dest_entry.set_placeholder_text(_("Select folder"))
-        self.dest_entry.set_text(self.window.settings.destination_folder or "")
+        self.dest_entry.set_text(display_text(self.window.settings.destination_folder or ""))
         self.dest_entry.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("Destination folder path")]
         )
@@ -703,7 +703,7 @@ class SettingsQueueMixin:
         if row.get_parent() is None or file_path not in self.window.settings.selected_files:
             return
         if size is not None:
-            row.set_subtitle(f"{directory}  •  {GLib.format_size(size)}")
+            row.set_subtitle(f"{display_text(directory)}  •  {GLib.format_size(size)}")
         if pages > 0:
             page_label.set_label(
                 ngettext("{count} page", "{count} pages", pages).format(count=pages)
