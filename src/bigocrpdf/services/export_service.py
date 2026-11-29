@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from bigocrpdf.utils.durable_writes import numbered_path, write_text_atomically
+from bigocrpdf.utils.durable_writes import write_text_atomically
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
@@ -104,17 +104,14 @@ def save_odf_file(output_file: str, include_images: bool = True, *, overwrite: b
         OSError: the document could not be read or the ODF file written.
         subprocess.SubprocessError: pdftotext did not finish.
     """
-    odf_dir = os.path.dirname(output_file)
     base_name = os.path.splitext(os.path.basename(output_file))[0]
-    requested = Path(odf_dir, f"{base_name}.odt")
-    counter = 0
-    while not overwrite and os.path.lexists(numbered_path(requested, counter)):
-        counter += 1
-    odf_path = str(numbered_path(requested, counter))
+    requested = os.path.join(os.path.dirname(output_file), f"{base_name}.odt")
 
     from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_odf
 
-    convert_pdf_to_odf(output_file, odf_path, include_images=include_images)
+    odf_path = convert_pdf_to_odf(
+        output_file, requested, include_images=include_images, overwrite=overwrite
+    )
 
     logger.info(f"Saved ODF file to: {odf_path}")
     return odf_path

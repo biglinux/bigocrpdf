@@ -7,9 +7,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pikepdf
 import pytest
 
 from bigocrpdf.services.export_service import save_odf_file, save_text_file, text_copy_path
+from bigocrpdf.utils.durable_writes import write_text_atomically
 
 
 class TestSaveTextFile:
@@ -152,9 +154,8 @@ def test_copies_replace_only_with_overwrite(
     for suffix in (".txt", ".odt"):
         (tmp_path / f"report-ocr{suffix}").write_text("the person's own", encoding="utf-8")
 
-    def convert(_pdf: str, odf_path: str, **_options) -> str:
-        Path(odf_path).write_text("odt", encoding="utf-8")
-        return odf_path
+    def convert(_pdf: str, odf_path: str, *, overwrite: bool, **_options) -> str:
+        return str(write_text_atomically(odf_path, "odt", overwrite=overwrite))
 
     with patch("bigocrpdf.utils.tsv_odf_converter.convert_pdf_to_odf", side_effect=convert):
         published = [
@@ -167,3 +168,26 @@ def test_copies_replace_only_with_overwrite(
         for suffix in (".txt", ".odt"):
             kept = tmp_path / f"report-ocr{suffix}"
             assert kept.read_text(encoding="utf-8") == "the person's own"
+
+
+def test_odt_copy_keeps_a_file_made_meanwhile(tmp_path: Path, monkeypatch) -> None:
+    """A file another program creates at the copy's free name while the PDF
+    is read is kept: the copy takes the next free name."""
+    from bigocrpdf.utils import tsv_odf_converter
+
+    output = tmp_path / "report-ocr.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page(page_size=(200, 100))
+        pdf.save(output)
+    meanwhile = tmp_path / "report-ocr.odt"
+
+    def read_while_another_program_writes(_pdf: str) -> dict:
+        meanwhile.write_text("another program's", encoding="utf-8")
+        return {}
+
+    monkeypatch.setattr(tsv_odf_converter, "parse_tsv_pages", read_while_another_program_writes)
+
+    published = save_odf_file(str(output), include_images=False, overwrite=False)
+
+    assert published == str(tmp_path / "report-ocr-1.odt")
+    assert meanwhile.read_text(encoding="utf-8") == "another program's"

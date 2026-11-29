@@ -270,11 +270,13 @@ def create_odf(
     page_sizes_cm: list[tuple[float, float]] | None = None,
     body_font_size_pt: float = 9.0,
     cancel_event: threading.Event | None = None,
-):
-    """Generate a structured ODF document.
+    *,
+    overwrite: bool = True,
+) -> str:
+    """Generate a structured ODF document and return the path it took.
 
     ``page_sizes_cm`` holds each page's size in centimeters; without it every
-    page is A4.
+    page is A4. ``overwrite`` False publishes at the first free ``-N`` name.
     """
     from odf.opendocument import OpenDocumentText
 
@@ -295,9 +297,11 @@ def create_odf(
     if cancel_event is not None and cancel_event.is_set():
         raise ExportCancelled()
 
-    target = Path(output_path)
-    write_file_atomically(target, lambda staged: doc.save(str(staged)))
+    target = write_file_atomically(
+        Path(output_path), lambda staged: doc.save(str(staged)), overwrite=overwrite
+    )
     logger.info("Saved ODF: %s", target)
+    return str(target)
 
 
 # The fixed-layout export writes every line in Liberation Sans and measures it
@@ -440,8 +444,11 @@ def create_positioned_text_odf(
     output_path: str,
     page_geometries: list[tuple[float, float, float, float]],
     cancel_event: threading.Event | None = None,
+    *,
+    overwrite: bool = True,
 ) -> str:
-    """Create an editable fixed-layout ODT from positioned PDF words."""
+    """Create an editable fixed-layout ODT from positioned PDF words and return
+    the path it took; ``overwrite`` False publishes at the first free ``-N`` name."""
     from odf.draw import Frame, TextBox
     from odf.opendocument import OpenDocumentText
     from odf.style import (
@@ -603,8 +610,9 @@ def create_positioned_text_odf(
     for page_index in range(1, len(page_numbers)):
         doc.text.addElement(P(stylename=page_break_styles[page_index]))
 
-    target = Path(output_path)
-    write_file_atomically(target, lambda staged: doc.save(str(staged)))
+    target = write_file_atomically(
+        Path(output_path), lambda staged: doc.save(str(staged)), overwrite=overwrite
+    )
     logger.info("Saved positioned-text ODF: %s", target)
     return str(target)
 
