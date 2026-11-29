@@ -969,6 +969,9 @@ class _Window:
     def get_application(self) -> None:
         return None
 
+    def set_destroy_with_parent(self, setting: bool) -> None:
+        pass
+
     def has_unsaved_changes(self) -> bool:
         return self.unsaved
 

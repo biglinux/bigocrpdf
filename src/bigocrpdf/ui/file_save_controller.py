@@ -29,6 +29,8 @@ def saving_text(window: Gtk.Window) -> bool:
 
 def close_once_saved(window: Gtk.Window) -> None:
     """Close ``window`` once its text saves land; one that fails keeps it open with its error."""
+    # A text viewer would otherwise go with the main window the quit closes first.
+    window.set_destroy_with_parent(False)
     _closing_when_saved.add(window)
 
 
