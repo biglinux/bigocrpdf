@@ -87,7 +87,7 @@ msgid_plural ""
 "Changes in these editors are not saved:\n"
 "{editors}"
 msgstr[0] ""
-"Breytingar í þessum ritli eru ekki vistaðar:\n"
+"Óvistaðar breytingar:\n"
 "{editors}"
 msgstr[1] ""
 "Breytingar í þessum ritlum eru ekki vistaðar:\n"
@@ -970,8 +970,8 @@ msgid_plural ""
 "Pages {pages} already have an OCR text layer and were left unchanged. Enable "
 "'Replace Existing OCR' to read them again."
 msgstr[0] ""
-"Síða {pages} er þegar með OCR-textalag og var látin óbreytt. Virkjaðu "
-"„Skipta út núverandi OCR“ til að lesa hana aftur."
+"OCR-textalag er þegar til staðar (bls. {pages}) og engu var breytt. Virkjaðu "
+"„Skipta út núverandi OCR“ til að lesa aftur."
 msgstr[1] ""
 "Síður {pages} eru þegar með OCR-textalag og voru látnar óbreyttar. Virkjaðu "
 "„Skipta út núverandi OCR“ til að lesa þær aftur."
@@ -1812,7 +1812,7 @@ msgstr "Margar myndir límdar inn"
 #, python-brace-format
 msgid "You pasted {count} image. How would you like to add it?"
 msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Þú límdir inn {count} mynd. Hvernig viltu bæta henni við?"
+msgstr[0] "Þú límdir inn {count} mynd. Hvernig viltu bæta þessu við?"
 msgstr[1] "Þú límdir inn {count} myndir. Hvernig viltu bæta þeim við?"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
@@ -1823,7 +1823,7 @@ msgstr "Margar myndir dregnar inn"
 #, python-brace-format
 msgid "You dropped {count} image. How would you like to add it?"
 msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Þú slepptir {count} mynd hér. Hvernig viltu bæta henni við?"
+msgstr[0] "Þú slepptir {count} mynd hér. Hvernig viltu bæta þessu við?"
 msgstr[1] "Þú slepptir {count} myndum hér. Hvernig viltu bæta þeim við?"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
@@ -1834,7 +1834,7 @@ msgstr "Margar myndir valdar"
 #, python-brace-format
 msgid "You selected {count} image. How would you like to add it?"
 msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Þú valdir {count} mynd. Hvernig viltu bæta henni við?"
+msgstr[0] "Þú valdir {count} mynd. Hvernig viltu bæta þessu við?"
 msgstr[1] "Þú valdir {count} myndir. Hvernig viltu bæta þeim við?"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
@@ -1855,7 +1855,7 @@ msgstr "Sameina í eina PDF-skrá"
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
-msgstr[0] "Gat ekki lesið myndina {files}"
+msgstr[0] "Gat ekki lesið: {files}"
 msgstr[1] "Gat ekki lesið myndirnar {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
