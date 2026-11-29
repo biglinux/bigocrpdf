@@ -43,7 +43,8 @@ def save_text_file(
         Path to the saved txt file
 
     Raises:
-        OSError: the text file could not be written.
+        OSError: the text file could not be written, or the PDF's text could
+            not be read and there is no ``extracted_text`` to write instead.
     """
     # Try structured export using pdftotext TSV pipeline
     text_to_save = extracted_text
@@ -57,6 +58,9 @@ def save_text_file(
                 text_to_save = structured
                 used_structured_text = True
         except (csv.Error, OSError, subprocess.SubprocessError, ValueError):
+            if not extracted_text:
+                # Nothing to fall back on: an empty copy would pass for a blank document.
+                raise
             logger.warning("Structured text extraction failed, using raw text", exc_info=True)
 
     # Detect and split book spreads if OCR data is available
