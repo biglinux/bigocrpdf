@@ -574,6 +574,7 @@ def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> Non
                 ColorSpace=pikepdf.Name.DeviceGray,
             )
             page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+            page.Contents = pdf.make_stream(b"q 10 0 0 10 0 0 cm /Im0 Do Q")
         pdf.save(source)
     output = tmp_path / "output.pdf"
 
@@ -587,10 +588,11 @@ def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> Non
         max_file_size_mb=1,
     )
 
-    assert stats.split_output_files
+    assert len(stats.split_output_files) == 3
     assert not output.exists()
     for part in stats.split_output_files:
         with pikepdf.open(part) as result:
+            assert len(result.pages) == 1
             assert result.open_metadata()["pdfaid:part"] == "2"
             assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
     assert list(tmp_path.glob(".bigocr_processing_*")) == []
@@ -658,6 +660,7 @@ def test_split_copy_drops_pdfa_claim(tmp_path: Path) -> None:
                 ColorSpace=pikepdf.Name.DeviceGray,
             )
             page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+            page.Contents = pdf.make_stream(b"q 10 0 0 10 0 0 cm /Im0 Do Q")
         with pdf.open_metadata() as meta:
             meta["pdfaid:part"] = "2"
             meta["pdfaid:conformance"] = "A"
@@ -666,9 +669,10 @@ def test_split_copy_drops_pdfa_claim(tmp_path: Path) -> None:
 
     stats = _run_mixed_pipeline(source, output, {}, [], convert_to_pdfa=False, max_file_size_mb=1)
 
-    assert stats.split_output_files
+    assert len(stats.split_output_files) == 2
     for part in stats.split_output_files:
         with pikepdf.open(part) as result:
+            assert len(result.pages) == 1
             assert "pdfaid:part" not in result.open_metadata()
 
 
@@ -1093,7 +1097,7 @@ def test_visible_text_page_keeps_inherited_attributes(tmp_path: Path) -> None:
         del page.obj["/Resources"]
         page.Contents = pdf.make_stream(
             b"q 300 0 0 200 0 0 cm /Im0 Do Q "
-            b"BT /F1 9 Tf 3 Tr 10 10 Td (OLDLAYER) Tj ET BT /F1 9 Tf 10 50 Td (TYPEDWORD) Tj ET"
+            b"BT /F1 9 Tf 3 Tr 10 10 Td (OLDLAYER) Tj ET BT /F1 9 Tf 0 Tr 10 50 Td (TYPEDWORD) Tj ET"
         )
         own_keys = sorted(page.obj.keys())
         visible = tmp_path / "visible.pdf"
