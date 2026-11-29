@@ -1023,6 +1023,13 @@ def _declare_pdfa(pdf: pikepdf.Pdf, icc_data: bytes) -> None:
         meta["pdf:Producer"] = "BigOCRPDF (pikepdf)"
 
 
+# The sRGB profile a PDF/A output intent embeds: colord's, else Ghostscript's.
+SRGB_PROFILES = (
+    Path("/usr/share/color/icc/colord/sRGB.icc"),
+    Path("/usr/share/ghostscript/iccprofiles/srgb.icc"),
+)
+
+
 def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> str | None:
     """Write ``input_pdf`` to ``output_pdf`` as PDF/A-2b, when it can be one.
 
@@ -1047,12 +1054,8 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
     """
     logger.info("Converting to PDF/A-2b using pikepdf metadata injection...")
 
-    srgb_icc = Path("/usr/share/color/icc/colord/sRGB.icc")
-    if not srgb_icc.exists():
-        # Fallback to Ghostscript location
-        srgb_icc = Path("/usr/share/ghostscript/iccprofiles/srgb.icc")
-
-    if not srgb_icc.exists():
+    srgb_icc = next((path for path in SRGB_PROFILES if path.exists()), None)
+    if srgb_icc is None:
         logger.warning("sRGB ICC profile not found, skipping PDF/A conversion")
         return _("no sRGB color profile is installed")
 
@@ -1079,7 +1082,8 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
                 force_version="1.7",
             )
 
-    except (pikepdf.PikepdfError, OSError, ValueError) as error:
+    # pikepdf raises TypeError committing XMP that holds an empty list item.
+    except (pikepdf.PikepdfError, OSError, TypeError, ValueError) as error:
         logger.exception("PDF/A conversion failed; publishing the regular PDF")
         output_pdf.unlink(missing_ok=True)
         return describe_error(error)

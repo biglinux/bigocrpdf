@@ -655,6 +655,28 @@ class TestConvertToPdfa:
             assert result.open_metadata()["pdfaid:part"] == "2"
             assert "/OutputIntents" in result.Root
 
+    def test_empty_xmp_keyword_gives_a_reason(self, tmp_path: Path):
+        # An empty rdf:li in pdf:Keywords makes pikepdf's metadata commit raise TypeError.
+        source = tmp_path / "in.pdf"
+        target = tmp_path / "out.pdf"
+        xmp = (
+            b'<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+            b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+            b'<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">'
+            b"<pdf:Keywords><rdf:Seq><rdf:li/></rdf:Seq></pdf:Keywords>"
+            b"</rdf:Description></rdf:RDF></x:xmpmeta>"
+        )
+        with pikepdf.new() as pdf:
+            pdf.add_blank_page()
+            pdf.Root.Metadata = pdf.make_stream(xmp)
+            pdf.save(source)
+
+        with pytest.warns(UserWarning):
+            reason = pdf_assembly.convert_to_pdfa(source, target)
+
+        assert reason
+        assert not target.exists()
+
     def test_unreadable_pdf_gives_a_reason(self, tmp_path: Path):
         source = tmp_path / "in.pdf"
         target = tmp_path / "out.pdf"
@@ -665,13 +687,13 @@ class TestConvertToPdfa:
         assert reason
         assert not target.exists()
 
-    def test_missing_color_profile_is_the_reason(self, tmp_path: Path):
+    def test_missing_color_profile_is_the_reason(self, tmp_path: Path, monkeypatch):
         source = tmp_path / "in.pdf"
         target = tmp_path / "out.pdf"
         source.write_bytes(b"%PDF-1.7 placeholder")
+        monkeypatch.setattr(pdf_assembly, "SRGB_PROFILES", (tmp_path / "missing.icc",))
 
-        with patch.object(pdf_assembly.Path, "exists", return_value=False):
-            reason = pdf_assembly.convert_to_pdfa(source, target)
+        reason = pdf_assembly.convert_to_pdfa(source, target)
 
         assert reason == "no sRGB color profile is installed"
         assert not target.exists()

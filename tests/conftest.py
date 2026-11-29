@@ -22,6 +22,7 @@ os.environ["LANGUAGE"] = "C"
 import atexit
 import functools
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -107,3 +108,20 @@ def finish_image_conversions():
             pass
 
     return finish
+
+
+@pytest.fixture(scope="session")
+def _test_srgb_profile(tmp_path_factory) -> Path:
+    from PIL import ImageCms
+
+    path = tmp_path_factory.mktemp("icc") / "sRGB.icc"
+    path.write_bytes(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    return path
+
+
+@pytest.fixture(autouse=True)
+def _srgb_profile(_test_srgb_profile, monkeypatch):
+    """PDF/A embeds an sRGB profile the host may lack; every test gets one the suite owns."""
+    from bigocrpdf.services.ocr import pdf_assembly
+
+    monkeypatch.setattr(pdf_assembly, "SRGB_PROFILES", (_test_srgb_profile,))
