@@ -249,6 +249,26 @@ def test_strip_removes_text_an_earlier_object_left_invisible() -> None:
     assert [operands[0] for operands, operator in filtered if str(operator) == "Tj"] == ["typed"]
 
 
+def test_strip_keeps_marked_content_balanced() -> None:
+    """A hidden group whose EMC closes marked content begun before it stays,
+    or the image drawn after would fall inside that marked content."""
+    operations = [
+        ([pikepdf.Name.OC, pikepdf.Name("/Hidden")], "BDC"),
+        ([3], "Tr"),
+        ([], "q"),
+        ([], "BT"),
+        (["old"], "Tj"),
+        ([], "ET"),
+        ([], "EMC"),
+        ([], "Q"),
+        ([pikepdf.Name("/Im0")], "Do"),
+    ]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert (removed, filtered) == (0, operations)
+
+
 def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Path) -> None:
     pdf_path = tmp_path / "reportlab_text_layer.pdf"
     pdf_canvas = reportlab_canvas.Canvas(

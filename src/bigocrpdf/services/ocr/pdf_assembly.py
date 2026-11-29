@@ -291,14 +291,25 @@ def _is_invisible_text_group(
     group: list[Any], invisible_forms: frozenset[str], state: _TextState = (False, False)
 ) -> bool:
     """Whether a q/Q group or BT/ET block draws invisible text and nothing else,
-    starting in ``state``; drawing one of ``invisible_forms`` counts as invisible text."""
+    starting in ``state``; drawing one of ``invisible_forms`` counts as invisible text.
+
+    A group whose marked content does not close within it stays: removing it
+    would leave marked content begun or ended outside it unbalanced.
+    """
     has_invisible_text = False
     render_mode_is_invisible, graphics_state_is_invisible = state
     saved_states: list[tuple[bool, bool]] = []
+    marked_depth = 0
 
     for operands, operator in group:
         op = str(operator)
-        if op == "q":
+        if op in ("BMC", "BDC"):
+            marked_depth += 1
+        elif op == "EMC":
+            marked_depth -= 1
+            if marked_depth < 0:
+                return False
+        elif op == "q":
             saved_states.append((render_mode_is_invisible, graphics_state_is_invisible))
         elif op == "Q" and saved_states:
             render_mode_is_invisible, graphics_state_is_invisible = saved_states.pop()
@@ -315,7 +326,7 @@ def _is_invisible_text_group(
         elif op in _PAINTING_OPERATORS:
             return False
 
-    return has_invisible_text
+    return has_invisible_text and marked_depth == 0
 
 
 def _text_state_after(ops: list[Any], state: _TextState) -> _TextState:
