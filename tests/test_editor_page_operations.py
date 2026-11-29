@@ -222,14 +222,24 @@ def test_saved_flip_mirrors_annotation_appearance_not_only_its_rect(tmp_path: Pa
     assert flipped_image.tobytes() == expected.tobytes()
 
 
-def test_flip_saves_past_scalar_annotation_rect(tmp_path: Path) -> None:
-    source_pdf = tmp_path / "scalar-rect.pdf"
-    output_pdf = tmp_path / "scalar-rect-flipped.pdf"
+@pytest.mark.parametrize(
+    "malformed",
+    [
+        {"/Rect": 5},
+        {"/QuadPoints": 5},
+        {"/L": pikepdf.Array([1, pikepdf.Name.X])},
+        {"/Vertices": pikepdf.String("ab")},
+        {"/InkList": 5},
+        {"/InkList": pikepdf.Array([5])},
+    ],
+)
+def test_flip_saves_past_malformed_annotation(tmp_path: Path, malformed: dict) -> None:
+    source_pdf = tmp_path / "malformed.pdf"
+    output_pdf = tmp_path / "malformed-flipped.pdf"
     with pikepdf.Pdf.new() as pdf:
         page = pdf.add_blank_page(page_size=(100, 60))
-        page.Annots = pikepdf.Array(
-            [pdf.make_indirect(pikepdf.Dictionary(Subtype=pikepdf.Name.Link, Rect=5))]
-        )
+        annotation = pikepdf.Dictionary({"/Subtype": pikepdf.Name.Link, **malformed})
+        page.Annots = pikepdf.Array([pdf.make_indirect(annotation), 5])
         pdf.save(source_pdf)
 
     document = PDFDocument(path=str(source_pdf), total_pages=1)
