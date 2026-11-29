@@ -818,7 +818,8 @@ def merge_text_layer(
 
 
 _EMBEDDED_FONT_PROGRAMS = ("/FontFile", "/FontFile2", "/FontFile3")
-_PDFA_CONTENT_OPERATORS = "q Q Tr Tf Tj TJ ' \" k K cs CS"
+# BI ID EI select inline images, which the parser hands over whole.
+_PDFA_CONTENT_OPERATORS = "q Q Tr Tf Tj TJ ' \" k K cs CS BI ID EI"
 # Text in this render mode is never drawn, so PDF/A-2 lets its font stay out of the file.
 _INVISIBLE_TEXT_MODE = 3
 
@@ -881,6 +882,9 @@ def _content_obstacle(
                 mode, font = saved.pop()
         elif name in ("k", "K"):
             return not_cmyk
+        elif name == "INLINE IMAGE":
+            if _is_device_cmyk(operands[0].obj.get("/ColorSpace")):
+                return not_cmyk
         elif not operands:
             # Every other filtered operator takes an operand; a text show
             # without one draws nothing.

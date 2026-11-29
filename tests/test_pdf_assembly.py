@@ -760,6 +760,7 @@ class TestConvertToPdfa:
             ("unembedded_font_in_form", "it uses fonts that are not embedded"),
             ("cmyk_fill", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_image", "it uses CMYK colors without a CMYK color profile"),
+            ("cmyk_inline_image", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_intent", "its color output intent is not RGB"),
             ("attachment", "it contains embedded files"),
             ("javascript", "it contains JavaScript"),
@@ -801,6 +802,7 @@ class TestConvertToPdfa:
             "invisible_unembedded_font",
             "rgb_intent",
             "gray_image",
+            "gray_inline_image",
             "pdfa_claim",
         ],
     )
@@ -878,6 +880,13 @@ def _pdfa_case(tmp_path: Path, build: str) -> Path:
         space = pikepdf.Name.DeviceCMYK if build == "cmyk_image" else pikepdf.Name.DeviceGray
         resources.XObject = pikepdf.Dictionary(Im0=_image(pdf, space))
         content = b"q 10 0 0 10 0 0 cm /Im0 Do Q"
+    elif build in ("cmyk_inline_image", "gray_inline_image"):
+        space, samples = (
+            (b"/CMYK", b"\0\0\0\xff") if build == "cmyk_inline_image" else (b"/G", b"\0")
+        )
+        content = (
+            b"q 10 0 0 10 0 0 cm BI /W 1 /H 1 /BPC 8 /CS " + space + b" ID " + samples + b" EI Q"
+        )
     elif build in ("cmyk_intent", "rgb_intent"):
         components = 4 if build == "cmyk_intent" else 3
         profile = pdf.make_stream(b"icc profile", N=components)
