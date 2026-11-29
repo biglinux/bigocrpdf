@@ -281,6 +281,21 @@ def test_transparency_lies_on_white(tmp_path: Path, name: str) -> None:
         assert page.getextrema() == ((255, 255), (255, 255), (255, 255))
 
 
+def test_turned_tiff_page_takes_its_resolution_turned(tmp_path: Path) -> None:
+    """Stored 60x30 at 200 dpi across and 400 down, shown turned: the page is
+    30 px at 400 dpi across (5.4 pt) and 60 px at 200 dpi down (21.6 pt)."""
+    scan = tmp_path / "turned.tiff"
+    Image.new("L", (60, 30), 255).save(scan, tiffinfo={0x0112: 6}, dpi=(200, 400))
+
+    with ImageFile(str(scan)) as image:
+        [path] = image.write_pdf_pages(str(tmp_path), 1)
+
+    with pikepdf.open(path) as pdf:
+        assert [float(value) for value in pdf.pages[0].mediabox] == pytest.approx(
+            [0, 0, 5.4, 21.6]
+        )
+
+
 @pytest.mark.parametrize("compression", [None, "tiff_lzw"])
 def test_turned_tiff_page_is_turned_once(tmp_path: Path, compression: str | None) -> None:
     stored = Image.new("L", (60, 30), 255)

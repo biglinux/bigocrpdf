@@ -168,6 +168,8 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
         for index in range(first, stop):
             image.seek(index)
             _limit_cpu()
+            # Read before loading: Pillow turns a TIFF as it loads it and drops its orientation.
+            dpi = _upright_dpi(image)
             if image.format == "JPEG":
                 page, scale = _jpeg_page(payload, max_pixels, fit)
             elif image.width * image.height > max_pixels:
@@ -175,9 +177,7 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
             else:
                 page, scale = _page(image, fit), 1
             with page:
-                _write_image(
-                    page, scale=scale, lossy=_lossy(image, payload), dpi=_upright_dpi(image)
-                )
+                _write_image(page, scale=scale, lossy=_lossy(image, payload), dpi=dpi)
 
 
 def _upright_dpi(image: Image.Image) -> list[float] | None:
