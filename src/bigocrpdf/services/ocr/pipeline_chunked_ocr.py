@@ -250,6 +250,9 @@ class ChunkedOCRMixin(OCRJobHost):
         if not rendered_ocr:
             return ocr_path, None
         _record_ocr_image_size(result, rendered_ocr)
+        # The render shows the page as displayed: a turn the worker found on
+        # the image it read instead does not apply to it.
+        result["orientation_angle"] = 0
         return rendered_ocr, rendered_ocr
 
     def _retry_chunk_ocr_if_needed(
