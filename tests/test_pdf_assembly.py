@@ -303,8 +303,12 @@ def test_appended_text_layer_preserves_existing_page_content(tmp_path: Path) -> 
     assert "中文" in result.stdout
 
 
-def test_foreign_invisible_layer_is_stripped() -> None:
-    # Another producer may break "3 Tr" across a line; the content parser reads it the same.
+@pytest.mark.parametrize(
+    "render_mode",
+    # Other producers break "3 Tr" across a line or write 3 as another PDF number.
+    [b"3\nTr", b"03 Tr", b"+3 Tr", b"3.0 Tr"],
+)
+def test_foreign_invisible_layer_is_stripped(render_mode: bytes) -> None:
     pdf = pikepdf.Pdf.new()
     page = pdf.add_blank_page(page_size=(200, 100))
     page.Resources = pikepdf.Dictionary(
@@ -314,7 +318,7 @@ def test_foreign_invisible_layer_is_stripped() -> None:
             )
         )
     )
-    page.Contents = pdf.make_stream(b"q BT /F1 12 Tf 3\nTr 10 10 Td (old) Tj ET Q")
+    page.Contents = pdf.make_stream(b"q BT /F1 12 Tf " + render_mode + b" 10 10 Td (old) Tj ET Q")
 
     assert page_has_ocr_text(page) is True
     assert strip_invisible_text(page, pdf) == 1
