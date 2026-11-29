@@ -80,10 +80,10 @@ class EditorPageActionsMixin(EditorWindowHost):
         """Count the pages of ``file_paths`` (PDFs or images) in a worker,
         with editing locked, then add them in order and pass how many pages
         were added to ``on_added``. False, starting nothing, while there is
-        no document or a worker holds it. ``origin`` names how the files
+        no document or editing is locked. ``origin`` names how the files
         arrived, for the log.
         """
-        if not self._document or self._saving:
+        if not self._document or self._editing_locked():
             return False
         document = self._document
         self._set_saving(True, _("Adding pages…"))
