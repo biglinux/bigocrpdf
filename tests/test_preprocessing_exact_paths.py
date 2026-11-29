@@ -125,6 +125,12 @@ def test_scanner_effect_matches_formula(name: str, strength: float) -> None:
     assert np.array_equal(preprocess_enhance.apply_scanner_effect(scan, strength), expected)
 
 
+def test_scanner_effect_keeps_a_narrow_strip() -> None:
+    strip = np.full((40000, 10, 3), 200, dtype=np.uint8)
+
+    assert preprocess_enhance.apply_scanner_effect(strip, 1.0).shape == strip.shape
+
+
 @pytest.mark.parametrize("name", _SCANS)
 def test_border_cleaning_matches_component_loop(name: str) -> None:
     scan = _SCANS[name]
