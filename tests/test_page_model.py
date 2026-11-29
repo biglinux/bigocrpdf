@@ -163,10 +163,11 @@ class TestPDFDocument:
         assert restored.pages == []
         assert restored.total_pages == 0
 
-    def test_restore_refuses_malformed_page_entry(self):
+    @pytest.mark.parametrize("saved", [{"path": "/test.pdf", "pages": [None]}, ["/test.pdf"]])
+    def test_restore_refuses_malformed_state(self, saved: object):
         # The editor opens a fresh document when a saved state raises TypeError.
         with pytest.raises(TypeError):
-            PDFDocument.from_dict({"path": "/test.pdf", "pages": [None]})
+            PDFDocument.from_dict(saved)
 
     def test_hard_delete_updates_total_pages(self):
         doc = PDFDocument(path="/test.pdf", total_pages=3)

@@ -77,14 +77,7 @@ class PageState:
 
     @classmethod
     def from_dict(cls, data: object) -> "PageState":
-        """Create PageState from dictionary.
-
-        Args:
-            data: Dictionary with page state data
-
-        Returns:
-            New PageState instance
-        """
+        """Create PageState from a saved dictionary; TypeError for anything else."""
         if not isinstance(data, dict):
             raise TypeError(f"Saved page state is not a mapping: {data!r}")
         return cls(
@@ -196,15 +189,10 @@ class PDFDocument:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "PDFDocument":
-        """Create PDFDocument from dictionary.
-
-        Args:
-            data: Dictionary with document data
-
-        Returns:
-            New PDFDocument instance
-        """
+    def from_dict(cls, data: object) -> "PDFDocument":
+        """Create PDFDocument from a saved dictionary; TypeError for anything else."""
+        if not isinstance(data, dict):
+            raise TypeError(f"Saved document state is not a mapping: {data!r}")
         serialized_pages = data.get("pages")
         pages = (
             [PageState.from_dict(page) for page in serialized_pages]
