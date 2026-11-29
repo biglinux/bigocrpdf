@@ -580,6 +580,24 @@ def test_output_replacing_a_document_refused(tmp_path: Path, capsys, command: li
     assert not output.exists()
 
 
+@pytest.mark.parametrize(
+    ("name", "command"),
+    [("scan.txt", "export-txt"), ("scan.md", "export-md"), ("scan.odt", "export-odf")],
+)
+def test_default_export_replacing_input_refused(
+    tmp_path: Path, capsys, name: str, command: str
+) -> None:
+    source = _three_page_pdf(tmp_path / name)
+    original = source.read_bytes()
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main([command, str(source)])
+
+    assert status == 1
+    assert "would replace" in capsys.readouterr().err
+    assert source.read_bytes() == original
+
+
 def test_edit_refuses_an_image(tmp_path: Path, capsys) -> None:
     from PIL import Image
 

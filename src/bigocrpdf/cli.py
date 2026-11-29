@@ -9,7 +9,12 @@ from pathlib import Path
 
 from bigocrpdf import set_process_environment
 from bigocrpdf.cli_editor_commands import _cmd_edit
-from bigocrpdf.cli_export_commands import _cmd_export_md, _cmd_export_odf, _cmd_export_txt
+from bigocrpdf.cli_export_commands import (
+    _cmd_export_md,
+    _cmd_export_odf,
+    _cmd_export_txt,
+    export_destination,
+)
 from bigocrpdf.cli_ocr_commands import _cmd_ocr
 from bigocrpdf.cli_parser import build_parser, check_arguments
 from bigocrpdf.cli_pdf_commands import (
@@ -55,14 +60,12 @@ def _overwritten_document(args: argparse.Namespace) -> Path | None:
     atomically in the same format.
     """
     if args.command.startswith("export-"):
-        written = args.output
+        written = export_destination(args)
         kept = _input_files(args)
     elif args.command == "ocr" and args.sidecar_json:
         written = Path(args.sidecar_json)
         kept = [*_input_files(args), args.output]
     else:
-        return None
-    if written is None:
         return None
     target = os.path.realpath(written)
     return next((path for path in kept if os.path.realpath(path) == target), None)
