@@ -4,6 +4,7 @@ All notable user-visible and release-engineering changes are documented here.
 
 ## Unreleased
 
+- Require pikepdf 10.14 or later; older releases lack APIs the code calls. A photo whose Exif block is damaged becomes a page as stored instead of being refused, a flipped page saves past an annotation whose geometry is malformed, a foreign OCR layer that writes its render mode as `03`, `+3` or `3.0` is replaced, and a damaged saved editor state opens the file fresh.
 - Keep an earlier OCR layer on the pixels it was placed on when an enhanced image is shared by several pages: the enhanced pixels go into a copy that only the page read again draws. A layered scan whose text is a stencil or a soft mask covering the page is read from its text, not from the blank background under it.
 - Compress no longer makes a file larger: an image several pages share is compressed once for all of them, an image's ICC or calibrated color profile is kept, and a file saving again would not make smaller is published unchanged. A refused page command leaves no new folder behind, `merge` names a missing input, and every message these commands print can be translated.
 - Size PDF pages made from images by the resolution the file states: a 300 dpi scan of 1700x2200 pixels is a 5.67 x 7.33 inch page instead of a 23.6 x 30.6 inch one. An image stating no resolution keeps one point a pixel.
