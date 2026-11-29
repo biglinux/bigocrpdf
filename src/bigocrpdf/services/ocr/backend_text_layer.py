@@ -308,10 +308,9 @@ class BackendTextLayerMixin(OCRJobHost):
             )
 
             use_processed_for_page = result["standalone"]
-            # A page render holds the whole page, not only its image.
-            page_rendered = bool(
-                work_item.get("page_rendered") or work_item.get("use_rendered_source")
-            )
+            # A page render holds the whole page, not only its image; a worker
+            # that could not render the page read its image instead.
+            page_rendered = bool(work_item.get("page_rendered") or result.get("rendered_source"))
             if use_processed_for_page:
                 draw_image_path = temp_path
                 pdf_rotation = 0
