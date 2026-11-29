@@ -217,7 +217,7 @@ FULL_PAGE_COVERAGE = 0.9
 # pdfimages -list types that draw through another image: an explicit mask, a
 # soft mask or a stencil (/ImageMask) painting the fill color. An 8-bit soft
 # mask counts too: a mixed-raster scan can hold its text in one.
-_LAYER_IMAGE_TYPES = frozenset({"mask", "smask", "stencil"})
+LAYER_IMAGE_TYPES = frozenset({"mask", "smask", "stencil"})
 
 
 class ListedImage(NamedTuple):
@@ -323,7 +323,7 @@ def layered_pages(
     return {
         image.page
         for image in images
-        if image.kind in _LAYER_IMAGE_TYPES and image.covers_page(page_sizes.get(image.page))
+        if image.kind in LAYER_IMAGE_TYPES and image.covers_page(page_sizes.get(image.page))
     }
 
 

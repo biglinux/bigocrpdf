@@ -159,6 +159,37 @@ def test_oversized_page_keeps_its_image(export_format: str, keeps_original: bool
     assert (item["skip_geometric"], item["force_overlay"]) == (keeps_original, keeps_original)
 
 
+@pytest.mark.parametrize(("composite", "rendered_source"), [(True, True), (False, False)])
+def test_composite_page_redrawn_from_render(composite: bool, rendered_source: bool):
+    """A page whose drawing holds more than its image, redrawn as JPEG, is
+    redrawn from a render of the whole page, not from that image alone."""
+    mixin = ChunkedOCRMixin()
+    mixin.config = SimpleNamespace(
+        image_export_format="jpeg",
+        enable_deskew=False,
+        enable_perspective_correction=False,
+        enable_baseline_dewarp=False,
+        enable_orientation_detection=False,
+    )
+    extraction = Extraction(["page_1.png"], composite_pages={1} if composite else set())
+    rotation = SimpleNamespace(
+        deleted=False, included_for_ocr=True, original_pdf_rotation=0, image_turn=(False, 0)
+    )
+
+    [item] = mixin._build_chunk_work_items(
+        extraction,
+        0,
+        [rotation],
+        set(),
+        {},
+        SimpleNamespace(downscale_probmap=0),
+        input_pdf=Path("/in.pdf"),
+        scratch_dir=Path("/x"),
+    )
+
+    assert item.get("use_rendered_source", False) is rendered_source
+
+
 @pytest.mark.parametrize(
     ("page_rendered", "expected_rect"), [(True, None), (False, (100, 50, 400, 600))]
 )

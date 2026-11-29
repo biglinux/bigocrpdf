@@ -696,6 +696,8 @@ class ChunkedOCRMixin(OCRJobHost):
             rendered = page_num in extraction.rendered_pages
 
             masked = page_num in masked_pages
+            # Drawn anew from its own image, such a page would lose the rest of its drawing.
+            composite = page_num in extraction.composite_pages
 
             # DjVu-like pages with FG/BG/mask layer separation:
             # - If user wants image modifications (geometry or format change)
@@ -703,7 +705,7 @@ class ChunkedOCRMixin(OCRJobHost):
             #   via pdftoppm and process normally.
             # - Otherwise, skip geometry to preserve the original composite
             #   via overlay mode.
-            use_rendered_source = masked and (
+            use_rendered_source = (masked or composite) and (
                 format_changed or geometry_enabled or self.config.enable_orientation_detection
             )
             # A page read from a render because its image is too large keeps

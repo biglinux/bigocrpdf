@@ -11,6 +11,7 @@ import pikepdf
 from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     FULL_PAGE_COVERAGE,
+    LAYER_IMAGE_TYPES,
     ImagePosition,
     ListedImage,
     _get_page_xobjects,
@@ -277,6 +278,8 @@ class _PageFacts(NamedTuple):
 
     dimensions: dict[int, tuple[float, float]]
     text_rich_pages: set[int]
+    # Pages that show any visible text.
+    text_pages: set[int]
     # Object numbers of the JPEGs drawn through a /Decode, which pdfimages
     # writes as stored (jpeg_decode_map).
     decoded_jpegs: set[int]
@@ -287,7 +290,7 @@ def _page_facts(
 ) -> _PageFacts:
     """Page sizes, text-rich pages, and which of ``image_objects`` (those
     pdfimages lists, forms included) are JPEGs drawn through a /Decode."""
-    facts = _PageFacts({}, set(), set())
+    facts = _PageFacts({}, set(), set(), set())
     with open_pdf(pdf_path) as pdf:
         for number in image_objects:
             image = pdf.get_object((number, 0))
@@ -298,18 +301,16 @@ def _page_facts(
                 continue
             if hasattr(page, "mediabox") and page.mediabox:
                 facts.dimensions[page_num] = page_size_points(page)
-            if _page_has_substantial_vector_text(page):
+            try:
+                state = _scan_page_text(page)
+            except pikepdf.PdfError:
+                continue
+            if state.has_visible_text:
+                facts.text_pages.add(page_num)
+            # Text shown at least 20 times in two fonts or more.
+            if state.text_shows >= 20 and len(state.fonts) >= 2:
                 facts.text_rich_pages.add(page_num)
     return facts
-
-
-def _page_has_substantial_vector_text(page: pikepdf.Page) -> bool:
-    """Whether the page shows text at least 20 times in two fonts or more."""
-    try:
-        state = _scan_page_text(page)
-    except pikepdf.PdfError:
-        return False
-    return state.text_shows >= 20 and len(state.fonts) >= 2
 
 
 def _append_fallback_or_skip_text_page(
@@ -449,6 +450,9 @@ class Extraction:
     oversized_pages: set[int] = field(default_factory=set)
     # With image masks (DjVu-like foreground/background layers).
     masked_pages: set[int] = field(default_factory=set)
+    # Drawing more than one image, a layer or visible text: a page drawn anew
+    # from its image alone would lose the rest.
+    composite_pages: set[int] = field(default_factory=set)
     # Pages no image could be had for, with the cause.
     unreadable_pages: dict[int, str] = field(default_factory=dict)
 
@@ -531,7 +535,7 @@ class PDFImageExtractor:
             for image in images
             if image.object_number is not None
         }
-        page_dimensions, text_rich_pages, decoded_jpegs = _page_facts(
+        page_dimensions, text_rich_pages, text_pages, decoded_jpegs = _page_facts(
             pdf_path, start_page, end_page, image_objects
         )
 
@@ -563,6 +567,11 @@ class PDFImageExtractor:
             )
 
         extraction.masked_pages = layered_pages(listed, page_dimensions) & image_mapping.keys()
+        extraction.composite_pages = (
+            {page for page, images in image_mapping.items() if len(images) > 1}
+            | {image.page for image in listed if image.kind in LAYER_IMAGE_TYPES}
+            | text_pages
+        ) & image_mapping.keys()
         return extraction
 
     def _run_pdfimages_extract(

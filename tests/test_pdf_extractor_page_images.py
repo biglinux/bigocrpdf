@@ -278,6 +278,62 @@ def test_page_wide_layers_mark_page_masked(tmp_path: Path):
     assert extraction.masked_pages == {1, 3}
 
 
+def test_pages_drawing_more_than_their_image_are_composite(tmp_path: Path):
+    """A second image, a layer or visible text beside the page's image would
+    be lost from a page drawn anew from that image; a lone scan is not."""
+    import zlib
+
+    import pikepdf
+
+    def gray(pdf, size):
+        return pikepdf.Stream(
+            pdf,
+            zlib.compress(bytes(size * size)),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=size,
+            Height=size,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+            Filter=pikepdf.Name.FlateDecode,
+        )
+
+    source = tmp_path / "composite.pdf"
+    scan = b"q 612 0 0 792 0 0 cm /Bg Do Q "
+    with pikepdf.new() as pdf:
+        font = pikepdf.Dictionary(
+            Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+        )
+        for extra, stamp in (
+            (b"", False),
+            (b"q 60 0 0 60 500 40 cm /St Do Q", True),
+            (b"BT /F1 12 Tf 72 40 Td (Typed note) Tj ET", False),
+        ):
+            page = pdf.add_blank_page(page_size=(612, 792))
+            xobjects = {"/Bg": gray(pdf, 64)}
+            if stamp:
+                xobjects["/St"] = gray(pdf, 8)
+            page.Resources = pikepdf.Dictionary(
+                XObject=pikepdf.Dictionary(xobjects), Font=pikepdf.Dictionary(F1=font)
+            )
+            page.Contents = pdf.make_stream(scan + extra)
+        pdf.save(source)
+
+    extraction = PDFImageExtractor().extract(source, tmp_path / "images")
+
+    assert extraction.composite_pages == {2, 3}
+
+
+def test_any_layer_makes_a_page_composite(tmp_path: Path):
+    """A stamp-sized stencil leaves the page readable from its image, but a
+    page drawn anew from that image would lose it."""
+    source = _layered_pdf(tmp_path / "layered.pdf")
+
+    extraction = PDFImageExtractor().extract(source, tmp_path / "images")
+
+    assert extraction.composite_pages == {1, 2, 3}
+
+
 def _phone_jpeg_header(path: Path, width: int, height: int, **save) -> None:
     """A small JPEG whose frame header claims ``width`` x ``height``: its
     header reads like a phone photo's, which no decode needs here."""
