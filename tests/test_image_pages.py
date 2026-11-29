@@ -290,6 +290,7 @@ def test_turned_tiff_page_is_turned_once(tmp_path: Path, compression: str | None
 
     with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
         # Orientation 6 shows the stored left edge at the top.
+        assert image.first_page_size() == (30, 60)
         assert page.size == (30, 60)
         assert page.getpixel((15, 5)) == 0
         assert page.getpixel((15, 55)) == 255

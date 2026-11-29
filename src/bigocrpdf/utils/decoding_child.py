@@ -152,9 +152,10 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
         if request["action"] == "count":
             image.seek(0)
             width, height = image.size
-            # A PNG without an eXIf chunk before its pixels would decode them to look for one.
-            header_exif = image.format != "PNG" or "exif" in image.info
-            if header_exif and _orientation(image) in (5, 6, 7, 8):
+            # Pillow gives a TIFF's size as shown already. A PNG without an
+            # eXIf chunk before its pixels would decode them to look for one.
+            stored_size = image.format != "TIFF" and (image.format != "PNG" or "exif" in image.info)
+            if stored_size and _orientation(image) in (5, 6, 7, 8):
                 width, height = height, width
             _write_frame({"pages": pages, "size": [width, height]})
             return
