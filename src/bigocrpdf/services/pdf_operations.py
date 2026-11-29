@@ -703,9 +703,6 @@ def rotate_pages(
             message=_("Pages turn by 90, 180 or 270 degrees, not {angle}").format(angle=angle),
         )
 
-    if angle == 0:
-        return OperationResult(success=True, message=_("No rotation needed"), pages_affected=0)
-
     try:
         with open_pdf(pdf_path) as pdf:
             total = len(pdf.pages)
@@ -715,6 +712,10 @@ def rotate_pages(
 
             if not pages_to_rotate:
                 return OperationResult(success=False, message=_("No pages to rotate"))
+            if angle == 0:
+                return OperationResult(
+                    success=True, message=_("No rotation needed"), pages_affected=0
+                )
 
             for p in pages_to_rotate:
                 page = pdf.pages[p - 1]
