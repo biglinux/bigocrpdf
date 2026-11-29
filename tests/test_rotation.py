@@ -59,6 +59,16 @@ def test_orientation_does_not_rotate_landscape_page_without_line_evidence(monkey
     assert angle == 0
 
 
+def test_orientation_of_narrow_strip_is_upright() -> None:
+    strip = np.full((40000, 10, 3), 255, dtype=np.uint8)
+
+    angle = preprocess_orientation.detect_orientation(
+        strip, SimpleNamespace(enable_orientation_detection=True)
+    )
+
+    assert angle == 0
+
+
 def test_hough_orientation_accepts_opencv_4_and_5_line_shapes(monkeypatch) -> None:
     gray = np.full((200, 200), 255, dtype=np.uint8)
     segments = np.array([[10, 10, 10, 150]] * 24, dtype=np.int32)
