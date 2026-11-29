@@ -103,6 +103,47 @@ def test_text_scanner_tracks_render_mode_changes_within_one_block() -> None:
     assert _scan_page_text_ops(operations) == (True, True)
 
 
+@pytest.mark.parametrize(
+    ("operations", "expected"),
+    [
+        # Set in one text object, render mode 3 still holds in the next.
+        (
+            [
+                ([], "BT"),
+                ([3], "Tr"),
+                (["old"], "Tj"),
+                ([], "ET"),
+                ([], "BT"),
+                (["also old"], "Tj"),
+                ([], "ET"),
+            ],
+            (False, True),
+        ),
+        # Set outside any text object.
+        ([([3], "Tr"), ([], "BT"), (["old"], "Tj"), ([], "ET")], (False, True)),
+        # Q restores the render mode q saved.
+        (
+            [
+                ([], "q"),
+                ([], "BT"),
+                ([3], "Tr"),
+                (["old"], "Tj"),
+                ([], "ET"),
+                ([], "Q"),
+                ([], "BT"),
+                (["typed"], "Tj"),
+                ([], "ET"),
+            ],
+            (True, True),
+        ),
+    ],
+)
+def test_text_scanner_follows_render_mode_across_objects(operations, expected) -> None:
+    """Render mode is graphics state (ISO 32000-1, 9.3.1): it outlives the
+    text object that sets it, and q/Q save and restore it."""
+    assert _scan_page_text_ops(operations) == expected
+
+
 def test_invisible_text_filter_preserves_mixed_render_mode_block() -> None:
     operations = [
         ([], "BT"),

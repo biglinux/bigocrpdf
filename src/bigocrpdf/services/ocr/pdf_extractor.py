@@ -86,9 +86,10 @@ class _PageTextScanState:
     text_shows: int = 0
     fonts: set[str] = field(default_factory=set)
     graphics_state_is_invisible: bool = False
+    render_mode_is_invisible: bool = False
     in_text: bool = False
-    text_block_is_invisible: bool = False
-    invisible_stack: list[bool] = field(default_factory=list)
+    # What q saved of the two: Q restores them.
+    invisible_stack: list[tuple[bool, bool]] = field(default_factory=list)
 
 
 def _scan_page_text_ops(ops: list[Any]) -> tuple[bool, bool]:
@@ -157,11 +158,13 @@ def _update_page_text_scan_state(
     op: str,
 ) -> None:
     if op == "q":
-        state.invisible_stack.append(state.graphics_state_is_invisible)
+        state.invisible_stack.append(
+            (state.graphics_state_is_invisible, state.render_mode_is_invisible)
+        )
         return
     if op == "Q":
-        state.graphics_state_is_invisible = (
-            state.invisible_stack.pop() if state.invisible_stack else False
+        state.graphics_state_is_invisible, state.render_mode_is_invisible = (
+            state.invisible_stack.pop() if state.invisible_stack else (False, False)
         )
         return
     if op == "gs" and is_ocr_invisible_graphics_state(operands):
@@ -170,18 +173,12 @@ def _update_page_text_scan_state(
     if op == "Tf" and operands:
         state.fonts.add(str(operands[0]))
         return
-    if op == "BT":
-        state.in_text = True
-        state.text_block_is_invisible = state.graphics_state_is_invisible
+    if op in ("BT", "ET"):
+        state.in_text = op == "BT"
         return
-    if op == "ET":
-        state.in_text = False
-        state.text_block_is_invisible = False
-        return
-    if op == "Tr" and state.in_text and operands:
-        state.text_block_is_invisible = (
-            state.graphics_state_is_invisible or is_invisible_render_mode(operands)
-        )
+    if op == "Tr" and operands:
+        # Render mode is graphics state: it outlives the text object that sets it.
+        state.render_mode_is_invisible = is_invisible_render_mode(operands)
         return
     if op in _PATH_PAINTING_OPERATORS:
         state.paints_paths = True
@@ -192,7 +189,7 @@ def _update_page_text_scan_state(
 
 def _record_page_text_operator(state: _PageTextScanState) -> None:
     state.text_shows += 1
-    if state.text_block_is_invisible:
+    if state.graphics_state_is_invisible or state.render_mode_is_invisible:
         state.has_invisible_ocr_text = True
     else:
         state.has_visible_text = True
