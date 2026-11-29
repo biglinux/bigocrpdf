@@ -540,8 +540,11 @@ class OcrProcessor:
                         OutputNote(skipped_pages_message(set(skipped[output])), missing=False)
                     )
                 notes += stats.output_notes
+                # A path published again in this run is described by its last file alone.
                 if notes:
                     self._output_notes[output] = notes
+                else:
+                    self._output_notes.pop(output, None)
 
     def _make_progress_callback(self) -> Callable[[int, int, str], None]:
         def progress_callback(current: int, total: int, message: str) -> None:

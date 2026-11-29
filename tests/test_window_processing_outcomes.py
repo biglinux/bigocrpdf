@@ -337,6 +337,45 @@ def test_success_releases_generated_input_after_all_consumers_finish():
     assert events == ["compare", "display-name", "terminal", "remove"]
 
 
+def test_republished_output_drops_its_old_copy_note():
+    # Two inputs of one name replace the same output; the last one's copies were saved.
+    processor = SimpleNamespace(
+        remove_processed_file=MagicMock(),
+        get_completed_input_count=MagicMock(return_value=2),
+        get_total_count=MagicMock(return_value=2),
+    )
+    settings = SimpleNamespace(
+        processed_files=[],
+        extracted_text={},
+        save_txt=False,
+        save_odf=False,
+        comparison_results=[],
+        display_name=lambda _path: "source.pdf",
+    )
+    window = SimpleNamespace(
+        _closed=False,
+        _copy_notes={"out.pdf": [OutputNote("The text copy was not saved", missing=True)]},
+        ocr_processor=processor,
+        settings=settings,
+        ui=SimpleNamespace(
+            terminal_page_manager=SimpleNamespace(update_processing_status=MagicMock())
+        ),
+    )
+    window._save_copies = MethodType(ProcessingController._save_copies, window)
+    comparison = SimpleNamespace(input_size_mb=1.0, output_size_mb=1.0, size_change_percent=0.0)
+
+    with (
+        patch(
+            "bigocrpdf.processing_controller.GLib.idle_add",
+            side_effect=lambda callback: callback(),
+        ),
+        patch("bigocrpdf.processing_controller.compare_pdfs", return_value=comparison),
+    ):
+        ProcessingController._on_file_processed(window, "second.pdf", ["out.pdf"], "text", [])
+
+    assert window._copy_notes == {}
+
+
 def _completion_window(
     total: int,
     successful: int,

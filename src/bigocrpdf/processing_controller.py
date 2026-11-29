@@ -354,8 +354,14 @@ class ProcessingController:
                 return GLib.SOURCE_REMOVE
 
             self.settings.extracted_text[output_file] = text
-            for part, notes in copy_notes.items():
-                self._copy_notes[part] = [OutputNote(note, missing=True) for note in notes]
+            # A path published again in this run is described by its last file alone.
+            for part in output_files:
+                if part in copy_notes:
+                    self._copy_notes[part] = [
+                        OutputNote(note, missing=True) for note in copy_notes[part]
+                    ]
+                else:
+                    self._copy_notes.pop(part, None)
             self.settings.comparison_results.append(comparison)
             logger.debug(
                 "Comparison: %sMB -> %sMB (%+.1f%%)",

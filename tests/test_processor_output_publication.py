@@ -253,6 +253,25 @@ def test_unread_pages_publish_with_a_warning(tmp_path: Path) -> None:
     assert outputs == [str(target)]
 
 
+def test_replaced_output_drops_its_old_note(tmp_path: Path) -> None:
+    # Two inputs of one name replace the same output; only the last one's notes describe it.
+    target = tmp_path / "out.pdf"
+    processor = _processor(target, overwrite=True)
+
+    def partly_read(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged, pages=2)
+        return ProcessingStats(pages_total=2, pages_processed=2, failed_pages={1: "corrupt"})
+
+    def read_whole(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged, pages=2)
+        return ProcessingStats(pages_total=2, pages_processed=2)
+
+    _run_with_engine(processor, partly_read)
+    _run_with_engine(processor, read_whole)
+
+    assert processor.get_output_notes() == {}
+
+
 def test_split_parts_warn_their_own_pages(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
