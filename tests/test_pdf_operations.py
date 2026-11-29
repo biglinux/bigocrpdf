@@ -181,6 +181,18 @@ def test_rotate_duplicate_page_only_once(tmp_path: Path) -> None:
         assert int(pdf.pages[0].get("/Rotate", 0)) == 90
 
 
+@pytest.mark.parametrize("angle", [0, 90])
+def test_rotate_refuses_pages_outside(tmp_path: Path, angle: int) -> None:
+    source = tmp_path / "source.pdf"
+    output = tmp_path / "rotated.pdf"
+    _create_test_pdf(str(source), 3)
+
+    result = rotate_pages(source, output, [2, 8], angle)
+
+    assert result.success is False
+    assert not output.exists()
+
+
 def test_insert_empty_source_page_list_inserts_nothing(tmp_path: Path) -> None:
     target = tmp_path / "target.pdf"
     source = tmp_path / "source.pdf"
