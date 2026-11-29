@@ -1,7 +1,9 @@
 """Text Layer Rendering Mixin for ProfessionalPDFOCR."""
 
+import subprocess
 from pathlib import Path
 
+import pikepdf
 from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
@@ -195,14 +197,20 @@ class BackendTextLayerMixin(OCRJobHost):
             }
             return ocr_lines, None
 
-        with open_pdf(input_pdf) as source:
-            native_spans = visible_native_text_spans(
-                input_pdf,
-                source.pages[page_num - 1],
-                page_num,
-                ocr_img_size,
-                source_rect_pts=image_rect,
-            )
+        try:
+            with open_pdf(input_pdf) as source:
+                native_spans = visible_native_text_spans(
+                    input_pdf,
+                    source.pages[page_num - 1],
+                    page_num,
+                    ocr_img_size,
+                    source_rect_pts=image_rect,
+                )
+        except (pikepdf.PikepdfError, OSError, subprocess.SubprocessError, ValueError):
+            # Reading the native layer is an improvement, never a requirement.
+            logger.debug(f"Page {page_num}: native text comparison unavailable", exc_info=True)
+            diagnostics["auto_verified"] = {"status": "unavailable"}
+            return ocr_lines, None
         verified_page = verify_ocr_lines_with_native_spans(ocr_lines, native_spans)
         diagnostics["auto_verified"] = {
             "status": "checked",
