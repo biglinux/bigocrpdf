@@ -335,6 +335,9 @@ def _state_left_by_text_block(block: list[Any]) -> list[Any]:
             # aw ac string " sets the word and character spacing it draws with.
             kept.append(([operands[0]], pikepdf.Operator("Tw")))
             kept.append(([operands[1]], pikepdf.Operator("Tc")))
+        elif op == "TD" and len(operands) == 2:
+            # tx ty TD also sets the leading a later T* moves by.
+            kept.append(([-operands[1]], pikepdf.Operator("TL")))
         elif op not in _TEXT_OBJECT_OPERATORS:
             kept.append((operands, operator))
     return kept
