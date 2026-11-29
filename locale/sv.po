@@ -1229,12 +1229,12 @@ msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
 msgstr "Sidor roteras 90, 180 eller 270 grader, inte {angle}"
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No rotation needed"
-msgstr "Ingen rotation behövs"
-
-#: src/bigocrpdf/services/pdf_operations.py
 msgid "No pages to rotate"
 msgstr "Inga sidor att rotera"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Ingen rotation behövs"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
