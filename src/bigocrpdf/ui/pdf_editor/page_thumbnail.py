@@ -558,10 +558,16 @@ class PageThumbnail(Gtk.Box):
     def _transform_thumbnail(
         self, transform: Callable[[GdkPixbuf.Pixbuf], GdkPixbuf.Pixbuf | None]
     ) -> None:
-        """Show *transform* of the current thumbnail, or render the page again when it fails."""
+        """Show *transform* of the current thumbnail, or render the page again when it fails.
+
+        Without one there is nothing to transform: a load in flight applies
+        the page's state when it lands, and an unloaded page when it is next
+        shown; one whose load failed is rendered again.
+        """
         pixbuf = self._page_state.thumbnail_pixbuf
         if pixbuf is None:
-            self.reload_thumbnail()
+            if self._thumbnail_retry_count and not self._thumbnail_loading:
+                self.reload_thumbnail()
             return
 
         try:
