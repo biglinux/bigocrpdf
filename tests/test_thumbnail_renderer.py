@@ -629,3 +629,24 @@ def test_cancelled_render_never_hangs_on_a_lingering_sandbox() -> None:
     except FileNotFoundError:
         state = "gone"
     assert state in ("gone", "Z")
+
+
+@pytest.mark.parametrize("moved", [[0], [0, 1]])
+def test_pages_a_drag_shifts_are_numbered_again(monkeypatch, moved: list[int]) -> None:
+    """Dragging the first pages to the end moves every page; each shows its new place."""
+    from bigocrpdf.ui.pdf_editor.page_model import PDFDocument
+
+    monkeypatch.setattr(
+        "bigocrpdf.ui.pdf_editor.page_thumbnail.get_thumbnail_renderer", lambda: MagicMock()
+    )
+    document = PDFDocument(path="", total_pages=4)
+    grid = PageGrid(document)
+    grid._selected_indices = set(moved)
+
+    if len(moved) == 1:
+        assert grid._move_single_page(moved[0], 4)
+    else:
+        assert grid._move_selected_pages(4)
+
+    labels = [thumbnail._page_label.get_text() for thumbnail in grid._thumbnails]
+    assert labels == ["1", "2", "3", "4"]
