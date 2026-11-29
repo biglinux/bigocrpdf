@@ -306,7 +306,8 @@ class OcrProcessor:
     def _fail_unfinished_inputs(self, files: list[str], error: Exception) -> None:
         """Record as failed each input the run ends without, after ``error``
         stopped it. Their checkpoint entries stay pending, so the next start
-        offers to resume them."""
+        offers to resume them; an input whose output was already published
+        stays completed there, so a resume does not write it twice."""
         with self._state_lock:
             # Inputs reach a terminal state in queue order, each counted once.
             unfinished = files[self._completed_input_count :]
