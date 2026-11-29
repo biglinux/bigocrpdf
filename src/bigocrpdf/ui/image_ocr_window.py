@@ -803,6 +803,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                 remove_file(cleanup_path)
             if self._is_current_operation(generation):
                 self._stack.set_visible_child_name(self._stable_page_name)
+                self._sync_copy_button_state()
                 self._set_cancel_enabled(False)
                 self._show_error(
                     _("The image could not be read. Please try again."),

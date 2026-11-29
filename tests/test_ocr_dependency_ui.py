@@ -667,10 +667,16 @@ def test_image_processing_removes_owned_input_after_async_callback() -> None:
 
 
 def test_unreadable_settings_are_reported_when_an_image_is_opened() -> None:
+    """The results kept on screen keep their Copy."""
+    from gi.repository import Gtk
+
+    kept = Gtk.TextBuffer()
+    kept.set_text("earlier result")
     window = SimpleNamespace(
         _require_ocr_available=MagicMock(return_value=True),
         _stack=MagicMock(),
         _copy_button=MagicMock(),
+        _text_buffer=kept,
         _screen_capture_service=MagicMock(),
         _settings=SimpleNamespace(
             load_settings=MagicMock(side_effect=OSError("Could not refresh settings from disk")),
@@ -678,11 +684,15 @@ def test_unreadable_settings_are_reported_when_an_image_is_opened() -> None:
         _show_error=MagicMock(),
     )
     _bind_image_lifecycle(window)
+    window._stable_page_name = "results"
+    window._sync_copy_button_state = MethodType(ImageOcrWindow._sync_copy_button_state, window)
 
     assert not ImageOcrWindow._start_processing(window, "/tmp/scan.png")
 
     window._screen_capture_service.process_image_file.assert_not_called()
     assert "Could not refresh settings" in window._show_error.call_args.args[1]
+    window._stack.set_visible_child_name.assert_called_with("results")
+    window._copy_button.set_sensitive.assert_called_with(True)
 
 
 def test_latest_image_processing_request_owns_the_visible_result() -> None:
