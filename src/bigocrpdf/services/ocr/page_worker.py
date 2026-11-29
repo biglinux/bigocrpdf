@@ -491,8 +491,8 @@ def _page_success_result(
     processed_img: np.ndarray,
     preprocessor: ImagePreprocessor,
 ) -> dict[str, Any]:
-    """The page's geometry and its mode; the caller adds the image paths."""
-    result = {
+    """The page's geometry; the caller adds its mode and the image paths."""
+    return {
         "page_num": page_num,
         "orientation_angle": orientation_angle,
         "image_prerotated": image_prerotated,
@@ -509,10 +509,6 @@ def _page_success_result(
         "preprocess_trace": preprocessor.trace.as_dict(),
         "success": True,
     }
-    result["standalone"] = page_is_standalone(
-        result, args["config"], args.get("force_overlay", False)
-    )
-    return result
 
 
 def page_is_standalone(result: dict[str, Any], config: OCRConfig, force_overlay: bool) -> bool:
@@ -520,16 +516,17 @@ def page_is_standalone(result: dict[str, Any], config: OCRConfig, force_overlay:
     or keeps its original image with the OCR text laid over it (overlay).
 
     ``result`` holds the page's sizes in pixels before and after
-    preprocessing and what moved its pixels. The scanner effect never makes a
+    preprocessing, what moved its pixels and whether they are a page render. The scanner effect never makes a
     page standalone: re-encoding a low-quality JPEG loses detail and breaks the
     layers of a mixed-raster page. The vintage look does, since it exists only
     to be shown.
     """
     # force_overlay keeps the original composite of a masked or oversized
     # page, unless a geometric correction moved the pixels: no inverse
-    # transform brings the OCR coordinates back to the original image.
+    # transform brings the OCR coordinates back to the original image. A
+    # render of the whole page, lacking nothing, takes the vintage look.
     if force_overlay and not result["geometry_applied"]:
-        return False
+        return bool(config.enable_vintage_look and result.get("rendered_source"))
 
     orig_h, orig_w = result["orig_h"], result["orig_w"]
     proc_h, proc_w = result["proc_h"], result["proc_w"]
@@ -642,6 +639,7 @@ def process_page(args: dict[str, Any]) -> dict[str, Any]:
             preprocessor,
         )
         result["rendered_source"] = rendered_source_path is not None
+        result["standalone"] = page_is_standalone(result, config, args.get("force_overlay", False))
 
         scratch_dir = args.get("scratch_dir")
         # An overlay page keeps its original image: only a standalone page is drawn.
