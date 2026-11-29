@@ -977,6 +977,9 @@ class _Window:
     def destroy(self) -> None:
         self._open_windows.remove(self)
 
+    def close(self) -> None:
+        self.destroy()
+
 
 class _EditorWindow(_Window):
     pass
@@ -1675,3 +1678,38 @@ def test_quit_asks_about_an_apply_still_merging() -> None:
 
     assert isinstance(editor, PDFEditorWindow)
     assert BigOcrPdfApp._editors_losing_edits(app) == [editor]  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("written", [True, False])
+def test_quit_waits_for_a_text_save(tmp_path: Any, written: bool) -> None:
+    """A text file the person chose to save lands before the window that
+    saves it closes; one that fails keeps that window open with its error."""
+    from bigocrpdf.ui.file_save_controller import FileSaveController
+
+    open_windows: list[Any] = []
+    _Window(open_windows, "main")
+    viewer = _Window(open_windows, "text viewer")
+    pending = []
+    toast = MagicMock()
+    controller = FileSaveController(cast(Any, viewer), toast)
+    controller._show_error_dialog = MagicMock()
+    with patch(
+        "bigocrpdf.ui.file_save_controller.run_in_worker",
+        lambda work, done: pending.append(lambda: done(work())),
+    ):
+        target = tmp_path / "text.txt" if written else tmp_path / "missing" / "dir" / "text.txt"
+        if not written:
+            (tmp_path / "missing").write_text("a file where a folder must be")
+        controller._write_text_to_file(str(target), "words", overwrite=False)
+
+    app, _alert = _quit(open_windows)
+
+    app.quit.assert_not_called()
+    assert open_windows == [viewer]
+    pending.pop()()
+    if written:
+        assert target.read_text(encoding="utf-8") == "words"
+        assert open_windows == []
+    else:
+        controller._show_error_dialog.assert_called_once()
+        assert open_windows == [viewer]

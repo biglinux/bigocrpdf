@@ -217,25 +217,36 @@ class BigOcrPdfApp(Adw.Application):
     def _close_every_window(self) -> None:
         """Release and close every window, whatever dialog it shows, then quit.
 
-        An editor writing files (a save, split parts, an exported page) stays
-        until they are written and then closes, so the app ends with its last
-        window; one whose save fails stays open with its error and its changes.
-        An editor reading files closes, its read left to end unseen.
+        An editor writing files (a save, split parts, an exported page), or a
+        window saving extracted text, stays until they are written and then
+        closes, so the app ends with its last window; one whose save fails
+        stays open with its error and its changes. An editor reading files
+        closes, its read left to end unseen.
         """
+        from bigocrpdf.ui.file_save_controller import close_once_saved, saving_text
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
-        writing = [
+        editors = [
             window
             for window in self.get_windows()
             if isinstance(window, PDFEditorWindow) and window.writing_files()
         ]
-        for editor in writing:
+        for editor in editors:
             editor.close_once_written()
-        closing = [window for window in self.get_windows() if window not in writing]
-        self._prepare_windows_for_shutdown(closing)
+        saving = [
+            window for window in self.get_windows() if window not in editors and saving_text(window)
+        ]
+        for window in saving:
+            close_once_saved(window)
+        closing = [
+            window
+            for window in self.get_windows()
+            if window not in editors and window not in saving
+        ]
+        self._prepare_windows_for_shutdown([*closing, *saving])
         for window in closing:
             window.destroy()
-        if not writing:
+        if not editors and not saving:
             self.quit()
 
     def _on_shutdown(self, *_args: object) -> None:
