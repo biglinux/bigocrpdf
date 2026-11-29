@@ -159,16 +159,27 @@ def test_oversized_page_keeps_its_image(export_format: str, keeps_original: bool
     assert (item["skip_geometric"], item["force_overlay"]) == (keeps_original, keeps_original)
 
 
-@pytest.mark.parametrize(("composite", "rendered_source"), [(True, True), (False, False)])
-def test_composite_page_redrawn_from_render(composite: bool, rendered_source: bool):
-    """A page whose drawing holds more than its image, redrawn as JPEG, is
-    redrawn from a render of the whole page, not from that image alone."""
+@pytest.mark.parametrize(
+    ("composite", "export_format", "vintage", "rendered_source"),
+    [
+        (True, "jpeg", False, True),
+        (True, "original", True, True),
+        (True, "original", False, False),
+        (False, "jpeg", True, False),
+    ],
+)
+def test_composite_page_redrawn_from_render(
+    composite: bool, export_format: str, vintage: bool, rendered_source: bool
+):
+    """A page whose drawing holds more than its image, when it may be drawn
+    anew, is read from a render of the whole page, not from that image alone."""
     mixin = ChunkedOCRMixin()
     mixin.config = SimpleNamespace(
-        image_export_format="jpeg",
+        image_export_format=export_format,
         enable_deskew=False,
         enable_perspective_correction=False,
         enable_baseline_dewarp=False,
+        enable_vintage_look=vintage,
         enable_orientation_detection=False,
     )
     extraction = Extraction(["page_1.png"], composite_pages={1} if composite else set())

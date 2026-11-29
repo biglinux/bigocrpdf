@@ -279,8 +279,9 @@ def test_page_wide_layers_mark_page_masked(tmp_path: Path):
 
 
 def test_pages_drawing_more_than_their_image_are_composite(tmp_path: Path):
-    """A second image, a layer or visible text beside the page's image would
-    be lost from a page drawn anew from that image; a lone scan is not."""
+    """A second image, visible text or a painted path beside the page's image
+    would be lost from a page drawn anew from that image; a lone scan is not,
+    nor a page already read from a render of the whole page."""
     import zlib
 
     import pikepdf
@@ -304,24 +305,27 @@ def test_pages_drawing_more_than_their_image_are_composite(tmp_path: Path):
         font = pikepdf.Dictionary(
             Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
         )
-        for extra, stamp in (
-            (b"", False),
-            (b"q 60 0 0 60 500 40 cm /St Do Q", True),
-            (b"BT /F1 12 Tf 72 40 Td (Typed note) Tj ET", False),
+        stamp = b"q 60 0 0 60 500 40 cm /St Do Q"
+        for drawing in (
+            scan,
+            scan + stamp,
+            scan + b"BT /F1 12 Tf 72 40 Td (Typed note) Tj ET",
+            scan + b"0 0 1 rg 72 40 120 30 re f",
+            # Covering half the page, the scan is read from a render.
+            b"q 306 0 0 396 0 0 cm /Bg Do Q " + stamp,
         ):
             page = pdf.add_blank_page(page_size=(612, 792))
-            xobjects = {"/Bg": gray(pdf, 64)}
-            if stamp:
-                xobjects["/St"] = gray(pdf, 8)
             page.Resources = pikepdf.Dictionary(
-                XObject=pikepdf.Dictionary(xobjects), Font=pikepdf.Dictionary(F1=font)
+                XObject=pikepdf.Dictionary(Bg=gray(pdf, 64), St=gray(pdf, 8)),
+                Font=pikepdf.Dictionary(F1=font),
             )
-            page.Contents = pdf.make_stream(scan + extra)
+            page.Contents = pdf.make_stream(drawing)
         pdf.save(source)
 
     extraction = PDFImageExtractor().extract(source, tmp_path / "images")
 
-    assert extraction.composite_pages == {2, 3}
+    assert 5 in extraction.rendered_pages
+    assert extraction.composite_pages == {2, 3, 4}
 
 
 def test_any_layer_makes_a_page_composite(tmp_path: Path):
