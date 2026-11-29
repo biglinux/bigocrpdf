@@ -639,6 +639,50 @@ def test_named_render_mode_counts_as_visible() -> None:
     assert _scan_page_text_ops(operations) == (True, False)
 
 
+def _save_with_empty_xmp_keyword(path: Path, *, claims_pdfa: bool) -> None:
+    """A PDF whose XMP holds an empty rdf:li in pdf:Keywords, which makes
+    pikepdf raise TypeError when it syncs the document info to the XMP."""
+    claim = b"<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>"
+    xmp = (
+        b'<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+        b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        b'<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"'
+        b' xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">'
+        + (claim if claims_pdfa else b"")
+        + b"<pdf:Keywords><rdf:Seq><rdf:li/></rdf:Seq></pdf:Keywords>"
+        b"</rdf:Description></rdf:RDF></x:xmpmeta>"
+    )
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.Root.Metadata = pdf.make_stream(xmp)
+        pdf.save(path)
+
+
+def test_claim_removed_past_empty_xmp_keyword(tmp_path: Path) -> None:
+    source = tmp_path / "claims.pdf"
+    _save_with_empty_xmp_keyword(source, claims_pdfa=True)
+
+    with pikepdf.open(source) as pdf:
+        assert pdf_assembly.remove_pdfa_claim(pdf) is True
+        assert "pdfaid:part" not in pdf.open_metadata()
+
+
+def test_split_part_recorded_past_empty_xmp_keyword(tmp_path: Path) -> None:
+    from bigocrpdf.services.ocr.ocr_document_io import (
+        _read_split_family,
+        _SplitFamily,
+        _write_split_family,
+    )
+
+    part = tmp_path / "out-part-1.pdf"
+    _save_with_empty_xmp_keyword(part, claims_pdfa=False)
+    family = _SplitFamily(family_root="out.pdf", part_index=1, part_count=2)
+
+    _write_split_family(part, family)
+
+    assert _read_split_family(part) == family
+
+
 class TestConvertToPdfa:
     """PDF/A is a promise to the person; a regular PDF says why it is one."""
 
@@ -655,24 +699,13 @@ class TestConvertToPdfa:
             assert result.open_metadata()["pdfaid:part"] == "2"
             assert "/OutputIntents" in result.Root
 
+    @pytest.mark.filterwarnings("ignore:Merging elements")
     def test_empty_xmp_keyword_gives_a_reason(self, tmp_path: Path):
-        # An empty rdf:li in pdf:Keywords makes pikepdf's metadata commit raise TypeError.
         source = tmp_path / "in.pdf"
         target = tmp_path / "out.pdf"
-        xmp = (
-            b'<x:xmpmeta xmlns:x="adobe:ns:meta/">'
-            b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-            b'<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">'
-            b"<pdf:Keywords><rdf:Seq><rdf:li/></rdf:Seq></pdf:Keywords>"
-            b"</rdf:Description></rdf:RDF></x:xmpmeta>"
-        )
-        with pikepdf.new() as pdf:
-            pdf.add_blank_page()
-            pdf.Root.Metadata = pdf.make_stream(xmp)
-            pdf.save(source)
+        _save_with_empty_xmp_keyword(source, claims_pdfa=False)
 
-        with pytest.warns(UserWarning):
-            reason = pdf_assembly.convert_to_pdfa(source, target)
+        reason = pdf_assembly.convert_to_pdfa(source, target)
 
         assert reason
         assert not target.exists()

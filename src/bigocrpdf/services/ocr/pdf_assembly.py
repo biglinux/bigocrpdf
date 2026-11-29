@@ -983,7 +983,9 @@ def remove_pdfa_claim(pdf: pikepdf.Pdf) -> bool:
     """
     if not pdf.open_metadata().get("pdfaid:part"):
         return False
-    with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+    # No claim key maps to the document info, and syncing it raises on XMP that
+    # holds an empty list item.
+    with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
         for key in _PDFA_CLAIM_KEYS:
             if key in meta:
                 del meta[key]
