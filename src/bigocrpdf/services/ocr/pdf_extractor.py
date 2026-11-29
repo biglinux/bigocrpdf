@@ -75,6 +75,7 @@ def _page_text_state(page: pikepdf.Page) -> tuple[bool, bool]:
 TEXT_SHOW_OPERATORS = frozenset({"Tj", "TJ", "'", '"'})
 # A form drawing forms this deep is malformed or built to exhaust the reader.
 _MAX_FORM_DEPTH = 16
+_PATH_PAINTING_OPERATORS = frozenset({"S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "sh"})
 
 
 @dataclass
@@ -148,9 +149,6 @@ def _drawn_form(xobjects: object, operands: list) -> pikepdf.Stream | None:
     if isinstance(xobject, pikepdf.Stream) and xobject.get("/Subtype") == pikepdf.Name.Form:
         return xobject
     return None
-
-
-_PATH_PAINTING_OPERATORS = frozenset({"S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "sh"})
 
 
 def _update_page_text_scan_state(

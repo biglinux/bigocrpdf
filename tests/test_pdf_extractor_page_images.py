@@ -320,12 +320,21 @@ def test_pages_drawing_more_than_their_image_are_composite(tmp_path: Path):
                 Font=pikepdf.Dictionary(F1=font),
             )
             page.Contents = pdf.make_stream(drawing)
+        # A second content stream that does not decode: what it draws is unknown.
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Bg=gray(pdf, 64)))
+        page.Contents = pikepdf.Array(
+            [
+                pdf.make_stream(scan),
+                pdf.make_stream(b"not deflated", Filter=pikepdf.Name.FlateDecode),
+            ]
+        )
         pdf.save(source)
 
     extraction = PDFImageExtractor().extract(source, tmp_path / "images")
 
     assert 5 in extraction.rendered_pages
-    assert extraction.composite_pages == {2, 3, 4}
+    assert extraction.composite_pages == {2, 3, 4, 6}
 
 
 def test_any_layer_makes_a_page_composite(tmp_path: Path):
