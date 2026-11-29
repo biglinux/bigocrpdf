@@ -246,6 +246,10 @@ def test_flip_saves_past_malformed_annotation(tmp_path: Path, malformed: dict) -
     document.pages[0].flip_horizontal = True
 
     assert apply_changes_to_pdf(document, str(output_pdf))
+    with pikepdf.open(output_pdf) as pdf:
+        [annotation, entry] = pdf.pages[0].Annots
+        assert entry == 5
+        assert {key: annotation[key] for key in malformed} == malformed
 
 
 def test_annotation_state_appearances_are_wrapped_without_mutating_shared_stream(
