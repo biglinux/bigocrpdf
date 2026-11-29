@@ -80,6 +80,27 @@ def test_replacement_confirmed_in_the_chooser_is_written(tmp_path: Path) -> None
     show_toast.assert_called_once_with("Text saved to text.txt")
 
 
+def test_file_created_after_the_chooser_is_kept(monkeypatch, tmp_path: Path) -> None:
+    target = tmp_path / "text.txt"
+    show_toast = MagicMock()
+    controller = FileSaveController(MagicMock(), show_toast)
+    dialog = MagicMock()
+    dialog.save_finish.return_value = Gio.File.new_for_path(str(target))
+
+    def another_program_writes_first(work, done):
+        target.write_text("other", encoding="utf-8")
+        done(work())
+
+    monkeypatch.setattr(file_save_controller, "run_in_worker", another_program_writes_first)
+
+    controller._on_save_dialog_response(dialog, MagicMock(), "new")
+
+    assert target.read_text(encoding="utf-8") == "other"
+    [saved] = [path for path in tmp_path.iterdir() if path != target]
+    assert saved.read_text(encoding="utf-8") == "new"
+    show_toast.assert_called_once_with(f"Text saved to {saved.name}")
+
+
 def test_overwrite_replaces_symlink_without_touching_target(tmp_path: Path) -> None:
     victim = tmp_path / "victim.txt"
     victim.write_text("KEEP", encoding="utf-8")
@@ -87,7 +108,7 @@ def test_overwrite_replaces_symlink_without_touching_target(tmp_path: Path) -> N
     target.symlink_to(victim)
     controller = _controller()
 
-    controller._write_text_to_file(str(target), "replacement")
+    controller._write_text_to_file(str(target), "replacement", overwrite=True)
 
     assert victim.read_text(encoding="utf-8") == "KEEP"
     assert not target.is_symlink()
@@ -99,7 +120,7 @@ def test_missing_parent_is_reported_without_creating_directories(tmp_path: Path)
     controller = _controller()
     controller._show_error_dialog = MagicMock()
 
-    controller._write_text_to_file(str(target), "text")
+    controller._write_text_to_file(str(target), "text", overwrite=False)
 
     assert not target.parent.exists()
     controller._show_error_dialog.assert_called_once()

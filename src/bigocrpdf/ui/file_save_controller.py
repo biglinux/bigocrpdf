@@ -73,16 +73,17 @@ class FileSaveController:
         if file_path is None:
             self._show_error_dialog(_("Save Failed"), _("Remote locations are not supported"))
         else:
-            # The chooser already asked before returning an existing name.
-            self._write_text_to_file(file_path, text)
+            # The chooser already asked before returning an existing name; a
+            # file another program creates at a new name meanwhile is kept.
+            self._write_text_to_file(file_path, text, overwrite=os.path.lexists(file_path))
 
-    def _write_text_to_file(self, file_path: str, text: str) -> None:
+    def _write_text_to_file(self, file_path: str, text: str, *, overwrite: bool) -> None:
         """Write on a worker, since a durable write can stall on a slow disk,
         and report on the main loop."""
 
         def write() -> Path | OSError | ValueError:
             try:
-                return write_text_atomically(file_path, text)
+                return write_text_atomically(file_path, text, overwrite=overwrite)
             except (OSError, ValueError) as error:
                 return error
 
