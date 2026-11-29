@@ -108,6 +108,10 @@ class BackendTextLayerMixin(OCRJobHost):
             image_offset = None
             if image_rect:
                 ix, iy, iw, ih = image_rect
+                # The rectangle is in user space; the page size and the OCR
+                # image are in the frame pdf_rotation turns back to it.
+                if pdf_rotation in (90, 270):
+                    iw, ih = ih, iw
                 if abs(iw - pdf_width) > 2 or abs(ih - pdf_height) > 2:
                     overlay_page_size = (iw, ih)
                     image_offset = (ix, iy)
