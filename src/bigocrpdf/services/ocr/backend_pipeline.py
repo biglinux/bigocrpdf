@@ -1,5 +1,6 @@
 """PDF Processing Pipeline Mixin for ProfessionalPDFOCR."""
 
+import io
 import os
 import tempfile
 import time
@@ -436,7 +437,12 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                 )
                 return []
 
-            groups = page_groups_within_size(source_pdf, max_mb * 1024 * 1024)
+            # Every part carries the document properties besides its pages.
+            with pikepdf.new() as properties_only:
+                _copy_document_properties(source_pdf, properties_only)
+                measured = io.BytesIO()
+                properties_only.save(measured)
+            groups = page_groups_within_size(source_pdf, max_mb * 1024 * 1024 - measured.tell())
             for part_num, pages in enumerate(groups, start=1):
                 part_path = output_pdf.with_name(
                     f"{output_pdf.stem}-{part_num:02d}{output_pdf.suffix}"

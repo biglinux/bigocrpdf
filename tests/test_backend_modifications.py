@@ -527,14 +527,14 @@ def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
     assert stats.full_text.count("NATIVEWORD") == 1
 
 
-def _add_large_pages(pdf: pikepdf.Pdf) -> None:
-    """Add three pages of 600 KB each, so a 1 MB limit splits them one per part."""
+def _add_large_pages(pdf: pikepdf.Pdf, kib: int = 600) -> None:
+    """Add three pages of ``kib`` KiB each; at 600, a 1 MB limit splits them one per part."""
     import os
 
     for _ in range(3):
         page = pdf.add_blank_page(page_size=(200, 200))
         noise = pdf.make_stream(
-            os.urandom(600 * 1024),
+            os.urandom(kib * 1024),
             Type=pikepdf.Name.XObject,
             Subtype=pikepdf.Name.Image,
             Width=1,
@@ -544,6 +544,26 @@ def _add_large_pages(pdf: pikepdf.Pdf) -> None:
         )
         page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
         page.Contents = pdf.make_stream(b"/Im0 Do")
+
+
+def test_split_parts_count_their_document_properties(tmp_path: Path) -> None:
+    """Every part carries the catalog entries not bound to pages; the size
+    limit holds with them."""
+    import os
+
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        _add_large_pages(pdf, kib=400)
+        pdf.Root.PieceInfo = pdf.make_stream(os.urandom(300 * 1024))
+        pdf.save(merged)
+    config = OCRConfig()
+    config.max_file_size_mb = 1
+    output = tmp_path / "out.pdf"
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(merged, output, ProcessingStats(), None)
+
+    assert parts
+    assert all(Path(part).stat().st_size <= 1024 * 1024 for part in parts)
 
 
 def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
