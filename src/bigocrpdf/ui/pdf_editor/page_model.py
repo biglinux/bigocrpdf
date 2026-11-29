@@ -76,7 +76,7 @@ class PageState:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "PageState":
+    def from_dict(cls, data: object) -> "PageState":
         """Create PageState from dictionary.
 
         Args:
@@ -85,6 +85,8 @@ class PageState:
         Returns:
             New PageState instance
         """
+        if not isinstance(data, dict):
+            raise TypeError(f"Saved page state is not a mapping: {data!r}")
         return cls(
             page_number=data.get("page_number", 1),
             rotation=data.get("rotation", 0),
