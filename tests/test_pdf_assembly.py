@@ -776,6 +776,26 @@ def test_split_part_recorded_past_empty_xmp_keyword(tmp_path: Path) -> None:
     assert _read_split_family(part) == family
 
 
+@pytest.mark.parametrize("root_name", ["out.pdf", "100%25.pdf", "scan\udcff.pdf", "bell\x07.pdf"])
+def test_split_part_known_by_any_file_name(tmp_path: Path, root_name: str) -> None:
+    """XML cannot carry an undecodable byte or a control character, yet a
+    later overwrite must still find the part under the family's name."""
+    from bigocrpdf.services.ocr.ocr_document_io import (
+        _is_split_family_part,
+        _SplitFamily,
+        _write_split_family,
+    )
+
+    root = tmp_path / root_name
+    part = root.with_name(f"{root.stem}-02.pdf")
+    _save_with_empty_xmp_keyword(part, claims_pdfa=False)
+
+    _write_split_family(part, _SplitFamily(family_root=root.name, part_index=2, part_count=2))
+
+    assert _is_split_family_part(part, root, 2)
+    assert not _is_split_family_part(part, root.with_name("other.pdf"), 2)
+
+
 class TestConvertToPdfa:
     """PDF/A is a promise to the person; a regular PDF says why it is one."""
 
