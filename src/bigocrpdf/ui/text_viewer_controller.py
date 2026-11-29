@@ -95,6 +95,8 @@ class TextViewerController:
         win.set_default_size(900, 650)
         win.set_transient_for(self._parent)
         win.set_destroy_with_parent(True)
+        # Known to the application, which waits at quit for the text it saves.
+        win.set_application(self._parent.get_application())
 
         toolbar_view = Adw.ToolbarView()
         text_view = self._create_styled_text_view(extracted_text)
