@@ -33,3 +33,5 @@ MIN_IMAGE_BOX_SIZE_PX: Final[int] = 50
 
 JBIG2_ENCODER_TIMEOUT_SECS: Final[int] = 30
 PDF_TOOL_TIMEOUT_SECS: Final[int] = 120
+# One image XObject, decoded by glycin or by the image decoder's child process.
+PDF_IMAGE_DECODE_TIMEOUT_SECS: Final[int] = 30

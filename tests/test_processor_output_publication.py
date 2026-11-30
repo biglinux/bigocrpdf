@@ -127,6 +127,29 @@ def test_split_output_of_a_read_only_source_is_published(tmp_path: Path, overwri
     assert [part.stat().st_mode & 0o777 for part in published] == [0o444, 0o444]
 
 
+@pytest.mark.parametrize("beside_source", (True, False))
+def test_regenerated_output_keeps_the_replaced_mode(tmp_path: Path, beside_source: bool) -> None:
+    source = tmp_path / "scan.pdf"
+    _write_pdf(source)
+    source.chmod(0o644)
+    output_dir = tmp_path if beside_source else tmp_path / "elsewhere"
+    output_dir.mkdir(exist_ok=True)
+    target = output_dir / "scan-ocr.pdf"
+    _write_pdf(target)
+    target.chmod(0o600)
+    staged = output_dir / ".scan-ocr.staged"
+    _write_pdf(staged, pages=2)
+    staged.chmod(0o644)
+
+    published = publish_ocr_pdfs(
+        [(staged, target)], overwrite=True, family_root=target, source=source
+    )
+
+    assert published == [target]
+    assert _pdf_page_count(target) == 2
+    assert target.stat().st_mode & 0o777 == 0o600
+
+
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
@@ -714,6 +737,80 @@ def test_outputs_are_numbered_only_when_two_inputs_of_a_run_share_a_name(
     processor._setup_processing()
 
     assert processor._get_output_file_path(str(second)) == str(destination / "x.pdf")
+
+
+def _batch_settings(destination: Path, txt_folder: Path) -> SimpleNamespace:
+    return SimpleNamespace(
+        destination_folder=str(destination),
+        save_in_same_folder=destination == Path(),
+        use_original_filename=False,
+        get_pdf_suffix=lambda: "ocr",
+        original_file_paths={},
+        selected_files=[],
+        dpi=300,
+        file_modifications={},
+        separate_txt_folder=True,
+        txt_folder=str(txt_folder),
+    )
+
+
+def test_resumed_batch_never_reuses_a_name_its_finished_files_took(tmp_path: Path) -> None:
+    from bigocrpdf.utils.checkpoint_manager import CheckpointManager
+
+    destination = tmp_path / "out"
+    first, second = tmp_path / "a" / "scan.pdf", tmp_path / "b" / "scan.pdf"
+    settings = _batch_settings(destination, tmp_path / "txt")
+    settings.selected_files = [str(first), str(second)]
+    interrupted = OcrProcessor(
+        settings,  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+    interrupted._setup_processing()
+    first_output = interrupted._get_output_file_path(str(first))
+    assert first_output == str(destination / "scan-ocr.pdf")
+    interrupted.checkpoint_manager.mark_file_completed(str(first), first_output)
+
+    # The second run is interrupted too before it finishes the batch.
+    for _run in range(2):
+        resumed = OcrProcessor(
+            _batch_settings(destination, tmp_path / "txt"),  # type: ignore[arg-type]
+            checkpoint_manager=CheckpointManager(tmp_path / "state"),
+        )
+        assert resumed.resume_previous_session() is True
+        assert resumed.settings.selected_files == [str(second)]
+        resumed._setup_processing()
+
+        assert resumed._get_output_file_path(str(second)) == str(destination / "scan-ocr-1.pdf")
+
+
+def test_resumed_batch_keeps_the_text_copy_names_its_finished_files_took(
+    tmp_path: Path,
+) -> None:
+    from bigocrpdf.utils.checkpoint_manager import CheckpointManager
+
+    txt = tmp_path / "txt"
+    first, second = tmp_path / "a" / "scan.pdf", tmp_path / "b" / "scan.pdf"
+    settings = _batch_settings(Path(), txt)
+    settings.selected_files = [str(first), str(second)]
+    interrupted = OcrProcessor(
+        settings,  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+    interrupted._setup_processing()
+    first_output = interrupted._get_output_file_path(str(first))
+    assert interrupted.claim_text_copy_path(first_output) == txt / "scan-ocr.txt"
+    interrupted.checkpoint_manager.mark_file_completed(str(first), first_output)
+    resumed = OcrProcessor(
+        _batch_settings(Path(), txt),  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+
+    assert resumed.resume_previous_session() is True
+    resumed._setup_processing()
+    second_output = resumed._get_output_file_path(str(second))
+
+    assert second_output == str(second.parent / "scan-ocr.pdf")
+    assert resumed.claim_text_copy_path(second_output) == txt / "scan-ocr-1.txt"
 
 
 # The split family's XMP namespace: a format stored inside every split part.

@@ -14,12 +14,13 @@ from bigocrpdf.services.ocr.ocr_postprocess import read_refined
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
+from bigocrpdf.services.ocr.page_worker import _apply_pdf_rotation, turn_image
 from bigocrpdf.services.ocr.pdf_assembly import append_text_to_page, create_text_layer_commands
 from bigocrpdf.services.ocr.pdf_extractor import (
     extract_image_positions,
     load_image_with_exif_rotation,
 )
-from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
+from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
 from bigocrpdf.services.ocr.pipeline_mixed_content import _prefer_native_text, record_image_failure
 from bigocrpdf.services.ocr.ppocr_native import (
     OCR_IMAGE_SUFFIX,
@@ -39,24 +40,21 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
 
     def _extract_xobj_image(self, xobj, xobj_name: str):
         """Extract a numpy RGB array from a PDF XObject, or None."""
-        if not hasattr(xobj, "Width"):
+        try:
+            px_w, px_h = int(xobj.get("/Width", 0)), int(xobj.get("/Height", 0))
+        except (TypeError, ValueError):
             return None
-        px_w, px_h = int(xobj.Width), int(xobj.Height)
         if px_w < MIN_TEXT_BOX_WIDTH_PX or px_h < MIN_TEXT_BOX_HEIGHT_PX:
             return None
-        try:
-            source = open_pdf_image(xobj, self.config.max_image_megapixels * 1_000_000)
-            if source is None:
-                logger.warning(
-                    f"Skipping {xobj_name}: it decodes past its declared size "
-                    f"or {self.config.max_image_megapixels:g} MP"
-                )
-                return None
-            with source, source.convert("RGB") as rgb_image:
-                return np.array(rgb_image)
-        except (pikepdf.PikepdfError, OSError, ValueError):
-            logger.debug(f"Could not extract {xobj_name}", exc_info=True)
+        source = open_pdf_image(xobj, self.config.max_image_megapixels * 1_000_000)
+        if source is None:
+            logger.warning(
+                f"Skipping {xobj_name}: it cannot be decoded within "
+                f"{self.config.max_image_megapixels:g} MP and the decoder's limits"
+            )
             return None
+        with source, source.convert("RGB") as rgb_image:
+            return np.array(rgb_image)
 
     def _ocr_page_embedded_images(
         self,
@@ -79,6 +77,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             img_array = self._extract_xobj_image(xobjects[img_pos.name], img_pos.name)
             if img_array is None:
                 continue
+            img_array = turn_image(img_array, img_pos.turn)
             image_results = self._ocr_via_persistent(
                 img_array, ocr_worker, stats, page_num, (number, len(readable))
             )
@@ -240,6 +239,9 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         if img is None:
             logger.warning(f"Could not load image: {img_path}")
             return []
+        # pdfimages writes the pixels as stored; they are read, and their text
+        # placed, as the page's drawing shows them.
+        img, *_ = _apply_pdf_rotation(img, str(img_path), page_num, 0, img_pos.turn)
 
         # A photo decoded at a reduced JPEG scale is read, never written back
         # over its full-size original.
@@ -254,10 +256,14 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
             if not reduced:
+                mirrored, degrees = img_pos.turn
                 self._replace_pdf_image(
                     page,
                     img_pos.name,
-                    apply_independent_effects(processed_img, self.config),
+                    turn_image(
+                        apply_independent_effects(processed_img, self.config),
+                        (mirrored, degrees if mirrored else -degrees),
+                    ),
                     geometry_kept=not (
                         self.preprocessor.geometry_applied or self.preprocessor.crop_applied
                     ),

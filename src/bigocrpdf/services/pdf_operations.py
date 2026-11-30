@@ -17,7 +17,7 @@ from PIL import Image
 from bigocrpdf.constants import MIN_IMAGE_DIMENSION_PX
 from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
-from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
+from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
 from bigocrpdf.utils.durable_writes import write_file_atomically
 from bigocrpdf.utils.i18n import _
 
@@ -817,15 +817,8 @@ def _compress_page_images(
             if _compress_xobject_image(pdf, page, xobjects, key, obj, quality, target_dpi):
                 count += 1
 
-        # PikepdfError also covers images pikepdf cannot decode, and TypeError a
-        # /Width or /Height that is not an integer.
-        except (
-            pikepdf.PikepdfError,
-            OSError,
-            TypeError,
-            ValueError,
-            Image.DecompressionBombError,
-        ) as e:
+        # TypeError is a /Width or /Height that is not an integer.
+        except (pikepdf.PikepdfError, OSError, TypeError, ValueError) as e:
             logger.debug("Skipping image %s: %s", key, e)
             continue
 
@@ -840,7 +833,10 @@ def _should_compress_xobject(obj, seen_objgen: set) -> bool:
     if obj.objgen in seen_objgen:
         return False
     seen_objgen.add(obj.objgen)
-    # A JPEG cannot carry a mask or a /Decode array, nor a stencil mask's meaning.
+    # A JPEG cannot carry a mask or a /Decode array, nor a stencil mask's meaning,
+    # and a bilevel JBIG2 or CCITT image decodes to no mode a JPEG holds.
+    if obj.get("/Filter") in (pikepdf.Name.JBIG2Decode, pikepdf.Name.CCITTFaxDecode):
+        return False
     return not any(name in obj for name in ("/SMask", "/Mask", "/Decode", "/ImageMask"))
 
 

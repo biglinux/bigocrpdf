@@ -693,3 +693,25 @@ def test_sigterm_leaves_no_files_or_workers(tmp_path: Path) -> None:
         time.sleep(0.1)
     assert _alive(workers) == []
     assert [p.name for p in scratch.iterdir() if p.name.startswith("bigocrpdf_")] == []
+
+
+def test_split_family_schema_declared_once() -> None:
+    """A re-split of our own PDF/A part keeps one declaration of the schema."""
+    from xml.dom import minidom
+
+    from bigocrpdf.services.ocr.ocr_document_io import _with_split_family_schema
+
+    xmp = (
+        b'<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+        b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        b'<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">'
+        b"<pdfaid:part>2</pdfaid:part></rdf:Description></rdf:RDF></x:xmpmeta>"
+    )
+
+    twice = _with_split_family_schema(_with_split_family_schema(xmp))
+
+    declared = minidom.parseString(twice).getElementsByTagNameNS(
+        "http://www.aiim.org/pdfa/ns/schema#", "namespaceURI"
+    )
+    uris = [uri.firstChild.nodeValue.strip() for uri in declared]
+    assert uris == ["http://bigocrpdf.biglinux.com.br/ns/ocr/1.0/"]

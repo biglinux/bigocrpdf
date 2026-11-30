@@ -233,6 +233,23 @@ def detect_original_format(img_path: str) -> str:
     return "unknown"
 
 
+_CLOCKWISE_TURNS = {
+    90: cv2.ROTATE_90_CLOCKWISE,
+    180: cv2.ROTATE_180,
+    270: cv2.ROTATE_90_COUNTERCLOCKWISE,
+}
+
+
+def turn_image(image: np.ndarray, turn: tuple[bool, int]) -> np.ndarray:
+    """``image`` mirrored left-right when ``turn`` says so, then turned its
+    degrees clockwise. ``(mirrored, d if mirrored else -d)`` undoes ``(mirrored, d)``."""
+    mirrored, degrees = turn
+    if mirrored:
+        image = cv2.flip(image, 1)
+    rotation = _CLOCKWISE_TURNS.get(degrees % 360)
+    return image if rotation is None else cv2.rotate(image, rotation)
+
+
 def _apply_pdf_rotation(
     original_img: np.ndarray,
     img_path: str,
@@ -271,16 +288,7 @@ def _apply_pdf_rotation(
             f"PDF /Rotate={pdf_rotation}° → effective={effective_rotation}°"
         )
 
-    if mirrored:
-        original_img = cv2.flip(original_img, 1)
-
-    if effective_rotation == 90:
-        original_img = cv2.rotate(original_img, cv2.ROTATE_90_CLOCKWISE)
-    elif effective_rotation == 180:
-        original_img = cv2.rotate(original_img, cv2.ROTATE_180)
-    elif effective_rotation == 270:
-        original_img = cv2.rotate(original_img, cv2.ROTATE_90_COUNTERCLOCKWISE)
-
+    original_img = turn_image(original_img, (mirrored, effective_rotation))
     if effective_rotation != 0:
         orig_h, orig_w = original_img.shape[:2]
         logger.info(
