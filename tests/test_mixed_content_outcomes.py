@@ -971,6 +971,35 @@ def test_unread_page_keeps_its_ocr_layer(tmp_path: Path, rendered: bool) -> None
     assert stats.failed_pages == {1: cause}
 
 
+@requires_pdftotext
+def test_page_read_without_text_keeps_its_ocr_layer(tmp_path: Path) -> None:
+    """An image read again that gives no text leaves the page's earlier OCR
+    layer, the only text the page has."""
+    source = tmp_path / "scan.pdf"
+    _page_with_ocr_layer(source)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True),
+        _ocr_via_persistent=lambda *_args: [],
+    )
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            set(),
+            set(),
+            stats,
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    assert "ALPHABRAVO" in _page_text(output)
+
+
 def _read_layered_page(source: Path, tmp_path: Path, reading: str, rendered: bool) -> str:
     """The text of ``source`` once its dark block, read as ``reading`` from
     its image or its render, replaces its earlier OCR layer."""

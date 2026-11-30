@@ -1,7 +1,9 @@
 """Editor thumbnails, rendered by pdftoppm or read through utils/image_pages.py in a
 thread pool, with an LRU cache."""
 
+import contextlib
 import os
+import signal
 import subprocess
 import threading
 import time
@@ -329,10 +331,17 @@ class ThumbnailRenderer:
         callbacks: list[tuple[ThumbnailRequest, ThumbnailCallback]],
         pixbuf: GdkPixbuf.Pixbuf | None,
     ) -> bool:
+        # One failing subscriber must not leave the others' thumbnails unfilled.
+        failures: list[Exception] = []
         for request, callback in callbacks:
             if not request._claim_delivery():
                 continue
-            callback(pixbuf)
+            try:
+                callback(pixbuf)
+            except Exception as error:  # noqa: BLE001  # raised as a group after the loop
+                failures.append(error)
+        if failures:
+            raise ExceptionGroup("Thumbnail callbacks failed", failures)
         return False
 
     @staticmethod
@@ -445,18 +454,39 @@ class ThumbnailRenderer:
 
     @classmethod
     def _terminate_and_reap(cls, process: subprocess.Popen[bytes]) -> None:
-        """Terminate and reap a pdftoppm child without leaving a zombie."""
-        cls._request_process_termination(process)
+        """Terminate and reap a pdftoppm child without leaving a zombie.
+
+        The child is bwrap: killed while it sets up the sandbox, the sandbox's
+        own init can outlive it, blocked for good and holding the output pipes,
+        so its processes are killed with it and no wait here is unbounded.
+        """
+        # Held by pidfd: the pid of a sandbox process that exits meanwhile
+        # could name another process by the time it is signalled.
+        sandbox = _descendant_pidfds(process.pid)
+        try:
+            cls._request_process_termination(process)
+            try:
+                process.communicate(timeout=1.0)
+                return
+            except subprocess.TimeoutExpired:
+                pass
+            except OSError:
+                return
+            process.kill()
+            for pidfd in sandbox:
+                with contextlib.suppress(ProcessLookupError):
+                    signal.pidfd_send_signal(pidfd, signal.SIGKILL)
+        finally:
+            for pidfd in sandbox:
+                os.close(pidfd)
         try:
             process.communicate(timeout=1.0)
         except subprocess.TimeoutExpired:
-            try:
-                process.kill()
-            except OSError:
-                pass
-            process.communicate()
-        except OSError:
-            pass
+            # Something still holds the pipes: stop reading them, reap bwrap.
+            for pipe in (process.stdout, process.stderr):
+                if pipe is not None:
+                    pipe.close()
+            process.wait()
 
     def _apply_rotation(self, pixbuf: GdkPixbuf.Pixbuf, rotation: int) -> GdkPixbuf.Pixbuf:
         """Apply rotation to pixbuf."""
@@ -592,3 +622,29 @@ def shutdown_thumbnail_renderer(*, wait: bool = True) -> None:
     _renderer = None
     if renderer is not None:
         renderer.shutdown(wait=wait)
+
+
+def _descendant_pidfds(pid: int) -> list[int]:
+    """A pidfd of each process below ``pid`` now, read from /proc; one that
+    exits before it is opened is left out."""
+    found: list[int] = []
+    pending = [pid]
+    while pending:
+        parent = pending.pop()
+        try:
+            tasks = os.listdir(f"/proc/{parent}/task")
+        except OSError:
+            continue
+        for task in tasks:
+            try:
+                with open(f"/proc/{parent}/task/{task}/children", encoding="ascii") as children:
+                    pids = [int(child) for child in children.read().split()]
+            except (OSError, ValueError):
+                continue
+            for child in pids:
+                try:
+                    found.append(os.pidfd_open(child))
+                except ProcessLookupError:
+                    continue
+                pending.append(child)
+    return found

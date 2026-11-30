@@ -60,6 +60,7 @@ def _fake_gi_modules(
 def _bind_image_lifecycle(window: SimpleNamespace) -> None:
     """Attach the private lifecycle methods used by focused namespace tests."""
     window._alive = True
+    window.set_title = getattr(window, "set_title", MagicMock())
     window._active_request = getattr(window, "_active_request", None)
     window._processing_generation = getattr(window, "_processing_generation", 0)
     window._hidden_capture_generation = getattr(
@@ -580,6 +581,18 @@ def test_pdf_start_button_follows_resolved_ocr_state(
     # Without the engine a click presents the notice, so the button stays active.
     button.set_sensitive.assert_called_once_with(True)
     button.set_tooltip_text.assert_called_once_with(tooltip)
+
+
+@pytest.mark.parametrize("state", (_OCR_AVAILABLE, _OCR_UNAVAILABLE))
+def test_image_window_sources_stay_active(state: OcrDependencyState) -> None:
+    button = Gtk.Button(tooltip_text="Open an image file")
+    window = SimpleNamespace(ocr_dependency=state)
+
+    ImageOcrWindow._explain_missing_ocr(window, button)
+
+    # A click on Open Image or Screen Capture presents the notice when OCR cannot run.
+    assert button.get_sensitive()
+    assert (button.get_tooltip_text() == "Open an image file") is state.is_available
 
 
 @pytest.mark.parametrize(
@@ -1612,3 +1625,21 @@ def test_image_copy_reports_failure_when_clipboard_rejects_content() -> None:
     toast = window._toast_overlay.add_toast.call_args.args[0]
     assert toast.title == "Could not copy text to the clipboard"
     clipboard.set_content.assert_called_once()
+
+
+def test_image_window_is_titled_after_its_image() -> None:
+    window = SimpleNamespace(
+        _require_ocr_available=MagicMock(return_value=True),
+        _stack=MagicMock(),
+        _copy_button=MagicMock(),
+        _screen_capture_service=MagicMock(),
+        _settings=SimpleNamespace(
+            load_settings=MagicMock(), _snapshot_ocr_config=MagicMock(return_value=OCRConfig())
+        ),
+        _on_processing_complete=MagicMock(),
+    )
+    _bind_image_lifecycle(window)
+
+    assert ImageOcrWindow._start_processing(window, "/photos/receipt.png")
+
+    window.set_title.assert_called_once_with("Big Image OCR - receipt.png")

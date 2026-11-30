@@ -1874,6 +1874,7 @@ msgid "Merge into One PDF"
 msgstr "Mesclar em um único PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -2043,7 +2044,9 @@ msgstr ""
 "Imagens coladas podem ter no máximo {limit} megapixels; abra o arquivo em "
 "vez disso"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Não foi possível ler a imagem da área de transferência"
 
@@ -2340,12 +2343,6 @@ msgstr "Falha ao adicionar arquivo {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Nenhuma imagem ou PDF na área de transferência"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Não foi possível ler a imagem colada: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3730,16 +3727,16 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "Não foi possível determinar o espaço livre: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "Espaço em disco insuficiente. São necessários {needed:.0f} MB, mas apenas "
 "{free:.0f} MB estão disponíveis."
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Não foi possível determinar o espaço livre: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

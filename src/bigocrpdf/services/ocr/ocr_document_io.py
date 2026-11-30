@@ -37,6 +37,7 @@ from bigocrpdf.services.ocr.config import (
 )
 from bigocrpdf.utils.durable_writes import (
     fsync_directory,
+    fsync_file,
     numbered_path,
     publish_file_atomically,
     publish_file_exclusively,
@@ -44,6 +45,7 @@ from bigocrpdf.utils.durable_writes import (
     write_text_atomically,
 )
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 OCR_JSON_VERSION = 2
 _LEGACY_JSON_VERSION = 1
@@ -249,12 +251,15 @@ def publish_ocr_pdfs(
             mode = replaced_mode
         else:
             mode = source_mode
+        # Synced before the mode is set: a replaced file's mode may deny its
+        # owner the read a sync opens.
+        fsync_file(staged_pdf)
         if mode is not None:
             os.chmod(staged_pdf, mode)
 
     if overwrite:
         published = [
-            publish_file_atomically(staged, requested, overwrite=True)
+            publish_file_atomically(staged, requested, overwrite=True, synced=True)
             for staged, requested in items
         ]
         if canonical_family_root is not None:
@@ -270,7 +275,7 @@ def publish_ocr_pdfs(
         installed: list[tuple[Path, Path]] = []
         try:
             for (staged, _requested), target in zip(items, targets, strict=True):
-                publish_file_exclusively(staged, target)
+                publish_file_exclusively(staged, target, synced=True)
                 installed.append((staged, target))
         except FileExistsError:
             # Another writer took one of these names: take this batch's parts
@@ -321,7 +326,7 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
 
     # The prefix the extension schema declares; pikepdf would invent one per element.
     PdfMetadata.register_xml_namespace(_XMP_NS, _XMP_PREFIX)
-    with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+    with open_pdf(pdf_path, allow_overwriting_input=True) as pdf:
         with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
             meta[_XMP_FAMILY_ROOT] = family.family_root
             meta[_XMP_PART_INDEX] = str(family.part_index)
@@ -398,7 +403,7 @@ def _read_split_family(pdf_path: Path) -> _SplitFamily | None:
     import pikepdf
 
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             meta = pdf.open_metadata()
             family_root = meta.get(_XMP_FAMILY_ROOT)
             raw_index = meta.get(_XMP_PART_INDEX)
@@ -562,7 +567,7 @@ def _validated_pdf_page_count(path: Path) -> int:
     with _unchanging_regular_file(path, description="Staged OCR output") as descriptor:
         with os.fdopen(os.dup(descriptor), "rb") as stream:
             try:
-                with pikepdf.open(stream) as pdf:
+                with pikepdf.open(stream) as pdf:  # noqa: TID251  # a stream of the checked descriptor
                     page_count = len(pdf.pages)
             except pikepdf.PdfError as error:
                 raise ValueError(f"Invalid staged OCR PDF {path}: {error}") from error

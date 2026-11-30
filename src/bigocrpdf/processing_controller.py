@@ -160,29 +160,28 @@ class ProcessingController:
             self.ui.show_toast(_("Please select a destination folder"))
             return False
 
-        if not save_in_same_folder:
-            return self._validate_output_destination(
-                self.settings.destination_folder,
-                _estimate_output_bytes(self.settings.selected_files),
-            )
-
-        # Each output goes beside the person's file it is made from.
-        files_by_folder: dict[str, list[str]] = {}
-        for file_path in self.settings.selected_files:
-            original = self.settings.original_file_paths.get(file_path, file_path)
-            files_by_folder.setdefault(os.path.dirname(original), []).append(file_path)
-        return all(
-            self._validate_output_destination(folder, _estimate_output_bytes(files))
-            for folder, files in files_by_folder.items()
+        if save_in_same_folder:
+            # Each output goes beside the person's file it is made from.
+            files_by_folder: dict[str, list[str]] = {}
+            for file_path in self.settings.selected_files:
+                original = self.settings.original_file_paths.get(file_path, file_path)
+                files_by_folder.setdefault(os.path.dirname(original), []).append(file_path)
+        else:
+            files_by_folder = {self.settings.destination_folder: self.settings.selected_files}
+        return self._validate_output_destinations(
+            {folder: _estimate_output_bytes(files) for folder, files in files_by_folder.items()}
         )
 
-    def _validate_output_destination(self, dest_dir: str, needed_bytes: int) -> bool:
-        ok, msg = check_writable(dest_dir)
-        if not ok:
-            self.ui.show_toast(msg)
-            return False
+    def _validate_output_destinations(self, needs: dict[str, int]) -> bool:
+        """Whether each folder of *needs* is writable and its filesystem has
+        room for the bytes it maps to, summed with the other folders there."""
+        for folder in needs:
+            ok, msg = check_writable(folder)
+            if not ok:
+                self.ui.show_toast(msg)
+                return False
 
-        ok, msg = check_disk_space(dest_dir, needed_bytes)
+        ok, msg = check_disk_space(needs)
         if not ok:
             self.ui.show_toast(msg)
             return False
@@ -355,8 +354,14 @@ class ProcessingController:
                 return GLib.SOURCE_REMOVE
 
             self.settings.extracted_text[output_file] = text
-            for part, notes in copy_notes.items():
-                self._copy_notes[part] = [OutputNote(note, missing=True) for note in notes]
+            # A path published again in this run is described by its last file alone.
+            for part in output_files:
+                if part in copy_notes:
+                    self._copy_notes[part] = [
+                        OutputNote(note, missing=True) for note in copy_notes[part]
+                    ]
+                else:
+                    self._copy_notes.pop(part, None)
             self.settings.comparison_results.append(comparison)
             logger.debug(
                 "Comparison: %sMB -> %sMB (%+.1f%%)",

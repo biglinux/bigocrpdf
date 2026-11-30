@@ -1829,6 +1829,7 @@ msgid "Merge into One PDF"
 msgstr "Tek PDF olarak birleştir"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -1993,7 +1994,9 @@ msgstr ""
 "Yapıştırılan görüntüler en fazla {limit} megapiksel olabilir; bunun yerine "
 "dosyayı açın"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Panodaki görüntü okunamadı"
 
@@ -2290,12 +2293,6 @@ msgstr "Dosya eklenemedi {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Panoda görüntü veya PDF yok"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Yapıştırılan görüntü okunamadı: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3662,16 +3659,16 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "Boş alan belirlenemedi: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "Yeterli disk alanı yok. {needed:.0f} MB gerekli ama yalnızca {free:.0f} MB "
 "mevcut."
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Boş alan belirlenemedi: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

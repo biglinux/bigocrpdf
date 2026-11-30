@@ -166,6 +166,24 @@ def test_regenerated_output_keeps_the_replaced_mode(tmp_path: Path, beside_sourc
     assert target.stat().st_mode & 0o777 == 0o600
 
 
+@pytest.mark.parametrize("mode", (0o200, 0o000))
+def test_output_replacing_an_unreadable_file_is_published(tmp_path: Path, mode: int) -> None:
+    """A replaced output its owner cannot read gives its mode to the new one,
+    which is still synced and published: the finished job is not lost."""
+    target = tmp_path / "scan-ocr.pdf"
+    _write_pdf(target)
+    target.chmod(mode)
+    staged = tmp_path / ".scan-ocr.staged"
+    _write_pdf(staged, pages=2)
+
+    published = publish_ocr_pdfs([(staged, target)], overwrite=True, family_root=target)
+
+    assert published == [target]
+    assert target.stat().st_mode & 0o777 == mode
+    target.chmod(0o600)
+    assert _pdf_page_count(target) == 2
+
+
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
     target = tmp_path / "out.pdf"
     processor = _processor(target)
@@ -233,6 +251,25 @@ def test_unread_pages_publish_with_a_warning(tmp_path: Path) -> None:
         str(target): [OutputNote("Page 2 could not be read: image stream is corrupt", missing=True)]
     }
     assert outputs == [str(target)]
+
+
+def test_replaced_output_drops_its_old_note(tmp_path: Path) -> None:
+    # Two inputs of one name replace the same output; only the last one's notes describe it.
+    target = tmp_path / "out.pdf"
+    processor = _processor(target, overwrite=True)
+
+    def partly_read(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged, pages=2)
+        return ProcessingStats(pages_total=2, pages_processed=2, failed_pages={1: "corrupt"})
+
+    def read_whole(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged, pages=2)
+        return ProcessingStats(pages_total=2, pages_processed=2)
+
+    _run_with_engine(processor, partly_read)
+    _run_with_engine(processor, read_whole)
+
+    assert processor.get_output_notes() == {}
 
 
 def test_split_parts_warn_their_own_pages(tmp_path: Path) -> None:
@@ -864,6 +901,38 @@ def test_same_name_inputs_spare_unrelated_files(
     assert (destination / "x-ocr-1.pdf").read_bytes() == b"unrelated"
 
 
+def test_numbered_output_spares_an_earlier_split_family(tmp_path: Path) -> None:
+    """Overwrite replaces only the name the settings produce: an output that
+    took a ``-N`` name leaves the parts of an earlier output of that name."""
+    destination = tmp_path / "out"
+    destination.mkdir()
+    for index in (1, 2):
+        _write_family_part(destination / f"x-ocr-1-0{index}.pdf", "x-ocr-1.pdf", index, 2)
+    inputs = [tmp_path / "first" / "x.pdf", tmp_path / "second" / "x.pdf"]
+    for source in inputs:
+        source.parent.mkdir()
+        _write_pdf(source)
+    settings = _batch_settings(destination, tmp_path / "txt")
+    settings.overwrite_existing = True
+    settings.display_name = lambda path: Path(path).name
+    processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
+    processor._record_processing_history = MagicMock()
+    processor._setup_processing()
+
+    def succeed(_input: Path, staged: Path, _progress) -> ProcessingStats:
+        _write_pdf(staged)
+        return ProcessingStats(pages_total=1, pages_processed=1)
+
+    engine = MagicMock()
+    engine.process.side_effect = succeed
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
+        published = [processor._process_single_file(str(source))[3] for source in inputs]
+
+    assert published == [[str(destination / "x-ocr.pdf")], [str(destination / "x-ocr-1.pdf")]]
+    assert (destination / "x-ocr-1-01.pdf").exists()
+    assert (destination / "x-ocr-1-02.pdf").exists()
+
+
 def _batch_settings(destination: Path, txt_folder: Path) -> SimpleNamespace:
     return SimpleNamespace(
         destination_folder=str(destination),
@@ -1078,10 +1147,10 @@ def test_racing_writer_moves_whole_batch_to_next_suffix(
         _write_pdf(path)
     real_publish = ocr_document_io.publish_file_exclusively
 
-    def racing_writer_takes_second_name(source: Path, target: Path) -> None:
+    def racing_writer_takes_second_name(source: Path, target: Path, **options: bool) -> None:
         if target == tmp_path / "part_002.pdf":
             target.write_bytes(b"another writer")
-        real_publish(source, target)
+        real_publish(source, target, **options)
 
     monkeypatch.setattr(
         ocr_document_io, "publish_file_exclusively", racing_writer_takes_second_name

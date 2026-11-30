@@ -52,7 +52,7 @@ from bigocrpdf.services.ocr.rotation import (
 )
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import run_confined
+from bigocrpdf.utils.pdf_utils import open_pdf, run_confined
 from bigocrpdf.utils.temp_manager import reserve_output_pdf, staging_directory
 
 
@@ -270,7 +270,7 @@ class MixedContentMixin(OCRJobHost):
         page_modifications = self.config.page_modifications
         if not image_positions and not pdfimages_map:
             logger.info("No images found in PDF. Copying original.")
-            with pikepdf.open(input_pdf) as source_pdf:
+            with open_pdf(input_pdf) as source_pdf:
                 stats.pages_total = len(source_pdf.pages)
                 if page_modifications:
                     _apply_page_modifications(source_pdf, page_modifications)
@@ -286,7 +286,7 @@ class MixedContentMixin(OCRJobHost):
             return stats
 
         missed_pages = set(pdfimages_map.keys()) - set(image_positions.keys())
-        with pikepdf.open(input_pdf) as pdf_scan:
+        with open_pdf(input_pdf) as pdf_scan:
             total_pages = len(pdf_scan.pages)
             render_candidates = _mixed_render_candidates(
                 pdf_scan,
@@ -319,7 +319,7 @@ class MixedContentMixin(OCRJobHost):
                     ocr_worker,
                     1,
                 )
-                with pikepdf.open(input_pdf, allow_overwriting_input=True) as pdf:
+                with open_pdf(input_pdf, allow_overwriting_input=True) as pdf:
                     self._run_mixed_ocr_pass(
                         input_pdf,
                         pdf,

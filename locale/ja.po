@@ -1825,6 +1825,7 @@ msgid "Merge into One PDF"
 msgstr "1つのPDFに統合"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -1990,7 +1991,9 @@ msgstr ""
 "貼り付けられる画像は {limit} メガピクセルまでです。代わりにファイルを開いてく"
 "ださい"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "クリップボードの画像を読み取れませんでした"
 
@@ -2284,12 +2287,6 @@ msgstr "ファイル {} を追加できませんでした: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "クリップボードに画像または PDF がありません"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "貼り付けた画像を読み取れませんでした: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3657,16 +3654,16 @@ msgstr "設定を保存できませんでした。アプリを閉じると失わ
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "空き容量を確認できません: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "ディスク容量が不足しています。{needed:.0f} MB必要ですが、{free:.0f} MBしか利"
 "用できません。"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "空き容量を確認できません: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

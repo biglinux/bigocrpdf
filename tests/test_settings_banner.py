@@ -38,3 +38,29 @@ def test_banner_follows_last_save():
     BigOcrPdfUI.report_settings_saved(ui, True)
 
     page.sync_ui_to_settings.assert_called_once_with()
+
+
+def test_full_width_pages_show_the_banner():
+    banner = Adw.Banner(use_markup=False)
+    retries = []
+    banner.connect("button-clicked", lambda _banner: retries.append(True))
+    ui = SimpleNamespace(settings_banner=banner, window=SimpleNamespace())
+
+    page = BigOcrPdfUI._create_full_width_page_with_header(ui, is_terminal=True)
+    banner.set_title("Your settings were not saved")
+    banner.set_revealed(True)
+
+    [page_banner] = _banners_in(page)
+    assert page_banner.get_revealed()
+    assert page_banner.get_title() == "Your settings were not saved"
+    page_banner.emit("button-clicked")
+    assert retries == [True]
+
+
+def _banners_in(widget) -> list[Adw.Banner]:
+    banners = [widget] if isinstance(widget, Adw.Banner) else []
+    child = widget.get_first_child()
+    while child is not None:
+        banners += _banners_in(child)
+        child = child.get_next_sibling()
+    return banners

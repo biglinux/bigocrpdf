@@ -222,6 +222,7 @@ class _ImageWindow:
         self.image_path = image_path
         self.waiting = waiting
         self.present = MagicMock()
+        self.show_ocr_unavailable_dialog = MagicMock()
         self.made.append(self)
 
     def is_waiting_for_image(self) -> bool:
@@ -232,9 +233,9 @@ class _ImageWindow:
         self.waiting = False
 
 
-def _open_images(paths: list[str], *windows: _ImageWindow) -> None:
+def _open_images(paths: list[str], *windows: _ImageWindow, engine: bool = True) -> None:
     application = SimpleNamespace(
-        ocr_dependency=SimpleNamespace(is_available=True),
+        ocr_dependency=SimpleNamespace(is_available=engine),
         get_windows=MagicMock(return_value=list(windows)),
         on_activate=MagicMock(),
     )
@@ -290,3 +291,13 @@ def test_edit_runs_as_editor_app(arguments: list[str], application_id: str) -> N
 
     assert application.run(["bigocrpdf", *arguments]) == 0
     assert parsed == [application_id]
+
+
+def test_image_app_without_engine_opens_one_window() -> None:
+    """No image can be read: one window explains why, not one alert per image."""
+    _ImageWindow.made = []
+
+    with patch("bigocrpdf.image_application.GLib.idle_add"):
+        _open_images(["/tmp/a.png", "/tmp/b.png", "/tmp/c.png"], engine=False)
+
+    assert [window.image_path for window in _ImageWindow.made] == ["/tmp/a.png"]

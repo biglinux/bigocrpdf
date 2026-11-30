@@ -6,6 +6,7 @@ from pathlib import Path
 
 from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 
 def rotate_pages(doc: PDFDocument, page_indices: list[int], degrees: int) -> bool:
@@ -141,15 +142,13 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
 def _add_image_page(source_file, page_state, new_pdf, opened_pdfs, resources: ExitStack):
     """Append a page of an image file: the file becomes a PDF once per write,
     made as the queue makes it, whose page is then copied like a PDF's."""
-    import pikepdf
-
     from bigocrpdf.utils.image_pages import images_to_pdf
     from bigocrpdf.utils.temp_manager import remove_file
 
     if source_file not in opened_pdfs:
         converted = images_to_pdf([source_file])
         resources.callback(remove_file, converted)
-        opened_pdfs[source_file] = resources.enter_context(pikepdf.open(converted))
+        opened_pdfs[source_file] = resources.enter_context(open_pdf(converted))
     _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources)
 
 
@@ -232,8 +231,7 @@ def _compose_matrices(
 
 
 def _normalized_box(values) -> tuple[float, float, float, float] | None:
-    if values is None or len(values) != 4:
-        return None
+    # Unpacking refuses a missing box, a scalar and a wrong length alike.
     try:
         raw_x0, raw_y0, raw_x1, raw_y1 = (float(value) for value in values)
     except (TypeError, ValueError):
@@ -383,14 +381,23 @@ def _transform_annotation_geometry(new_pdf, page, matrix: tuple[float, ...]) -> 
     def point(x: float, y: float) -> tuple[float, float]:
         return _matrix_point(matrix, x, y)
 
-    def transform_pairs(values) -> pikepdf.Array:
+    def transform_pairs(values) -> pikepdf.Array | None:
+        """The points moved, or None for a value that is not an even list of numbers."""
+        try:
+            numbers = [float(value) for value in values]
+        except (TypeError, ValueError):
+            return None
+        if len(numbers) % 2:
+            return None
         transformed: list[float] = []
-        for index in range(0, len(values), 2):
-            x, y = point(float(values[index]), float(values[index + 1]))
-            transformed.extend((x, y))
+        for x, y in zip(numbers[::2], numbers[1::2], strict=True):
+            transformed.extend(point(x, y))
         return pikepdf.Array(transformed)
 
+    # A malformed entry is kept as stored: the save must not fail on it.
     for annotation in page.get("/Annots", []):
+        if not isinstance(annotation, pikepdf.Dictionary):
+            continue
         rect = annotation.get("/Rect")
         old_rect = _normalized_box(rect)
         if old_rect is not None:
@@ -405,16 +412,16 @@ def _transform_annotation_geometry(new_pdf, page, matrix: tuple[float, ...]) -> 
             annotation.Rect = pikepdf.Array(new_rect)
         for key in ("/QuadPoints", "/Vertices", "/L"):
             values = annotation.get(key)
-            if values is not None and len(values) % 2 == 0:
-                annotation[key] = transform_pairs(values)
+            moved = None if values is None else transform_pairs(values)
+            if moved is not None:
+                annotation[key] = moved
         ink_lists = annotation.get("/InkList")
-        if ink_lists is not None:
-            annotation.InkList = pikepdf.Array(
-                [
-                    transform_pairs(stroke) if len(stroke) % 2 == 0 else pikepdf.Array(stroke)
-                    for stroke in ink_lists
-                ]
-            )
+        if isinstance(ink_lists, pikepdf.Array):
+            strokes = []
+            for stroke in ink_lists:
+                moved = transform_pairs(stroke)
+                strokes.append(stroke if moved is None else moved)
+            annotation.InkList = pikepdf.Array(strokes)
 
 
 def _apply_page_flips(new_pdf, page, page_state: PageState, final_rotation: int) -> None:
@@ -449,12 +456,10 @@ def _apply_page_flips(new_pdf, page, page_state: PageState, final_rotation: int)
 
 def _add_pdf_page(source_file, page_state, new_pdf, opened_pdfs, resources: ExitStack):
     """Copy a PDF page to new_pdf with rotation handling."""
-    import pikepdf
-
     from bigocrpdf.services.ocr.rotation import inherited_rotation
 
     if source_file not in opened_pdfs:
-        opened_pdfs[source_file] = resources.enter_context(pikepdf.open(source_file))
+        opened_pdfs[source_file] = resources.enter_context(open_pdf(source_file))
 
     src_pdf = opened_pdfs[source_file]
     original_idx = page_state.page_number - 1

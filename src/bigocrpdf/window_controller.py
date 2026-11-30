@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
 import gi
@@ -29,7 +28,6 @@ from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 
 if TYPE_CHECKING:
-    from bigocrpdf import OcrDependencyState
     from bigocrpdf.processing_controller import ProcessingController
     from bigocrpdf.services.settings import OcrSettings
     from bigocrpdf.ui.file_selection_manager import FileSelectionManager
@@ -54,8 +52,6 @@ class WindowController:
         ui: BigOcrPdfUI,
         file_manager: FileSelectionManager,
         processing: ProcessingController,
-        ocr_dependency: OcrDependencyState,
-        show_ocr_unavailable: Callable[[], bool],
         welcome_config_path: str,
     ) -> None:
         self.parent = parent
@@ -63,8 +59,6 @@ class WindowController:
         self.ui = ui
         self.file_manager = file_manager
         self.processing = processing
-        self.ocr_dependency = ocr_dependency
-        self._show_ocr_unavailable = show_ocr_unavailable
         self.welcome = WelcomeDialogController(parent, welcome_config_path)
         self.sessions = SessionRecoveryController(parent, settings, ui, processing)
         self.reset = SettingsResetController(
@@ -131,9 +125,6 @@ class WindowController:
     def _on_start_processing_action(self, _action: Gio.SimpleAction, _param) -> None:
         """Handle start processing shortcut (Ctrl+Enter)."""
         if self._is_queue_page() and self.settings.selected_files:
-            if not self.ocr_dependency.is_available:
-                self._show_ocr_unavailable()
-                return
             self.processing.start()
 
     def _on_cancel_processing_action(self, _action: Gio.SimpleAction, _param) -> None:
@@ -231,7 +222,7 @@ class WindowController:
     def _queue_pasted_image(self, encoded: str | OSError) -> None:
         if isinstance(encoded, OSError):
             logger.error("Failed to save clipboard image: %s", encoded)
-            self.ui.show_toast(_("Could not read the pasted image: {error}").format(error=encoded))
+            self.ui.show_toast(_("Could not read the clipboard image"))
             return
 
         def on_queued(queued: int) -> None:

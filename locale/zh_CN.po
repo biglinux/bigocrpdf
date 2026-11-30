@@ -1768,6 +1768,7 @@ msgid "Merge into One PDF"
 msgstr "合并为一个 PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -1929,7 +1930,9 @@ msgstr "剪贴板中未找到图像"
 msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr "粘贴的图像最大为 {limit} 百万像素；请改为打开文件"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "无法读取剪贴板图像"
 
@@ -2215,12 +2218,6 @@ msgstr "添加文件{}失败：{}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "剪贴板中没有图像或 PDF"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "无法读取粘贴的图像：{error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3575,14 +3572,14 @@ msgstr "您的设置未能保存，关闭应用后将丢失：{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "无法确定可用空间：{error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr "磁盘空间不足。需要 {needed:.0f} MB，但仅有 {free:.0f} MB 可用。"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "无法确定可用空间：{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

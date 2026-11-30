@@ -1875,6 +1875,7 @@ msgid "Merge into One PDF"
 msgstr "Unisci in un unico PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -2043,7 +2044,9 @@ msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr ""
 "Le immagini incollate sono limitate a {limit} megapixel; apri invece il file"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Impossibile leggere l'immagine dagli appunti"
 
@@ -2340,12 +2343,6 @@ msgstr "Impossibile aggiungere il file {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Nessuna immagine o PDF negli appunti"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Impossibile leggere l'immagine incollata: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3731,16 +3728,16 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "Impossibile determinare lo spazio libero: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "Spazio su disco insufficiente. Servono {needed:.0f} MB ma solo {free:.0f} MB "
 "disponibili."
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Impossibile determinare lo spazio libero: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

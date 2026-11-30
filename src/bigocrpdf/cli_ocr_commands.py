@@ -415,7 +415,9 @@ def _prepare_selected_pages(input_pdf: Path, output_pdf: Path, pages: list[int])
     """Return a PDF containing exactly the requested 1-indexed pages."""
     import pikepdf
 
-    with pikepdf.open(input_pdf) as source:
+    from bigocrpdf.utils.pdf_utils import open_pdf
+
+    with open_pdf(input_pdf) as source:
         total_pages = len(source.pages)
         invalid_pages = [page for page in pages if page > total_pages]
         if invalid_pages:

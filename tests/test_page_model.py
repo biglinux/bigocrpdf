@@ -4,6 +4,8 @@ from types import SimpleNamespace
 from typing import cast
 from unittest.mock import MagicMock
 
+import pytest
+
 from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
 from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
 from bigocrpdf.ui.pdf_editor.page_operations import (
@@ -160,6 +162,12 @@ class TestPDFDocument:
 
         assert restored.pages == []
         assert restored.total_pages == 0
+
+    @pytest.mark.parametrize("saved", [{"path": "/test.pdf", "pages": [None]}, ["/test.pdf"]])
+    def test_restore_refuses_malformed_state(self, saved: object):
+        # The editor opens a fresh document when a saved state raises TypeError.
+        with pytest.raises(TypeError):
+            PDFDocument.from_dict(saved)
 
     def test_hard_delete_updates_total_pages(self):
         doc = PDFDocument(path="/test.pdf", total_pages=3)

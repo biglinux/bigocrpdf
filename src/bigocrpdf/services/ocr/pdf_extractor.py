@@ -31,7 +31,7 @@ from bigocrpdf.services.ocr.pdf_validation import classify_text_layer
 from bigocrpdf.services.ocr.resource_manager import select_render_dpi_for_page
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_regular_file, open_jpeg_within, run_confined
+from bigocrpdf.utils.pdf_utils import is_regular_file, open_jpeg_within, open_pdf, run_confined
 
 __all__ = [
     "ImagePosition",
@@ -194,8 +194,10 @@ def _record_page_text_operator(state: _PageTextScanState) -> None:
 
 # The graphics state our text layer sets; another producer's OCR layer uses text render mode 3.
 OCR_INVISIBLE_GRAPHICS_STATE = "/GSOcrInvisible"
+# Any PDF number the content parser reads as 3 (03, +3, 3.0); NUL is PDF whitespace.
+_INVISIBLE_RENDER_MODE = rb"(?<![\w.+-])\+?0*3(?:\.0*)?[\s\x00]+Tr\b"
 _INVISIBLE_TEXT_MARK = re.compile(
-    rb"\b3\s+Tr\b|" + re.escape(OCR_INVISIBLE_GRAPHICS_STATE.encode())
+    _INVISIBLE_RENDER_MODE + b"|" + re.escape(OCR_INVISIBLE_GRAPHICS_STATE.encode())
 )
 
 
@@ -216,13 +218,13 @@ def may_hold_invisible_text(raw_content: bytes) -> bool:
 def _page_text_state_from_raw(page: pikepdf.Page) -> tuple[bool, bool]:
     has_visible_text = False
     has_invisible_ocr_text = False
+    marker = OCR_INVISIBLE_GRAPHICS_STATE.encode()
     for raw in _page_raw_content_streams(page):
-        text = raw.decode("latin-1", errors="ignore")
         has_invisible_ocr_text = has_invisible_ocr_text or may_hold_invisible_text(raw)
-        for match in re.finditer(r"BT\b(.*?)ET\b", text, re.DOTALL):
+        for match in re.finditer(rb"BT\b(.*?)ET\b", raw, re.DOTALL):
             block = match.group(1)
-            if re.search(r"\bTj\b|\bTJ\b", block) and not re.search(r"\b3\s+Tr\b", block):
-                has_visible_text = has_visible_text or OCR_INVISIBLE_GRAPHICS_STATE not in text
+            if re.search(rb"\bTj\b|\bTJ\b", block) and not re.search(_INVISIBLE_RENDER_MODE, block):
+                has_visible_text = has_visible_text or marker not in raw
     return has_visible_text, has_invisible_ocr_text
 
 
@@ -286,7 +288,7 @@ def _page_facts(
     """Page sizes, text-rich pages, and which of ``image_objects`` (those
     pdfimages lists, forms included) are JPEGs drawn through a /Decode."""
     facts = _PageFacts({}, set(), set())
-    with pikepdf.open(pdf_path) as pdf:
+    with open_pdf(pdf_path) as pdf:
         for number in image_objects:
             image = pdf.get_object((number, 0))
             if isinstance(image, pikepdf.Stream) and jpeg_decode_map(image):
@@ -362,7 +364,7 @@ def has_native_text(pdf_path: Path) -> bool:
         True if the PDF has visible native text content
     """
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             for page in pdf.pages:
                 if _page_has_visible_text(page):
                     return True
@@ -416,7 +418,7 @@ def get_pages_with_native_text(pdf_path: Path, total_pages: int) -> set[int]:
     """
     pages_with_text: set[int] = set()
     try:
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             for page_num, page in enumerate(pdf.pages, 1):
                 if page_num > total_pages:
                     break
@@ -506,7 +508,7 @@ class PDFImageExtractor:
         """
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        with pikepdf.open(pdf_path) as pdf:
+        with open_pdf(pdf_path) as pdf:
             total_pages = len(pdf.pages)
 
         start_page, end_page = _bounded_page_range(total_pages, page_range)

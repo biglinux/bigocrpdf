@@ -1807,6 +1807,7 @@ msgid "Merge into One PDF"
 msgstr "하나의 PDF로 병합"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -1971,7 +1972,9 @@ msgid "Pasted images are limited to {limit} megapixels; open the file instead"
 msgstr ""
 "붙여넣은 이미지는 {limit}메가픽셀까지만 허용됩니다. 대신 파일을 여십시오"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "클립보드 이미지를 읽을 수 없습니다"
 
@@ -2264,12 +2267,6 @@ msgstr "파일 {} 추가에 실패했습니다: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "클립보드에 이미지나 PDF가 없습니다"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "붙여넣은 이미지를 읽을 수 없습니다: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3632,16 +3629,16 @@ msgstr "설정을 저장하지 못했으며 앱을 닫으면 사라집니다: {e
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "여유 공간을 확인할 수 없습니다: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "디스크 공간이 부족합니다. {needed:.0f} MB 필요하지만 {free:.0f} MB만 사용 가"
 "능합니다."
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "여유 공간을 확인할 수 없습니다: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

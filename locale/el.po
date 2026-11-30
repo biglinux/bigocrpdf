@@ -1877,6 +1877,7 @@ msgid "Merge into One PDF"
 msgstr "Συγχώνευση σε ένα PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -2046,7 +2047,9 @@ msgstr ""
 "Οι επικολλημένες εικόνες περιορίζονται στα {limit} megapixel. Ανοίξτε "
 "καλύτερα το αρχείο"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Δεν ήταν δυνατή η ανάγνωση της εικόνας από το πρόχειρο"
 
@@ -2344,12 +2347,6 @@ msgstr "Αποτυχία προσθήκης αρχείου {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Δεν υπάρχει εικόνα ή PDF στο πρόχειρο"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Δεν ήταν δυνατή η ανάγνωση της επικολλημένης εικόνας: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3744,16 +3741,16 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "Δεν είναι δυνατός ο προσδιορισμός του ελεύθερου χώρου: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "Δεν υπάρχει αρκετός χώρος στο δίσκο. Χρειάζονται {needed:.0f} MB αλλά μόνο "
 "{free:.0f} MB διαθέσιμα."
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Δεν είναι δυνατός ο προσδιορισμός του ελεύθερου χώρου: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

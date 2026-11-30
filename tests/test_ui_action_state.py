@@ -5,11 +5,11 @@ import re
 import threading
 import time
 from pathlib import Path
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
 import pytest
-from gi.repository import GLib
+from gi.repository import Adw, GLib
 from PIL import Image
 
 from bigocrpdf import OcrDependencyState
@@ -42,8 +42,7 @@ _OCR_UNAVAILABLE = OcrDependencyState(
 
 
 def _make_window_controller(
-    page_name: str = "main_view",
-    ocr_dependency: OcrDependencyState = _OCR_AVAILABLE,
+    page_name: str = "main_view", processing: object | None = None
 ) -> WindowController:
     parent = MagicMock()
     settings = MagicMock()
@@ -55,9 +54,7 @@ def _make_window_controller(
         settings=settings,
         ui=ui,
         file_manager=MagicMock(),
-        processing=MagicMock(),
-        ocr_dependency=ocr_dependency,
-        show_ocr_unavailable=MagicMock(),
+        processing=processing or MagicMock(),
         welcome_config_path="",
     )
 
@@ -327,9 +324,22 @@ def test_queue_shortcuts_and_drop_follow_main_stack(page_name, is_queue_page):
     assert bool(drop_action & Gdk.DragAction.COPY) is is_queue_page
 
 
+def _unavailable_processing() -> SimpleNamespace:
+    """Processing whose start makes its own engine check, the engine missing."""
+    processing = SimpleNamespace(
+        ocr_dependency=_OCR_UNAVAILABLE,
+        _show_ocr_unavailable=MagicMock(),
+        _get_settings_from_ui=MagicMock(),
+        _validate_ocr_settings=MagicMock(),
+        ocr_processor=MagicMock(),
+    )
+    processing.start = MethodType(ProcessingController.start, processing)
+    return processing
+
+
 def test_unavailable_engine_keeps_start_action_enabled():
     actions = {name: MagicMock() for name in _WINDOW_ACTION_NAMES}
-    controller = _make_window_controller(ocr_dependency=_OCR_UNAVAILABLE)
+    controller = _make_window_controller(processing=_unavailable_processing())
     controller.parent.lookup_action.side_effect = actions.get
 
     controller.sync_for_page()
@@ -340,12 +350,13 @@ def test_unavailable_engine_keeps_start_action_enabled():
 
 
 def test_unavailable_start_shortcut_reports_cause_without_starting():
-    controller = _make_window_controller(ocr_dependency=_OCR_UNAVAILABLE)
+    processing = _unavailable_processing()
+    controller = _make_window_controller(processing=processing)
 
     controller._on_start_processing_action(MagicMock(), None)
 
-    controller._show_ocr_unavailable.assert_called_once_with()
-    controller.processing.start.assert_not_called()
+    processing._show_ocr_unavailable.assert_called_once_with()
+    processing.ocr_processor.process_with_api.assert_not_called()
 
 
 def test_clear_file_queue_repaints_even_when_the_model_was_already_empty():
@@ -569,7 +580,7 @@ def test_unwritable_pasted_image_queues_nothing():
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     controller.ui.dialogs_manager.queue_images_as_pdfs.assert_not_called()
-    controller.ui.show_toast.assert_called_once_with("Could not read the pasted image: disk full")
+    controller.ui.show_toast.assert_called_once_with("Could not read the clipboard image")
 
 
 def _paste(controller: WindowController, step: str) -> None:
@@ -707,7 +718,7 @@ def test_failed_reset_leaves_banner_alone():
 def test_full_width_header_uses_system_decoration_layout():
     header = MagicMock()
     toolbar = MagicMock()
-    controller = SimpleNamespace(window=SimpleNamespace())
+    controller = SimpleNamespace(window=SimpleNamespace(), settings_banner=Adw.Banner())
 
     with (
         patch("bigocrpdf.ui.window_ui.Adw.HeaderBar", return_value=header),
@@ -759,7 +770,7 @@ def test_conclusion_back_icon_is_decorative():
     header = MagicMock()
     toolbar = MagicMock()
     back_box = MagicMock()
-    controller = SimpleNamespace(window=SimpleNamespace())
+    controller = SimpleNamespace(window=SimpleNamespace(), settings_banner=Adw.Banner())
 
     with (
         patch("bigocrpdf.ui.window_ui.Adw.HeaderBar", return_value=header),

@@ -29,7 +29,7 @@ dependencies = [
     "pycairo>=1.20.0",
     # The OCR engine, ppocr-native, is an executable from its own package.
     # PDF processing
-    "pikepdf>=10.0.0",
+    "pikepdf>=10.14.0",
     "reportlab>=4.0.0",
     # Image processing
     "opencv-python>=5.0.0",
@@ -119,6 +119,8 @@ logger-objects = ["bigocrpdf.utils.logger.logger"]
 "os.rename".msg = "Publish files through bigocrpdf.utils.durable_writes, which keeps a replaced file's mode."
 "subprocess.run".msg = "Run Poppler tools through bigocrpdf.utils.pdf_utils.run_confined; any other program needs its reason on the line."
 "subprocess.check_output".msg = "Run Poppler tools through bigocrpdf.utils.pdf_utils.run_confined; any other program needs its reason on the line."
+"pikepdf.open".msg = "Open a PDF file through bigocrpdf.utils.pdf_utils.open_pdf, which reads a name that is not UTF-8; a stream needs its reason on the line."
+"pikepdf.Pdf.open".msg = "Open a PDF file through bigocrpdf.utils.pdf_utils.open_pdf, which reads a name that is not UTF-8; a stream needs its reason on the line."
 "subprocess.call".msg = "Run Poppler tools through bigocrpdf.utils.pdf_utils.run_confined; any other program needs its reason on the line."
 
 [tool.ruff.lint.per-file-ignores]

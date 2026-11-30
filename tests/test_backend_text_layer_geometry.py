@@ -176,8 +176,10 @@ def _nest_in_forms(pdf: pikepdf.Pdf, depth: int) -> None:
     """Draw the first page's image through ``depth`` forms, each drawing the next."""
     page = pdf.pages[0]
     resources = page["/Resources"]
+    content = page["/Contents"].read_bytes()
     for _level in range(depth):
-        form = pdf.make_stream(b"/Fm0 Do")
+        form = pdf.make_stream(content)
+        content = b"/Fm0 Do"
         form["/Type"] = pikepdf.Name.XObject
         form["/Subtype"] = pikepdf.Name.Form
         form["/BBox"] = [0, 0, 200, 100]
@@ -185,6 +187,35 @@ def _nest_in_forms(pdf: pikepdf.Pdf, depth: int) -> None:
         resources = pikepdf.Dictionary({"/XObject": pikepdf.Dictionary({"/Fm0": form})})
     page["/Resources"] = resources
     page["/Contents"] = pdf.make_stream(b"/Fm0 Do")
+
+
+def test_shared_form_read_once(tmp_path: Path, monkeypatch) -> None:
+    """A form drawn many times is read once per page: a crafted chain of
+    forms, each drawing the next three times, costs one read per form."""
+    pdf_path = tmp_path / "shared.pdf"
+    pdf = pikepdf.Pdf.new()
+    _add_image_page(pdf, (0, 0, 200, 100))
+    page = pdf.pages[0]
+    page["/Contents"] = pdf.make_stream(b"q 200 0 0 100 0 0 cm /Im0 Do Q")
+    _nest_in_forms(pdf, 10)
+    for form in _forms_drawn_by(page["/Resources"])[:-1]:
+        form.write(b"/Fm0 Do " * 3)
+    pdf.save(pdf_path)
+    reads = Mock(wraps=pikepdf.parse_content_stream)
+    monkeypatch.setattr(pikepdf, "parse_content_stream", reads)
+
+    assert geometry._extract_image_placements_from_pdf(pdf_path) == [
+        ((0.0, 0.0, 200.0, 100.0), (False, 0))
+    ]
+    assert reads.call_count == 11
+
+
+def _forms_drawn_by(resources: pikepdf.Dictionary) -> list[pikepdf.Stream]:
+    forms = []
+    while "/Fm0" in resources.get("/XObject", {}):
+        forms.append(resources["/XObject"]["/Fm0"])
+        resources = forms[-1]["/Resources"]
+    return forms
 
 
 @pytest.mark.parametrize(

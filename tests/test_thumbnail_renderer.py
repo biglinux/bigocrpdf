@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock
 
+import pytest
 from gi.repository import Gdk, Gtk
 
 from bigocrpdf.ui.pdf_editor import thumbnail_renderer
@@ -83,6 +84,36 @@ def test_duplicate_thumbnail_requests_share_render_and_notify_every_waiter(
     worker, args = pool.submissions[0]
     worker(*args)
     assert received == [("first", rendered), ("second", rendered)]
+
+
+def test_failing_waiter_spares_the_others(monkeypatch, tmp_path: Path) -> None:
+    renderer, pool = _renderer_with_recording_pool(monkeypatch)
+    pdf_path = tmp_path / "document.pdf"
+    pdf_path.write_bytes(b"%PDF-1.7\n")
+    rendered = object()
+    received: list[object] = []
+    main_loop: list[tuple[Callable[..., Any], tuple[Any, ...]]] = []
+
+    def failing_waiter(_pixbuf: object) -> None:
+        raise RuntimeError("waiter failed")
+
+    monkeypatch.setattr(renderer, "_render_pdf_page_pdftoppm", lambda *_args: rendered)
+    monkeypatch.setattr(
+        thumbnail_renderer.GLib,
+        "idle_add",
+        lambda callback, *args: main_loop.append((callback, args)),
+    )
+
+    renderer.render_page_thumbnail_async(str(pdf_path), 0, failing_waiter)
+    renderer.render_page_thumbnail_async(str(pdf_path), 0, received.append)
+    worker, args = pool.submissions[0]
+    worker(*args)
+
+    [(deliver, delivery)] = main_loop
+    with pytest.raises(ExceptionGroup) as raised:
+        deliver(*delivery)
+    assert received == [rendered]
+    assert [str(error) for error in raised.value.exceptions] == ["waiter failed"]
 
 
 def test_thumbnail_cache_key_changes_when_document_is_replaced(monkeypatch, tmp_path: Path) -> None:
@@ -534,3 +565,34 @@ def test_menu_key_on_a_focused_page_opens_its_menu() -> None:
 
     assert handled
     page.popup_context_menu.assert_called_once_with()
+
+
+def test_cancelled_render_never_hangs_on_a_lingering_sandbox() -> None:
+    """A child that ignores SIGTERM and leaves a grandchild holding its output,
+    as bwrap's init can when killed during setup, is killed with it in bounded time."""
+    import subprocess
+    import time
+
+    from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRenderer
+
+    process = subprocess.Popen(
+        ["sh", "-c", 'trap "" TERM; sleep 300 & echo $!; wait'],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    assert process.stdout is not None
+    grandchild = int(process.stdout.readline())
+
+    started = time.monotonic()
+    ThumbnailRenderer._terminate_and_reap(process)
+
+    assert time.monotonic() - started < 5
+    assert process.returncode is not None
+    time.sleep(0.2)
+    try:
+        state = (
+            Path(f"/proc/{grandchild}/stat").read_text(encoding="ascii").split(")")[1].split()[0]
+        )
+    except FileNotFoundError:
+        state = "gone"
+    assert state in ("gone", "Z")

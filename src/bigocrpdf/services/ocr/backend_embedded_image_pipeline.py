@@ -43,6 +43,7 @@ from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
 from bigocrpdf.utils.decoding_child import as_page_mode
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import open_pdf
 
 
 class BackendEmbeddedImagePipelineMixin(OCRJobHost):
@@ -147,7 +148,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 ocr_worker,
                 1,
             )
-            with pikepdf.open(merged_pdf_path, allow_overwriting_input=True) as pdf:
+            with open_pdf(merged_pdf_path, allow_overwriting_input=True) as pdf:
                 self._ocr_native_text_page_image_overlays(
                     pdf, pages_to_process, ocr_worker, stats, progress_callback
                 )

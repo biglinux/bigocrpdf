@@ -86,10 +86,9 @@ class ConclusionExportMixin(ConclusionPageState):
     def _show_odf_file_dialog(self, file_path: str, include_images: bool, open_after: bool) -> None:
         """Show the OpenDocument destination picker."""
         base_name = os.path.splitext(os.path.basename(file_path))[0]
-        suffix = "_fmt_img" if include_images else "_fmt"
         self._show_export_file_dialog(
             title=_("Export to OpenDocument"),
-            initial_name=f"{base_name}{suffix}.odt",
+            initial_name=f"{base_name}.odt",
             initial_folder=os.path.dirname(file_path),
             filter_name=_("OpenDocument Text (*.odt)"),
             patterns=("*.odt",),
@@ -567,6 +566,10 @@ class ConclusionExportMixin(ConclusionPageState):
         dialog = Gtk.FileDialog.new()
         dialog.set_title(_("Choose destination folder"))
         dialog.set_modal(True)
+        # The folder the selected outputs share, as the single-file exports propose theirs.
+        dialog.set_initial_folder(
+            Gio.File.new_for_path(os.path.commonpath([os.path.dirname(path) for path in files]))
+        )
 
         def _on_folder_chosen(d: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
             try:

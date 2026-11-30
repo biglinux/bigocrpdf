@@ -14,7 +14,7 @@ from gi.repository import Gio, GLib, Gtk
 
 from bigocrpdf.utils.i18n import _, describe_error
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_image_file, is_regular_file, run_confined
+from bigocrpdf.utils.pdf_utils import is_image_file, is_regular_file, open_pdf, run_confined
 
 if TYPE_CHECKING:
     from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
@@ -348,7 +348,7 @@ def _shows_stored_image(source: str, page_num: int) -> bool:
     from bigocrpdf.services.ocr.rotation import inherited_rotation
 
     try:
-        with pikepdf.open(source) as pdf:
+        with open_pdf(source) as pdf:
             page = pdf.pages[page_num - 1]
             if inherited_rotation(page) % 360:
                 return False

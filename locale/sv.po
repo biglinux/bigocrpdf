@@ -1857,6 +1857,7 @@ msgid "Merge into One PDF"
 msgstr "Slå samman till en PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
@@ -2026,7 +2027,9 @@ msgstr ""
 "Inklistrade bilder är begränsade till {limit} megapixel; öppna filen i "
 "stället"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Det gick inte att läsa bilden från urklipp"
 
@@ -2320,12 +2323,6 @@ msgstr "Misslyckades med att lägga till fil {}: {}"
 #: src/bigocrpdf/window_controller.py
 msgid "No image or PDF in the clipboard"
 msgstr "Ingen bild eller PDF i urklipp"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "Could not read the pasted image: {error}"
-msgstr "Det gick inte att läsa den inklistrade bilden: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -3703,16 +3700,16 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
-msgid "Cannot determine free space: {error}"
-msgstr "Det går inte att avgöra ledigt utrymme: {error}"
-
-#: src/bigocrpdf/utils/temp_manager.py
-#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
 "Inte tillräckligt med diskutrymme. Behöver {needed:.0f} MB men bara "
 "{free:.0f} MB tillgängligt."
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Det går inte att avgöra ledigt utrymme: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

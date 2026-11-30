@@ -74,7 +74,8 @@ def _clamp_skew(angle: float) -> float:
 def _rotate_skew(img: np.ndarray, angle: float) -> np.ndarray:
     """Rotate by a measured skew, never past the clamp.
 
-    Every deskew rotation goes through here: the measurements admit up to 15°.
+    Every deskew turn is clamped, here and in ``_skew_turn_matrix``: the
+    measurements admit up to 15°.
     """
     return rotate_image(img, _clamp_skew(angle))
 

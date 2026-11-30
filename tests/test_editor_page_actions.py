@@ -756,3 +756,40 @@ def test_a_closing_editor_takes_no_shortcut_edits(closing) -> None:
 
     owner._page_grid.toggle_ocr_for_selected.assert_not_called()
     owner._undo.assert_not_called()
+
+
+def test_editor_banners_are_announced_once() -> None:
+    """Saved, refused paste and split notices reach a screen reader; the busy
+    banner coming back after one is not announced again."""
+    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+
+    editor: Any = SimpleNamespace(
+        _notification_timer_id=None,
+        _notification_icon=MagicMock(),
+        _notification_label=MagicMock(),
+        _notification_box=Gtk.Box(),
+        _notification_revealer=MagicMock(),
+        _busy_message="Saving…",
+        announce=MagicMock(),
+    )
+    editor._show_notification = lambda *args, **kwargs: PDFEditorWindow._show_notification(
+        editor, *args, **kwargs
+    )
+
+    PDFEditorWindow._show_info(editor, "Saved: a.pdf", timeout=0)
+    PDFEditorWindow._hide_notification(editor)
+
+    assert [entry.args[0] for entry in editor.announce.call_args_list] == ["Saved: a.pdf"]
+
+
+def test_unreadable_added_image_is_named_plainly() -> None:
+    from bigocrpdf.utils.image_pages import UnreadableImageError
+
+    owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
+    error = UnreadableImageError("/x/broken.png: 'cannot identify image file <_io.BytesIO>'")
+
+    EditorPageActionsMixin._add_counted_pages(
+        owner, owner._document, [("/x/broken.png", error)], "added", None
+    )
+
+    owner._show_error.assert_called_once_with("Could not read the image broken.png")

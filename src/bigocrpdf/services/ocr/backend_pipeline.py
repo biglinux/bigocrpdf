@@ -41,6 +41,7 @@ from bigocrpdf.services.ocr.rotation import (
 from bigocrpdf.services.pdf_operations import page_groups_within_size
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import open_pdf
 from bigocrpdf.utils.temp_manager import reserve_output_pdf, staging_directory
 
 # Catalog entries that address the source's pages, by reference or by index,
@@ -387,7 +388,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         if self.config.page_layout != "default":
             from bigocrpdf.utils.pdf_utils import set_root_page_layout
 
-            with pikepdf.open(merged_pdf) as pdf:
+            with open_pdf(merged_pdf) as pdf:
                 remove_pdfa_claim(pdf)
                 set_root_page_layout(pdf, self.config.page_layout)
                 pdf.save(output_pdf)
@@ -400,7 +401,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             note = _("Saved as a regular PDF, not PDF/A: {reason}")
             if not parts:
                 # Only a file published as the input was keeps the input's claim.
-                with pikepdf.open(output_pdf) as published:
+                with open_pdf(output_pdf) as published:
                     if published.open_metadata().get("pdfaid:part"):
                         note = _(
                             "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
@@ -427,7 +428,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             progress_callback(92, 100, _("Splitting PDF by size limit..."))
 
         parts: list[Path] = []
-        with pikepdf.open(output_pdf) as source_pdf:
+        with open_pdf(output_pdf) as source_pdf:
             if len(source_pdf.pages) <= 1:
                 logger.info(
                     f"PDF has only 1 page ({output_pdf.stat().st_size / 1024 / 1024:.1f} MB), "

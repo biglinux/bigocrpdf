@@ -17,7 +17,7 @@ import stat
 import tempfile
 import time
 import weakref
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from pathlib import Path
 
 from bigocrpdf.utils.logger import logger
@@ -59,26 +59,33 @@ def _nearest_existing_folder(path: str | Path) -> Path:
     return folder
 
 
-def check_disk_space(path: str | Path, needed_bytes: int) -> tuple[bool, str]:
-    """Check whether the folder *path*, or its nearest existing parent, has at
-    least *needed_bytes* free.
+def check_disk_space(needs: Mapping[str, int]) -> tuple[bool, str]:
+    """Check whether each filesystem has room for the bytes *needs* puts in
+    its folders (or their nearest existing parents), summed per filesystem.
 
     Returns:
         (ok, message); *ok* is False when space is insufficient or cannot be measured.
     """
     from bigocrpdf.utils.i18n import _, describe_error
 
+    needed_by_device: dict[int, tuple[Path, int]] = {}
     try:
-        stats = os.statvfs(_nearest_existing_folder(path))
+        for path, needed in needs.items():
+            folder = _nearest_existing_folder(path)
+            device = os.stat(folder).st_dev
+            measured, total = needed_by_device.get(device, (folder, 0))
+            needed_by_device[device] = (measured, total + needed)
+        for folder, needed_bytes in needed_by_device.values():
+            stats = os.statvfs(folder)
+            free = stats.f_bavail * stats.f_frsize
+            if free < needed_bytes:
+                needed_mb = needed_bytes / (1024 * 1024)
+                free_mb = free / (1024 * 1024)
+                return False, _(
+                    "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
+                ).format(needed=needed_mb, free=free_mb)
     except OSError as error:
         return False, _("Cannot determine free space: {error}").format(error=describe_error(error))
-    free = stats.f_bavail * stats.f_frsize
-    if free < needed_bytes:
-        needed_mb = needed_bytes / (1024 * 1024)
-        free_mb = free / (1024 * 1024)
-        return False, _(
-            "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
-        ).format(needed=needed_mb, free=free_mb)
     return True, ""
 
 

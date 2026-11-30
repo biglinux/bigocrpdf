@@ -246,6 +246,12 @@ class, function, constructor, method, property or enumeration member
 introduced after `_MIN_GTK_VERSION` or `_MIN_ADW_VERSION` in
 `bigocrpdf/__init__.py`.
 
+pikepdf is the exception: the code needs 10.14 (its exception hierarchy under
+`PikepdfError`, `Page.rotation`, image masks applied by `as_pil_image`), and
+Ubuntu 26.04 ships 10.3, so an install there takes pikepdf from PyPI and the
+AppImage will bundle it. The floor in `pyproject.toml` is the oldest release
+the whole test suite passes on.
+
 Every symbolic icon the interface references is bundled as a `hicolor` theme
 under `src/bigocrpdf/resources/icontheme/`, which `utils/icons.py` appends to the
 icon search path during application startup. Every theme's lookup chain ends at

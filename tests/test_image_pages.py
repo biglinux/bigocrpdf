@@ -172,6 +172,18 @@ def test_mirrored_jpeg_page_is_decoded_upright(tmp_path: Path) -> None:
     assert _close(_quadrant_colors(rendered), _quadrant_colors(shown))
 
 
+def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path) -> None:
+    # Viewers show a photo whose Exif block does not parse as stored; so does the page.
+    photo = tmp_path / "damaged-exif.jpg"
+    Image.new("RGB", (80, 40), (220, 30, 30)).save(
+        photo, "JPEG", dpi=(300, 300), exif=b"Exif\x00\x00NOT-TIFF-HEADER"
+    )
+    output = images_to_pdf([str(photo)])
+
+    with pikepdf.open(output) as pdf:
+        assert [float(value) for value in pdf.pages[0].MediaBox] == [0, 0, 19.2, 9.6]
+
+
 def test_jpeg_over_budget_keeps_its_data_on_a_reduced_page(tmp_path, monkeypatch) -> None:
     # A model of a 200 MP phone photo against the 128 MP page budget.
     monkeypatch.setattr(image_pages, "MAX_PAGE_PIXELS", 1_000)

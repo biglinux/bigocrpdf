@@ -88,3 +88,13 @@ def test_history_names_generated_input_original() -> None:
     )
 
     assert history.add_entry.call_args.kwargs["input_path"] == "/photos/receipt.png"
+
+
+def test_history_shows_an_entry_whose_time_glib_cannot_hold() -> None:
+    entry = HistoryEntry(input_path="/scans/far.pdf", output_path="", timestamp=1e15)
+
+    dialog = present_history(Gtk.Window(), [entry])
+
+    [row] = _rows(dialog)
+    assert row.get_title() == "far.pdf"
+    dialog.force_close()
