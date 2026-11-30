@@ -34,14 +34,14 @@ class TestPageState:
 
     def test_rotate_right(self):
         ps = PageState(page_number=1)
-        ps.rotate_right()
+        ps.rotate(90)
         assert ps.rotation == 90
-        ps.rotate_right()
+        ps.rotate(90)
         assert ps.rotation == 180
 
     def test_rotate_left(self):
         ps = PageState(page_number=1)
-        ps.rotate_left()
+        ps.rotate(-90)
         assert ps.rotation == 270
 
     def test_rotate_degrees(self):
@@ -56,7 +56,7 @@ class TestPageState:
             flip_vertical=False,
         )
 
-        ps.rotate_right()
+        ps.rotate(90)
 
         assert ps.rotation == 90
         assert ps.flip_horizontal is False

@@ -29,6 +29,7 @@ mapfile -d '' sources < <(find src/bigocrpdf usr/share/nautilus-python/extension
 xgettext \
 	--language=Python \
 	--from-code=UTF-8 \
+	--add-location=file \
 	--keyword=_ \
 	--keyword=N_ \
 	--keyword=ngettext:1,2 \

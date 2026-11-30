@@ -149,18 +149,6 @@ def test_rejected_clipboard_texture_removes_owned_png() -> None:
     remove_file.assert_called_once_with("/tmp/paste.png")
 
 
-def test_clipboard_uri_stream_closes_when_data_is_missing() -> None:
-    owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
-    clipboard = MagicMock()
-    stream = MagicMock()
-    stream.read_bytes.return_value.get_data.return_value = None
-    clipboard.read_finish.return_value = (stream, "text/uri-list")
-
-    EditorPageActionsMixin._on_editor_clipboard_uris_ready(owner, clipboard, MagicMock())
-
-    stream.close.assert_called_once_with(None)
-
-
 def test_move_at_document_boundary_does_not_record_snapshot() -> None:
     document = PDFDocument(path="source.pdf", total_pages=2)
     owner = _owner(document, selected={0})

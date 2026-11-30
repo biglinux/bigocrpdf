@@ -1,8 +1,4 @@
-"""Bi-level image analysis and binarization for JBIG2/CCITT compression.
-
-Detects whether a processed image is suitable for 1-bit compression
-(JBIG2 or CCITT Group 4) and performs binarization when appropriate.
-"""
+"""Binarization of page images for JBIG2/CCITT Group 4 compression."""
 
 import logging
 
@@ -10,49 +6,6 @@ import cv2
 import numpy as np
 
 logger = logging.getLogger(__name__)
-
-# Minimum ratio of near-black + near-white pixels to consider bilevel
-_DEFAULT_BILEVEL_THRESHOLD = 0.95
-
-# Pixel intensity margins for "near black" and "near white"
-_DARK_CUTOFF = 30
-_LIGHT_CUTOFF = 225
-
-
-def is_bilevel_candidate(
-    img: np.ndarray,
-    threshold: float = _DEFAULT_BILEVEL_THRESHOLD,
-) -> bool:
-    """Check if an image is essentially bi-level (suitable for JBIG2/CCITT).
-
-    An image is considered bilevel when the vast majority of its pixels
-    are near-black or near-white, which is typical of scanned text
-    documents, forms, and line art.
-
-    Args:
-        img: OpenCV image (BGR or grayscale).
-        threshold: Minimum ratio of near-black + near-white pixels (0-1).
-            Default 0.95 is conservative to avoid quality loss.
-
-    Returns:
-        True if the image is a good bilevel candidate.
-    """
-    if img.size == 0:
-        return False
-
-    gray = _to_grayscale(img)
-
-    near_black = int(np.count_nonzero(gray < _DARK_CUTOFF))
-    near_white = int(np.count_nonzero(gray > _LIGHT_CUTOFF))
-    total = gray.size
-
-    bilevel_ratio = (near_black + near_white) / total
-    logger.debug(
-        "Bilevel analysis: %.1f%% near-black/white (threshold=%.0f%%)",
-        bilevel_ratio * 100,
-        threshold * 100,
-    )
-    return bilevel_ratio >= threshold
 
 
 def binarize(img: np.ndarray) -> np.ndarray:

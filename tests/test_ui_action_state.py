@@ -391,15 +391,12 @@ def test_paste_shortcut_does_not_read_clipboard_outside_queue(page_name):
 
 
 def test_pending_clipboard_read_cannot_mutate_queue_after_page_transition():
-    clipboard = MagicMock()
-    result = MagicMock()
     controller = _make_window_controller("terminal")
-    controller._read_clipboard_uri_text = MagicMock(return_value="file:///tmp/queued.pdf")
+    controller._add_clipboard_supported_files = MagicMock()
 
-    with patch("bigocrpdf.window_controller.parse_clipboard_file_paths") as parse_paths:
-        controller._on_clipboard_uris_ready(clipboard, result)
+    controller._on_clipboard_files_ready(["/tmp/queued.pdf"], False)
 
-    parse_paths.assert_not_called()
+    controller._add_clipboard_supported_files.assert_not_called()
 
 
 def test_clipboard_texture_discards_png_after_conversion_failure():
@@ -431,17 +428,12 @@ def test_clipboard_texture_discards_png_after_conversion_failure():
 
 def test_clipboard_uri_toast_reports_only_files_actually_queued():
     controller = _make_window_controller()
-    controller._read_clipboard_uri_text = MagicMock(return_value="clipboard payload")
     controller._supported_clipboard_files = MagicMock(
         return_value=["one.pdf", "duplicate.pdf", "scan.png"]
     )
     controller._add_clipboard_supported_files = MagicMock(return_value=1)
 
-    with patch(
-        "bigocrpdf.window_controller.parse_clipboard_file_paths",
-        return_value=["one.pdf", "duplicate.pdf", "scan.png"],
-    ):
-        controller._on_clipboard_uris_ready(MagicMock(), MagicMock())
+    controller._on_clipboard_files_ready(["one.pdf", "duplicate.pdf", "scan.png"], False)
 
     controller.ui.update_file_info.assert_called_once_with()
     controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
@@ -484,17 +476,6 @@ def test_clipboard_png_is_removed_when_writing_it_fails():
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     remove_file.assert_called_once_with("/tmp/paste.png")
-
-
-def test_clipboard_uri_stream_closes_when_data_is_missing():
-    clipboard = MagicMock()
-    stream = MagicMock()
-    stream.read_bytes.return_value.get_data.return_value = None
-    clipboard.read_finish.return_value = (stream, "text/uri-list")
-    controller = _make_window_controller()
-
-    assert controller._read_clipboard_uri_text(clipboard, MagicMock()) is None
-    stream.close.assert_called_once_with(None)
 
 
 def test_clipboard_file_parser_rejects_remote_file_authority(tmp_path):

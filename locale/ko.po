@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-07 01:57-0300\n"
+"POT-Creation-Date: 2026-11-22 23:13-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Korean\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/bigocrpdf/__init__.py:103
+#: src/bigocrpdf/__init__.py
 #, python-brace-format
 msgid ""
 "The OCR engine, {worker}, is not installed, or its model files are missing "
@@ -26,73 +26,73 @@ msgid ""
 msgstr ""
 "OCR 엔진 {worker}이(가) 설치되어 있지 않거나 {path}에 모델 파일이 없습니다."
 
-#: src/bigocrpdf/application.py:54 src/bigocrpdf/cli_parser.py:79
-#: src/bigocrpdf/config.py:84 src/bigocrpdf/image_application.py:50
+#: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
+#: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
 msgstr "버전 정보를 표시하고 종료합니다."
 
-#: src/bigocrpdf/application.py:62 src/bigocrpdf/config.py:96
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
 msgid "Open files directly in the PDF editor"
 msgstr "PDF 편집기에서 직접 파일 열기"
 
-#: src/bigocrpdf/application.py:72 src/bigocrpdf/config.py:86
-#: src/bigocrpdf/image_application.py:60
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
+#: src/bigocrpdf/image_application.py
 msgid "Enable debug mode"
 msgstr "디버그 모드 활성화"
 
-#: src/bigocrpdf/application.py:80 src/bigocrpdf/config.py:87
-#: src/bigocrpdf/image_application.py:68
+#: src/bigocrpdf/application.py src/bigocrpdf/config.py
+#: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "자세한 출력 활성화"
 
-#: src/bigocrpdf/application.py:239
+#: src/bigocrpdf/application.py
 msgid "Application started successfully"
 msgstr "애플리케이션이 시작되었습니다."
 
-#: src/bigocrpdf/application.py:242
+#: src/bigocrpdf/application.py
 msgid "Error activating application"
 msgstr "애플리케이션 활성화 중 오류가 발생했습니다"
 
-#: src/bigocrpdf/application.py:244
+#: src/bigocrpdf/application.py
 msgid "Error starting application"
 msgstr "애플리케이션 시작 오류"
 
-#: src/bigocrpdf/application.py:337
+#: src/bigocrpdf/application.py
 msgid "PDF Editor - Combined PDF"
 msgstr "PDF 편집기 - 병합된 PDF"
 
-#: src/bigocrpdf/application.py:340
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "결합된 PDF({count}개 파일)"
 
-#: src/bigocrpdf/application.py:382
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Added {count} file from command line"
 msgid_plural "Added {count} files from command line"
 msgstr[0] "명령줄에서 {count}개 파일을 추가했습니다."
 
-#: src/bigocrpdf/application.py:419
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count}개 파일을 열었습니다."
 
-#: src/bigocrpdf/application.py:428
+#: src/bigocrpdf/application.py
 msgid "Error opening files"
 msgstr "파일을 여는 중 오류가 발생했습니다"
 
-#: src/bigocrpdf/application.py:434 src/bigocrpdf/services/settings.py:510
+#: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Unsupported file type: {0}"
 msgstr "지원하지 않는 파일 유형: {0}"
 
-#: src/bigocrpdf/application.py:438 src/bigocrpdf/ui/image_ocr_window.py:333
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Unsupported file format"
 msgstr "지원되지 않는 파일 형식"
 
-#: src/bigocrpdf/application.py:440
+#: src/bigocrpdf/application.py
 #, python-brace-format
 msgid ""
 "{files}\n"
@@ -105,81 +105,78 @@ msgstr ""
 "Big OCR PDF는 PDF 문서와 PNG, JPEG, WebP, BMP, TIFF, AVIF 이미지를 열 수 있습"
 "니다."
 
-#: src/bigocrpdf/application.py:444 src/bigocrpdf/processing_controller.py:464
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:177
-#: src/bigocrpdf/ui/text_viewer_controller.py:221
-#: src/bigocrpdf/ui/text_viewer_controller.py:223
-#: src/bigocrpdf/ui/widgets.py:115
+#: src/bigocrpdf/application.py src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Close"
 msgstr "닫기"
 
-#: src/bigocrpdf/application.py:534 src/bigocrpdf/ui/image_ocr_window.py:46
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "파일"
 
-#: src/bigocrpdf/application.py:536
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:249
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Add files"
 msgstr "파일 추가"
 
-#: src/bigocrpdf/application.py:537 src/bigocrpdf/ui/image_ocr_window.py:48
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:109
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Paste from clipboard"
 msgstr "클립보드에서 붙여넣기"
 
-#: src/bigocrpdf/application.py:538 src/bigocrpdf/ui/header_bar.py:120
-#: src/bigocrpdf/ui/image_ocr_window.py:49
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:277
-#: src/bigocrpdf/ui/window_ui.py:266
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "종료"
 
-#: src/bigocrpdf/application.py:542 src/bigocrpdf/ui/image_ocr_window.py:53
-#: src/bigocrpdf/ui/window_ui.py:209
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Processing"
 msgstr "처리 중"
 
-#: src/bigocrpdf/application.py:544 src/bigocrpdf/processing_controller.py:249
-#: src/bigocrpdf/processing_controller.py:281 src/bigocrpdf/ui/header_bar.py:88
-#: src/bigocrpdf/ui/header_bar.py:93 src/bigocrpdf/ui/header_bar.py:208
+#: src/bigocrpdf/application.py src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR"
 msgstr "OCR 시작"
 
-#: src/bigocrpdf/application.py:545 src/bigocrpdf/ui/image_ocr_window.py:54
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Cancel processing"
 msgstr "처리 취소"
 
-#: src/bigocrpdf/application.py:546
+#: src/bigocrpdf/application.py
 msgid "Clear file queue"
 msgstr "파일 대기열 비우기"
 
-#: src/bigocrpdf/application.py:550 src/bigocrpdf/ui/image_ocr_window.py:56
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "General"
 msgstr "일반"
 
-#: src/bigocrpdf/application.py:552 src/bigocrpdf/ui/image_ocr_window.py:56
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "Keyboard shortcuts"
 msgstr "키보드 단축키"
 
-#: src/bigocrpdf/application.py:553 src/bigocrpdf/ui/header_bar.py:118
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:275
-#: src/bigocrpdf/ui/window_ui.py:264
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "도움말"
 
-#: src/bigocrpdf/application.py:572 src/bigocrpdf/image_application.py:177
+#: src/bigocrpdf/application.py src/bigocrpdf/image_application.py
 msgid "BigLinux Team"
 msgstr "BigLinux 팀"
 
-#: src/bigocrpdf/application.py:580
+#: src/bigocrpdf/application.py
 msgid "Interface"
 msgstr "인터페이스"
 
-#: src/bigocrpdf/application.py:586
+#: src/bigocrpdf/application.py
 msgid "Third-party Components"
 msgstr "서드파티 구성 요소"
 
-#: src/bigocrpdf/application.py:588
+#: src/bigocrpdf/application.py
 msgid ""
 "The OCR engine and other libraries used by this application are independent "
 "projects, each distributed under its own license."
@@ -187,69 +184,63 @@ msgstr ""
 "이 애플리케이션에서 사용되는 OCR 엔진 및 기타 라이브러리는 독립 프로젝트로, "
 "각각 고유한 라이선스에 따라 배포됩니다."
 
-#: src/bigocrpdf/application.py:598
+#: src/bigocrpdf/application.py
 msgid "Developers"
 msgstr "개발자"
 
-#: src/bigocrpdf/application.py:602
+#: src/bigocrpdf/application.py
 msgid "Powered by"
 msgstr "사용 기술"
 
-#: src/bigocrpdf/cli_parser.py:81
+#: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "상세 로깅 (DEBUG)"
 
-#: src/bigocrpdf/cli_parser.py:82
+#: src/bigocrpdf/cli_parser.py
 msgid "Available commands"
 msgstr "사용 가능한 명령"
 
-#: src/bigocrpdf/cli_parser.py:91
+#: src/bigocrpdf/cli_parser.py
 msgid "OCR processing for PDF files"
 msgstr "PDF 파일의 OCR 처리"
 
-#: src/bigocrpdf/cli_parser.py:92 src/bigocrpdf/cli_parser.py:266
-#: src/bigocrpdf/cli_parser.py:271 src/bigocrpdf/cli_parser.py:300
-#: src/bigocrpdf/cli_parser.py:322 src/bigocrpdf/cli_parser.py:343
-#: src/bigocrpdf/cli_parser.py:354 src/bigocrpdf/cli_parser.py:394
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF file"
 msgstr "입력 PDF 파일"
 
-#: src/bigocrpdf/cli_parser.py:94 src/bigocrpdf/cli_parser.py:294
-#: src/bigocrpdf/cli_parser.py:302 src/bigocrpdf/cli_parser.py:324
-#: src/bigocrpdf/cli_parser.py:345 src/bigocrpdf/cli_parser.py:356
-#: src/bigocrpdf/cli_parser.py:367 src/bigocrpdf/cli_parser.py:396
+#: src/bigocrpdf/cli_parser.py
 msgid "Output PDF file"
 msgstr "출력 PDF 파일"
 
-#: src/bigocrpdf/cli_parser.py:100
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
 msgstr "처리할 페이지 (예: '7', '3-10', '1,3,7'). 기본값: 전부."
 
-#: src/bigocrpdf/cli_parser.py:103
+#: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
 msgstr "병렬 작업자 수 (0 = 자동). 기본값: 0."
 
-#: src/bigocrpdf/cli_parser.py:106
+#: src/bigocrpdf/cli_parser.py
 msgid "DPI for extraction (default: 300)"
 msgstr "추출 DPI (기본값: 300)"
 
-#: src/bigocrpdf/cli_parser.py:116
+#: src/bigocrpdf/cli_parser.py
 msgid "OCR behavior"
 msgstr "OCR 동작"
 
-#: src/bigocrpdf/cli_parser.py:121
+#: src/bigocrpdf/cli_parser.py
 msgid "Re-OCR pages that already have text (default: skip them)."
 msgstr "이미 텍스트가 있는 페이지를 다시 OCR 처리 (기본값: 건너뛰기)."
 
-#: src/bigocrpdf/cli_parser.py:127
+#: src/bigocrpdf/cli_parser.py
 msgid "Process all pages as image-only (for editor-merged files)."
 msgstr "모든 페이지를 이미지 전용으로 처리 (편집기에서 병합한 파일용)."
 
-#: src/bigocrpdf/cli_parser.py:133
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF text handling mode (default: auto)."
 msgstr "PDF 텍스트 처리 모드(기본값: auto)."
 
-#: src/bigocrpdf/cli_parser.py:141 src/bigocrpdf/ui/advanced_dialog.py:49
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Analyzes the image at full resolution for text detection. Finds more text in "
 "high-resolution scans but takes longer. The faster mode is good enough for "
@@ -259,7 +250,7 @@ msgstr ""
 "은 텍스트를 찾지만 시간이 더 걸립니다. 대부분의 문서에는 빠른 모드로 충분합니"
 "다."
 
-#: src/bigocrpdf/cli_parser.py:152 src/bigocrpdf/ui/advanced_dialog.py:60
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Runs text recognition on the graphics card when the computer has one, which "
 "is faster and leaves the processor free. Turn it off if the graphics driver "
@@ -268,88 +259,87 @@ msgstr ""
 "컴퓨터에 그래픽 카드가 있으면 그래픽 카드에서 텍스트 인식을 수행합니다. 더 빠"
 "르고 CPU 부담을 덜어 줍니다. 그래픽 드라이버에 문제가 있으면 끄십시오."
 
-#: src/bigocrpdf/cli_parser.py:160
+#: src/bigocrpdf/cli_parser.py
 msgid "Geometric corrections"
 msgstr "기하학적 보정"
 
-#: src/bigocrpdf/cli_parser.py:162
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable curvature correction"
 msgstr "굴곡 보정 비활성화"
 
-#: src/bigocrpdf/cli_parser.py:164
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable skew correction"
 msgstr "기울기 보정 비활성화"
 
-#: src/bigocrpdf/cli_parser.py:166
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable perspective correction"
 msgstr "원근 보정 비활성화"
 
-#: src/bigocrpdf/cli_parser.py:169
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable orientation detection"
 msgstr "방향 감지 비활성화"
 
-#: src/bigocrpdf/cli_parser.py:174
+#: src/bigocrpdf/cli_parser.py
 msgid "Image enhancements"
 msgstr "이미지 향상"
 
-#: src/bigocrpdf/cli_parser.py:179
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable scanner effect (whitens background)."
 msgstr "스캐너 효과 활성화 (배경 흰색으로)."
 
-#: src/bigocrpdf/cli_parser.py:181
+#: src/bigocrpdf/cli_parser.py
 msgid "Disable scanner effect."
 msgstr "스캐너 효과 비활성화."
 
-#: src/bigocrpdf/cli_parser.py:182
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable CLAHE contrast"
 msgstr "CLAHE 대비 활성화"
 
-#: src/bigocrpdf/cli_parser.py:183
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable auto brightness"
 msgstr "자동 밝기 활성화"
 
-#: src/bigocrpdf/cli_parser.py:184
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable denoising"
 msgstr "잡음 제거 활성화"
 
-#: src/bigocrpdf/cli_parser.py:185
+#: src/bigocrpdf/cli_parser.py
 msgid "Remove dark borders"
 msgstr "어두운 테두리 제거"
 
-#: src/bigocrpdf/cli_parser.py:186
+#: src/bigocrpdf/cli_parser.py
 msgid "Enable vintage look (sepia/BW)."
 msgstr "빈티지 효과 활성화 (세피아/흑백)."
 
-#: src/bigocrpdf/cli_parser.py:187
+#: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
 msgstr "흑백 빈티지"
 
-#: src/bigocrpdf/cli_parser.py:191 src/bigocrpdf/ui/settings_queue_mixin.py:307
-#: src/bigocrpdf/ui/settings_queue_mixin.py:309
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Output options"
 msgstr "출력 옵션"
 
-#: src/bigocrpdf/cli_parser.py:198
+#: src/bigocrpdf/cli_parser.py
 msgid "Convert output to PDF/A-2b (default)"
 msgstr "출력을 PDF/A-2b로 변환(기본값)"
 
-#: src/bigocrpdf/cli_parser.py:204
+#: src/bigocrpdf/cli_parser.py
 msgid "Create a regular PDF instead of PDF/A-2b"
 msgstr "PDF/A-2b 대신 일반 PDF 만들기"
 
-#: src/bigocrpdf/cli_parser.py:211
+#: src/bigocrpdf/cli_parser.py
 msgid "Viewer page layout (/PageLayout) in output PDF. Default: default."
 msgstr "출력 PDF의 뷰어 페이지 레이아웃(/PageLayout). 기본값: default."
 
-#: src/bigocrpdf/cli_parser.py:218
+#: src/bigocrpdf/cli_parser.py
 msgid "Image format in output PDF. Default: original."
 msgstr "출력 PDF의 이미지 형식. 기본값: original."
 
-#: src/bigocrpdf/cli_parser.py:225
+#: src/bigocrpdf/cli_parser.py
 msgid "Image quality for JPEG/WebP (1-95, default: 85)."
 msgstr "JPEG/WebP 이미지 품질 (1-95, 기본값: 85)."
 
-#: src/bigocrpdf/cli_parser.py:234
+#: src/bigocrpdf/cli_parser.py
 msgid ""
 "Also write structured OCR data (text, word boxes, confidence, layout) as "
 "JSON. Nothing is written without this option. If FILE is omitted, the name "
@@ -359,165 +349,164 @@ msgstr ""
 "니다. 이 옵션이 없으면 아무것도 저장하지 않습니다. FILE을 생략하면 이름은 출"
 "력 PDF에 .bigocr.json 확장자를 붙인 것입니다."
 
-#: src/bigocrpdf/cli_parser.py:242
+#: src/bigocrpdf/cli_parser.py
 msgid "Debugging"
 msgstr "디버깅"
 
-#: src/bigocrpdf/cli_parser.py:247
+#: src/bigocrpdf/cli_parser.py
 msgid "Save preprocessed images to this directory."
 msgstr "전처리된 이미지를 이 디렉토리에 저장합니다."
 
-#: src/bigocrpdf/cli_parser.py:252
+#: src/bigocrpdf/cli_parser.py
 msgid "Only run preprocessing (dewarp/deskew), save images, skip OCR."
 msgstr "전처리만 실행 (굴곡/기울기 보정), 이미지 저장, OCR 건너뛰기."
 
-#: src/bigocrpdf/cli_parser.py:265
+#: src/bigocrpdf/cli_parser.py
 msgid "Show PDF metadata and page count"
 msgstr "PDF 메타데이터 및 페이지 수 표시"
 
-#: src/bigocrpdf/cli_parser.py:270
+#: src/bigocrpdf/cli_parser.py
 msgid "Split PDF into smaller files"
 msgstr "PDF를 작은 파일로 분할"
 
-#: src/bigocrpdf/cli_parser.py:273
+#: src/bigocrpdf/cli_parser.py
 msgid "Output directory"
 msgstr "출력 디렉토리"
 
-#: src/bigocrpdf/cli_parser.py:276
+#: src/bigocrpdf/cli_parser.py
 msgid "Split every N pages"
 msgstr "N페이지마다 분할"
 
-#: src/bigocrpdf/cli_parser.py:278
+#: src/bigocrpdf/cli_parser.py
 msgid "Maximum file size per part in megabytes"
 msgstr "분할 파일당 최대 크기(MB)"
 
-#: src/bigocrpdf/cli_parser.py:281
+#: src/bigocrpdf/cli_parser.py
 msgid "Explicit ranges (e.g. '1-5,6-10,11-15')"
 msgstr "명시적 범위 (예: '1-5,6-10,11-15')"
 
-#: src/bigocrpdf/cli_parser.py:284
+#: src/bigocrpdf/cli_parser.py
 msgid "Filename prefix for output parts"
 msgstr "분할 파일의 파일 이름 접두사"
 
-#: src/bigocrpdf/cli_parser.py:289
+#: src/bigocrpdf/cli_parser.py
 msgid "Merge multiple PDFs into one"
 msgstr "여러 PDF를 하나로 병합"
 
-#: src/bigocrpdf/cli_parser.py:291
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF files (in order)"
 msgstr "입력 PDF 파일 (순서대로)"
 
-#: src/bigocrpdf/cli_parser.py:299
+#: src/bigocrpdf/cli_parser.py
 msgid "Compress PDF to reduce file size"
 msgstr "PDF를 압축하여 파일 크기 줄이기"
 
-#: src/bigocrpdf/cli_parser.py:309
+#: src/bigocrpdf/cli_parser.py
 msgid "JPEG quality for images (1-95, default: 60)"
 msgstr "이미지의 JPEG 품질 (1-95, 기본값: 60)"
 
-#: src/bigocrpdf/cli_parser.py:316
+#: src/bigocrpdf/cli_parser.py
 msgid "Target DPI for images (default: 150)"
 msgstr "이미지의 목표 DPI (기본값: 150)"
 
-#: src/bigocrpdf/cli_parser.py:321
+#: src/bigocrpdf/cli_parser.py
 msgid "Rotate pages in a PDF"
 msgstr "PDF 페이지 회전"
 
-#: src/bigocrpdf/cli_parser.py:331
+#: src/bigocrpdf/cli_parser.py
 msgid "Rotation angle in degrees (clockwise)"
 msgstr "회전 각도 (시계 방향, 도)"
 
-#: src/bigocrpdf/cli_parser.py:337
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to rotate (e.g. '1,3,5' or '1-5'). Default: all."
 msgstr "회전할 페이지 (예: '1,3,5' 또는 '1-5'). 기본값: 전부."
 
-#: src/bigocrpdf/cli_parser.py:342
+#: src/bigocrpdf/cli_parser.py
 msgid "Remove pages from a PDF"
 msgstr "PDF에서 페이지 삭제"
 
-#: src/bigocrpdf/cli_parser.py:348
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to delete (e.g. '3,5,7' or '2-4')"
 msgstr "삭제할 페이지 (예: '3,5,7' 또는 '2-4')"
 
-#: src/bigocrpdf/cli_parser.py:353
+#: src/bigocrpdf/cli_parser.py
 msgid "Extract pages to a new PDF"
 msgstr "페이지를 새 PDF로 추출"
 
-#: src/bigocrpdf/cli_parser.py:359
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to extract (e.g. '3-5' or '1,3,7')"
 msgstr "추출할 페이지 (예: '3-5' 또는 '1,3,7')"
 
-#: src/bigocrpdf/cli_parser.py:364
+#: src/bigocrpdf/cli_parser.py
 msgid "Insert pages from another PDF"
 msgstr "다른 PDF에서 페이지 삽입"
 
-#: src/bigocrpdf/cli_parser.py:365
+#: src/bigocrpdf/cli_parser.py
 msgid "Target PDF file"
 msgstr "대상 PDF 파일"
 
-#: src/bigocrpdf/cli_parser.py:375
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF file to insert pages from"
 msgstr "페이지를 삽입할 PDF 파일"
 
-#: src/bigocrpdf/cli_parser.py:382
+#: src/bigocrpdf/cli_parser.py
 msgid "Insert at this page position (1-indexed, 0 = append). Default: append."
 msgstr "이 페이지 위치에 삽입 (1부터 시작, 0 = 끝에 추가). 기본값: 끝에 추가."
 
-#: src/bigocrpdf/cli_parser.py:388
+#: src/bigocrpdf/cli_parser.py
 msgid "Pages to insert from the source (e.g. '1-3'). Default: all."
 msgstr "원본에서 삽입할 페이지 (예: '1-3'). 기본값: 전부."
 
-#: src/bigocrpdf/cli_parser.py:393
+#: src/bigocrpdf/cli_parser.py
 msgid "Reorder or reverse pages"
 msgstr "페이지 재정렬 또는 역순"
 
-#: src/bigocrpdf/cli_parser.py:400
+#: src/bigocrpdf/cli_parser.py
 msgid "New page order (e.g. '3,1,2,5,4')"
 msgstr "새 페이지 순서 (예: '3,1,2,5,4')"
 
-#: src/bigocrpdf/cli_parser.py:402
+#: src/bigocrpdf/cli_parser.py
 msgid "Reverse the page order"
 msgstr "페이지 순서 뒤집기"
 
-#: src/bigocrpdf/cli_parser.py:406
+#: src/bigocrpdf/cli_parser.py
 msgid "Input PDF file (must have text layer)"
 msgstr "입력 PDF 파일 (텍스트 레이어 필수)"
 
-#: src/bigocrpdf/cli_parser.py:410
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as ODF document"
 msgstr "OCR 처리된 PDF를 ODF 문서로 내보내기"
 
-#: src/bigocrpdf/cli_parser.py:412
+#: src/bigocrpdf/cli_parser.py
 msgid "Output ODF file (default: same name as input with .odt)"
 msgstr "출력 ODF 파일 (기본값: 입력과 같은 이름에 .odt 확장자)"
 
-#: src/bigocrpdf/cli_parser.py:417
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:36
-#: src/bigocrpdf/ui/pdf_options_controller.py:233
+#: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preserve Text Layout"
 msgstr "텍스트 레이아웃 유지"
 
-#: src/bigocrpdf/cli_parser.py:422
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as formatted text"
 msgstr "OCR 처리된 PDF를 서식 텍스트로 내보내기"
 
-#: src/bigocrpdf/cli_parser.py:424
+#: src/bigocrpdf/cli_parser.py
 msgid "Output text file (default: same name as input with .txt)"
 msgstr "출력 텍스트 파일 (기본값: 입력과 같은 이름에 .txt 확장자)"
 
-#: src/bigocrpdf/cli_parser.py:429
+#: src/bigocrpdf/cli_parser.py
 msgid "Export OCR'd PDF as Markdown"
 msgstr "OCR 처리된 PDF를 Markdown으로 내보내기"
 
-#: src/bigocrpdf/cli_parser.py:431
+#: src/bigocrpdf/cli_parser.py
 msgid "Output Markdown file (default: same name as input with .md)"
 msgstr "출력 마크다운 파일(기본값: 입력과 동일한 이름에 .md 추가)"
 
-#: src/bigocrpdf/cli_parser.py:436
+#: src/bigocrpdf/cli_parser.py
 msgid "Prepend YAML front-matter (title, source, page count, date)."
 msgstr "YAML 프론트 매터 추가 (제목, 출처, 페이지 수, 날짜)."
 
-#: src/bigocrpdf/cli_parser.py:458
+#: src/bigocrpdf/cli_parser.py
 msgid ""
 "Export from structured OCR JSON written earlier by 'ocr --sidecar-json', "
 "instead of reading the PDF text layer."
@@ -525,219 +514,212 @@ msgstr ""
 "PDF의 텍스트 레이어를 읽는 대신, 이전에 'ocr --sidecar-json'이 저장한 구조화"
 "된 OCR JSON에서 내보냅니다."
 
-#: src/bigocrpdf/cli_parser.py:466
+#: src/bigocrpdf/cli_parser.py
 msgid "Open interactive GUI editor"
 msgstr "대화형 그래픽 편집기 열기"
 
-#: src/bigocrpdf/cli_parser.py:467
+#: src/bigocrpdf/cli_parser.py
 msgid "PDF file to edit"
 msgstr "편집할 PDF 파일"
 
-#: src/bigocrpdf/config.py:19
+#: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "PDF 문서에 OCR을 적용하여 검색할 수 있게 합니다"
 
-#: src/bigocrpdf/config.py:91
+#: src/bigocrpdf/config.py
 msgid "Start in image conversion mode"
 msgstr "이미지 변환 모드로 시작"
 
-#: src/bigocrpdf/config.py:98
+#: src/bigocrpdf/config.py
 msgid "PDF files to process"
 msgstr "처리할 PDF 파일"
 
-#: src/bigocrpdf/image_application.py:178
+#: src/bigocrpdf/image_application.py
 msgid "Extract text from images using OCR"
 msgstr "OCR을 사용하여 이미지에서 텍스트 추출"
 
-#: src/bigocrpdf/processing_controller.py:68
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete"
 msgstr "OCR 처리 완료"
 
-#: src/bigocrpdf/processing_controller.py:70
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "OCR processing completed successfully for {count} file"
 msgid_plural "OCR processing completed successfully for {count} files"
 msgstr[0] "{count}개 파일의 OCR 처리가 성공적으로 완료되었습니다."
 
-#: src/bigocrpdf/processing_controller.py:82
+#: src/bigocrpdf/processing_controller.py
 msgid "Some files were not processed"
 msgstr "일부 파일이 처리되지 않았습니다"
 
-#: src/bigocrpdf/processing_controller.py:83
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:733
+#: src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "저장됨 {ok}; {n} 실패"
 
-#: src/bigocrpdf/processing_controller.py:91
-#: src/bigocrpdf/services/screen_capture.py:410
-#: src/bigocrpdf/services/screen_capture.py:994
-#: src/bigocrpdf/ui/image_ocr_window.py:937
+#: src/bigocrpdf/processing_controller.py
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "OCR processing failed."
 msgstr "OCR 처리에 실패했습니다."
 
-#: src/bigocrpdf/processing_controller.py:93
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "{count} file could not be processed."
 msgid_plural "{count} files could not be processed."
 msgstr[0] "파일 {count}개를 처리할 수 없습니다."
 
-#: src/bigocrpdf/processing_controller.py:149
-#: src/bigocrpdf/processing_controller.py:150
+#: src/bigocrpdf/processing_controller.py
 msgid "No files selected for processing"
 msgstr "처리할 파일이 선택되지 않았습니다."
 
-#: src/bigocrpdf/processing_controller.py:156
+#: src/bigocrpdf/processing_controller.py
 msgid "No destination folder selected"
 msgstr "대상 폴더가 선택되지 않았습니다."
 
-#: src/bigocrpdf/processing_controller.py:157
+#: src/bigocrpdf/processing_controller.py
 msgid "Please select a destination folder"
 msgstr "대상 폴더를 선택하십시오."
 
-#: src/bigocrpdf/processing_controller.py:223
-#: src/bigocrpdf/processing_controller.py:247
-#: src/bigocrpdf/processing_controller.py:248
+#: src/bigocrpdf/processing_controller.py
 msgid "Failed to start OCR processing"
 msgstr "OCR 처리를 시작하지 못했습니다."
 
-#: src/bigocrpdf/processing_controller.py:234
+#: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "시작 중…"
 
-#: src/bigocrpdf/processing_controller.py:258
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
 msgstr "OCR 처리를 시작했습니다."
 
-#: src/bigocrpdf/processing_controller.py:259
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started using Python API"
 msgstr "Python API를 사용하여 OCR 처리가 시작되었습니다."
 
-#: src/bigocrpdf/processing_controller.py:354
-#: src/bigocrpdf/ui/terminal_page.py:201
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processed file {current}/{total}: {filename}"
 msgstr "파일 {current}/{total} 처리 완료: {filename}"
 
-#: src/bigocrpdf/processing_controller.py:375
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "OCR 처리 완료 콜백이 트리거되었습니다."
 
-#: src/bigocrpdf/processing_controller.py:380
+#: src/bigocrpdf/processing_controller.py
 msgid "Processing complete but no longer on terminal page, likely cancelled"
 msgstr ""
 "처리가 완료되었지만 더 이상 처리 페이지에 있지 않습니다. 작업이 취소되었을 "
 "수 있습니다."
 
-#: src/bigocrpdf/processing_controller.py:415
+#: src/bigocrpdf/processing_controller.py
 msgid "Some pages have no text"
 msgstr "텍스트가 없는 페이지가 있습니다"
 
-#: src/bigocrpdf/processing_controller.py:416
+#: src/bigocrpdf/processing_controller.py
 msgid "Every file was saved, but the pages below could not be read."
 msgstr "모든 파일을 저장했지만 아래 페이지를 읽을 수 없습니다."
 
-#: src/bigocrpdf/processing_controller.py:462
+#: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
 msgstr "대기열로 돌아가기"
 
-#: src/bigocrpdf/processing_controller.py:470
+#: src/bigocrpdf/processing_controller.py
 #, python-brace-format
 msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
-#: src/bigocrpdf/processing_controller.py:475
+#: src/bigocrpdf/processing_controller.py
 msgid "Saved, but some pages could not be read:"
 msgstr "저장했지만 일부 페이지를 읽을 수 없습니다:"
 
-#: src/bigocrpdf/processing_controller.py:483
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
 msgstr "사용자가 OCR 처리를 취소했습니다."
 
-#: src/bigocrpdf/processing_controller.py:484
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled"
 msgstr "OCR 처리가 취소되었습니다."
 
-#: src/bigocrpdf/services/export_service.py:70
+#: src/bigocrpdf/services/export_service.py
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "추출된 텍스트를 다음에 저장했습니다: {0}"
 
-#: src/bigocrpdf/services/export_service.py:74
+#: src/bigocrpdf/services/export_service.py
 #, python-brace-format
 msgid "Failed to save text file: {0}"
 msgstr "텍스트 파일 저장 실패: {0}"
 
-#: src/bigocrpdf/services/ocr/backend.py:47
+#: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
 msgid "Page {pages} could not be read: {cause}"
 msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "{pages} 페이지를 읽을 수 없습니다: {cause}"
 
-#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py:253
-#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py:526
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
 msgid "Processing page {0}/{1}..."
 msgstr "페이지 {0}/{1} 처리 중..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:151
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:308
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Done!"
 msgstr "완료!"
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:170
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Analyzing PDF..."
 msgstr "PDF 분석 중..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:237
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Merging text layer..."
 msgstr "텍스트 레이어 병합 중..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:287
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Processing text page images..."
 msgstr "텍스트 페이지 이미지 처리 중..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:305
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Optimizing image compression..."
 msgstr "이미지 압축 최적화 중..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:318
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 #, python-brace-format
 msgid "{count} page re-encoded with JBIG2"
 msgid_plural "{count} pages re-encoded with JBIG2"
 msgstr[0] "{count} 페이지가 JBIG2로 다시 인코딩되었습니다."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:348
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "PDF/A로 변환 중..."
 
-#: src/bigocrpdf/services/ocr/backend_pipeline.py:373
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:613
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Splitting PDF by size limit..."
 msgstr "크기 제한으로 PDF 분할 중..."
 
-#: src/bigocrpdf/services/ocr/backend_text_layer.py:329
-#: src/bigocrpdf/services/screen_capture.py:1061
-#: src/bigocrpdf/services/screen_capture.py:1140
-#: src/bigocrpdf/services/screen_capture.py:1247
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "지원하지 않거나 손상된 이미지 파일입니다."
 
-#: src/bigocrpdf/services/ocr/pdf_extractor.py:668
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:553
+#: src/bigocrpdf/services/ocr/pdf_extractor.py
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "the page could not be rendered"
 msgstr "페이지를 렌더링할 수 없습니다"
 
-#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py:300
+#: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 msgid "Starting OCR..."
 msgstr "OCR 시작 중..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:64
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "image {number} of {count}: {cause}"
 msgstr "이미지 {number}/{count}: {cause}"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:118
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid ""
 "Page {page} already has an OCR text layer and was left unchanged. Enable "
@@ -746,135 +728,132 @@ msgstr ""
 "{page}페이지에는 이미 OCR 텍스트 레이어가 있어 변경하지 않았습니다. 다시 처리"
 "하려면 ‘기존 OCR 교체’를 활성화하십시오."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:167
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Extracting images..."
 msgstr "이미지 추출 중..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:198
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "PDF 구조 분석 중..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:283
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
 msgstr "PDF 저장 중..."
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:389
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "OCR page {0}..."
 msgstr "{0}페이지 OCR 처리 중…"
 
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py:538
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 #, python-brace-format
 msgid "OCR page {0} (rendered)..."
 msgstr "{0}페이지 OCR 처리 중(렌더링됨)…"
 
-#: src/bigocrpdf/services/pdf_operations.py:65
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Could not find the file. Was it moved or deleted?"
 msgstr "파일을 찾을 수 없습니다. 이동되었거나 삭제되었나요?"
 
-#: src/bigocrpdf/services/pdf_operations.py:67
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "이 폴더에 쓸 수 없습니다. 다른 위치를 선택하십시오."
 
-#: src/bigocrpdf/services/pdf_operations.py:69
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "This PDF is password-protected. Remove the password first."
 msgstr "이 PDF는 비밀번호로 보호되어 있습니다. 먼저 비밀번호를 제거하십시오."
 
-#: src/bigocrpdf/services/pdf_operations.py:71
+#: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
 msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF 파일이 손상되었거나 유효하지 않은 것 같습니다: {error}"
 
-#: src/bigocrpdf/services/pdf_operations.py:457
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "입력 파일이 제공되지 않았습니다."
 
-#: src/bigocrpdf/services/pdf_operations.py:486
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No readable input files were provided."
 msgstr "읽을 수 있는 입력 파일이 제공되지 않았습니다."
 
-#: src/bigocrpdf/services/processor.py:143
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Started OCR processing for {count} file"
 msgid_plural "Started OCR processing for {count} files"
 msgstr[0] "{count}개 파일의 OCR 처리를 시작했습니다."
 
-#: src/bigocrpdf/services/processor.py:158
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error starting OCR processing: {0}"
 msgstr "OCR 처리 시작 오류: {0}"
 
-#: src/bigocrpdf/services/processor.py:171
+#: src/bigocrpdf/services/processor.py
 msgid "No files to process"
 msgstr "처리할 파일이 없습니다."
 
-#: src/bigocrpdf/services/processor.py:216
+#: src/bigocrpdf/services/processor.py
 msgid "Processing stopped by user"
 msgstr "사용자에 의해 처리 중지됨"
 
-#: src/bigocrpdf/services/processor.py:225
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processing thread error: {0}"
 msgstr "처리 스레드 오류: {0}"
 
-#: src/bigocrpdf/services/processor.py:246
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "파일 처리 중 사용자가 취소했습니다: {0}"
 
-#: src/bigocrpdf/services/processor.py:249
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Out of memory processing {0}"
 msgstr "{0} 처리 중 메모리가 부족해졌습니다"
 
-#: src/bigocrpdf/services/processor.py:260
+#: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."
 msgstr "어떤 페이지도 처리할 수 없었습니다."
 
-#: src/bigocrpdf/services/processor.py:308
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error processing {0}: {1}"
 msgstr "{0} 처리 중 오류: {1}"
 
-#: src/bigocrpdf/services/processor.py:333
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error: File not found or invalid: {0}"
 msgstr "오류: 파일을 찾을 수 없거나 유효하지 않음: {0}"
 
-#: src/bigocrpdf/services/processor.py:376
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "{filename} 처리 완료: 페이지: {pages} · 단어: {words}"
 
-#: src/bigocrpdf/services/processor.py:514
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "{0}에 대한 출력 디렉토리를 결정할 수 없습니다."
 
-#: src/bigocrpdf/services/processor.py:521
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Error creating output path for {0}: {1}"
 msgstr "{0}에 대한 출력 경로 생성 오류: {1}"
 
-#: src/bigocrpdf/services/processor.py:634
+#: src/bigocrpdf/services/processor.py
 #, python-brace-format
 msgid "Removed processed file from queue: {0}"
 msgstr "처리된 파일을 대기열에서 제거했습니다: {0}"
 
-#: src/bigocrpdf/services/screen_capture.py:474
-#: src/bigocrpdf/services/screen_capture.py:549
-#: src/bigocrpdf/ui/image_ocr_window.py:1040
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Screen capture failed. Please try again or open an image file."
 msgstr "화면 캡처에 실패했습니다. 다시 시도하거나 이미지 파일을 여십시오."
 
-#: src/bigocrpdf/services/screen_capture.py:475
-#: src/bigocrpdf/services/screen_capture.py:545
-#: src/bigocrpdf/services/screen_capture.py:550
-#: src/bigocrpdf/ui/image_ocr_window.py:1042
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not capture the screen"
 msgstr "화면을 캡처할 수 없습니다"
 
-#: src/bigocrpdf/services/screen_capture.py:542
+#: src/bigocrpdf/services/screen_capture.py
 msgid ""
 "No screenshot tool available. Please install spectacle, gnome-screenshot, or "
 "flameshot."
@@ -882,11 +861,11 @@ msgstr ""
 "스크린샷 도구가 없습니다. spectacle, gnome-screenshot 또는 flameshot을 설치하"
 "십시오."
 
-#: src/bigocrpdf/services/screen_capture.py:953
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Could not prepare the image for OCR."
 msgstr "OCR용 이미지를 준비할 수 없습니다."
 
-#: src/bigocrpdf/services/screen_capture.py:964
+#: src/bigocrpdf/services/screen_capture.py
 #, python-brace-format
 msgid ""
 "The OCR engine stopped with an error. If the details name a model file, "
@@ -895,119 +874,110 @@ msgstr ""
 "OCR 엔진이 오류로 중지되었습니다. 세부 정보에 모델 파일이 언급되어 있으면 "
 "{package} 패키지를 다시 설치하십시오."
 
-#: src/bigocrpdf/services/screen_capture.py:986
+#: src/bigocrpdf/services/screen_capture.py
 msgid "OCR engine not available. Please check your installation."
 msgstr "OCR 엔진을 사용할 수 없습니다. 설치를 확인하십시오."
 
-#: src/bigocrpdf/services/screen_capture.py:1047
-#: src/bigocrpdf/services/screen_capture.py:1053
-#: src/bigocrpdf/services/screen_capture.py:1059
-#: src/bigocrpdf/services/screen_capture.py:1145
-#: src/bigocrpdf/services/screen_capture.py:1168
-#: src/bigocrpdf/services/screen_capture.py:1176
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Could not load image file."
 msgstr "이미지 파일을 로드할 수 없습니다."
 
-#: src/bigocrpdf/services/screen_capture.py:1063
-#: src/bigocrpdf/services/screen_capture.py:1178
-#: src/bigocrpdf/services/screen_capture.py:1205
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file is too large to process safely."
 msgstr "이미지 파일이 너무 커서 안전하게 처리할 수 없습니다."
 
-#: src/bigocrpdf/services/screen_capture.py:1079
+#: src/bigocrpdf/services/screen_capture.py
 msgid "No supported image decoder is available."
 msgstr "지원되는 이미지 디코더를 사용할 수 없습니다."
 
-#: src/bigocrpdf/services/screen_capture.py:1099
-#: src/bigocrpdf/services/screen_capture.py:1249
-#: src/bigocrpdf/ui/image_ocr_window.py:433
+#: src/bigocrpdf/services/screen_capture.py
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image dimensions exceed the configured safety limit."
 msgstr "이미지 크기가 설정된 안전 제한을 초과합니다."
 
-#: src/bigocrpdf/services/screen_capture.py:1244
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported image format."
 msgstr "지원되지 않는 이미지 형식입니다."
 
-#: src/bigocrpdf/services/screen_capture.py:1255
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "애니메이션 또는 여러 페이지 이미지는 지원되지 않습니다."
 
-#: src/bigocrpdf/services/screen_capture.py:1276
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "이미지 파일을 읽는 중에 파일이 변경되었습니다. 다시 시도하십시오."
 
-#: src/bigocrpdf/services/settings.py:305
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Attempting to add {count} file"
 msgid_plural "Attempting to add {count} files"
 msgstr[0] "{count}개 파일 추가 시도 중"
 
-#: src/bigocrpdf/services/settings.py:327
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Successfully added {count} file"
 msgid_plural "Successfully added {count} files"
 msgstr[0] "{count}개 파일을 성공적으로 추가했습니다."
 
-#: src/bigocrpdf/services/settings.py:333
+#: src/bigocrpdf/services/settings.py
 msgid "No valid files were found to add"
 msgstr "추가할 유효한 파일이 없습니다."
 
-#: src/bigocrpdf/services/settings.py:489
+#: src/bigocrpdf/services/settings.py
 msgid "Empty file path provided"
 msgstr "빈 파일 경로가 제공되었습니다."
 
-#: src/bigocrpdf/services/settings.py:494
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File does not exist: {0}"
 msgstr "파일이 존재하지 않습니다: {0}"
 
-#: src/bigocrpdf/services/settings.py:516
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "파일이 이미 목록에 있습니다: {0}"
 
-#: src/bigocrpdf/services/settings.py:520
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "유효한 파일 추가 중: {0}"
 
-#: src/bigocrpdf/services/settings.py:544
+#: src/bigocrpdf/services/settings.py
 msgid "Settings saved successfully"
 msgstr "설정이 성공적으로 저장되었습니다."
 
-#: src/bigocrpdf/services/settings.py:547
-#: src/bigocrpdf/ui/settings_reset_controller.py:65
+#: src/bigocrpdf/services/settings.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
 #, python-brace-format
 msgid "Error saving settings: {0}"
 msgstr "설정 저장 오류: {0}"
 
-#: src/bigocrpdf/services/settings.py:648
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
 msgstr[0] "선택한 {count}개의 파일을 저장했습니다."
 
-#: src/bigocrpdf/services/settings.py:654
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Error saving selected files: {0}"
 msgstr "선택한 파일 저장 오류: {0}"
 
-#: src/bigocrpdf/services/settings.py:702
+#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Error loading selected files: {0}"
 msgstr "선택한 파일을 로드하는 중 오류: {0}"
 
-#: src/bigocrpdf/services/settings.py:752
+#: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
 msgstr "처리 상태가 재설정되었습니다."
 
-#: src/bigocrpdf/ui/advanced_dialog.py:25
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:247
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:248
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "OCR Precision"
 msgstr "OCR 정밀도"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:27
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "How carefully the program reads text from your documents. Lower precision "
 "finds more text (good for blurry pages), while higher precision makes fewer "
@@ -1017,12 +987,12 @@ msgstr ""
 "(흐린 페이지에 적합). 높은 정밀도는 실수가 적지만 희미한 텍스트를 놓칠 수 있"
 "습니다."
 
-#: src/bigocrpdf/ui/advanced_dialog.py:36
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:259
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Replace Existing OCR"
 msgstr "기존 OCR 교체"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:38
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "When enabled, redoes the text recognition even if the PDF already has "
 "searchable text. Use this when the existing text layer is incorrect or of "
@@ -1031,22 +1001,22 @@ msgstr ""
 "활성화하면 PDF에 이미 검색 가능한 텍스트가 있더라도 텍스트 인식을 다시 수행합"
 "니다. 기존 텍스트 레이어가 올바르지 않거나 품질이 낮을 때 사용하십시오."
 
-#: src/bigocrpdf/ui/advanced_dialog.py:47
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:262
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Full Resolution Detection"
 msgstr "전체 해상도 감지"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:58
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:265
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Use the Graphics Card"
 msgstr "그래픽 카드 사용"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:79
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:63
+#: src/bigocrpdf/ui/advanced_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Advanced"
 msgstr "고급"
 
-#: src/bigocrpdf/ui/advanced_dialog.py:99
+#: src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
 "Fine-tune how OCR text recognition works. The default settings work well for "
 "most documents."
@@ -1054,266 +1024,247 @@ msgstr ""
 "OCR 텍스트 인식 작동 방식을 미세 조정합니다. 기본 설정은 대부분의 문서에 적합"
 "합니다."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:33
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:94
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export to OpenDocument"
 msgstr "OpenDocument로 내보내기"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:37
-#: src/bigocrpdf/ui/pdf_options_controller.py:234
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Turn off for easier paragraph, table, and column editing"
 msgstr "단락, 표, 열을 더 쉽게 편집하려면 끄십시오"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:48
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:367
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Open after export"
 msgstr "내보내기 후 열기"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:49
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:368
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Open file in the default application"
 msgstr "기본 애플리케이션으로 파일 열기"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:96
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "OpenDocument Text (*.odt)"
 msgstr "OpenDocument 텍스트 (*.odt)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:118
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting to OpenDocument…"
 msgstr "OpenDocument로 내보내는 중…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:158
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:164
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export"
 msgstr "내보내기"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:215
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:504
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:550
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:584
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export failed"
 msgstr "내보내기 실패"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:221
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:555
-#: src/bigocrpdf/ui/file_save_controller.py:69
-#: src/bigocrpdf/ui/file_selection_manager.py:97
-#: src/bigocrpdf/ui/file_selection_manager.py:181
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Remote locations are not supported"
 msgstr "원격 위치는 지원되지 않습니다."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:303
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:308
-#: src/bigocrpdf/ui/file_save_controller.py:84
-#: src/bigocrpdf/ui/header_bar.py:158 src/bigocrpdf/ui/image_ocr_window.py:789
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:89
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:171
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:250
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:282
-#: src/bigocrpdf/ui/pdf_options_controller.py:55
-#: src/bigocrpdf/ui/pdf_options_controller.py:165
-#: src/bigocrpdf/ui/session_recovery_controller.py:59
-#: src/bigocrpdf/ui/settings_reset_controller.py:43
-#: src/bigocrpdf/ui/terminal_page.py:81 src/bigocrpdf/ui/terminal_page.py:86
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Cancel"
 msgstr "취소"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:318
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:319
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
 msgstr "취소 중…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:320
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Finishing current step…"
 msgstr "현재 단계 완료 중…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:352
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:406
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export to Markdown"
 msgstr "마크다운으로 내보내기"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:355
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Include YAML front-matter"
 msgstr "YAML 프론트 매터 포함"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:356
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Adds title, source path, page count and date"
 msgstr "제목, 소스 경로, 페이지 수 및 날짜를 추가합니다."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:408
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Markdown (*.md)"
 msgstr "마크다운 (*.md)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:436
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting to Markdown…"
 msgstr "마크다운으로 내보내는 중…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:498
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export cancelled"
 msgstr "내보내기가 취소되었습니다"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:500
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Exported to {}"
 msgstr "{}(으)로 내보냈습니다"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:514
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:318
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "OpenDocument (.odt)"
 msgstr "OpenDocument (.odt)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:515
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:319
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Markdown (.md)"
 msgstr "마크다운 (.md)"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:519
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Export selected files"
 msgstr "선택한 파일 내보내기"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:541
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Choose destination folder"
 msgstr "대상 폴더 선택"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:571
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Destination folder not found"
 msgstr "대상 폴더를 찾을 수 없습니다."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:574
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Destination folder is not writable"
 msgstr "대상 폴더에 쓸 수 없습니다."
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:589
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Exporting selected files…"
 msgstr "선택한 파일을 내보내는 중…"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:729
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Cancelled — saved {ok} of {total}"
 msgstr "취소됨 — {total}개 중 {ok}개 저장됨"
 
-#: src/bigocrpdf/ui/conclusion_export_mixin.py:741
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {count} file to {folder}"
 msgid_plural "Saved {count} files to {folder}"
 msgstr[0] "{count}개의 파일을 {folder}에 저장했습니다."
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:31
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing Summary"
 msgstr "처리 요약"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:61
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed"
 msgstr "처리된 파일"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:63
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Pages processed"
 msgstr "처리된 페이지"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:65
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing time"
 msgstr "처리 시간"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:67
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output file size"
 msgstr "출력 파일 크기"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:69
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "File size change"
 msgstr "파일 크기 변화"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:76
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "처리된 파일:"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:79
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Total pages:"
 msgstr "총 페이지:"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:80
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Processing time:"
 msgstr "처리 시간:"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:85
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output size:"
 msgstr "출력 크기:"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:92
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Size change:"
 msgstr "크기 변화:"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:120
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Generated Files"
 msgstr "생성된 파일"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:128
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Select files for bulk actions"
 msgstr "대량 작업을 위한 파일 선택"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:149
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Output files"
 msgstr "출력 파일"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:162
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "선택됨: 0"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:169
+#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Select all"
 msgstr "모두 선택"
 
-#: src/bigocrpdf/ui/conclusion_page_builder.py:173
-#: src/bigocrpdf/ui/header_bar.py:159
+#: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "지우기"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:238
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
 msgid "Selected: {count}"
 msgstr "선택됨: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:258
-#: src/bigocrpdf/ui/settings_queue_mixin.py:555
-#: src/bigocrpdf/ui/settings_queue_mixin.py:667
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
 msgstr[0] "{count} 페이지"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:288
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Open the processed file"
 msgstr "처리된 파일 열기"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:297
-#: src/bigocrpdf/ui/settings_queue_mixin.py:714
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Show in file manager"
 msgstr "파일 관리자에서 보기"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:304
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "View the text found in this document"
 msgstr "이 문서에서 찾은 텍스트 보기"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:323
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py:325
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Export to other formats"
 msgstr "다른 형식으로 내보내기"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:24
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Straighten Pages"
 msgstr "페이지 기울기 보정"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:26
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Fixes pages that were scanned at a slight angle. The text lines become "
 "perfectly horizontal."
 msgstr ""
 "약간 기울어져 스캔된 페이지를 보정합니다. 텍스트 줄이 완전히 수평이 됩니다."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:33
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Curved Text"
 msgstr "굽은 텍스트 보정"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:35
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Corrects wavy or curved text that appears when photographing a book or a "
 "bent document."
@@ -1321,32 +1272,32 @@ msgstr ""
 "책이나 구부러진 문서를 촬영할 때 나타나는 물결 모양이나 굽은 텍스트를 보정합"
 "니다."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:42
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Perspective"
 msgstr "원근 보정"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:44
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Corrects pages that look like a trapezoid because the photo was taken at an "
 "angle instead of straight above."
 msgstr "위에서가 아닌 비스듬히 촬영하여 사다리꼴로 보이는 페이지를 보정합니다."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:51
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Fix Page Direction"
 msgstr "페이지 방향 보정"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:53
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Detects and fixes pages that are upside-down or sideways, automatically "
 "rotating them to the correct orientation."
 msgstr ""
 "뒤집히거나 옆으로 된 페이지를 감지하고 자동으로 올바른 방향으로 회전합니다."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:60
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
 msgstr "가독성 향상"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:62
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Makes text darker and the background lighter, producing a cleaner result "
 "similar to a high-quality scan."
@@ -1354,11 +1305,11 @@ msgstr ""
 "텍스트를 더 진하게, 배경을 더 밝게 하여 고품질 스캔과 유사한 깔끔한 결과를 만"
 "듭니다."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:69
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Embedded Images"
 msgstr "삽입된 이미지 보정"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:71
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "Apply image corrections (deskew, dewarp, perspective) to images inside pages "
 "that already contain text. Normally skipped because these images are already "
@@ -1368,12 +1319,12 @@ msgstr ""
 "합니다. 일반적으로 이 이미지들은 이미 잘 정렬되어 있으므로 건너뜁니다. 내장 "
 "이미지가 비뚤어지거나 왜곡된 경우에만 활성화하십시오."
 
-#: src/bigocrpdf/ui/corrections_dialog.py:94
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:47
+#: src/bigocrpdf/ui/corrections_dialog.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Image Corrections"
 msgstr "이미지 보정"
 
-#: src/bigocrpdf/ui/corrections_dialog.py:114
+#: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
 "These corrections automatically improve your scanned or photographed "
 "documents. Each one fixes a specific problem."
@@ -1381,221 +1332,209 @@ msgstr ""
 "이 보정들은 스캔 또는 촬영한 문서를 자동으로 개선합니다. 각각 특정 문제를 수"
 "정합니다."
 
-#: src/bigocrpdf/ui/dialogs_manager.py:81
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "개별 PDF 만들기"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:82
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Merge into One PDF"
 msgstr "하나의 PDF로 병합"
 
-#: src/bigocrpdf/ui/dialogs_manager.py:91
+#: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
 msgid "Merged {count} image into one PDF"
 msgid_plural "Merged {count} images into one PDF"
 msgstr[0] "{count}개의 이미지를 하나의 PDF로 병합했습니다."
 
-#: src/bigocrpdf/ui/dialogs_manager.py:97
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Error merging images"
 msgstr "이미지 병합 오류"
 
-#: src/bigocrpdf/ui/file_save_controller.py:31
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
 msgstr "추출된 텍스트 저장"
 
-#: src/bigocrpdf/ui/file_save_controller.py:35
-#: src/bigocrpdf/ui/pdf_options_controller.py:177
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text Extraction"
 msgstr "텍스트 추출"
 
-#: src/bigocrpdf/ui/file_save_controller.py:64
-#: src/bigocrpdf/ui/file_save_controller.py:69
-#: src/bigocrpdf/ui/file_save_controller.py:109
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "저장 실패"
 
-#: src/bigocrpdf/ui/file_save_controller.py:77
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "File Already Exists"
 msgstr "파일이 이미 존재합니다."
 
-#: src/bigocrpdf/ui/file_save_controller.py:78
+#: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
 msgid "The file '{0}' already exists. What would you like to do?"
 msgstr "파일 '{0}'이(가) 이미 존재합니다. 무엇을 하시겠습니까?"
 
-#: src/bigocrpdf/ui/file_save_controller.py:82
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Overwrite"
 msgstr "덮어쓰기"
 
-#: src/bigocrpdf/ui/file_save_controller.py:83
+#: src/bigocrpdf/ui/file_save_controller.py
 msgid "Auto-Rename"
 msgstr "자동 이름 바꾸기"
 
-#: src/bigocrpdf/ui/file_save_controller.py:113
+#: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
 msgid "Text saved to {filename}"
 msgstr "텍스트를 {filename}에 저장했습니다"
 
-#: src/bigocrpdf/ui/file_save_controller.py:117
-#: src/bigocrpdf/ui/image_ocr_window.py:1246
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:714
+#: src/bigocrpdf/ui/file_save_controller.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "OK"
 msgstr "확인"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:45
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select Files"
 msgstr "파일 선택"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:46
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:295
+#: src/bigocrpdf/ui/file_selection_manager.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 msgid "PDFs and Images"
 msgstr "PDF 및 이미지"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:81
-#: src/bigocrpdf/ui/file_selection_manager.py:125
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Error adding files"
 msgstr "파일 추가 오류"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:133
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "유효한 파일이 선택되지 않았습니다."
 
-#: src/bigocrpdf/ui/file_selection_manager.py:139
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Multiple Images Selected"
 msgstr "여러 이미지 선택됨"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:141
+#: src/bigocrpdf/ui/file_selection_manager.py
 #, python-brace-format
 msgid "You selected {count} image. How would you like to add it?"
 msgid_plural "You selected {count} images. How would you like to add them?"
 msgstr[0] "{count}개의 이미지를 선택했습니다. 어떻게 추가하시겠습니까?"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:150
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
 msgstr "대상 폴더 선택"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:176
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Error selecting destination folder"
 msgstr "대상 폴더 선택 오류"
 
-#: src/bigocrpdf/ui/file_selection_manager.py:194
+#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "대상 폴더를 선택했습니다."
 
-#: src/bigocrpdf/ui/header_bar.py:42 src/bigocrpdf/ui/header_bar.py:43
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
 msgstr "사이드바 전환"
 
-#: src/bigocrpdf/ui/header_bar.py:56 src/bigocrpdf/ui/header_bar.py:57
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Remove all files from the list"
 msgstr "목록에서 모든 파일 제거"
 
-#: src/bigocrpdf/ui/header_bar.py:65 src/bigocrpdf/ui/header_bar.py:194
+#: src/bigocrpdf/ui/header_bar.py
 #, python-brace-format
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count}개 파일"
 
-#: src/bigocrpdf/ui/header_bar.py:82 src/bigocrpdf/ui/header_bar.py:85
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:292
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:246
+#: src/bigocrpdf/ui/header_bar.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Add Files"
 msgstr "파일 추가"
 
-#: src/bigocrpdf/ui/header_bar.py:103 src/bigocrpdf/ui/header_bar.py:104
-#: src/bigocrpdf/ui/header_bar.py:179
+#: src/bigocrpdf/ui/header_bar.py
 msgid "List view (click for grid)"
 msgstr "목록 보기(클릭하면 그리드 보기)"
 
-#: src/bigocrpdf/ui/header_bar.py:112 src/bigocrpdf/ui/header_bar.py:113
-#: src/bigocrpdf/ui/image_ocr_window.py:291
-#: src/bigocrpdf/ui/image_ocr_window.py:292
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:272
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:273
-#: src/bigocrpdf/ui/window_ui.py:259 src/bigocrpdf/ui/window_ui.py:260
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Menu"
 msgstr "메뉴"
 
-#: src/bigocrpdf/ui/header_bar.py:116 src/bigocrpdf/ui/window_ui.py:262
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
 msgid "Reset Settings"
 msgstr "설정 초기화"
 
-#: src/bigocrpdf/ui/header_bar.py:117 src/bigocrpdf/ui/image_ocr_window.py:288
-#: src/bigocrpdf/ui/window_ui.py:263 src/bigocrpdf/utils/adw_compat.py:137
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/window_ui.py src/bigocrpdf/utils/adw_compat.py
 msgid "Keyboard Shortcuts"
 msgstr "키보드 단축키"
 
-#: src/bigocrpdf/ui/header_bar.py:119 src/bigocrpdf/ui/image_ocr_window.py:289
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:276
-#: src/bigocrpdf/ui/window_ui.py:265
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "About"
 msgstr "정보"
 
-#: src/bigocrpdf/ui/header_bar.py:151
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "파일 대기열을 비우시겠습니까?"
 
-#: src/bigocrpdf/ui/header_bar.py:153
+#: src/bigocrpdf/ui/header_bar.py
 #, python-brace-format
 msgid "This will remove {count} file from the queue."
 msgid_plural "This will remove {count} files from the queue."
 msgstr[0] "이렇게 하면 대기열에서 {count}개 파일이 제거됩니다."
 
-#: src/bigocrpdf/ui/header_bar.py:176
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Grid view (click for list)"
 msgstr "그리드 보기(클릭하면 목록 보기)"
 
-#: src/bigocrpdf/ui/header_bar.py:215
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "OCR 처리 시작"
 
-#: src/bigocrpdf/ui/header_bar.py:218 src/bigocrpdf/ui/image_ocr_window.py:1192
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
 msgid ""
 "OCR is unavailable. Install the required engine and restart the application."
 msgstr ""
 "OCR을 사용할 수 없습니다. 필요한 엔진을 설치한 뒤 애플리케이션을 다시 시작하"
 "십시오."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:345
-#: src/bigocrpdf/ui/image_ocr_window.py:372
-#: src/bigocrpdf/ui/image_ocr_window.py:426
-#: src/bigocrpdf/ui/image_ocr_window.py:691
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "클립보드에 이미지가 없습니다."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:446
-#: src/bigocrpdf/ui/image_ocr_window.py:571
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not read the clipboard image"
 msgstr "클립보드 이미지를 읽을 수 없습니다"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:665
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
 msgid "Clipboard file list is too large"
 msgstr "클립보드 파일 목록이 너무 큽니다"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:732
-#: src/bigocrpdf/ui/image_ocr_window.py:736
-#: src/bigocrpdf/ui/image_ocr_window.py:858
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image"
 msgstr "이미지 열기"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:743
-#: src/bigocrpdf/ui/image_ocr_window.py:748
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Screen Capture"
 msgstr "화면 캡처"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:759
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Image OCR"
 msgstr "이미지 텍스트 인식"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:760
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Extract text from images or screen captures using OCR."
 msgstr "이미지나 화면 캡처에서 OCR을 사용하여 텍스트를 추출합니다."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:768
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No text found"
 msgstr "텍스트를 찾을 수 없음"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:771
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid ""
 "OCR finished but found no readable text. Capture a tighter region, or try a "
 "sharper image."
@@ -1603,91 +1542,83 @@ msgstr ""
 "OCR이 완료되었지만 읽을 수 있는 텍스트를 찾지 못했습니다. 더 좁은 영역을 캡처"
 "하거나 더 선명한 이미지로 다시 시도하세요."
 
-#: src/bigocrpdf/ui/image_ocr_window.py:782
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Extracting text…"
 msgstr "텍스트 추출 중…"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:792
-#: src/bigocrpdf/ui/image_ocr_window.py:793
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Cancel text extraction"
 msgstr "텍스트 추출 취소"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:823
-#: src/bigocrpdf/ui/text_viewer_controller.py:409
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Extracted text"
 msgstr "추출된 텍스트"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:835
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Copy"
 msgstr "복사"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:837
-#: src/bigocrpdf/ui/image_ocr_window.py:839
-#: src/bigocrpdf/ui/text_viewer_controller.py:209
-#: src/bigocrpdf/ui/text_viewer_controller.py:210
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Copy text to clipboard"
 msgstr "클립보드에 텍스트 복사"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:847
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "New Capture"
 msgstr "새 캡처"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:850
-#: src/bigocrpdf/ui/image_ocr_window.py:851
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Capture a screen region"
 msgstr "화면 영역 캡처"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:860
-#: src/bigocrpdf/ui/image_ocr_window.py:861
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open an image file"
 msgstr "이미지 파일 열기"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1106
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "OCR 처리할 이미지 열기"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1109
-#: src/bigocrpdf/ui/settings_queue_mixin.py:892
-#: src/bigocrpdf/ui/settings_queue_mixin.py:976
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:108
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Images"
 msgstr "이미지"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1159
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not open the selected image"
 msgstr "선택한 이미지를 열 수 없습니다"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1182
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not copy text to the clipboard"
 msgstr "텍스트를 클립보드에 복사할 수 없습니다"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1186 src/bigocrpdf/ui/widgets.py:92
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "클립보드에 복사했습니다"
 
-#: src/bigocrpdf/ui/image_ocr_window.py:1242
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Could not read the text"
 msgstr "텍스트를 읽을 수 없습니다"
 
-#: src/bigocrpdf/ui/navigation_manager.py:22
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 1/3: Settings"
 msgstr "1/3단계: 설정"
 
-#: src/bigocrpdf/ui/navigation_manager.py:23
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 2/3: Processing"
 msgstr "2/3단계: 처리"
 
-#: src/bigocrpdf/ui/navigation_manager.py:24
+#: src/bigocrpdf/ui/navigation_manager.py
 msgid "Step 3/3: Results"
 msgstr "3/3단계: 결과"
 
-#: src/bigocrpdf/ui/output_dialog.py:25
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:151
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:152
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Image Quality"
 msgstr "이미지 품질"
 
-#: src/bigocrpdf/ui/output_dialog.py:27
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Controls the compression applied to images inside the PDF. Lower quality "
 "means smaller files but some detail is lost. 'Keep Original' preserves "
@@ -1706,12 +1637,11 @@ msgstr ""
 "되어 있으면 JBIG2로, 그렇지 않으면 CCITT G4로 압축합니다. 텍스트 전용 문서에"
 "서는 파일 크기가 가장 작아지지만 모든 색상이 손실됩니다."
 
-#: src/bigocrpdf/ui/output_dialog.py:40
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:166
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Export as PDF/A"
 msgstr "PDF/A로 내보내기"
 
-#: src/bigocrpdf/ui/output_dialog.py:42
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Creates an archival PDF designed for long-term storage. The file will open "
 "correctly on any device, now and in the future. Recommended for important "
@@ -1720,14 +1650,13 @@ msgstr ""
 "장기 보존용 아카이브 PDF를 생성합니다. 이 파일은 현재와 미래에 모든 기기에서 "
 "올바르게 열립니다. 중요한 문서에 권장됩니다."
 
-#: src/bigocrpdf/ui/output_dialog.py:51
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:125
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:170
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:171
+#: src/bigocrpdf/ui/output_dialog.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Page Layout"
 msgstr "페이지 레이아웃"
 
-#: src/bigocrpdf/ui/output_dialog.py:53
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Sets how PDF viewers arrange the pages when the file is opened: one page at "
 "a time, a continuous vertical scroll, or two pages side by side. 'Default' "
@@ -1739,13 +1668,11 @@ msgstr ""
 "'기본값'을 선택하면 각 뷰어가 방식을 결정합니다. 휴대전화에서 페이지 크기가 "
 "일정하지 않게 표시될 때 사용하십시오."
 
-#: src/bigocrpdf/ui/output_dialog.py:63
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:182
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:183
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Maximum Output Size"
 msgstr "최대 출력 파일 크기"
 
-#: src/bigocrpdf/ui/output_dialog.py:65
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Sets a size limit for the final file. If the result is too large, it is "
 "automatically split into smaller numbered files (e.g. document-01.pdf). "
@@ -1754,12 +1681,11 @@ msgstr ""
 "최종 파일에 크기 제한을 설정합니다. 결과가 너무 크면 자동으로 번호가 매겨진 "
 "작은 파일로 분할됩니다 (예: document-01.pdf). 이메일이나 업로드에 유용합니다."
 
-#: src/bigocrpdf/ui/output_dialog.py:79
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:55
+#: src/bigocrpdf/ui/output_dialog.py src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Output Settings"
 msgstr "출력 설정"
 
-#: src/bigocrpdf/ui/output_dialog.py:99
+#: src/bigocrpdf/ui/output_dialog.py
 msgid ""
 "Configure how the final PDF is generated. These settings affect file size, "
 "quality, and compatibility."
@@ -1767,16 +1693,16 @@ msgstr ""
 "최종 PDF 생성 방식을 설정합니다. 이 설정은 파일 크기, 품질 및 호환성에 영향"
 "을 줍니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:45
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "PDF Editor Help"
 msgstr "PDF 편집기 도움말"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:76
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:131
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "PDF Editor"
 msgstr "PDF 편집기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:84
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid ""
 "Use the PDF editor to view and organize your documents. You can rearrange, "
 "rotate, or remove pages, compress files, and split documents by pages or "
@@ -1786,87 +1712,83 @@ msgstr ""
 "하고, 파일을 압축하거나 페이지 수 또는 파일 크기에 따라 문서를 분할할 수 있습"
 "니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:96
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Keyboard shortcuts:"
 msgstr "키보드 단축키:"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:102
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Undo last action"
 msgstr "마지막 작업 실행 취소"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:103
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Select all pages"
 msgstr "모든 페이지 선택"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:104
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Save and close"
 msgstr "저장하고 닫기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:105
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
 msgstr "선택한 페이지 삭제 또는 복원"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:106
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Rotate left / right"
 msgstr "왼쪽 / 오른쪽 회전"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:107
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:246
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:247
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Move up"
 msgstr "위로 이동"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:108
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:255
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Move down"
 msgstr "아래로 이동"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:110
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Zoom in / out"
 msgstr "확대 / 축소"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:129
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Tips:"
 msgstr "팁:"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:136
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Drag and drop pages to reorder them"
 msgstr "페이지를 드래그 앤 드롭하여 순서 변경"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:137
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Right-click a page to save it as image or PDF"
 msgstr "페이지를 마우스 오른쪽 클릭하여 이미지 또는 PDF로 저장"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:138
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Drag external files onto the editor to add them"
 msgstr "외부 파일을 편집기로 드래그하여 추가"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:139
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Use the menu to compress or split documents"
 msgstr "메뉴를 사용하여 문서 압축 또는 분할"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:156
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:161
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
 msgstr "확인"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:170
-#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py:177
+#: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Show when opening the editor"
 msgstr "편집기 열 때 표시"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py:116
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "파일 {} 추가에 실패했습니다: {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:36
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:98
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Compress PDF"
 msgstr "PDF 압축"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:39
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid ""
 "Reduce the file size by compressing the images inside the PDF. Lower values "
 "produce smaller files but with less image detail."
@@ -1874,155 +1796,153 @@ msgstr ""
 "PDF 내부의 이미지를 압축하여 파일 크기를 줄입니다. 낮은 값은 파일 크기가 작지"
 "만 이미지 세부 사항이 적어집니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:49
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Image Quality:"
 msgstr "이미지 품질:"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:57
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "10 = smallest file, 95 = best quality. 60 is a good default."
 msgstr "10 = 최소 파일, 95 = 최고 품질. 60이 적절한 기본값입니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:68
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Image Resolution (DPI):"
 msgstr "이미지 해상도 (DPI):"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:76
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "72 = screen only, 150 = digital reading, 300 = print quality."
 msgstr "72 = 화면 전용, 150 = 디지털 읽기, 300 = 인쇄 품질."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:90
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Compress"
 msgstr "압축"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:125
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Failed to prepare document for compression."
 msgstr "압축을 위한 문서 준비에 실패했습니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:140
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Optimizing image compression…"
 msgstr "이미지 압축 최적화 중…"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:157
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Compression failed: {}"
 msgstr "압축 실패: {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:162
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Size change: {before} → {after} ({percent}%)"
 msgstr "크기 변화: {before} → {after} ({percent}%)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:170
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:191
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Save Compressed PDF"
 msgstr "압축된 PDF 저장"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:172
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:615
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save As"
 msgstr "다른 이름으로 저장"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:176
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Compression would not make this PDF smaller"
 msgstr "압축해도 이 PDF의 크기가 줄어들지 않습니다"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:197
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:492
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "PDF Files"
 msgstr "PDF 파일"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:228
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Failed to save compressed PDF: {}"
 msgstr "압축된 PDF를 저장하지 못했습니다: {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:238
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:103
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split by Page Count"
 msgstr "페이지 수로 분할"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:239
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split the document into parts with a fixed number of pages each."
 msgstr "문서를 각각 고정된 페이지 수를 갖는 여러 파일로 분할합니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:243
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Pages per file:"
 msgstr "파일당 페이지 수:"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:251
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:283
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split"
 msgstr "분할"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:270
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "파일 크기로 분할"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:271
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split the document so each part is at most the specified size."
 msgstr "각 분할 파일이 지정된 크기를 넘지 않도록 문서를 분할합니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:275
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "최대 크기 (MB):"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:299
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
 msgstr "출력 디렉토리 선택"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:334
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Failed to prepare document for splitting."
 msgstr "분할을 위한 문서 준비에 실패했습니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:350
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "분할 수: {parts} · 페이지 수: {pages}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py:356
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
 msgid "Split failed: {}"
 msgstr "분할 실패: {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:129
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF 편집기 - {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:222
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Could not open PDF file or file has no pages."
 msgstr "PDF 파일을 열 수 없거나 파일에 페이지가 없습니다."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:253
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "Failed to load PDF: {}"
 msgstr "PDF 로드 실패: {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:263
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{total} page · {included} included"
 msgid_plural "{total} pages · {included} included"
 msgstr[0] "{total} 페이지 · {included} 포함됨"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:270
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{count} selected"
 msgstr "{count}개 선택됨"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:286
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "{count} page selected"
 msgid_plural "{count} pages selected"
 msgstr[0] "{count}페이지 선택됨"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:382
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:221
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Could not save {name}: {error}"
 msgstr "{name}을(를) 저장할 수 없습니다: {error}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:385
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid ""
 "Your changes are still in the editor. Check that the source files still "
 "exist and that the disk has free space, then save again."
@@ -2030,262 +1950,260 @@ msgstr ""
 "변경 사항은 편집기에 그대로 남아 있습니다. 원본 파일이 아직 있는지, 디스크에 "
 "여유 공간이 있는지 확인한 다음 다시 저장하십시오."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:404
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "저장 중…"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:489
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Save PDF As"
 msgstr "PDF를 다른 이름으로 저장"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:502
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "document.pdf"
 msgstr "document.pdf"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:535
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:226
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "저장됨: {}"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:604
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
 msgstr "변경 사항 저장 오류."
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:611
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Unsaved Changes"
 msgstr "저장되지 않은 변경 사항"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:612
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "What would you like to do with your changes?"
 msgstr "변경 사항으로 무엇을 하시겠습니까?"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:614
-#: src/bigocrpdf/ui/session_recovery_controller.py:60
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Discard"
 msgstr "버리기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:615
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:256
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Apply"
 msgstr "적용"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py:712
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error"
 msgstr "오류"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:68
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:109
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Edit PDF"
 msgstr "PDF 편집"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:100
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reduce document file size"
 msgstr "문서 파일 크기 줄이기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:105
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split document by number of pages"
 msgstr "페이지 수로 문서 분할"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:108
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split by Size"
 msgstr "크기로 분할"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:110
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Split document by target file size"
 msgstr "목표 파일 크기로 문서 분할"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:130
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:174
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Default (viewer decides)"
 msgstr "기본값(뷰어에서 결정)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:131
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:175
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Single page"
 msgstr "한 페이지"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:132
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:176
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Continuous scroll"
 msgstr "연속 스크롤"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:133
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:177
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Two pages"
 msgstr "두 페이지"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:145
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "How PDF viewers arrange pages when opening the file"
 msgstr "파일을 열 때 PDF 뷰어가 페이지를 배치하는 방식"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:152
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Include All Pages"
 msgstr "모든 페이지 포함"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:154
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Include every page in the final document"
 msgstr "모든 페이지를 최종 문서에 포함"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:157
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Exclude All Pages"
 msgstr "모든 페이지 제외"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:159
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Exclude every page from the final document"
 msgstr "모든 페이지를 최종 문서에서 제외"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:163
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reverse Order"
 msgstr "순서 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:165
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Reverse the order of all pages"
 msgstr "모든 페이지 순서 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:178
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate / Flip"
 msgstr "회전 / 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:184
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate Left 90º"
 msgstr "왼쪽으로 90° 회전"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:185
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate Right 90º"
 msgstr "오른쪽으로 90° 회전"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:186
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Flip Vertically"
 msgstr "세로로 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:187
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Flip Horizontally"
 msgstr "가로로 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:193
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:194
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Open rotate and flip actions"
 msgstr "회전 및 뒤집기 작업 열기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:199
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Rotate or flip selected pages"
 msgstr "선택한 페이지 회전 또는 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:228
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Show or hide the editor sidebar"
 msgstr "편집기 사이드바 표시 또는 숨기기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:248
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Insert PDF or image files"
 msgstr "PDF 또는 이미지 파일 삽입"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:260
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save PDF to a new file (Ctrl+S)"
 msgstr "PDF를 새 파일로 저장 (Ctrl+S)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:261
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save PDF to a new file"
 msgstr "PDF를 새 파일로 저장"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:264
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save changes and go back (Ctrl+S)"
 msgstr "변경 사항 저장 후 돌아가기 (Ctrl+S)"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:265
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Save changes and go back"
 msgstr "변경 사항 저장 및 돌아가기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:327
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Current file"
 msgstr "현재 파일"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:334
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "문서 상태"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:339
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Selection count"
 msgstr "선택한 페이지 수"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:348
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Change the size of page previews"
 msgstr "페이지 미리보기 크기 변경"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:349
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Zoom level"
 msgstr "확대/축소 수준"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:360
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Hide editor sidebar"
 msgstr "편집기 사이드바 숨기기"
 
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py:362
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Show editor sidebar"
 msgstr "편집기 사이드바 표시"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:38
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:54
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open selected PDFs"
 msgstr "선택한 PDF 열기"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:66
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "How would you like to open these files?"
 msgstr "이 파일들을 어떻게 열까요?"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:75
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 #, python-brace-format
 msgid "{count} PDF file was selected."
 msgid_plural "{count} PDF files were selected."
 msgstr[0] "{count}개 PDF 파일이 선택되었습니다."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:88
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open in separate windows"
 msgstr "별도 창에서 열기"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:89
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Edit each PDF in its own editor window."
 msgstr "각 PDF를 자체 편집기 창에서 편집합니다."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:96
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Combine in one editor"
 msgstr "하나의 편집기에서 병합"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:97
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Import all pages using the current selection order."
 msgstr "현재 선택 순서대로 모든 페이지를 가져옵니다."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:104
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Choose order and combine"
 msgstr "순서 선택 후 병합"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:105
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Set the document order before importing the pages."
 msgstr "페이지를 가져오기 전에 문서 순서를 설정합니다."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:136
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Choose import order"
 msgstr "가져오기 순서 선택"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:142
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Pages will be imported from top to bottom."
 msgstr "페이지는 위에서 아래로 가져옵니다."
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:162
-#: src/bigocrpdf/ui/window_ui.py:244 src/bigocrpdf/ui/window_ui.py:249
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Back"
 msgstr "뒤로"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:166
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 msgid "Open combined"
 msgstr "병합하여 열기"
 
-#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py:199
+#: src/bigocrpdf/ui/pdf_editor/open_options_dialog.py
 #, python-brace-format
 msgid "{position}. {filename}"
 msgstr "{position}. {filename}"
 
-#: src/bigocrpdf/ui/pdf_editor/page_grid.py:125
+#: src/bigocrpdf/ui/pdf_editor/page_grid.py
 msgid ""
 "Page thumbnails. Ctrl+A select all, Ctrl+Up/Down reorder, Delete remove or "
 "restore selected pages, Ctrl+L/R rotate, Ctrl+Z undo"
@@ -2293,118 +2211,115 @@ msgstr ""
 "페이지 썸네일. Ctrl+A 모두 선택, Ctrl+위/아래 순서 변경, Delete 선택한 페이"
 "지 삭제 또는 복원, Ctrl+L/R 회전, Ctrl+Z 실행 취소"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:142
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:389
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Excluded"
 msgstr "제외됨"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:162
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Include this page in the final document"
 msgstr "이 페이지를 최종 문서에 포함"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:165
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Include page {} in the final document"
 msgstr "최종 문서에 페이지 {} 포함"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:181
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "이 페이지를 왼쪽으로 회전"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:184
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotate page {} to the left"
 msgstr "페이지 {}를 왼쪽으로 회전"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:194
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "이 페이지를 오른쪽으로 회전"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:197
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotate page {} to the right"
 msgstr "페이지 {}를 오른쪽으로 회전"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:210
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:393
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
 msgstr "가로 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:211
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:395
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Vertical Flip"
 msgstr "세로 뒤집기"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:228
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "이 페이지 반전 (가로/세로)"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:231
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Mirror page {}"
 msgstr "페이지 {} 반전"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:263
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "페이지를 이미지로 저장"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:264
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "페이지를 PDF로 저장"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:387
-#: src/bigocrpdf/ui/settings_queue_mixin.py:994
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "Page {n}"
 msgstr "페이지 {n}"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py:391
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #, python-brace-format
 msgid "Rotated {deg}°"
 msgstr "회전: {deg}°"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:47
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Could not render page {page}"
 msgstr "{page}페이지를 렌더링할 수 없습니다"
 
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py:215
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 msgid "Choose a folder on this computer to save the page."
 msgstr "페이지를 저장하려면 이 컴퓨터의 폴더를 선택하십시오."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:46
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "PDF 출력 옵션"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:59
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save"
 msgstr "저장"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:71
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
 msgstr "미리보기"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:75
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Example:"
 msgstr "파일 이름 예:"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:107
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "File Settings"
 msgstr "파일 설정"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:110
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use Original Filename"
 msgstr "원본 파일 이름 사용"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:111
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use the same name as the original file"
 msgstr "원본 파일과 동일한 이름 사용"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:116
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Warning"
 msgstr "경고"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:118
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
 "To replace original files, also enable 'Overwrite Existing Files' below and "
 "save to the same folder"
@@ -2412,27 +2327,27 @@ msgstr ""
 "원본 파일을 교체하려면 아래의 '기존 파일 덮어쓰기'를 활성화하고 동일한 폴더"
 "에 저장하십시오."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:129
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
 msgstr "파일 이름 접미사"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:135
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text added to the end of the filename (e.g. document-ocr.pdf)"
 msgstr "파일 이름 끝에 추가된 텍스트(예: document-ocr.pdf)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:139
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Overwrite Existing Files"
 msgstr "기존 파일 덮어쓰기"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:140
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Replace files with the same name"
 msgstr "같은 이름의 파일 교체"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:159
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Overwrite Existing Files?"
 msgstr "기존 파일을 덮어쓰시겠습니까?"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:161
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
 "If files with the same name already exist in the output folder, they will be "
 "permanently replaced. This cannot be undone."
@@ -2440,131 +2355,127 @@ msgstr ""
 "출력 폴더에 같은 이름의 파일이 이미 있으면 영구적으로 대체됩니다. 이 작업은 "
 "되돌릴 수 없습니다."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:166
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Enable"
 msgstr "활성화"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:179
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save Text Files"
 msgstr "텍스트 파일 저장"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:180
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Automatically save extracted text as .txt files"
 msgstr "추출된 텍스트를 .txt 파일로 자동 저장합니다."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:184
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Use Separate Folder for Text Files"
 msgstr "텍스트 파일을 위한 별도 폴더 사용"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:185
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save text files to a different folder"
 msgstr "다른 폴더에 텍스트 파일 저장"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:192
-#: src/bigocrpdf/ui/pdf_options_controller.py:336
-#: src/bigocrpdf/ui/pdf_options_controller.py:432
-#: src/bigocrpdf/ui/pdf_options_controller.py:478
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Not set"
 msgstr "설정되지 않음"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:203
-#: src/bigocrpdf/ui/pdf_options_controller.py:205
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Choose where to save the text files"
 msgstr "텍스트 파일 저장 위치 선택"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:208
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Text Files Folder"
 msgstr "텍스트 파일 폴더"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:209
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Select where to save text files"
 msgstr "텍스트 파일 저장 위치 선택"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:226
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "ODF Export"
 msgstr "ODF 내보내기"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:228
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Save ODF Files"
 msgstr "ODF 파일 저장"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:229
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Automatically save extracted text as .odt files"
 msgstr "추출된 텍스트를 .odt 파일로 자동 저장합니다."
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:245
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Date and Time"
 msgstr "날짜 및 시간"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:247
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add Date to Filename"
 msgstr "파일 이름에 날짜 추가"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:248
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include date elements in the filename"
 msgstr "파일 이름에 날짜 요소 포함"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:253
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Date Format"
 msgstr "날짜 형식"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:257
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Standard (2026-02-23)"
 msgstr "표준 (2026-02-23)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:258
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "European (23-02-2026)"
 msgstr "유럽식 (23-02-2026)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:259
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "American (02-23-2026)"
 msgstr "미국식 (02-23-2026)"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:280
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Year"
 msgstr "연도 포함"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:280
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add YYYY to the date"
 msgstr "날짜에 YYYY 추가"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:283
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Month"
 msgstr "월 포함"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:283
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add MM to the date"
 msgstr "날짜에 MM 추가"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:286
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Day"
 msgstr "일 포함"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:286
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add DD to the date"
 msgstr "날짜에 DD 추가"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:289
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Include Time"
 msgstr "시간 포함"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:289
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Add HHMM to the filename"
 msgstr "파일 이름에 HHMM 추가"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:428
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Select Folder for Text Files"
 msgstr "텍스트 파일용 폴더 선택"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py:502
+#: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF output settings saved"
 msgstr "PDF 출력 설정이 저장되었습니다."
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:51
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "이전 세션 재개?"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:53
+#: src/bigocrpdf/ui/session_recovery_controller.py
 #, python-brace-format
 msgid ""
 "An incomplete processing session was found.\n"
@@ -2581,274 +2492,256 @@ msgstr ""
 "\n"
 "처리를 재개하시겠습니까?"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:61
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume"
 msgstr "재개"
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:84
+#: src/bigocrpdf/ui/session_recovery_controller.py
 #, python-brace-format
 msgid "Session resumed with {count} file"
 msgid_plural "Session resumed with {count} files"
 msgstr[0] "{count}개 파일로 세션이 재개되었습니다."
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:93
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Could not resume session"
 msgstr "세션을 재개할 수 없습니다."
 
-#: src/bigocrpdf/ui/session_recovery_controller.py:101
+#: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Previous session discarded"
 msgstr "이전 세션을 폐기했습니다."
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:189
-#: src/bigocrpdf/ui/settings_queue_mixin.py:229
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "File queue"
 msgstr "파일 대기열"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:193
-#: src/bigocrpdf/ui/settings_queue_mixin.py:236
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Add your PDFs"
 msgstr "PDF 추가"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:195
-#: src/bigocrpdf/ui/settings_queue_mixin.py:238
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Drag PDF files and images here, or use the button in the header bar"
 msgstr ""
 "여기에 PDF 파일과 이미지를 끌어다 놓거나 헤더 바의 버튼을 사용하십시오."
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:263
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Save in the same folder as the original file"
 msgstr "원본 파일과 같은 폴더에 저장"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:264
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Custom folder"
 msgstr "사용자 정의 폴더"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:271
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Output folder location"
 msgstr "출력 폴더 위치"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:282
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Select folder"
 msgstr "폴더 선택"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:285
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Destination folder path"
 msgstr "대상 폴더 경로"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:291
-#: src/bigocrpdf/ui/settings_queue_mixin.py:292
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Browse for folder"
 msgstr "폴더 찾아보기"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:420
-#: src/bigocrpdf/ui/settings_queue_mixin.py:421
-#: src/bigocrpdf/ui/settings_queue_mixin.py:595
-#: src/bigocrpdf/ui/settings_queue_mixin.py:596
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Edit pages of this file"
 msgstr "이 파일의 페이지 편집"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:428
-#: src/bigocrpdf/ui/settings_queue_mixin.py:429
-#: src/bigocrpdf/ui/settings_queue_mixin.py:603
-#: src/bigocrpdf/ui/settings_queue_mixin.py:604
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Remove this file from the list"
 msgstr "이 파일을 목록에서 제거"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:546
-#: src/bigocrpdf/ui/settings_queue_mixin.py:671
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Cannot read this PDF"
 msgstr "이 PDF를 읽을 수 없습니다"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:713
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Open file"
 msgstr "파일 열기"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:718
-#: src/bigocrpdf/ui/settings_queue_mixin.py:933
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "File information"
 msgstr "파일 정보"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:846
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Name"
 msgstr "이름"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:847
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Path"
 msgstr "경로"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:853
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Size"
 msgstr "크기"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:860
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Modified (local)"
 msgstr "수정 시간 (현지 시간)"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:866
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Document"
 msgstr "문서"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:868
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Pages"
 msgstr "페이지 수"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:869
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Page size"
 msgstr "페이지 크기"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:870
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "PDF version"
 msgstr "PDF 버전"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:871
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Encrypted"
 msgstr "암호화됨"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:872
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Optimized"
 msgstr "최적화됨"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:873
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Tagged"
 msgstr "태그 지정됨"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:878
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Form"
 msgstr "양식"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:880
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "JavaScript"
 msgstr "JavaScript"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:891
-#: src/bigocrpdf/ui/settings_queue_mixin.py:976
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Content"
 msgstr "콘텐츠"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:895
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image formats"
 msgstr "이미지 형식"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:899
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Fonts"
 msgstr "글꼴"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:901
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Embedded fonts"
 msgstr "내장 글꼴"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:903
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Font names"
 msgstr "글꼴 이름"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:906
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Attached files"
 msgstr "첨부 파일"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:910
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Metadata"
 msgstr "메타데이터"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:912
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Title"
 msgstr "제목"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:913
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Subject"
 msgstr "주제"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:914
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Author"
 msgstr "작성자"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:915
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Creator"
 msgstr "제작 도구"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:916
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Producer"
 msgstr "생성 도구"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:917
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Keywords"
 msgstr "키워드"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:922
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Created"
 msgstr "생성됨"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:924
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Modified"
 msgstr "수정됨"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:952
-#: src/bigocrpdf/ui/settings_queue_mixin.py:953
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Copy all information"
 msgstr "모든 정보 복사"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:983
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image list"
 msgstr "이미지 목록"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:986
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "{count} image"
 msgid_plural "{count} images"
 msgstr[0] "{count}개 이미지"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1001
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1002
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Extract this image"
 msgstr "이 이미지 추출"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1025
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Information copied"
 msgstr "정보를 복사했습니다"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1061
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1067
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1080
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Failed to extract image"
 msgstr "이미지 추출 실패"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1080
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Image extracted"
 msgstr "이미지를 추출했습니다"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1140
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Failed to open PDF editor"
 msgstr "PDF 편집기를 열지 못했습니다."
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1154
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Changes saved"
 msgstr "변경 사항을 저장했습니다"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1202
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "Multiple Images Dropped"
 msgstr "여러 이미지를 끌어다 놓았습니다"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1204
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 #, python-brace-format
 msgid "You dropped {count} image. How would you like to add it?"
 msgid_plural "You dropped {count} images. How would you like to add them?"
 msgstr[0] "{count}개의 이미지를 끌어다 놓았습니다. 어떻게 추가하시겠습니까?"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1256
-#: src/bigocrpdf/ui/window_ui.py:108
+#: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "{count}개 파일이 대기열에 있음"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py:1271
+#: src/bigocrpdf/ui/settings_queue_mixin.py
 msgid "All files removed from queue"
 msgstr "대기열에서 모든 파일을 제거했습니다"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:37
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
 msgstr "모든 설정을 초기화하시겠습니까?"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:39
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid ""
 "This will restore all options to their default values. Your file queue will "
 "not be affected."
@@ -2856,174 +2749,173 @@ msgstr ""
 "이 작업은 모든 옵션을 기본값으로 복원합니다. 파일 대기열에는 영향을 미치지 않"
 "습니다."
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:44
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "재설정"
 
-#: src/bigocrpdf/ui/settings_reset_controller.py:75
+#: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
 msgstr "설정을 기본값으로 복원했습니다"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:120
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 #, python-brace-format
 msgid "{active} of {total} enabled"
 msgstr "{total}개 중 {active}개 활성화"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:155
-#: src/bigocrpdf/ui/terminal_page.py:118
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "원본 유지"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:156
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Very Low (30%)"
 msgstr "매우 낮음 (30%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:157
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Low (50%)"
 msgstr "낮음 (50%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:158
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Medium (70%)"
 msgstr "중간 (70%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:159
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "High (85%)"
 msgstr "높음 (85%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:160
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Maximum (95%)"
 msgstr "최대 (95%)"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:161
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "흑백"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:187
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
 msgstr "제한 없음"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:188
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "5 MB"
 msgstr "5 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:189
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "10 MB"
 msgstr "10 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:190
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "15 MB"
 msgstr "15 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:191
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "20 MB"
 msgstr "20 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:192
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "25 MB"
 msgstr "25 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:193
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "50 MB"
 msgstr "50 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:194
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "100 MB"
 msgstr "100 MB"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:236
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 #, python-brace-format
 msgid "{n} option enabled"
 msgid_plural "{n} options enabled"
 msgstr[0] "{n}개 옵션 활성화"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:239
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "without the graphics card"
 msgstr "그래픽 카드 사용 안 함"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:251
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Low Precision"
 msgstr "저정밀도"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:252
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Standard"
 msgstr "표준"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:253
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Precise"
 msgstr "정밀"
 
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py:254
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Very Precise"
 msgstr "고정밀"
 
-#: src/bigocrpdf/ui/terminal_page.py:60
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Processing PDF files..."
 msgstr "PDF 파일 처리 중..."
 
-#: src/bigocrpdf/ui/terminal_page.py:68
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "0%"
 msgstr "0%"
 
-#: src/bigocrpdf/ui/terminal_page.py:70
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "OCR processing progress"
 msgstr "OCR 처리 진행률"
 
-#: src/bigocrpdf/ui/terminal_page.py:74 src/bigocrpdf/ui/terminal_page.py:381
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "처리 준비 중..."
 
-#: src/bigocrpdf/ui/terminal_page.py:120
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "JPEG {quality}%"
 msgstr "JPEG {quality}%"
 
-#: src/bigocrpdf/ui/terminal_page.py:151
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
 msgstr "인식"
 
-#: src/bigocrpdf/ui/terminal_page.py:151
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Automatic multilingual (PP-OCRv6)"
 msgstr "자동 다국어 (PP-OCRv6)"
 
-#: src/bigocrpdf/ui/terminal_page.py:152
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Quality"
 msgstr "품질"
 
-#: src/bigocrpdf/ui/terminal_page.py:154
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Format"
 msgstr "형식"
 
-#: src/bigocrpdf/ui/terminal_page.py:156
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Max Size"
 msgstr "최대 크기"
 
-#: src/bigocrpdf/ui/terminal_page.py:156
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "{mb} MB"
 msgstr "{mb} MB"
 
-#: src/bigocrpdf/ui/terminal_page.py:158
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Mode"
 msgstr "모드"
 
-#: src/bigocrpdf/ui/terminal_page.py:158
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Replace OCR"
 msgstr "OCR 교체"
 
-#: src/bigocrpdf/ui/terminal_page.py:160
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Active"
 msgstr "활성"
 
-#: src/bigocrpdf/ui/terminal_page.py:162
+#: src/bigocrpdf/ui/terminal_page.py
 msgid "Inactive"
 msgstr "비활성"
 
-#: src/bigocrpdf/ui/terminal_page.py:192
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "<b>Completed: {completed}/{total}</b> · Remaining: {remaining}"
 msgstr "<b>완료: {completed}/{total}</b> · 남음: {remaining}"
 
-#: src/bigocrpdf/ui/terminal_page.py:288
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid ""
 "<b>OCR processing complete!</b> {total} file processed · Total time: {time}"
@@ -3033,120 +2925,117 @@ msgstr[0] ""
 "<b>OCR 처리가 완료되었습니다!</b> {total}개의 파일이 처리되었습니다 · 총 시"
 "간: {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:296
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "OCR processing complete. {total} file processed."
 msgid_plural "OCR processing complete. {total} files processed."
 msgstr[0] "OCR 처리가 완료되었습니다. {total}개의 파일이 처리되었습니다."
 
-#: src/bigocrpdf/ui/terminal_page.py:316
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "File {current}/{total}: <b>{filename}</b> - {status} • Time: {time}"
 msgstr "파일 {current}/{total}: <b>{filename}</b> - {status} • 시간: {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:326
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processing file {current}/{total}: <b>{filename}</b> • Time: {time}"
 msgstr "파일 {current}/{total} 처리 중: <b>{filename}</b> • 시간: {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:337
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Processing file {current} of {total}: {filename}"
 msgstr "파일 {current}/{total} 처리 중: {filename}"
 
-#: src/bigocrpdf/ui/terminal_page.py:354
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Completed: {processed}/{total} · Time: {time}"
 msgstr "완료: {processed}/{total} · 시간: {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:368
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "Starting processing of {total} file... · Time: {time}"
 msgid_plural "Starting processing of {total} files... · Time: {time}"
 msgstr[0] "{total}개 파일 처리 시작… · 시간: {time}"
 
-#: src/bigocrpdf/ui/terminal_page.py:379
+#: src/bigocrpdf/ui/terminal_page.py
 #, python-brace-format
 msgid "{percent}%"
 msgstr "{percent}%"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:83
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid ""
 "OCR processing was completed for this file, but the extracted text could not "
 "be found."
 msgstr ""
 "이 파일에 대한 OCR 처리가 완료되었지만, 추출된 텍스트를 찾을 수 없습니다."
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:155
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{count} word"
 msgid_plural "{count} words"
 msgstr[0] "{count}개 단어"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:158
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{count} character"
 msgid_plural "{count} characters"
 msgstr[0] "{count}자"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:162
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{words} · {characters}"
 msgstr "{words} · {characters}"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:215
-#: src/bigocrpdf/ui/text_viewer_controller.py:218
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Save TXT"
 msgstr "TXT 저장"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:238
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Decrease font size"
 msgstr "글꼴 크기 줄이기"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:245
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Increase font size"
 msgstr "글꼴 크기 늘리기"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:358
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Search in text..."
 msgstr "텍스트에서 검색..."
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:360
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Search in text"
 msgstr "텍스트에서 검색"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:367
-#: src/bigocrpdf/ui/text_viewer_controller.py:368
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Previous match"
 msgstr "이전 일치"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:374
-#: src/bigocrpdf/ui/text_viewer_controller.py:375
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Next match"
 msgstr "다음 일치"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:504
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "No matches"
 msgstr "일치하는 항목이 없습니다."
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:545
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Wrapped to first match"
 msgstr "첫 번째 일치로 이동"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:558
+#: src/bigocrpdf/ui/text_viewer_controller.py
 msgid "Wrapped to last match"
 msgstr "마지막 일치로 이동"
 
-#: src/bigocrpdf/ui/text_viewer_controller.py:588
+#: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
 msgid "{current}/{total}"
 msgstr "{current}/{total}"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:70
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "What is Big OCR PDF?"
 msgstr "Big OCR PDF란 무엇인가요?"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:81
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid ""
 "Big OCR PDF adds optical character recognition to your PDF files, making "
 "them searchable and allowing you to select and copy text from scanned "
@@ -3155,105 +3044,103 @@ msgstr ""
 "Big OCR PDF는 PDF 파일에 광학 문자 인식 기능을 추가하여 검색 가능하게 만들고 "
 "스캔한 문서에서 텍스트를 선택하고 복사할 수 있도록 합니다."
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:93
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Benefits of using Big OCR PDF:"
 msgstr "Big OCR PDF 사용의 이점:"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:106
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Search"
 msgstr "검색"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:106
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Search through your scanned PDF documents"
 msgstr "스캔한 PDF 문서 검색"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:107
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Copy text"
 msgstr "텍스트 복사"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:107
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Copy text from images and scanned documents"
 msgstr "이미지 및 스캔한 문서에서 텍스트 복사"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:108
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Add image files and generate new PDFs from them"
 msgstr "이미지 파일을 추가해 새 PDF 생성"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:109
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Rearrange, rotate or remove pages before processing"
 msgstr "처리 전에 페이지 재배치, 회전 또는 제거"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:110
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Batch processing"
 msgstr "배치 처리"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:110
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Process multiple files at once"
 msgstr "한 번에 여러 파일 처리"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:112
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Auto-correction"
 msgstr "자동 교정"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:113
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Automatically correct page alignment and rotation"
 msgstr "페이지 정렬 및 회전 자동 보정"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:139
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:147
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Show this dialog at startup"
 msgstr "시작 시 이 대화 상자 표시"
 
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:153
-#: src/bigocrpdf/ui/welcome_dialog_controller.py:158
+#: src/bigocrpdf/ui/welcome_dialog_controller.py
 msgid "Let's Get Started"
 msgstr "시작하기"
 
-#: src/bigocrpdf/ui/widgets.py:88
+#: src/bigocrpdf/ui/widgets.py
 msgid "Copy Details"
 msgstr "세부 정보 복사"
 
-#: src/bigocrpdf/ui/widgets.py:110
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Install the {package} package, then restart the application."
 msgstr "{package} 패키지를 설치한 다음 애플리케이션을 다시 시작하십시오."
 
-#: src/bigocrpdf/ui/widgets.py:111
+#: src/bigocrpdf/ui/widgets.py
 msgid "OCR is unavailable"
 msgstr "OCR을 사용할 수 없습니다."
 
-#: src/bigocrpdf/ui/widgets.py:113
+#: src/bigocrpdf/ui/widgets.py
 msgid "The OCR engine could not be loaded."
 msgstr "OCR 엔진을 로드할 수 없습니다."
 
-#: src/bigocrpdf/ui/widgets.py:145
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Could not open {name}: {error}"
 msgstr "{name}을(를) 열 수 없습니다: {error}"
 
-#: src/bigocrpdf/ui/widgets.py:165
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "CSS 파일을 찾을 수 없습니다: {0}"
 
-#: src/bigocrpdf/ui/widgets.py:170 src/bigocrpdf/ui/widgets.py:177
+#: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
 msgid "Error loading CSS styles: {0}"
 msgstr "CSS 스타일 로드 오류: {0}"
 
-#: src/bigocrpdf/ui/widgets.py:186
+#: src/bigocrpdf/ui/widgets.py
 msgid "Custom CSS styles loaded successfully"
 msgstr "사용자 정의 CSS 스타일이 로드되었습니다."
 
-#: src/bigocrpdf/ui/window_ui.py:69
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "메인"
 
-#: src/bigocrpdf/ui/window_ui.py:219
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "결과"
 
-#: src/bigocrpdf/utils/temp_manager.py:71
+#: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
@@ -3261,44 +3148,43 @@ msgstr ""
 "디스크 공간이 부족합니다. {needed:.0f} MB 필요하지만 {free:.0f} MB만 사용 가"
 "능합니다."
 
-#: src/bigocrpdf/utils/temp_manager.py:84
+#: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "폴더에 대한 쓰기 권한이 없습니다: {path}"
 
-#: src/bigocrpdf/window_controller.py:195
+#: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
 msgstr "클립보드에 지원되는 파일이 없습니다."
 
-#: src/bigocrpdf/window_controller.py:203
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "{count} file added from clipboard"
 msgid_plural "{count} files added from clipboard"
 msgstr[0] "{count}개의 파일이 클립보드에서 추가되었습니다."
 
-#: src/bigocrpdf/window_controller.py:256
+#: src/bigocrpdf/window_controller.py
 msgid "Multiple Images Pasted"
 msgstr "여러 이미지를 붙여넣었습니다"
 
-#: src/bigocrpdf/window_controller.py:258
+#: src/bigocrpdf/window_controller.py
 #, python-brace-format
 msgid "You pasted {count} image. How would you like to add it?"
 msgid_plural "You pasted {count} images. How would you like to add them?"
 msgstr[0] "{count}개의 이미지를 붙여넣었습니다. 어떻게 추가하시겠습니까?"
 
-#: src/bigocrpdf/window_controller.py:307
+#: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"
 msgstr "클립보드의 이미지를 추가했습니다"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:75
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:93
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"
 msgstr "텍스트 인식 (OCR)"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:83
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Edit pages"
 msgstr "페이지 편집"
 
-#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py:102
+#: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Create PDF"
 msgstr "PDF 만들기"

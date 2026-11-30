@@ -1,11 +1,10 @@
 """PDF output options dialog controller."""
-# GTK containers carry related child references used by dialog callbacks.
-# pyright: reportAttributeAccessIssue=false
 
 import os
 import re
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import gi
 
@@ -31,6 +30,50 @@ _DATE_POSITIONS = (
 
 def _sanitize_suffix(value: str) -> str:
     return _INVALID_SUFFIX_CHARS.sub("-", value.strip()) or "ocr"
+
+
+@dataclass(frozen=True, slots=True)
+class _FileRows:
+    use_original_name_row: Adw.SwitchRow
+    warning_row: Adw.ActionRow
+    suffix_row: Adw.EntryRow
+    overwrite_row: Adw.SwitchRow
+
+
+@dataclass(frozen=True, slots=True)
+class _TextRows:
+    save_txt_row: Adw.SwitchRow
+    separate_folder_row: Adw.SwitchRow
+    text_folder_row: Adw.ActionRow
+    folder_label: Gtk.Label
+    folder_button: Gtk.Button
+
+
+@dataclass(frozen=True, slots=True)
+class _OdfRows:
+    save_odf_row: Adw.SwitchRow
+    include_images_row: Adw.SwitchRow
+
+
+@dataclass(frozen=True, slots=True)
+class _DateRows:
+    include_date_row: Adw.SwitchRow
+    format_row: Adw.ComboRow
+    year_row: Adw.SwitchRow
+    month_row: Adw.SwitchRow
+    day_row: Adw.SwitchRow
+    time_row: Adw.SwitchRow
+
+
+@dataclass(frozen=True, slots=True)
+class _OptionRows:
+    """The dialog's rows its callbacks read and update."""
+
+    file: _FileRows
+    text: _TextRows
+    odf: _OdfRows
+    date: _DateRows
+    preview_value: Gtk.Label
 
 
 class PDFOptionsController:
@@ -61,7 +104,13 @@ class PDFOptionsController:
         header_bar.pack_end(save_button)
         toolbar_view.add_top_bar(header_bar)
 
-        prefs_page = self._create_pdf_preferences_page()
+        prefs_page = Adw.PreferencesPage()
+        file_group, file_rows = self._create_file_settings_group()
+        text_group, text_rows = self._create_text_extraction_group()
+        odf_group, odf_rows = self._create_odf_extraction_group()
+        date_group, date_rows = self._create_date_time_group()
+        for group in (file_group, text_group, odf_group, date_group):
+            prefs_page.add(group)
         scrolled = Gtk.ScrolledWindow(
             hscrollbar_policy=Gtk.PolicyType.NEVER,
             vscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
@@ -79,8 +128,6 @@ class PDFOptionsController:
         preview_value.add_css_class("dim-label")
         preview_row.add_suffix(preview_value)
         preview_group.add(preview_row)
-        preview_group.preview_value = preview_value
-        prefs_page.preview_group = preview_group
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         content.append(scrolled)
@@ -88,22 +135,11 @@ class PDFOptionsController:
         toolbar_view.set_content(content)
         dialog.set_child(toolbar_view)
 
-        self._setup_callbacks(dialog, prefs_page, save_button, callback)
+        rows = _OptionRows(file_rows, text_rows, odf_rows, date_rows, preview_value)
+        self._setup_callbacks(dialog, rows, save_button, callback)
         dialog.present(self._parent)
 
-    def _create_pdf_preferences_page(self) -> Adw.PreferencesPage:
-        prefs_page = Adw.PreferencesPage()
-        prefs_page.file_group = self._create_file_settings_group()
-        prefs_page.text_group = self._create_text_extraction_group()
-        prefs_page.odf_group = self._create_odf_extraction_group()
-        prefs_page.date_group = self._create_date_time_group()
-        prefs_page.add(prefs_page.file_group)
-        prefs_page.add(prefs_page.text_group)
-        prefs_page.add(prefs_page.odf_group)
-        prefs_page.add(prefs_page.date_group)
-        return prefs_page
-
-    def _create_file_settings_group(self) -> Adw.PreferencesGroup:
+    def _create_file_settings_group(self) -> tuple[Adw.PreferencesGroup, _FileRows]:
         group = Adw.PreferencesGroup(title=_("File Settings"))
 
         use_original_name_row = Adw.SwitchRow(
@@ -145,11 +181,7 @@ class PDFOptionsController:
         for row in (use_original_name_row, warning_row, suffix_row, overwrite_row):
             group.add(row)
 
-        group.use_original_name_row = use_original_name_row
-        group.warning_row = warning_row
-        group.suffix_row = suffix_row
-        group.overwrite_row = overwrite_row
-        return group
+        return group, _FileRows(use_original_name_row, warning_row, suffix_row, overwrite_row)
 
     def _on_overwrite_toggled(self, row: Adw.SwitchRow, _pspec) -> None:
         if not row.get_active():
@@ -173,7 +205,7 @@ class PDFOptionsController:
         )
         dialog.present(self._parent)
 
-    def _create_text_extraction_group(self) -> Adw.PreferencesGroup:
+    def _create_text_extraction_group(self) -> tuple[Adw.PreferencesGroup, _TextRows]:
         group = Adw.PreferencesGroup(title=_("Text Extraction"))
         save_txt_row = Adw.SwitchRow(
             title=_("Save Text Files"),
@@ -211,18 +243,15 @@ class PDFOptionsController:
         )
         text_folder_row.add_suffix(folder_label)
         text_folder_row.add_suffix(folder_button)
-        text_folder_row.folder_label = folder_label
-        text_folder_row.folder_button = folder_button
 
         for row in (save_txt_row, separate_folder_row, text_folder_row):
             group.add(row)
 
-        group.save_txt_row = save_txt_row
-        group.separate_folder_row = separate_folder_row
-        group.text_folder_row = text_folder_row
-        return group
+        return group, _TextRows(
+            save_txt_row, separate_folder_row, text_folder_row, folder_label, folder_button
+        )
 
-    def _create_odf_extraction_group(self) -> Adw.PreferencesGroup:
+    def _create_odf_extraction_group(self) -> tuple[Adw.PreferencesGroup, _OdfRows]:
         group = Adw.PreferencesGroup(title=_("ODF Export"))
         save_odf_row = Adw.SwitchRow(
             title=_("Save ODF Files"),
@@ -237,11 +266,9 @@ class PDFOptionsController:
         )
         group.add(save_odf_row)
         group.add(include_images_row)
-        group.save_odf_row = save_odf_row
-        group.include_images_row = include_images_row
-        return group
+        return group, _OdfRows(save_odf_row, include_images_row)
 
-    def _create_date_time_group(self) -> Adw.PreferencesGroup:
+    def _create_date_time_group(self) -> tuple[Adw.PreferencesGroup, _DateRows]:
         group = Adw.PreferencesGroup(title=_("Date and Time"))
         include_date_row = Adw.SwitchRow(
             title=_("Add Date to Filename"),
@@ -292,29 +319,24 @@ class PDFOptionsController:
         for row in (include_date_row, format_row, year_row, month_row, day_row, time_row):
             group.add(row)
 
-        group.include_date_row = include_date_row
-        group.format_row = format_row
-        group.year_row = year_row
-        group.month_row = month_row
-        group.day_row = day_row
-        group.time_row = time_row
-        return group
+        return group, _DateRows(
+            include_date_row, format_row, year_row, month_row, day_row, time_row
+        )
 
     def _setup_callbacks(
         self,
         dialog: Adw.Dialog,
-        prefs_page: Adw.PreferencesPage,
+        rows: _OptionRows,
         save_button: Gtk.Button,
         callback: Callable[[bool], None],
     ) -> None:
-        file_group = prefs_page.file_group
-        text_group = prefs_page.text_group
-        odf_group = prefs_page.odf_group
-        date_group = prefs_page.date_group
-        preview_group = prefs_page.preview_group
+        file_group = rows.file
+        text_group = rows.text
+        odf_group = rows.odf
+        date_group = rows.date
 
         def update_preview(*_args) -> None:
-            self._update_filename_preview(file_group, date_group, preview_group)
+            self._update_filename_preview(file_group, date_group, rows.preview_value)
 
         def update_date_options(*_args) -> None:
             enabled = date_group.include_date_row.get_active()
@@ -332,12 +354,12 @@ class PDFOptionsController:
             save_txt = text_group.save_txt_row.get_active()
             separate = text_group.separate_folder_row.get_active()
             needs_folder = save_txt and separate
-            folder = text_group.text_folder_row.folder_label.get_label()
+            folder = text_group.folder_label.get_label()
             has_folder = folder != _("Not set") and os.path.isdir(folder)
 
             text_group.separate_folder_row.set_sensitive(save_txt)
             text_group.text_folder_row.set_sensitive(needs_folder)
-            text_group.text_folder_row.folder_button.set_sensitive(needs_folder)
+            text_group.folder_button.set_sensitive(needs_folder)
             save_button.set_sensitive(not needs_folder or has_folder)
 
         def update_odf_options(*_args) -> None:
@@ -357,10 +379,10 @@ class PDFOptionsController:
         text_group.save_txt_row.connect("notify::active", update_text_options)
         text_group.separate_folder_row.connect("notify::active", update_text_options)
         odf_group.save_odf_row.connect("notify::active", update_odf_options)
-        text_group.text_folder_row.folder_button.connect(
+        text_group.folder_button.connect(
             "clicked",
             lambda *_args: self._show_folder_selection_dialog(
-                text_group.text_folder_row.folder_label,
+                text_group.folder_label,
                 update_text_options,
             ),
         )
@@ -383,25 +405,25 @@ class PDFOptionsController:
 
     def _update_filename_preview(
         self,
-        file_group: Adw.PreferencesGroup,
-        date_group: Adw.PreferencesGroup,
-        preview_group: Adw.PreferencesGroup,
+        file_group: _FileRows,
+        date_group: _DateRows,
+        preview_value: Gtk.Label,
     ) -> None:
         use_original = file_group.use_original_name_row.get_active()
         file_group.suffix_row.set_sensitive(not use_original)
         file_group.warning_row.set_visible(use_original)
 
         if use_original:
-            preview_group.preview_value.set_text("original_document.pdf")
+            preview_value.set_text("original_document.pdf")
             return
 
         suffix = _sanitize_suffix(file_group.suffix_row.get_text())
         date = self._format_date_for_preview(date_group, time.localtime())
-        preview_group.preview_value.set_text(f"document-{suffix}{f'-{date}' if date else ''}.pdf")
+        preview_value.set_text(f"document-{suffix}{f'-{date}' if date else ''}.pdf")
 
     @staticmethod
     def _format_date_for_preview(
-        date_group: Adw.PreferencesGroup,
+        date_group: _DateRows,
         now: time.struct_time,
     ) -> str:
         if not date_group.include_date_row.get_active():
@@ -466,15 +488,15 @@ class PDFOptionsController:
     def _save_pdf_options(
         self,
         dialog: Adw.Dialog,
-        file_group: Adw.PreferencesGroup,
-        text_group: Adw.PreferencesGroup,
-        odf_group: Adw.PreferencesGroup,
-        date_group: Adw.PreferencesGroup,
+        file_group: _FileRows,
+        text_group: _TextRows,
+        odf_group: _OdfRows,
+        date_group: _DateRows,
         callback: Callable[[bool], None],
     ) -> None:
         save_txt = text_group.save_txt_row.get_active()
         separate_txt_folder = text_group.separate_folder_row.get_active()
-        folder = text_group.text_folder_row.folder_label.get_label()
+        folder = text_group.folder_label.get_label()
         txt_folder = "" if folder == _("Not set") else folder
         if save_txt and separate_txt_folder and not os.path.isdir(txt_folder):
             return

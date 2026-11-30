@@ -111,8 +111,8 @@ class TestUserUnit:
     def test_page_dimensions_stay_in_default_user_space(self):
         """Content-stream coordinates are unaffected by /UserUnit.
 
-        ``rotation.PageRotation.pdf_dimensions`` multiplies by it because it
-        feeds the render-DPI budget, which is a physical question. The
+        ``resource_manager`` multiplies by it because it feeds the render-DPI
+        budget, which is a physical question. The
         text-layer path must not, or the image and the text would be drawn at
         different scales.
         """

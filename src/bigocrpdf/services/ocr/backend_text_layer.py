@@ -1,6 +1,4 @@
 """Text Layer Rendering Mixin for ProfessionalPDFOCR."""
-# Host attributes are supplied by ProfessionalPDFOCR's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 from pathlib import Path
 
@@ -10,6 +8,7 @@ from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _processed_page_dimensions,
 )
 from bigocrpdf.services.ocr.config import OcrLine, OcrPage, OCRResult, ProcessingStats
+from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.native_text_verification import (
     extract_native_text_spans,
     verify_ocr_lines_with_native_spans,
@@ -22,7 +21,7 @@ from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import open_image
 
 
-class BackendTextLayerMixin:
+class BackendTextLayerMixin(OCRJobHost):
     """Mixin providing text layer creation and rendering methods."""
 
     def _determine_page_mode(

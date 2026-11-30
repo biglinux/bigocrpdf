@@ -21,12 +21,9 @@ class ConclusionPageManager(
             (self.result_file_size, "0 KB"),
             (self.result_size_change, "--"),
         ):
-            if label is not None:
-                label.set_text(text)
-
-        if self.result_size_change is not None:
-            self.result_size_change.remove_css_class("success")
-            self.result_size_change.remove_css_class("warning")
+            label.set_text(text)
+        self.result_size_change.remove_css_class("success")
+        self.result_size_change.remove_css_class("warning")
 
         self._selection_mode = False
         self._selected_files.clear()
@@ -36,5 +33,4 @@ class ConclusionPageManager(
             self._selection_action_bar.set_visible(False)
         self._refresh_selection_ui()
 
-        if self.output_list_box is not None:
-            self._clear_output_list()
+        self._clear_output_list()

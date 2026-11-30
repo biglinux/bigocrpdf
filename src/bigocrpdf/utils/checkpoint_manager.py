@@ -6,13 +6,12 @@ import copy
 import json
 import math
 import os
-import stat
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from bigocrpdf.utils.durable_writes import write_text_file_atomically
+from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
 from bigocrpdf.utils.logger import logger
 
 # Default checkpoint directory (XDG compliant)
@@ -344,21 +343,8 @@ class CheckpointManager:
         Returns:
             CheckpointData if valid checkpoint exists, None otherwise
         """
-        descriptor = -1
         try:
-            flags = (
-                os.O_RDONLY
-                | getattr(os, "O_CLOEXEC", 0)
-                | getattr(os, "O_NOFOLLOW", 0)
-                | getattr(os, "O_NONBLOCK", 0)
-            )
-            descriptor = os.open(self._checkpoint_path, flags)
-            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-                raise ValueError("checkpoint must be a regular file")
-            with os.fdopen(descriptor, encoding="utf-8") as checkpoint_file:
-                descriptor = -1
-                data = json.load(checkpoint_file)
-
+            data = json.loads(read_regular_file_bytes(self._checkpoint_path).decode("utf-8"))
             return _checkpoint_from_document(data)
 
         except FileNotFoundError:
@@ -366,9 +352,6 @@ class CheckpointManager:
         except (json.JSONDecodeError, OSError, TypeError, ValueError) as e:
             logger.error(f"Invalid checkpoint file: {e}")
             return None
-        finally:
-            if descriptor >= 0:
-                os.close(descriptor)
 
 
 def _checkpoint_from_document(document: object) -> CheckpointData:

@@ -60,17 +60,6 @@ def escape_pdf_text(text: str) -> str:
     return text
 
 
-def _pdf_text_operand(text: str) -> str:
-    """Return a PDF text operand, preserving Unicode without lossy replacement."""
-    escaped = escape_pdf_text(text)
-    try:
-        escaped.encode("latin-1")
-    except UnicodeEncodeError:
-        utf16_hex = ("\ufeff" + text).encode("utf-16-be").hex().upper()
-        return f"<{utf16_hex}>"
-    return f"({escaped})"
-
-
 def _pdf_actual_text_operand(text: str) -> str:
     """Return an exact Unicode PDF string for marked-content /ActualText."""
     utf16_hex = ("\ufeff" + text).encode("utf-16-be").hex().upper()

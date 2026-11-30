@@ -9,7 +9,6 @@ import os
 import stat
 import tempfile
 from dataclasses import dataclass, field
-from enum import Enum, auto
 from pathlib import Path
 
 import pikepdf
@@ -32,33 +31,6 @@ _JPEG_COLOR_SPACES = {
 }
 
 
-class ErrorCode(Enum):
-    """Error classification for PDF operations."""
-
-    NONE = auto()
-    FILE_NOT_FOUND = auto()
-    PERMISSION_DENIED = auto()
-    CORRUPT_PDF = auto()
-    PASSWORD_PROTECTED = auto()
-    DISK_FULL = auto()
-    UNKNOWN = auto()
-
-
-def _classify_error(e: Exception) -> ErrorCode:
-    """Classify an exception into an ErrorCode."""
-    if isinstance(e, FileNotFoundError):
-        return ErrorCode.FILE_NOT_FOUND
-    if isinstance(e, PermissionError):
-        return ErrorCode.PERMISSION_DENIED
-    if isinstance(e, pikepdf.PasswordError):
-        return ErrorCode.PASSWORD_PROTECTED
-    if isinstance(e, pikepdf.PdfError):
-        return ErrorCode.CORRUPT_PDF
-    if isinstance(e, OSError) and e.errno == 28:
-        return ErrorCode.DISK_FULL
-    return ErrorCode.UNKNOWN
-
-
 def _friendly_error(e: Exception) -> str:
     """Map common exceptions to user-friendly messages (Nielsen's heuristic #9)."""
     if isinstance(e, FileNotFoundError):
@@ -77,7 +49,6 @@ def _fail(e: Exception) -> "OperationResult":
     return OperationResult(
         success=False,
         message=_friendly_error(e),
-        error_code=_classify_error(e),
     )
 
 
@@ -116,7 +87,6 @@ class OperationResult:
     message: str = ""
     output_path: str = ""
     pages_affected: int = 0
-    error_code: ErrorCode = ErrorCode.NONE
 
 
 def _save_pdf_atomically(pdf: pikepdf.Pdf, output_path: Path, **save_options) -> None:

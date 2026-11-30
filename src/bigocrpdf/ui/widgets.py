@@ -53,6 +53,91 @@ def parse_clipboard_file_paths(raw: str) -> list[str]:
     return file_paths
 
 
+# What file managers put on the clipboard for copied files, in their order of preference.
+COPIED_FILES_MIME_TYPES = ("x-special/gnome-copied-files", "text/uri-list")
+# A copied-file list longer than this is refused rather than read into memory.
+_MAX_COPIED_FILES_BYTES = 64 * 1024
+_COPIED_FILES_CHUNK_BYTES = 8192
+
+
+def offers_copied_files(formats: Gdk.ContentFormats) -> bool:
+    """Whether the clipboard holds files copied in a file manager."""
+    return any(formats.contain_mime_type(mime_type) for mime_type in COPIED_FILES_MIME_TYPES)
+
+
+def read_copied_files(
+    clipboard: Gdk.Clipboard,
+    cancellable: Gio.Cancellable | None,
+    on_done: Callable[[list[str] | None, bool], None],
+) -> None:
+    """Read the files copied in a file manager without blocking GTK.
+
+    A pipe read may return less than it was asked for, so the list is read in
+    chunks until the end of the stream. ``on_done(paths, too_large)`` gets the
+    existing local files, or ``None`` when the read failed, was cancelled or
+    passed the size limit (``too_large`` then says which).
+    """
+    payload = bytearray()
+
+    def read_next(stream: Gio.InputStream) -> None:
+        remaining = _MAX_COPIED_FILES_BYTES + 1 - len(payload)
+        stream.read_bytes_async(
+            min(_COPIED_FILES_CHUNK_BYTES, remaining),
+            GLib.PRIORITY_DEFAULT,
+            cancellable,
+            on_chunk,
+        )
+
+    def on_chunk(stream: Gio.InputStream, result: Gio.AsyncResult) -> None:
+        try:
+            data = stream.read_bytes_finish(result).get_data() or b""
+        except GLib.Error as error:
+            close_stream_async(stream)
+            if not error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
+                logger.error("Could not read the copied files: %s", error.message)
+            on_done(None, False)
+            return
+        if not data:
+            close_stream_async(stream)
+            on_done(parse_clipboard_file_paths(payload.decode("utf-8", errors="replace")), False)
+            return
+        payload.extend(data)
+        if len(payload) > _MAX_COPIED_FILES_BYTES:
+            close_stream_async(stream)
+            on_done(None, True)
+            return
+        read_next(stream)
+
+    def on_stream(source: Gdk.Clipboard, result: Gio.AsyncResult) -> None:
+        try:
+            stream, _mime_type = source.read_finish(result)
+        except GLib.Error as error:
+            if not error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
+                logger.error("Could not read the copied files: %s", error.message)
+            on_done(None, False)
+            return
+        if stream is None:
+            on_done(None, False)
+            return
+        read_next(stream)
+
+    clipboard.read_async(
+        list(COPIED_FILES_MIME_TYPES), GLib.PRIORITY_DEFAULT, cancellable, on_stream
+    )
+
+
+def close_stream_async(stream: Gio.InputStream) -> None:
+    """Close an input stream without blocking the GTK main loop."""
+
+    def on_closed(source: Gio.InputStream, result: Gio.AsyncResult) -> None:
+        try:
+            source.close_finish(result)
+        except GLib.Error:
+            pass
+
+    stream.close_async(GLib.PRIORITY_DEFAULT, None, on_closed)
+
+
 def load_svg_picture(filename: str, size: int = 92) -> Gtk.Image:
     """Load an SVG illustration rendered to a fixed pixel size."""
     path = os.path.join(_ILLUSTRATIONS_DIR, filename)

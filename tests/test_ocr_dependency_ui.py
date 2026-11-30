@@ -1210,45 +1210,6 @@ def test_image_window_exposes_paste_as_a_window_action() -> None:
     assert window.add_action.call_args_list == [call(cancel_action), call(paste_action)]
 
 
-def test_image_clipboard_uri_stream_reads_and_closes_asynchronously() -> None:
-    window = SimpleNamespace(
-        _alive=True,
-        _toast_overlay=MagicMock(),
-        _SUPPORTED_IMAGE_EXTENSIONS=frozenset((".png",)),
-        _MAX_CLIPBOARD_URI_BYTES=64 * 1024,
-    )
-    window._is_current_input_operation = MethodType(
-        ImageOcrWindow._is_current_input_operation,
-        window,
-    )
-    window._finish_input_operation = MethodType(
-        ImageOcrWindow._finish_input_operation,
-        window,
-    )
-    window._read_clipboard_uri_chunk = MethodType(
-        ImageOcrWindow._read_clipboard_uri_chunk,
-        window,
-    )
-    window._on_clipboard_uri_chunk_ready = MethodType(
-        ImageOcrWindow._on_clipboard_uri_chunk_ready,
-        window,
-    )
-    window._close_stream_async = ImageOcrWindow._close_stream_async
-    clipboard = MagicMock()
-    stream = MagicMock()
-    clipboard.read_finish.return_value = (stream, "text/uri-list")
-
-    ImageOcrWindow._on_clipboard_uri_ready(window, clipboard, MagicMock())
-    stream.read_bytes_async.assert_called_once()
-    callback = stream.read_bytes_async.call_args.args[3]
-    callback_args = stream.read_bytes_async.call_args.args[4:]
-    stream.read_bytes_finish.return_value.get_data.return_value = b""
-    callback(stream, MagicMock(), *callback_args)
-
-    stream.close_async.assert_called_once()
-    stream.read_bytes.assert_not_called()
-
-
 def test_image_copy_reports_failure_when_clipboard_rejects_content() -> None:
     clipboard = MagicMock()
     clipboard.set_content.return_value = False

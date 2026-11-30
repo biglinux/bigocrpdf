@@ -1,6 +1,5 @@
 """Tests for config_manager module."""
 
-import builtins
 import json
 import os
 import tempfile
@@ -90,14 +89,14 @@ class TestConfigManager:
         config_path = tmp_path / "settings.json"
         manager = ConfigManager(str(config_path))
         manager.set("rapidocr.language", "english")
-        real_open = builtins.open
+        real_read = config_manager_module.read_regular_file_bytes
 
-        def fail_config_read(path, *args, **kwargs):
-            if Path(path) == config_path and kwargs.get("encoding") == "utf-8":
+        def fail_config_read(path):
+            if Path(path) == config_path:
                 raise OSError("temporary read failure")
-            return real_open(path, *args, **kwargs)
+            return real_read(path)
 
-        monkeypatch.setattr(builtins, "open", fail_config_read)
+        monkeypatch.setattr(config_manager_module, "read_regular_file_bytes", fail_config_read)
 
         assert manager.reload() is False
         assert manager.get("rapidocr.language") == "english"

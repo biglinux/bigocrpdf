@@ -72,7 +72,7 @@ def create_wrap_box(
     child_spacing: int = 0,
     line_spacing: int = 0,
     **kwargs,
-) -> Gtk.Widget:
+) -> Adw.WrapBox | Gtk.FlowBox:
     """A horizontal container whose children flow onto a new line when needed.
 
     The fallback is a ``Gtk.FlowBox`` in non-selectable, non-homogeneous mode,

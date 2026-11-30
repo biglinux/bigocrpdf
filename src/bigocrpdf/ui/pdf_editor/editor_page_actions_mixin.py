@@ -1,6 +1,4 @@
 """Page manipulation actions for PDFEditorWindow: rotate, flip, move, drop, keyboard."""
-# Host attributes are supplied by PDFEditorWindow's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 from __future__ import annotations
 
@@ -14,48 +12,27 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
+from bigocrpdf.ui.pdf_editor.editor_window_host import EditorWindowHost
 from bigocrpdf.ui.pdf_editor.page_model import PageState
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
-from bigocrpdf.ui.widgets import get_default_clipboard, parse_clipboard_file_paths
+from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 
 
-def _valid_external_drop_paths(value, supported_extensions: tuple[str, ...]) -> list[str]:
+def _valid_external_drop_paths(
+    files: Gdk.FileList, supported_extensions: tuple[str, ...]
+) -> list[str]:
+    paths = (file.get_path() for file in files.get_files())
     return [
         path
-        for path in _external_drop_paths(value)
-        if os.path.exists(path) and path.lower().endswith(supported_extensions)
+        for path in paths
+        if path and os.path.exists(path) and path.lower().endswith(supported_extensions)
     ]
 
 
-def _external_drop_paths(value) -> list[str]:
-    if isinstance(value, Gio.File):
-        path = value.get_path()
-        return [path] if path else []
-
-    if hasattr(value, "get_files"):
-        return _gio_file_paths(value.get_files())
-
-    if hasattr(value, "__iter__"):
-        return _gio_file_paths(
-            [file_value for file_value in value if isinstance(file_value, Gio.File)]
-        )
-
-    return []
-
-
-def _gio_file_paths(files) -> list[str]:
-    paths = []
-    for file_value in files:
-        path = file_value.get_path()
-        if path:
-            paths.append(path)
-    return paths
-
-
-class EditorPageActionsMixin:
+class EditorPageActionsMixin(EditorWindowHost):
     """Mixin providing page-level actions for the PDF editor."""
 
     def _on_external_file_drop(
@@ -210,49 +187,19 @@ class EditorPageActionsMixin:
             return
         formats = clipboard.get_formats()
 
-        uri_mime_types = ["x-special/gnome-copied-files", "text/uri-list"]
-        has_uris = any(formats.contain_mime_type(m) for m in uri_mime_types)
-
-        if has_uris:
-            clipboard.read_async(
-                uri_mime_types,
-                GLib.PRIORITY_DEFAULT,
-                None,
-                self._on_editor_clipboard_uris_ready,
-            )
+        if offers_copied_files(formats):
+            read_copied_files(clipboard, None, self._on_editor_clipboard_files_ready)
         elif formats.contain_gtype(Gdk.Texture):
             clipboard.read_texture_async(None, self._on_editor_clipboard_texture_ready)
 
-    def _on_editor_clipboard_uris_ready(
-        self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult
+    def _on_editor_clipboard_files_ready(
+        self, file_paths: list[str] | None, too_large: bool
     ) -> None:
-        """Handle clipboard file URIs in the editor."""
-        try:
-            stream, _mime = clipboard.read_finish(result)
-        except Exception as e:
-            logger.error(f"Editor: failed to read clipboard URIs: {e}")
+        """Add the supported files among those copied in a file manager."""
+        if too_large:
+            self._show_error(_("Clipboard file list is too large"))
             return
-
-        if stream is None:
-            return
-
-        try:
-            data = stream.read_bytes(1024 * 1024, None).get_data()
-            if data is None:
-                return
-            raw = data.decode("utf-8", errors="replace")
-        except Exception as e:
-            logger.error(f"Editor: failed to decode clipboard stream: {e}")
-            return
-        finally:
-            try:
-                stream.close(None)
-            except Exception as e:
-                logger.error(f"Editor: failed to close clipboard stream: {e}")
-
-        file_paths = parse_clipboard_file_paths(raw)
-
-        valid = [p for p in file_paths if p.lower().endswith(self._SUPPORTED_EXTENSIONS)]
+        valid = [p for p in file_paths or () if p.lower().endswith(self._SUPPORTED_EXTENSIONS)]
         if valid:
             self._add_files_to_document(valid, "pasted")
 

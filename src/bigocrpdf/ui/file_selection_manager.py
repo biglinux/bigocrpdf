@@ -2,7 +2,7 @@
 
 import os
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import gi
 
@@ -84,9 +84,8 @@ class FileSelectionManager:
         file_paths: list[str] = []
         remote_selected = False
         for index in range(files.get_n_items()):
-            file = files.get_item(index)
-            if not isinstance(file, Gio.File):
-                continue
+            # Gtk.FileDialog documents every item of this model as a GFile.
+            file = cast(Gio.File, files.get_item(index))
             path = file.get_path()
             if path is None:
                 remote_selected = True

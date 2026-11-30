@@ -1,6 +1,4 @@
 """Layout builders for the PDF editor window."""
-# Host attributes are supplied by PDFEditorWindow's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 from collections.abc import Callable
 
@@ -10,6 +8,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GObject, Gtk, Pango
 
+from bigocrpdf.ui.pdf_editor.editor_window_host import EditorWindowHost
 from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
@@ -29,7 +28,7 @@ def _offer_activation(row: Gtk.ListBoxRow, activate: Callable[[], object]) -> No
     row.insert_action_group("row", group)
 
 
-class EditorWindowLayoutMixin:
+class EditorWindowLayoutMixin(EditorWindowHost):
     def _setup_ui(self) -> None:
         self._split_view = Adw.OverlaySplitView()
         self._split_view.set_min_sidebar_width(280)
@@ -320,7 +319,7 @@ class EditorWindowLayoutMixin:
         status_box.set_margin_end(12)
         status_box.set_margin_top(4)
         status_box.set_margin_bottom(4)
-        self._filename_label = Gtk.Label(label=self._pdf_path)
+        self._filename_label = Gtk.Label(label=self._pdf_path or "")
         self._filename_label.add_css_class("dim-label")
         self._filename_label.set_halign(Gtk.Align.START)
         self._filename_label.set_ellipsize(Pango.EllipsizeMode.END)

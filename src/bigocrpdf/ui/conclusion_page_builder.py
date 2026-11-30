@@ -1,18 +1,16 @@
 """Conclusion page layout."""
-# Host attributes are supplied by the conclusion page's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
-from bigocrpdf.utils.a11y import set_a11y_label
+from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
 from bigocrpdf.utils.adw_compat import create_wrap_box
 from bigocrpdf.utils.i18n import _
 
 
-class ConclusionPageBuilderMixin:
+class ConclusionPageBuilderMixin(ConclusionPageState):
     """Build the conclusion page widgets."""
 
     def create_conclusion_page(self) -> Gtk.Box:
@@ -56,17 +54,6 @@ class ConclusionPageBuilderMixin:
             hexpand=True,
             halign=Gtk.Align.START,
         )
-
-        self.result_file_count = Gtk.Label(label="0")
-        set_a11y_label(self.result_file_count, _("Files processed"))
-        self.result_page_count = Gtk.Label(label="0")
-        set_a11y_label(self.result_page_count, _("Pages processed"))
-        self.result_time = Gtk.Label(label="00:00")
-        set_a11y_label(self.result_time, _("Processing time"))
-        self.result_file_size = Gtk.Label(label="0 KB")
-        set_a11y_label(self.result_file_size, _("Output file size"))
-        self.result_size_change = Gtk.Label(label="--")
-        set_a11y_label(self.result_size_change, _("File size change"))
 
         for grid, row, icon, title, value in (
             (
@@ -141,12 +128,6 @@ class ConclusionPageBuilderMixin:
             margin_end=16,
             margin_bottom=16,
         )
-        self.output_list_box = Gtk.ListBox(
-            selection_mode=Gtk.SelectionMode.NONE,
-            css_classes=["boxed-list", "output-files-list"],
-            vexpand=True,
-        )
-        set_a11y_label(self.output_list_box, _("Output files"))
         scrolled.set_child(self.output_list_box)
         files_card.append(scrolled)
 

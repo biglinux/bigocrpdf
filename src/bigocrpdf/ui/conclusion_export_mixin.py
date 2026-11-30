@@ -1,6 +1,4 @@
 """Conclusion page export actions."""
-# Host attributes are supplied by the conclusion page's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 import os
 import threading
@@ -12,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
+from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
 from bigocrpdf.ui.widgets import launch_file
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.adw_compat import create_spinner
@@ -20,7 +19,7 @@ from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 
 
-class ConclusionExportMixin:
+class ConclusionExportMixin(ConclusionPageState):
     """Provide single-file and bulk exports from the conclusion page."""
 
     def _show_odf_export_options_dialog(self, file_path: str) -> None:

@@ -28,46 +28,6 @@ def jbig2enc_available() -> bool:
     return shutil.which("jbig2") is not None
 
 
-def encode_jbig2(img: np.ndarray) -> bytes | None:
-    """Encode a binary image to JBIG2 format for PDF embedding.
-
-    Uses jbig2enc in generic mode (no symbol matching) for safe
-    lossless compression. The output is a raw JBIG2 stream
-    suitable for direct embedding via pikepdf.
-
-    Args:
-        img: Single-channel binary image (0 and 255 values, uint8).
-
-    Returns:
-        JBIG2 encoded bytes, or None on failure.
-    """
-    if img is None or img.size == 0:
-        return None
-
-    with tempfile.TemporaryDirectory(prefix="jbig2_") as tmpdir:
-        input_path = Path(tmpdir) / "input.png"
-
-        # Ensure 1-bit image saved as PNG for jbig2enc
-        pil_img = Image.fromarray(img).convert("1")
-        pil_img.save(input_path, "PNG")
-
-        try:
-            # Generic mode: -p outputs PDF-ready JBIG2 stream to stdout
-            result = subprocess.run(
-                ["jbig2", "-p", str(input_path)],
-                capture_output=True,
-                timeout=JBIG2_ENCODER_TIMEOUT_SECS,
-            )
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            return None
-
-        if result.returncode != 0:
-            logger.debug("jbig2enc failed: %s", result.stderr.decode(errors="replace"))
-            return None
-
-        return result.stdout if result.stdout else None
-
-
 def encode_jbig2_with_globals(img: np.ndarray) -> tuple[bytes, bytes] | None:
     """Encode a binary image to JBIG2 with separate globals stream.
 
@@ -253,31 +213,3 @@ def _extract_ccitt_from_tiff(tiff_bytes: bytes) -> bytes | None:
     except (struct.error, OverflowError):
         return None
     return _join_tiff_strips(tiff_bytes, strip_offsets, strip_byte_counts)
-
-
-def encode_bilevel(img: np.ndarray) -> tuple[str, bytes, bytes | None] | None:
-    """Encode a binary image using the best available method.
-
-    Tries JBIG2 first (better compression), falls back to CCITT G4.
-
-    Args:
-        img: Single-channel binary image (0 and 255 values, uint8).
-
-    Returns:
-        Tuple of (encoding_name, data, globals_or_none):
-        - ("jbig2", page_data, globals_data) for JBIG2
-        - ("ccitt", ccitt_data, None) for CCITT G4
-        - None on total failure
-    """
-    if jbig2enc_available():
-        result = encode_jbig2_with_globals(img)
-        if result is not None:
-            page_data, globals_data = result
-            return "jbig2", page_data, globals_data or None
-
-    ccitt_result = encode_ccitt_g4(img)
-    if ccitt_result is not None:
-        ccitt_data, width, height = ccitt_result
-        return "ccitt", ccitt_data, None
-
-    return None

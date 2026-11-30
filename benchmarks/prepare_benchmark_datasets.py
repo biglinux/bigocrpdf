@@ -20,6 +20,10 @@ from typing import Any
 
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from bigocrpdf.utils.durable_writes import fsync_directory, write_text_atomically
+
 COPY_CHUNK_BYTES = 1024 * 1024
 MANIFEST_VERSION = 1
 SAFE_SAMPLE_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
@@ -122,7 +126,7 @@ def write_manifest(out_dir: Path, rows: list[dict[str, Any]]) -> Path:
             manifest_file.flush()
             os.fsync(manifest_file.fileno())
         os.replace(temp_path, manifest_path)
-        _fsync_directory(out_dir)
+        fsync_directory(out_dir)
     except Exception:
         try:
             os.close(temp_fd)
@@ -177,35 +181,11 @@ def write_readme(out_dir: Path, rows: list[dict[str, Any]], requested: set[str])
     for dataset, count in sorted(dataset_counts.items()):
         lines.append(f"| {dataset} | {count} |")
     lines.append("")
-    _write_text_atomically(
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_text_atomically(
         out_dir / "README.generated.md",
         "\n".join(lines),
     )
-
-
-def _write_text_atomically(path: Path, payload: str) -> None:
-    """Durably replace one generated text file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp_fd, temp_name = tempfile.mkstemp(
-        prefix=f".{path.name}.",
-        suffix=".tmp",
-        dir=path.parent,
-    )
-    temp_path = Path(temp_name)
-    try:
-        with os.fdopen(temp_fd, "w", encoding="utf-8") as output:
-            output.write(payload)
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temp_path, path)
-        _fsync_directory(path.parent)
-    except Exception:
-        try:
-            os.close(temp_fd)
-        except OSError:
-            pass
-        temp_path.unlink(missing_ok=True)
-        raise
 
 
 def save_deterministic_image_pdf(
@@ -384,7 +364,7 @@ def _verify_published_generation(
 def _fsync_staged_tree(root: Path) -> None:
     directories = [root, *(path for path in root.rglob("*") if path.is_dir())]
     for directory in sorted(directories, key=lambda path: len(path.parts), reverse=True):
-        _fsync_directory(directory)
+        fsync_directory(directory)
 
 
 def prepare_synthetic_dataset(out_dir: Path, max_samples: int) -> list[dict[str, Any]]:
@@ -456,7 +436,7 @@ def _copy_staged_material(
             shutil.copyfileobj(input_file, output_file, COPY_CHUNK_BYTES)
             output_file.flush()
             os.fsync(output_file.fileno())
-        _fsync_directory(destination_parent)
+        fsync_directory(destination_parent)
     except Exception:
         destination.unlink(missing_ok=True)
         raise
@@ -528,17 +508,6 @@ def prepare_huggingface_dataset(
             rows,
             dataset_key,
         )
-
-
-def _fsync_directory(directory: Path) -> None:
-    flags = os.O_RDONLY
-    if hasattr(os, "O_DIRECTORY"):
-        flags |= os.O_DIRECTORY
-    directory_fd = os.open(directory, flags)
-    try:
-        os.fsync(directory_fd)
-    finally:
-        os.close(directory_fd)
 
 
 def _write_image_pdf(image_path: Path, pdf_path: Path) -> bool:

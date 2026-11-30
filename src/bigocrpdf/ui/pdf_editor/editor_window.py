@@ -80,7 +80,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
 
     def __init__(
         self,
-        application: Gtk.Application,
+        application: Gtk.Application | None,
         pdf_path: str | None = None,
         on_save_callback: Callable[[PDFDocument], bool | None] | None = None,
         on_close_callback: Callable[[], None] | None = None,
@@ -409,17 +409,6 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             self._show_busy(_("Saving…"))
         else:
             self._end_busy()
-
-    def _on_back_clicked(self, _button: Gtk.Button) -> None:
-        """Handle back button click.
-
-        Args:
-            _button: The button widget
-        """
-        # User requested discard/cancel, so close without saving
-        if self._document:
-            self._document.clear_modifications()
-        self._close_window()
 
     def _on_zoom_dropdown_changed(self, dropdown: Gtk.DropDown, _param) -> None:
         """Handle zoom dropdown selection change."""

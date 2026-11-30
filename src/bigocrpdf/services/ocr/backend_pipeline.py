@@ -1,6 +1,4 @@
 """PDF Processing Pipeline Mixin for ProfessionalPDFOCR."""
-# Host attributes are supplied by ProfessionalPDFOCR's explicit mixin composition.
-# pyright: reportAttributeAccessIssue=false
 
 import os
 import tempfile

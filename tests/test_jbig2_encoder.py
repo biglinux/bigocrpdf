@@ -9,9 +9,7 @@ from PIL import Image
 
 from bigocrpdf.services.ocr.jbig2_encoder import (
     _extract_ccitt_from_tiff,
-    encode_bilevel,
     encode_ccitt_g4,
-    encode_jbig2,
     encode_jbig2_with_globals,
     jbig2enc_available,
 )
@@ -41,34 +39,6 @@ class TestJbig2encAvailable(unittest.TestCase):
         self.assertTrue(jbig2enc_available())
 
 
-class TestEncodeJbig2(unittest.TestCase):
-    def test_none_input(self):
-        self.assertIsNone(encode_jbig2(None))
-
-    def test_empty_input(self):
-        self.assertIsNone(encode_jbig2(np.array([], dtype=np.uint8)))
-
-    @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
-    def test_encodes_binary_image(self):
-        img = _make_binary_image()
-        result = encode_jbig2(img)
-        self.assertIsNotNone(result)
-        self.assertIsInstance(result, bytes)
-        self.assertGreater(len(result), 0)
-
-    @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
-    def test_output_smaller_than_raw(self):
-        img = _make_binary_image(400, 300)
-        result = encode_jbig2(img)
-        raw_size = img.size  # uncompressed bytes
-        self.assertLess(len(result), raw_size)
-
-    @patch("subprocess.run", side_effect=FileNotFoundError)
-    def test_jbig2_not_found(self, _):
-        img = _make_binary_image()
-        self.assertIsNone(encode_jbig2(img))
-
-
 class TestEncodeJbig2WithGlobals(unittest.TestCase):
     def test_none_input(self):
         self.assertIsNone(encode_jbig2_with_globals(None))
@@ -91,16 +61,6 @@ class TestEncodeJbig2WithGlobals(unittest.TestCase):
         self.assertIsInstance(page_data, bytes)
         self.assertIsInstance(globals_data, bytes)
         self.assertGreater(len(page_data), 0)
-
-    @unittest.skipUnless(jbig2enc_available(), "jbig2enc not installed")
-    def test_symbol_mode_smaller_than_generic(self):
-        """Symbol mode should typically produce smaller output for text-like images."""
-        img = _make_binary_image(400, 300)
-        generic = encode_jbig2(img)
-        page_data, globals_data = encode_jbig2_with_globals(img)
-        # Symbol mode total might be larger for small images but should work
-        self.assertIsNotNone(generic)
-        self.assertIsNotNone(page_data)
 
 
 class TestEncodeCcittG4(unittest.TestCase):
@@ -173,35 +133,3 @@ class TestExtractCcittFromTiff(unittest.TestCase):
         result = _extract_ccitt_from_tiff(tiff_bytes)
         self.assertIsNotNone(result)
         self.assertGreater(len(result), 0)
-
-
-class TestEncodeBilevel(unittest.TestCase):
-    def test_none_returns_none_without_jbig2(self):
-        with patch(
-            "bigocrpdf.services.ocr.jbig2_encoder.jbig2enc_available",
-            return_value=False,
-        ):
-            result = encode_bilevel(np.array([], dtype=np.uint8))
-            self.assertIsNone(result)
-
-    def test_auto_selects_jbig2_when_available(self):
-        if not jbig2enc_available():
-            self.skipTest("jbig2enc not installed")
-        img = _make_binary_image()
-        result = encode_bilevel(img)
-        self.assertIsNotNone(result)
-        enc_name, data, globals_or_none = result
-        self.assertEqual(enc_name, "jbig2")
-        self.assertIsInstance(data, bytes)
-
-    def test_falls_back_to_ccitt(self):
-        with patch(
-            "bigocrpdf.services.ocr.jbig2_encoder.jbig2enc_available",
-            return_value=False,
-        ):
-            img = _make_binary_image()
-            result = encode_bilevel(img)
-            self.assertIsNotNone(result)
-            enc_name, data, globals_or_none = result
-            self.assertEqual(enc_name, "ccitt")
-            self.assertIsNone(globals_or_none)

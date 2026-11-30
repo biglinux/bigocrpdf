@@ -34,30 +34,6 @@ class TestPageRotation(unittest.TestCase):
         rot = PageRotation(page_number=1, original_pdf_rotation=270, editor_rotation=180)
         self.assertEqual(rot.effective_rotation, 90)  # 270 + 180 = 450 % 360 = 90
 
-    def test_ocr_image_rotation_equals_original(self):
-        """OCR rotation should match original PDF rotation."""
-        rot = PageRotation(page_number=1, original_pdf_rotation=180)
-        self.assertEqual(rot.ocr_image_rotation, 180)
-
-    def test_pdf_dimensions_from_mediabox(self):
-        """Dimensions from mediabox."""
-        rot = PageRotation(page_number=1, mediabox=[0.0, 0.0, 612.0, 792.0])
-        self.assertEqual(rot.pdf_dimensions, (612.0, 792.0))
-
-    def test_pdf_dimensions_apply_user_unit_and_normalize_inverted_box(self):
-        rot = PageRotation(
-            page_number=1,
-            mediabox=[612.0, 792.0, 0.0, 0.0],
-            user_unit=2.0,
-        )
-
-        self.assertEqual(rot.pdf_dimensions, (1224.0, 1584.0))
-
-    def test_pdf_dimensions_default_a4(self):
-        """Default A4 when no mediabox."""
-        rot = PageRotation(page_number=1)
-        self.assertEqual(rot.pdf_dimensions, (595.0, 842.0))
-
 
 def test_cli_rotation_loader_uses_unified_pdf_rotation_parser(monkeypatch, tmp_path) -> None:
     expected = [PageRotation(1, 90), PageRotation(2, 270)]

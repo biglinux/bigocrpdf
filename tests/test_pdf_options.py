@@ -125,11 +125,9 @@ def test_setup_disables_save_until_required_folder_exists() -> None:
     text_group: Any = SimpleNamespace(
         save_txt_row=_active(True),
         separate_folder_row=_active(True),
-        text_folder_row=SimpleNamespace(
-            folder_label=SimpleNamespace(get_label=lambda: "Not set"),
-            folder_button=MagicMock(),
-            set_sensitive=MagicMock(),
-        ),
+        text_folder_row=MagicMock(),
+        folder_label=SimpleNamespace(get_label=lambda: "Not set"),
+        folder_button=MagicMock(),
     )
     odf_group: Any = SimpleNamespace(
         save_odf_row=_active(False),
@@ -141,7 +139,7 @@ def test_setup_disables_save_until_required_folder_exists() -> None:
         file_group.suffix_row,
         text_group.save_txt_row,
         text_group.separate_folder_row,
-        text_group.text_folder_row.folder_button,
+        text_group.folder_button,
         odf_group.save_odf_row,
         date_group.include_date_row,
         date_group.year_row,
@@ -152,15 +150,15 @@ def test_setup_disables_save_until_required_folder_exists() -> None:
     ):
         row.connect = MagicMock()
     date_group.format_row.get_selected = lambda: 0
-    prefs_page: Any = SimpleNamespace(
-        file_group=file_group,
-        text_group=text_group,
-        odf_group=odf_group,
-        date_group=date_group,
-        preview_group=SimpleNamespace(preview_value=MagicMock()),
+    rows: Any = SimpleNamespace(
+        file=file_group,
+        text=text_group,
+        odf=odf_group,
+        date=date_group,
+        preview_value=MagicMock(),
     )
 
-    controller._setup_callbacks(MagicMock(), prefs_page, save_button, MagicMock())
+    controller._setup_callbacks(MagicMock(), rows, save_button, MagicMock())
 
     save_button.set_sensitive.assert_called_with(False)
 
@@ -178,7 +176,7 @@ def test_save_rejects_missing_required_text_folder() -> None:
     text_group: Any = SimpleNamespace(
         save_txt_row=_active(True),
         separate_folder_row=_active(True),
-        text_folder_row=SimpleNamespace(folder_label=SimpleNamespace(get_label=lambda: "Not set")),
+        folder_label=SimpleNamespace(get_label=lambda: "Not set"),
     )
     odf_group: Any = SimpleNamespace(save_odf_row=_active(False), include_images_row=_active(True))
     date_group = _date_group()
@@ -211,7 +209,7 @@ def test_save_does_not_confirm_when_persistence_fails(tmp_path: Path) -> None:
     text_group: Any = SimpleNamespace(
         save_txt_row=_active(False),
         separate_folder_row=_active(False),
-        text_folder_row=SimpleNamespace(folder_label=SimpleNamespace(get_label=lambda: "Not set")),
+        folder_label=SimpleNamespace(get_label=lambda: "Not set"),
     )
     odf_group: Any = SimpleNamespace(save_odf_row=_active(False), include_images_row=_active(True))
 
@@ -242,9 +240,7 @@ def test_save_persists_sanitized_values_and_confirms(tmp_path: Path) -> None:
     text_group: Any = SimpleNamespace(
         save_txt_row=_active(True),
         separate_folder_row=_active(True),
-        text_folder_row=SimpleNamespace(
-            folder_label=SimpleNamespace(get_label=lambda: str(tmp_path))
-        ),
+        folder_label=SimpleNamespace(get_label=lambda: str(tmp_path)),
     )
     odf_group: Any = SimpleNamespace(save_odf_row=_active(True), include_images_row=_active(False))
     date_group = _date_group(selected=1, clock=True)
