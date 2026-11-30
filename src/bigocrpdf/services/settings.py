@@ -40,7 +40,7 @@ from bigocrpdf.services.ocr.config import (
     OutputNote,
 )
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, get_config_manager
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_image_file
 
@@ -588,7 +588,7 @@ class OcrSettings:
     def display_name(self, file_path: str) -> str:
         """Return a user-friendly display name for a queued file."""
         original = self.original_file_paths.get(file_path)
-        return os.path.basename(original or file_path)
+        return display_text(os.path.basename(original or file_path))
 
     def reset_to_defaults(self) -> None:
         """Reset all settings to their default values and save; the file queue

@@ -72,9 +72,10 @@ def test_remote_text_folder_is_rejected() -> None:
     dialog.select_folder_finish.return_value = Gio.File.new_for_uri("sftp://example.invalid/output")
     label = MagicMock()
     selected = MagicMock()
+    rows: Any = SimpleNamespace(folder_label=label, folder="")
 
     with patch("bigocrpdf.ui.pdf_options_controller.logger") as logger:
-        PDFOptionsController._on_folder_selected(dialog, MagicMock(), label, selected)
+        PDFOptionsController._on_folder_selected(dialog, MagicMock(), rows, selected)
 
     label.set_label.assert_not_called()
     selected.assert_not_called()
@@ -100,15 +101,26 @@ def test_cancelled_folder_dialog_is_silent(code: Gtk.DialogError) -> None:
     logger.error.assert_not_called()
 
 
-def test_local_text_folder_updates_label_and_sensitivity(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("name", "shown"), [("texts", "texts"), ("relat\udcf3rios", "relat\ufffdrios")]
+)
+def test_local_text_folder_updates_label_and_sensitivity(
+    tmp_path: Path, name: str, shown: str
+) -> None:
+    """The label shows a folder whose name is not UTF-8 as text; the folder
+    kept is its path."""
+    folder = tmp_path / name
+    folder.mkdir()
     dialog = MagicMock()
-    dialog.select_folder_finish.return_value = Gio.File.new_for_path(str(tmp_path))
+    dialog.select_folder_finish.return_value = Gio.File.new_for_path(str(folder))
     label = MagicMock()
     selected = MagicMock()
+    rows: Any = SimpleNamespace(folder_label=label, folder="")
 
-    PDFOptionsController._on_folder_selected(dialog, MagicMock(), label, selected)
+    PDFOptionsController._on_folder_selected(dialog, MagicMock(), rows, selected)
 
-    label.set_label.assert_called_once_with(str(tmp_path))
+    label.set_label.assert_called_once_with(str(tmp_path / shown))
+    assert rows.folder == str(folder)
     selected.assert_called_once_with()
 
 
@@ -126,7 +138,8 @@ def test_setup_disables_save_until_required_folder_exists() -> None:
         save_txt_row=_active(True),
         separate_folder_row=_active(True),
         text_folder_row=MagicMock(),
-        folder_label=SimpleNamespace(get_label=lambda: "Not set"),
+        folder_label=MagicMock(),
+        folder="",
         folder_button=MagicMock(),
     )
     odf_group: Any = SimpleNamespace(
@@ -176,7 +189,8 @@ def test_save_rejects_missing_required_text_folder() -> None:
     text_group: Any = SimpleNamespace(
         save_txt_row=_active(True),
         separate_folder_row=_active(True),
-        folder_label=SimpleNamespace(get_label=lambda: "Not set"),
+        folder_label=MagicMock(),
+        folder="",
     )
     odf_group: Any = SimpleNamespace(save_odf_row=_active(False), include_images_row=_active(True))
     date_group = _date_group()
@@ -209,7 +223,8 @@ def test_failed_save_closes_and_reports(tmp_path: Path) -> None:
     text_group: Any = SimpleNamespace(
         save_txt_row=_active(False),
         separate_folder_row=_active(False),
-        folder_label=SimpleNamespace(get_label=lambda: "Not set"),
+        folder_label=MagicMock(),
+        folder="",
     )
     odf_group: Any = SimpleNamespace(save_odf_row=_active(False), include_images_row=_active(True))
 
@@ -240,7 +255,8 @@ def test_save_persists_sanitized_values_and_confirms(tmp_path: Path) -> None:
     text_group: Any = SimpleNamespace(
         save_txt_row=_active(True),
         separate_folder_row=_active(True),
-        folder_label=SimpleNamespace(get_label=lambda: str(tmp_path)),
+        folder_label=MagicMock(),
+        folder=str(tmp_path),
     )
     odf_group: Any = SimpleNamespace(save_odf_row=_active(True), include_images_row=_active(False))
     date_group = _date_group(selected=1, clock=True)

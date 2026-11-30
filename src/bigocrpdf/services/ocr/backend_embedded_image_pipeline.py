@@ -223,7 +223,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     def _ocr_image_in_page(
         self,
         img_pos: ImagePosition,
-        pdf: "pikepdf.Pdf",
+        source_pdf: Path | None,
         page: "pikepdf.Page",
         page_num: int,
         frame: DisplayFrame,
@@ -234,7 +234,9 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     ) -> list[str]:
         """OCR one image the page draws; return its text commands laid out in ``frame``.
 
-        The image is read as the page shows it, /Rotate included.
+        The image is read as the page shows it, /Rotate included. Where the
+        page states the same words, ``source_pdf``, the file ``page`` was read
+        from, gives their exact text.
         """
         try:
             xobj = page.Resources.XObject[img_pos.name]
@@ -280,10 +282,9 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         scale_x = rect.width / img_w
         scale_y = rect.height / img_h
 
-        source_path = getattr(pdf, "filename", None)
-        if source_path:
+        if source_pdf is not None:
             image_results, _stated = _prefer_native_text(
-                Path(source_path),
+                source_pdf,
                 page,
                 page_num,
                 image_results,

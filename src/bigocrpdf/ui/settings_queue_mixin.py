@@ -22,7 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 from bigocrpdf.ui.widgets import launch_file
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.durable_writes import copy_file_atomically
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 
@@ -307,7 +307,7 @@ class SettingsQueueMixin:
         self.dest_entry = Gtk.Entry()
         self.dest_entry.set_hexpand(True)
         self.dest_entry.set_placeholder_text(_("Select folder"))
-        self.dest_entry.set_text(self.window.settings.destination_folder or "")
+        self.dest_entry.set_text(display_text(self.window.settings.destination_folder or ""))
         self.dest_entry.update_property(
             [Gtk.AccessibleProperty.LABEL], [_("Destination folder path")]
         )
@@ -652,7 +652,7 @@ class SettingsQueueMixin:
 
         original = self.window.settings.original_file_paths.get(file_path)
         directory = os.path.dirname(original or file_path)
-        row.set_subtitle(directory)
+        row.set_subtitle(display_text(directory))
 
         page_label = Gtk.Label()
         page_label.add_css_class("caption")
@@ -703,7 +703,7 @@ class SettingsQueueMixin:
         if row.get_parent() is None or file_path not in self.window.settings.selected_files:
             return
         if size is not None:
-            row.set_subtitle(f"{directory}  •  {GLib.format_size(size)}")
+            row.set_subtitle(f"{display_text(directory)}  •  {GLib.format_size(size)}")
         if pages > 0:
             page_label.set_label(
                 ngettext("{count} page", "{count} pages", pages).format(count=pages)
@@ -887,7 +887,7 @@ class SettingsQueueMixin:
         file_path: str,
     ) -> None:
         all_info.append(("", _("Name"), self._display_name(file_path)))
-        all_info.append(("", _("Path"), os.path.dirname(file_path)))
+        all_info.append(("", _("Path"), display_text(os.path.dirname(file_path))))
 
         try:
             size = GLib.format_size_full(

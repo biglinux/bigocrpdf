@@ -5,7 +5,7 @@ import unittest
 from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
-from bigocrpdf.utils.i18n import describe_error
+from bigocrpdf.utils.i18n import describe_error, display_text
 
 
 # Stands in for Adw.Window so PDFEditorWindow can subclass it without GTK.
@@ -60,6 +60,7 @@ sys.modules["bigocrpdf.utils.logger"] = MagicMock()
 sys.modules["bigocrpdf.utils.i18n"] = MagicMock()
 sys.modules["bigocrpdf.utils.i18n"]._ = lambda x: x
 sys.modules["bigocrpdf.utils.i18n"].describe_error = describe_error
+sys.modules["bigocrpdf.utils.i18n"].display_text = display_text
 sys.modules["bigocrpdf.ui.pdf_editor.thumbnail_renderer"] = MagicMock()
 
 # Now import the modules to test

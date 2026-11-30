@@ -28,7 +28,7 @@ from bigocrpdf.ui.image_ocr_window import shortcuts_dialog as image_shortcuts_di
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import shutdown_thumbnail_renderer
 from bigocrpdf.ui.shortcuts import build_shortcuts_dialog, keep_quit_over_dialogs
 from bigocrpdf.ui.widgets import load_css
-from bigocrpdf.utils.i18n import _, describe_error, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, display_text, ngettext
 from bigocrpdf.utils.icons import setup_icons
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import get_pdf_page_count, is_image_file
@@ -554,7 +554,7 @@ class BigOcrPdfApp(Adw.Application):
             body=_(
                 "{files}\n\nBig OCR PDF opens PDF documents and PNG, JPEG, WebP, BMP, TIFF "
                 "and AVIF images."
-            ).format(files="\n".join(paths)),
+            ).format(files=display_text("\n".join(paths))),
         )
         dialog.add_response("close", _("Close"))
         dialog.set_default_response("close")
@@ -611,7 +611,8 @@ class BigOcrPdfApp(Adw.Application):
                 editor._show_error(
                     "\n".join(
                         _("Could not open {name}: {error}").format(
-                            name=os.path.basename(path), error=describe_error(error)
+                            name=display_text(os.path.basename(path)),
+                            error=describe_error(error),
                         )
                         for path, error in failures
                     )

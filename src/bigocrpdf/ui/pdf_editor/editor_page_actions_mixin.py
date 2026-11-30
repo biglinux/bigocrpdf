@@ -23,7 +23,7 @@ from bigocrpdf.ui.widgets import (
     read_copied_files,
     write_texture_as_tiff,
 )
-from bigocrpdf.utils.i18n import _, describe_error, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, display_text, ngettext
 from bigocrpdf.utils.image_pages import UnreadableImageError
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import IMAGE_EXTENSIONS
@@ -108,7 +108,7 @@ class EditorPageActionsMixin(EditorWindowHost):
         for path, page_count in counts:
             if isinstance(page_count, Exception):
                 logger.warning(f"Could not add {path}: {page_count}")
-                name = os.path.basename(path)
+                name = display_text(os.path.basename(path))
                 if isinstance(page_count, UnreadableImageError):
                     # The decoder's own words name a buffer, not the person's file.
                     message = ngettext(

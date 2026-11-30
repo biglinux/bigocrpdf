@@ -42,14 +42,16 @@ class TestConfigManager:
             cm.set("ocr.language", "deu", save_immediately=False)
             assert cm.get("ocr.language") == "deu"
 
-    def test_save_and_reload(self):
+    # A folder whose name is not UTF-8 decodes to surrogates, which UTF-8 refuses.
+    @pytest.mark.parametrize("value", ["value123", "/home/ana/Relatórios", "/mnt/relat\udcf3rios"])
+    def test_save_and_reload(self, value: str):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "config.json")
             cm = ConfigManager(config_path=path)
-            cm.set("test.key", "value123")
+            cm.set("test.key", value)
             # Reload from disk
             cm2 = ConfigManager(config_path=path)
-            assert cm2.get("test.key") == "value123"
+            assert cm2.get("test.key") == value
 
     def test_relative_filename_uses_current_directory(
         self,

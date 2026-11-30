@@ -486,7 +486,11 @@ class ThumbnailRenderer:
             for pipe in (process.stdout, process.stderr):
                 if pipe is not None:
                     pipe.close()
-            process.wait()
+            try:
+                process.wait(timeout=1.0)
+            except subprocess.TimeoutExpired:
+                # Killed but held in the kernel: reaped once it leaves, off this worker.
+                threading.Thread(target=process.wait, daemon=True).start()
 
     def _apply_rotation(self, pixbuf: GdkPixbuf.Pixbuf, rotation: int) -> GdkPixbuf.Pixbuf:
         """Apply rotation to pixbuf."""
@@ -626,7 +630,7 @@ def shutdown_thumbnail_renderer(*, wait: bool = True) -> None:
 
 def _descendant_pidfds(pid: int) -> list[int]:
     """A pidfd of each process below ``pid`` now, read from /proc; one that
-    exits before it is opened is left out."""
+    exits before it is opened, or past the descriptor limit, is left out."""
     found: list[int] = []
     pending = [pid]
     while pending:
@@ -644,7 +648,7 @@ def _descendant_pidfds(pid: int) -> list[int]:
             for child in pids:
                 try:
                     found.append(os.pidfd_open(child))
-                except ProcessLookupError:
+                except OSError:
                     continue
                 pending.append(child)
     return found

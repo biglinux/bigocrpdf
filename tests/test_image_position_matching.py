@@ -88,7 +88,7 @@ class TestPlacementWiring(unittest.TestCase):
         host = _RecordingBackend()
         with pikepdf.open(self.pdf_path) as pdf, host.image_decoder:
             MixedContentMixin._ocr_image_pages(
-                host, pdf, positions, 2, ProcessingStats(), [], None, None
+                host, self.pdf_path, pdf, positions, 2, ProcessingStats(), [], None, None
             )
 
         self.assertEqual(host.read, sizes)

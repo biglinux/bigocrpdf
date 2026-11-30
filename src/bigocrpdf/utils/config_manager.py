@@ -413,7 +413,8 @@ class ConfigManager:
         """Replace the settings file with *config*; the caller holds the config lock."""
         write_text_file_atomically(
             self.config_path,
-            lambda config_file: json.dump(config, config_file, indent=2, ensure_ascii=False),
+            # Escaped, a folder whose name is not UTF-8 is written and read back whole.
+            lambda config_file: json.dump(config, config_file, indent=2),
             durable=False,
         )
 

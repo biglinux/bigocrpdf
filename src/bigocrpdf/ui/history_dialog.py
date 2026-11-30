@@ -15,7 +15,7 @@ from bigocrpdf.ui.widgets import launch_file
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.format_utils import format_elapsed_time
 from bigocrpdf.utils.history_manager import HistoryEntry
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 
 if TYPE_CHECKING:
     from bigocrpdf.window import BigOcrPdfWindow
@@ -71,7 +71,7 @@ def _entry_row(window: BigOcrPdfWindow, entry: HistoryEntry) -> Adw.ActionRow:
     if not entry.success:
         details.append(_("No page could be processed."))
     row = Adw.ActionRow(
-        title=os.path.basename(entry.input_path),
+        title=display_text(os.path.basename(entry.input_path)),
         subtitle=" · ".join(details),
         use_markup=False,
     )

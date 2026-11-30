@@ -514,7 +514,7 @@ def test_shared_image_written_back_once():
     with pipeline.image_decoder:
         for page_num in (1, 2, 3):
             pipeline._ocr_image_in_page(
-                position, pdf, page, page_num, _UPRIGHT_FRAME, ProcessingStats(), None
+                position, None, page, page_num, _UPRIGHT_FRAME, ProcessingStats(), None
             )
 
     assert [np.array_equal(pixels, stored) for pixels in read] == [True] * 3

@@ -214,6 +214,7 @@ class MixedContentMixin(OCRJobHost):
             )
 
         self._ocr_image_pages(
+            input_pdf,
             pdf,
             positioned_image_positions,
             sum(len(imgs) for imgs in positioned_image_positions.values()),
@@ -350,6 +351,7 @@ class MixedContentMixin(OCRJobHost):
 
     def _ocr_image_pages(
         self,
+        input_pdf: Path,
         pdf,
         image_positions: dict,
         total_images: int,
@@ -360,7 +362,7 @@ class MixedContentMixin(OCRJobHost):
         progress_start: int = 10,
         progress_band: int = 80,
     ) -> None:
-        """OCR all image-bearing pages, modifying the PDF in place."""
+        """OCR all image-bearing pages of ``pdf``, opened from ``input_pdf``, in place."""
         enhance = self.config.enhance_embedded_images
         logger.info(f"Mixed content: enhance_embedded_images={enhance}")
         processed_images = 0
@@ -368,6 +370,7 @@ class MixedContentMixin(OCRJobHost):
 
         for page_num in sorted(image_positions.keys()):
             processed_images += self._ocr_positioned_image_page(
+                input_pdf,
                 pdf,
                 page_num,
                 image_positions[page_num],
@@ -383,6 +386,7 @@ class MixedContentMixin(OCRJobHost):
 
     def _ocr_positioned_image_page(
         self,
+        input_pdf: Path,
         pdf,
         page_num: int,
         page_imgs: list[ImagePosition],
@@ -413,7 +417,7 @@ class MixedContentMixin(OCRJobHost):
         frame = page_display_frame(page)
         start = PageReadStart.of(stats, page_num)
         text_commands, read = self._ocr_positioned_images(
-            pdf, page, page_num, frame, page_imgs, stats, ocr_worker
+            input_pdf, page, page_num, frame, page_imgs, stats, ocr_worker
         )
         if keeps_ocr_layer(page, page_num, stats, start):
             return len(read)
@@ -453,7 +457,7 @@ class MixedContentMixin(OCRJobHost):
 
     def _ocr_positioned_images(
         self,
-        pdf,
+        source_pdf: Path | None,
         page,
         page_num: int,
         frame: DisplayFrame,
@@ -475,7 +479,7 @@ class MixedContentMixin(OCRJobHost):
             try:
                 image_commands = self._ocr_image_in_page(
                     img_pos,
-                    pdf,
+                    source_pdf,
                     page,
                     page_num,
                     frame,

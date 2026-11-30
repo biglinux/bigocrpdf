@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
+from gi.repository import Gio
 
 from bigocrpdf.ui.dialogs_manager import DialogsManager
 from bigocrpdf.ui.text_viewer_controller import (
@@ -186,6 +187,24 @@ def test_closed_text_viewers_are_freed() -> None:
     settle()
 
     assert sorted(freed) == [0, 1, 2]
+
+
+def test_text_viewer_belongs_to_the_application() -> None:
+    """A quit and the application's hold see the viewer and its text save."""
+    # Its own id: another test's anonymous application holds the default object path.
+    app = Adw.Application(
+        application_id="br.com.biglinux.bigocrpdf.TextViewerTest",
+        flags=Gio.ApplicationFlags.NON_UNIQUE,
+    )
+    app.register(None)
+    controller = TextViewerController(
+        ViewerGtk.ApplicationWindow(application=app), SimpleNamespace(extracted_text={})
+    )
+
+    viewer = controller._create_text_viewer_window("scan.pdf", "OCR text")
+
+    assert viewer.get_application() is app
+    viewer.destroy()
 
 
 def test_dialogs_manager_passes_parent_to_text_viewer() -> None:

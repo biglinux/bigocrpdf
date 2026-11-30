@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, display_text
 from bigocrpdf.utils.logger import logger
 
 if TYPE_CHECKING:
@@ -158,6 +158,6 @@ class FileSelectionManager:
         self.settings.destination_folder = path
         destination_entry = self.ui.settings_page_manager.dest_entry
         if destination_entry is not None:
-            destination_entry.set_text(path)
+            destination_entry.set_text(display_text(path))
         logger.info("Destination folder selected: %s", path)
         self.ui.show_toast(_("Destination folder selected"))

@@ -172,12 +172,13 @@ def test_mirrored_jpeg_page_is_decoded_upright(tmp_path: Path) -> None:
     assert _close(_quadrant_colors(rendered), _quadrant_colors(shown))
 
 
-def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "exif", [b"Exif\x00\x00NOT-TIFF-HEADER", b"Exif\x00\x00II*\x00"], ids=["signature", "truncated"]
+)
+def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path, exif: bytes) -> None:
     # Viewers show a photo whose Exif block does not parse as stored; so does the page.
     photo = tmp_path / "damaged-exif.jpg"
-    Image.new("RGB", (80, 40), (220, 30, 30)).save(
-        photo, "JPEG", dpi=(300, 300), exif=b"Exif\x00\x00NOT-TIFF-HEADER"
-    )
+    Image.new("RGB", (80, 40), (220, 30, 30)).save(photo, "JPEG", dpi=(300, 300), exif=exif)
     output = images_to_pdf([str(photo)])
 
     with pikepdf.open(output) as pdf:
@@ -185,23 +186,26 @@ def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("dpi", "points"),
+    ("size", "dpi", "points"),
     [
         # No stated resolution: a point a pixel of the photo as decoded, at
         # libjpeg's 1/4 scale, the largest within 1000 pixels: 25x20.
-        (None, [0, 0, 25, 20]),
+        ((100, 80), None, [0, 0, 25, 20]),
         # A stated one sizes the whole photo the page draws.
-        ((72, 72), [0, 0, 100, 80]),
-        ((300, 300), [0, 0, 24, 19.2]),
+        ((100, 80), (72, 72), [0, 0, 100, 80]),
+        ((100, 80), (300, 300), [0, 0, 24, 19.2]),
+        # libjpeg rounds a scaled side up, 101 / 4 to 26: still the photo's
+        # own pixels, not 104x84.
+        ((101, 81), (72, 72), [0, 0, 101, 81]),
     ],
 )
-def test_jpeg_over_budget_keeps_its_data(tmp_path, monkeypatch, dpi, points) -> None:
+def test_jpeg_over_budget_keeps_its_data(tmp_path, monkeypatch, size, dpi, points) -> None:
     # A model of a 200 MP phone photo against the 128 MP page budget.
     monkeypatch.setattr(image_pages, "MAX_PAGE_PIXELS", 1_000)
     photo = tmp_path / "phone.jpg"
     stated = {"dpi": dpi} if dpi else {}
     # The comment is metadata the page leaves out.
-    Image.new("RGB", (100, 80), (220, 30, 30)).save(photo, "JPEG", comment=b"phone", **stated)
+    Image.new("RGB", size, (220, 30, 30)).save(photo, "JPEG", comment=b"phone", **stated)
     output = images_to_pdf([str(photo)])
 
     with pikepdf.open(output) as pdf:

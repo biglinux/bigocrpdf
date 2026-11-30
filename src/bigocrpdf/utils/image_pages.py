@@ -248,24 +248,39 @@ def _write_stored_jpeg(path: str, stored: Any, data: bytes, name: str) -> None:
     if mode == "CMYK" and adobe:
         # Adobe applications store CMYK JPEGs inverted.
         keys["/Decode"] = pikepdf.Array([1, 0] * 4)
-    points = _page_points((page[0], page[1]), stored.get("dpi"), stored.get("scale"))
+    dpi = stored.get("dpi")
+    if _stated_dpi(dpi) is None:
+        # One point a pixel of the photo as decoded within the page budget.
+        points = _page_points((page[0], page[1]), None, None)
+    else:
+        # The whole photo at its resolution, as shown: a decoded size is rounded up.
+        shown = (size[1], size[0]) if stored["orientation"] in (6, 8) else (size[0], size[1])
+        points = _page_points(shown, dpi, 1)
     _write_page_pdf(path, points, data, keys, turn(*points))
 
 
-def _page_points(pixels: tuple[int, int], dpi: Any, scale: Any) -> tuple[float, float]:
-    """A page's size in points: its pixels at the resolution ``dpi`` the file
-    states, of an image decoded at 1/``scale``; one point a pixel when it
-    states no usable resolution."""
+def _stated_dpi(dpi: Any) -> tuple[float, float] | None:
+    """The resolution across and down a file states, when usable."""
     if not (
         isinstance(dpi, list)
         and len(dpi) == 2
         # Writers that state no resolution often store 1 (Pillow's TIFF default).
         and all(type(value) in (int, float) and 20 <= value <= 100_000 for value in dpi)
     ):
+        return None
+    # PNG states pixels a metre: 300 dpi reads back as 299.9994.
+    return round(dpi[0], 1), round(dpi[1], 1)
+
+
+def _page_points(pixels: tuple[int, int], dpi: Any, scale: Any) -> tuple[float, float]:
+    """A page's size in points: its pixels at the resolution ``dpi`` the file
+    states, of an image decoded at 1/``scale``; one point a pixel when it
+    states no usable resolution."""
+    stated = _stated_dpi(dpi)
+    if stated is None:
         return float(pixels[0]), float(pixels[1])
     factor = 72 * (scale if type(scale) is int and scale > 0 else 1)
-    # PNG states pixels a metre: 300 dpi reads back as 299.9994.
-    (width, height), (across, down) = pixels, (round(value, 1) for value in dpi)
+    (width, height), (across, down) = pixels, stated
     return round(width * factor / across, 3), round(height * factor / down, 3)
 
 

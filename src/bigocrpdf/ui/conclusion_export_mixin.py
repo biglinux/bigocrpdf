@@ -15,7 +15,7 @@ from bigocrpdf.ui.conclusion_page_state import ConclusionPageState
 from bigocrpdf.ui.widgets import launch_file
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.durable_writes import write_text_atomically
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 
 
@@ -85,7 +85,7 @@ class ConclusionExportMixin(ConclusionPageState):
 
     def _show_odf_file_dialog(self, file_path: str, include_images: bool, open_after: bool) -> None:
         """Show the OpenDocument destination picker."""
-        base_name = os.path.splitext(os.path.basename(file_path))[0]
+        base_name = display_text(os.path.splitext(os.path.basename(file_path))[0])
         self._show_export_file_dialog(
             title=_("Export to OpenDocument"),
             initial_name=f"{base_name}.odt",
@@ -237,7 +237,7 @@ class ConclusionExportMixin(ConclusionPageState):
         dialog = Adw.AlertDialog(
             heading=_("File Already Exists"),
             body=_("The file '{0}' already exists. What would you like to do?").format(
-                os.path.basename(output_path)
+                display_text(os.path.basename(output_path))
             ),
         )
         dialog.add_response("cancel", _("Cancel"))
@@ -426,7 +426,7 @@ class ConclusionExportMixin(ConclusionPageState):
         self, file_path: str, include_front_matter: bool, open_after: bool
     ) -> None:
         """Show the Markdown destination picker."""
-        base_name = os.path.splitext(os.path.basename(file_path))[0]
+        base_name = display_text(os.path.splitext(os.path.basename(file_path))[0])
         self._show_export_file_dialog(
             title=_("Export to Markdown"),
             initial_name=f"{base_name}.md",
@@ -484,7 +484,7 @@ class ConclusionExportMixin(ConclusionPageState):
         from bigocrpdf.utils.odf_builder import ExportCancelled
 
         dialog, _update, cancel_event = self._build_progress_dialog(
-            title, os.path.basename(file_path)
+            title, display_text(os.path.basename(file_path))
         )
 
         def worker() -> None:
@@ -523,7 +523,9 @@ class ConclusionExportMixin(ConclusionPageState):
         if cancelled:
             self.window.ui.show_toast(_("Export cancelled"))
         elif success:
-            self.window.ui.show_toast(_("Exported to {}").format(os.path.basename(output_path)))
+            self.window.ui.show_toast(
+                _("Exported to {}").format(display_text(os.path.basename(output_path)))
+            )
             if open_after:
                 self._open_file(output_path)
         else:
@@ -717,7 +719,7 @@ class ConclusionExportMixin(ConclusionPageState):
                 failed += 1
                 continue
 
-            GLib.idle_add(update_progress, index, os.path.basename(output_path))
+            GLib.idle_add(update_progress, index, display_text(os.path.basename(output_path)))
             try:
                 self._bulk_convert_one(pdf_path, output_path, fmt, options, cancel_event)
             except ExportCancelled:
@@ -752,7 +754,7 @@ class ConclusionExportMixin(ConclusionPageState):
     ) -> bool:
         """Close the progress dialog and report the batch outcome."""
         dialog.force_close()
-        folder_name = os.path.basename(dest_folder) or dest_folder
+        folder_name = display_text(os.path.basename(dest_folder) or dest_folder)
 
         if cancelled:
             self.window.ui.show_toast(

@@ -216,6 +216,20 @@ class TestForceOverlayWithGeometry:
     def test_force_overlay_keeps_a_corrected_page_standalone(self):
         assert page_is_standalone(_corrected_page(), OCRConfig(), force_overlay=True) is True
 
+    @pytest.mark.parametrize(
+        ("vintage", "rendered_source", "standalone"),
+        [(True, True, True), (True, False, False), (False, True, False)],
+    )
+    def test_vintage_redraws_only_a_page_render(self, vintage, rendered_source, standalone):
+        """The vintage look exists to be shown: a render of the whole page is
+        drawn anew with it, but never the page's own image, which lacks the rest."""
+        result = _corrected_page() | {"geometry_applied": False, "rendered_source": rendered_source}
+
+        assert (
+            page_is_standalone(result, OCRConfig(enable_vintage_look=vintage), force_overlay=True)
+            is standalone
+        )
+
     @pytest.mark.parametrize("export_format", ["original", "jpeg"])
     def test_force_overlay_applies_to_an_uncorrected_page(self, export_format):
         """The original purpose survives: preserve the untouched composite."""

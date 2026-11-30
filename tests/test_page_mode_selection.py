@@ -202,10 +202,18 @@ def test_composite_page_redrawn_from_render(
 
 
 @pytest.mark.parametrize(
-    ("page_rendered", "expected_rect"), [(True, None), (False, (100, 50, 400, 600))]
+    ("page_rendered", "rendered_source", "expected_rect"),
+    [
+        (True, False, None),
+        (False, True, None),
+        (False, False, (100, 50, 400, 600)),
+    ],
 )
-def test_page_render_text_spans_the_page(tmp_path, page_rendered: bool, expected_rect):
-    """OCR of a page render is measured on the whole page, not on its image."""
+def test_page_render_text_spans_the_page(
+    tmp_path, page_rendered: bool, rendered_source: bool, expected_rect
+):
+    """OCR of a page render is measured on the whole page, not on its image;
+    a render the worker could not make leaves the image read instead."""
     backend = _ModeBackend()
     backend._render_ocr_to_page = Mock(return_value=(0.0, 0))
     out = tmp_path / "page.png"
@@ -219,7 +227,8 @@ def test_page_render_text_spans_the_page(tmp_path, page_rendered: bool, expected
     }
     result.update(_page(orig_w=1240, orig_h=1754), ocr_raw={"boxes": [], "txts": [], "scores": []})
     page_info = {"rotation": 0, "mediabox": [0, 0, 595, 842], "image_rect": (100, 50, 400, 600)}
-    work_item = {"img_path": str(out), "page_rendered": page_rendered}
+    result["rendered_source"] = rendered_source
+    work_item = {"img_path": str(out), "page_rendered": page_rendered, "use_rendered_source": True}
 
     backend._process_page_result(None, result, work_item, [page_info], 1, ProcessingStats())
 

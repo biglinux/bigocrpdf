@@ -16,7 +16,7 @@ from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk
 from bigocrpdf.ui.pdf_editor.page_model import PageState
 from bigocrpdf.ui.pdf_editor.page_thumbnail_export import PageThumbnailExporter
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRequest, get_thumbnail_renderer
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, display_text
 
 _PIXBUF_ROTATIONS = {
     90: GdkPixbuf.PixbufRotation.CLOCKWISE,
@@ -363,7 +363,7 @@ class PageThumbnail(Gtk.Box):
         self._page_label.set_text(str(page_num))
         self._page_label.set_tooltip_text(
             _("{file}, page {page}").format(
-                file=os.path.basename(self._page_state.source_file),
+                file=display_text(os.path.basename(self._page_state.source_file)),
                 page=self._page_state.page_number,
             )
         )

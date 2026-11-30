@@ -21,7 +21,7 @@ from bigocrpdf.services.ocr.config import OutputNote
 from bigocrpdf.services.processor import OcrProcessor
 from bigocrpdf.ui.widgets import failure_details
 from bigocrpdf.utils.comparison import compare_pdfs
-from bigocrpdf.utils.i18n import _, describe_error, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, display_text, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import check_disk_space, check_writable
 from bigocrpdf.utils.timer import safe_remove_source
@@ -207,7 +207,11 @@ class ProcessingController:
 
         destination = self.settings.destination_folder
         if settings_page.dest_entry is not None:
-            destination = settings_page.dest_entry.get_text()
+            typed = settings_page.dest_entry.get_text()
+            # The entry shows a folder whose name is not UTF-8 as text; left
+            # as shown, it still means that folder.
+            if typed != display_text(destination or ""):
+                destination = typed
 
         # A failed save is reported, never a reason to refuse the run.
         saved = self.settings.save_settings(destination, save_in_same_folder)
@@ -540,7 +544,7 @@ class ProcessingController:
             details += ["", _("Saved, but incomplete:")]
         details += lines(incomplete)
         if details:
-            dialog.set_extra_child(failure_details("\n".join(details)))
+            dialog.set_extra_child(failure_details(display_text("\n".join(details))))
         dialog.present(cast(Gtk.Widget, self.parent))
 
     def cancel(self) -> None:

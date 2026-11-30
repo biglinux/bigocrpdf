@@ -102,7 +102,7 @@ def _scan_page_text_ops(ops: list[Any]) -> tuple[bool, bool]:
 def _scan_page_text(page: pikepdf.Page) -> _PageTextScanState:
     """The text a page shows, its own content and the forms it draws."""
     state = _PageTextScanState()
-    _scan_drawing_text(page, page.obj.get("/Resources"), state, set(), 0)
+    _scan_drawing_text(page, page.obj.get("/Resources"), state, {}, 0)
     return state
 
 
@@ -110,14 +110,20 @@ def _scan_drawing_text(
     drawing: pikepdf.Page | pikepdf.Stream,
     resources: object,
     state: _PageTextScanState,
-    read_forms: set[tuple[int, int]],
+    read_forms: dict[tuple[bool, bool], set[tuple[int, int]]],
     depth: int,
 ) -> None:
-    """Scan a page or form, and each form it draws once per page, as drawn
-    inside q/Q with the graphics state at the Do."""
+    """Scan a page or form, and each form it draws once per page and inherited
+    visibility, as drawn inside q/Q with the graphics state at the Do."""
     for instruction in pikepdf.parse_content_stream(drawing):
         operands, op = list(instruction.operands), str(instruction.operator)
-        drawn = form_to_read(resources, operands, read_forms, depth) if op == "Do" else None
+        drawn = None
+        if op == "Do":
+            # A form without its own render mode shows text only where it inherits a visible one.
+            inherited = (state.graphics_state_is_invisible, state.render_mode_is_invisible)
+            drawn = form_to_read(
+                resources, operands, read_forms.setdefault(inherited, set()), depth
+            )
         if drawn is None:
             _update_page_text_scan_state(state, operands, op)
         else:

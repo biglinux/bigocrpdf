@@ -3,10 +3,13 @@
 import gettext
 import locale
 import os
+import re
 import sys
 from pathlib import Path
 
 _DOMAIN = "bigocrpdf"
+# What os.fsdecode makes of a file name's bytes that are not UTF-8.
+_SURROGATES = re.compile("[\ud800-\udfff]")
 
 
 def _(text: str) -> str:
@@ -17,14 +20,22 @@ def ngettext(singular: str, plural: str, count: int) -> str:
     return gettext.dngettext(_DOMAIN, singular, plural, count)
 
 
+def display_text(text: str) -> str:
+    """*text* with each byte of a file name that is not UTF-8 shown as U+FFFD,
+    since GTK refuses the surrogate Python decodes it to."""
+    return _SURROGATES.sub("\ufffd", text)
+
+
 def describe_error(error: Exception) -> str:
     """The failure as a person reads it: the system's own localized words and the
     file they concern, without Python's ``[Errno N]`` prefix and quoting."""
     if isinstance(error, OSError) and error.strerror:
         # A rename names its source first; the destination is the file the person chose.
         path = error.filename2 or error.filename
-        return f"{error.strerror}: {os.fsdecode(path)}" if path else error.strerror
-    return str(error)
+        text = f"{error.strerror}: {os.fsdecode(path)}" if path else error.strerror
+    else:
+        text = str(error)
+    return display_text(text)
 
 
 def _locale_dir_candidates() -> list[Path]:

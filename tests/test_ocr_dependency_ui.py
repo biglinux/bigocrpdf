@@ -73,6 +73,7 @@ def _bind_image_lifecycle(window: SimpleNamespace) -> None:
     window._focus_idle_source_id = 0
     window._input_cancellable = None
     window._stable_page_name = "welcome"
+    window._stable_title = "Big Image OCR"
     window._remove_source = MethodType(ImageOcrWindow._remove_source, window)
     window._set_cancel_enabled = MagicMock()
     if not hasattr(window, "_restore_after_capture"):
@@ -965,6 +966,12 @@ class _Window:
     def get_title(self) -> str:
         return self.title
 
+    def get_application(self) -> None:
+        return None
+
+    def set_destroy_with_parent(self, setting: bool) -> None:
+        pass
+
     def has_unsaved_changes(self) -> bool:
         return self.unsaved
 
@@ -1640,22 +1647,72 @@ def test_image_copy_reports_failure_when_clipboard_rejects_content() -> None:
     clipboard.set_content.assert_called_once()
 
 
-def test_image_window_is_titled_after_its_image() -> None:
+@pytest.mark.parametrize(
+    ("image_path", "cleanup_path", "status", "title"),
+    [
+        ("/photos/receipt.png", None, ImageOcrStatus.SUCCESS, "Big Image OCR - receipt.png"),
+        ("/photos/r\udcffcu.png", None, ImageOcrStatus.SUCCESS, "Big Image OCR - r\ufffdcu.png"),
+        ("/tmp/paste.png", "/tmp/paste.png", ImageOcrStatus.SUCCESS, "Big Image OCR"),
+        ("/photos/receipt.png", None, ImageOcrStatus.CANCELLED, "Big Image OCR - earlier.png"),
+        ("/photos/receipt.png", None, ImageOcrStatus.ERROR, "Big Image OCR - earlier.png"),
+    ],
+)
+def test_image_window_titled_after_shown_result(
+    image_path: str, cleanup_path: str | None, status: ImageOcrStatus, title: str
+) -> None:
+    """The title names the image whose result is on screen; a pasted image's
+    private file is never named, and a read that ends without a result keeps
+    the earlier one's title with its text."""
+    titles = ["Big Image OCR - earlier.png"]
     window = SimpleNamespace(
         _require_ocr_available=MagicMock(return_value=True),
         _stack=MagicMock(),
         _copy_button=MagicMock(),
+        _text_buffer=Gtk.TextBuffer(),
         _screen_capture_service=MagicMock(),
         _settings=SimpleNamespace(
             load_settings=MagicMock(), _snapshot_ocr_config=MagicMock(return_value=OCRConfig())
         ),
-        _on_processing_complete=MagicMock(),
+        _show_error=MagicMock(),
+        set_title=titles.append,
+        get_title=lambda: titles[-1],
     )
     _bind_image_lifecycle(window)
+    window._stable_page_name = "results"
+    window._stable_title = titles[0]
+    window._sync_copy_button_state = MethodType(ImageOcrWindow._sync_copy_button_state, window)
+    window._on_processing_complete = MethodType(ImageOcrWindow._on_processing_complete, window)
+
+    with patch("bigocrpdf.ui.image_ocr_window.remove_file"):
+        assert ImageOcrWindow._start_processing(window, image_path, cleanup_path=cleanup_path)
+        callback = window._screen_capture_service.process_image_file.call_args.kwargs["callback"]
+        callback(ImageOcrOutcome(status, text="read"))
+
+    assert titles[-1] == title
+
+
+def test_cancel_keeps_title_of_shown_result() -> None:
+    titles = ["Big Image OCR - earlier.png"]
+    window = SimpleNamespace(
+        _require_ocr_available=MagicMock(return_value=True),
+        _stack=MagicMock(),
+        _copy_button=MagicMock(),
+        _text_buffer=Gtk.TextBuffer(),
+        _screen_capture_service=MagicMock(),
+        _settings=SimpleNamespace(
+            load_settings=MagicMock(), _snapshot_ocr_config=MagicMock(return_value=OCRConfig())
+        ),
+        set_title=titles.append,
+    )
+    _bind_image_lifecycle(window)
+    window._stable_page_name = "results"
+    window._stable_title = titles[0]
+    window._sync_copy_button_state = MethodType(ImageOcrWindow._sync_copy_button_state, window)
 
     assert ImageOcrWindow._start_processing(window, "/photos/receipt.png")
+    ImageOcrWindow._on_cancel_processing(window)
 
-    window.set_title.assert_called_once_with("Big Image OCR - receipt.png")
+    assert titles[-1] == "Big Image OCR - earlier.png"
 
 
 def test_quit_asks_about_an_apply_still_merging() -> None:

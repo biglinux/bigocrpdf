@@ -30,6 +30,7 @@ from bigocrpdf.services.ocr.pipeline_mixed_content import MixedContentMixin
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
+from bigocrpdf.utils.pdf_utils import open_pdf
 from tests.positional_oracle import by_token, extract_words, requires_pdftotext
 
 
@@ -1017,7 +1018,7 @@ def _read_layered_page(source: Path, tmp_path: Path, reading: str, rendered: boo
         _ocr_via_persistent=read_again,
     )
     output = tmp_path / "out.pdf"
-    with pikepdf.open(source) as pdf, engine.image_decoder:
+    with open_pdf(source) as pdf, engine.image_decoder:
         engine._run_mixed_ocr_pass(
             source,
             pdf,
@@ -1066,6 +1067,25 @@ def test_typed_text_corrects_layered_page(tmp_path: Path, rendered: bool) -> Non
         False,
         False,
     )
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("name", ["scan.pdf", "scan\udcff.pdf"])
+@pytest.mark.parametrize("rendered", [False, True])
+def test_typed_text_corrects_image_reading(tmp_path: Path, rendered: bool, name: str) -> None:
+    """A reading gives way to the typed text under it whatever bytes the
+    file's name holds."""
+    built = tmp_path / "built.pdf"
+    _scan_page(built, 0, (0, 0))
+    with pikepdf.open(built, allow_overwriting_input=True) as pdf:
+        typed = b"q 1 g BT /F1 16 Tf 45 155 Td (ZEBRAQUOTA) Tj ET Q"
+        pdf.pages[0].contents_add(pdf.make_stream(typed))
+        pdf.save(built)
+    source = built.rename(tmp_path / name)
+
+    text = _read_layered_page(source, tmp_path, "ZEBRAQU0TA", rendered)
+
+    assert ("ZEBRAQUOTA" in text, "ZEBRAQU0TA" in text) == (True, False)
 
 
 @requires_pdftotext

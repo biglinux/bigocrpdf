@@ -21,6 +21,7 @@ import operator
 import os
 import re
 import stat
+import urllib.parse
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -60,6 +61,9 @@ _XMP_PREFIX = "bigocr"
 _XMP_FAMILY_ROOT = f"{{{_XMP_NS}}}splitFamilyRoot"
 _XMP_PART_INDEX = f"{{{_XMP_NS}}}splitPartIndex"
 _XMP_PART_COUNT = f"{{{_XMP_NS}}}splitPartCount"
+# What XML 1.0 element text keeps as written: it normalizes a carriage return
+# and refuses surrogates, so pikepdf drops them from an undecodable name.
+_XML_TEXT_REFUSED = re.compile("[^\t\n\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 # PDF/A admits a property outside the predefined schemas only when the XMP
 # describes its schema too (ISO 19005-2, 6.6.2.3).
@@ -329,7 +333,7 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
     with open_pdf(pdf_path, allow_overwriting_input=True) as pdf:
         # The family keys map to no document info field; see remove_pdfa_claim.
         with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
-            meta[_XMP_FAMILY_ROOT] = family.family_root
+            meta[_XMP_FAMILY_ROOT] = _xmp_file_name(family.family_root)
             meta[_XMP_PART_INDEX] = str(family.part_index)
             meta[_XMP_PART_COUNT] = str(family.part_count)
             claims_pdfa = "pdfaid:part" in meta
@@ -355,6 +359,21 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
             compress_streams=True,
             force_version="1.7",
         )
+
+
+def _xmp_file_name(name: str) -> str:
+    """*name* as XMP text; a name XML cannot hold is percent-encoded behind a
+    slash, which no file name contains."""
+    if _XML_TEXT_REFUSED.search(name) is None:
+        return name
+    return "/" + urllib.parse.quote_from_bytes(os.fsencode(name))
+
+
+def _file_name_from_xmp(text: str) -> str:
+    """The file name *text* holds, as :func:`_xmp_file_name` wrote it."""
+    if not text.startswith("/"):
+        return text
+    return os.fsdecode(urllib.parse.unquote_to_bytes(text[1:]))
 
 
 def _with_split_family_schema(xmp: bytes) -> bytes:
@@ -421,7 +440,7 @@ def _read_split_family(pdf_path: Path) -> _SplitFamily | None:
     if part_count <= 1 or part_index < 1 or part_index > part_count:
         return None
     return _SplitFamily(
-        family_root=family_root,
+        family_root=_file_name_from_xmp(family_root),
         part_index=part_index,
         part_count=part_count,
     )

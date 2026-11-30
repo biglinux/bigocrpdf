@@ -378,12 +378,8 @@ class CheckpointManager:
 
             write_text_file_atomically(
                 self._checkpoint_path,
-                lambda checkpoint_file: json.dump(
-                    checkpoint_dict,
-                    checkpoint_file,
-                    indent=2,
-                    ensure_ascii=False,
-                ),
+                # Escaped, a file name that is not UTF-8 is written and read back whole.
+                lambda checkpoint_file: json.dump(checkpoint_dict, checkpoint_file, indent=2),
                 durable=False,
             )
 

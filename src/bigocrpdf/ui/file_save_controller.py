@@ -13,7 +13,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 from bigocrpdf.utils.durable_writes import write_text_atomically
-from bigocrpdf.utils.i18n import _, describe_error
+from bigocrpdf.utils.i18n import _, describe_error, display_text
 from bigocrpdf.utils.logger import logger
 
 # The text saves each window waits for, and the windows a quit closes once
@@ -29,6 +29,8 @@ def saving_text(window: Gtk.Window) -> bool:
 
 def close_once_saved(window: Gtk.Window) -> None:
     """Close ``window`` once its text saves land; one that fails keeps it open with its error."""
+    # A text viewer would otherwise go with the main window the quit closes first.
+    window.set_destroy_with_parent(False)
     _closing_when_saved.add(window)
 
 
@@ -46,7 +48,7 @@ class FileSaveController:
     def save_text(self, text: str, source_path: str) -> None:
         """Select a destination for the plain text extracted from ``source_path``,
         proposing its name and folder."""
-        stem = os.path.splitext(os.path.basename(source_path))[0]
+        stem = display_text(os.path.splitext(os.path.basename(source_path))[0])
         dialog = Gtk.FileDialog(
             title=_("Save Extracted Text"),
             modal=True,
@@ -104,7 +106,19 @@ class FileSaveController:
                 return error
 
         _saves_in_progress[self._parent] += 1
-        run_in_worker(write, self._report_written)
+        # Held until reported: closing the last window must not end the write.
+        application = self._parent.get_application()
+        if application is not None:
+            application.hold()
+
+        def report(outcome: Path | OSError | ValueError) -> None:
+            try:
+                self._report_written(outcome)
+            finally:
+                if application is not None:
+                    application.release()
+
+        run_in_worker(write, report)
 
     def _report_written(self, outcome: Path | OSError | ValueError) -> None:
         window = self._parent
@@ -124,7 +138,7 @@ class FileSaveController:
             # As a person's close does, so the window releases what it holds.
             window.close()
             return
-        self._show_toast(_("Text saved to {filename}").format(filename=outcome.name))
+        self._show_toast(_("Text saved to {filename}").format(filename=display_text(outcome.name)))
 
     def _show_error_dialog(self, title: str, message: str) -> None:
         dialog = Adw.AlertDialog(heading=title, body=message)

@@ -32,6 +32,7 @@ import json
 import os
 import re
 import resource
+import struct
 import sys
 from collections.abc import Callable, Iterator
 from functools import cache
@@ -168,12 +169,13 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
         for index in range(first, stop):
             image.seek(index)
             _limit_cpu()
+            # Before the resolution: a PNG's Exif lookup decodes its pixels.
+            if image.format != "JPEG" and image.width * image.height > max_pixels:
+                raise _TooLarge(f"page {index + 1} has {image.width}x{image.height} pixels")
             # Read before loading: Pillow turns a TIFF as it loads it and drops its orientation.
             dpi = _upright_dpi(image)
             if image.format == "JPEG":
                 page, scale = _jpeg_page(payload, max_pixels, fit)
-            elif image.width * image.height > max_pixels:
-                raise _TooLarge(f"page {index + 1} has {image.width}x{image.height} pixels")
             else:
                 page, scale = _page(image, fit), 1
             with page:
@@ -196,7 +198,7 @@ def _orientation(image: Image.Image) -> int:
     """The Exif orientation; 1, as viewers show the file, when its Exif block does not parse."""
     try:
         return image.getexif().get(_ORIENTATION, 1)
-    except SyntaxError:
+    except (SyntaxError, struct.error):
         return 1
 
 
@@ -252,7 +254,7 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
         _write_frame({"stored": None})
         return
     try:
-        image, scale = open_jpeg_within(BytesIO(payload), max_pixels, max_pixels)
+        image, _scale = open_jpeg_within(BytesIO(payload), max_pixels, max_pixels)
     except ValueError as error:
         raise _TooLarge(str(error)) from error
     with image:
@@ -262,8 +264,6 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
         "mode": mode,
         "size": stored_size,
         "page": (height, width) if orientation in (6, 8) else (width, height),
-        # The page's pixels are the photo's decoded at 1/scale.
-        "scale": scale,
         "orientation": orientation,
         "adobe": adobe,
         "dpi": _upright_dpi(image),

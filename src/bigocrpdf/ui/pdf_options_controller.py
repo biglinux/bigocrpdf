@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, display_text
 from bigocrpdf.utils.logger import logger
 
 _INVALID_SUFFIX_CHARS = re.compile(r'[/:*?"<>|\\]')
@@ -40,13 +40,16 @@ class _FileRows:
     overwrite_row: Adw.SwitchRow
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class _TextRows:
     save_txt_row: Adw.SwitchRow
     separate_folder_row: Adw.SwitchRow
     text_folder_row: Adw.ActionRow
     folder_label: Gtk.Label
     folder_button: Gtk.Button
+    # The folder chosen, which the label shows as text: a name that is not
+    # UTF-8 shows other characters than its path holds.
+    folder: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,7 +226,7 @@ class PDFOptionsController:
 
         txt_folder = self._settings.txt_folder
         folder_label = Gtk.Label(
-            label=txt_folder or _("Not set"),
+            label=display_text(txt_folder) if txt_folder else _("Not set"),
             ellipsize=Pango.EllipsizeMode.START,
             halign=Gtk.Align.END,
             margin_end=8,
@@ -250,7 +253,12 @@ class PDFOptionsController:
             group.add(row)
 
         return group, _TextRows(
-            save_txt_row, separate_folder_row, text_folder_row, folder_label, folder_button
+            save_txt_row,
+            separate_folder_row,
+            text_folder_row,
+            folder_label,
+            folder_button,
+            txt_folder or "",
         )
 
     def _create_odf_extraction_group(self) -> tuple[Adw.PreferencesGroup, _OdfRows]:
@@ -359,8 +367,7 @@ class PDFOptionsController:
             save_txt = text_group.save_txt_row.get_active()
             separate = text_group.separate_folder_row.get_active()
             needs_folder = save_txt and separate
-            folder = text_group.folder_label.get_label()
-            has_folder = folder != _("Not set") and os.path.isdir(folder)
+            has_folder = bool(text_group.folder) and os.path.isdir(text_group.folder)
 
             text_group.separate_folder_row.set_sensitive(save_txt)
             text_group.text_folder_row.set_sensitive(needs_folder)
@@ -386,10 +393,7 @@ class PDFOptionsController:
         odf_group.save_odf_row.connect("notify::active", update_odf_options)
         text_group.folder_button.connect(
             "clicked",
-            lambda *_args: self._show_folder_selection_dialog(
-                text_group.folder_label,
-                update_text_options,
-            ),
+            lambda *_args: self._show_folder_selection_dialog(text_group, update_text_options),
         )
         save_button.connect(
             "clicked",
@@ -448,21 +452,20 @@ class PDFOptionsController:
 
     def _show_folder_selection_dialog(
         self,
-        folder_label: Gtk.Label,
+        text_group: _TextRows,
         on_selected: Callable[[], None],
     ) -> None:
         dialog = Gtk.FileDialog(
             title=_("Select Folder for Text Files"),
             modal=True,
         )
-        current_folder = folder_label.get_label()
-        if current_folder != _("Not set") and os.path.isdir(current_folder):
-            dialog.set_initial_folder(Gio.File.new_for_path(current_folder))
+        if text_group.folder and os.path.isdir(text_group.folder):
+            dialog.set_initial_folder(Gio.File.new_for_path(text_group.folder))
         dialog.select_folder(
             self._parent,
             None,
             lambda file_dialog, result: self._on_folder_selected(
-                file_dialog, result, folder_label, on_selected
+                file_dialog, result, text_group, on_selected
             ),
         )
 
@@ -470,7 +473,7 @@ class PDFOptionsController:
     def _on_folder_selected(
         dialog: Gtk.FileDialog,
         result,
-        folder_label: Gtk.Label,
+        text_group: _TextRows,
         on_selected: Callable[[], None],
     ) -> None:
         try:
@@ -487,7 +490,8 @@ class PDFOptionsController:
         if path is None:
             logger.warning("Remote locations are not supported")
             return
-        folder_label.set_label(path)
+        text_group.folder = path
+        text_group.folder_label.set_label(display_text(path))
         on_selected()
 
     def _save_pdf_options(
@@ -501,8 +505,7 @@ class PDFOptionsController:
     ) -> None:
         save_txt = text_group.save_txt_row.get_active()
         separate_txt_folder = text_group.separate_folder_row.get_active()
-        folder = text_group.folder_label.get_label()
-        txt_folder = "" if folder == _("Not set") else folder
+        txt_folder = text_group.folder
         if save_txt and separate_txt_folder and not os.path.isdir(txt_folder):
             return
 

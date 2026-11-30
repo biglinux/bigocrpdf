@@ -98,6 +98,16 @@ class TestCheckpointManager:
             cm2 = self._make_manager(d)
             assert cm2.has_incomplete_session() is True
 
+    def test_session_of_any_file_name_persists(self, tmp_path: Path):
+        """A name that is not UTF-8 comes back as the same file."""
+        name = os.fsdecode(b"/scans/relat\xf3rio.pdf")
+        self._make_manager(tmp_path).start_session([name])
+
+        resumed = self._make_manager(tmp_path).resume_session()
+
+        assert resumed is not None
+        assert resumed[0] == [name]
+
     def test_file_modifications_persist_across_instances(self, tmp_path: Path):
         first = self._make_manager(tmp_path)
         modifications = {"pages": [{"page_number": 1, "rotation": 90}]}

@@ -21,7 +21,7 @@ from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.durable_writes import write_file_atomically
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, display_text, ngettext
 from bigocrpdf.utils.pdf_utils import open_pdf
 from bigocrpdf.utils.temp_manager import staging_directory
 
@@ -45,19 +45,21 @@ def _friendly_error(e: Exception, sources: tuple[str | Path, ...]) -> str:
         if e.filename is None:
             return _("Could not find the file. Was it moved or deleted?")
         return _("Could not find {name}. Was it moved or deleted?").format(
-            name=os.path.basename(e.filename)
+            name=display_text(os.path.basename(e.filename))
         )
     if isinstance(e, PermissionError):
         if e.filename is not None and os.fspath(e.filename) in {os.fspath(s) for s in sources}:
             return _("You do not have permission to read {name}.").format(
-                name=os.path.basename(e.filename)
+                name=display_text(os.path.basename(e.filename))
             )
         return _("Cannot write to this folder. Choose a different location.")
     if isinstance(e, pikepdf.PasswordError):
         return _("This PDF is password-protected. Remove the password first.")
     if isinstance(e, pikepdf.PdfError):
-        return _("The PDF file appears to be damaged or invalid: {error}").format(error=e)
-    return str(e)
+        return _("The PDF file appears to be damaged or invalid: {error}").format(
+            error=display_text(str(e))
+        )
+    return display_text(str(e))
 
 
 def _fail(e: Exception, *sources: str | Path) -> "OperationResult":

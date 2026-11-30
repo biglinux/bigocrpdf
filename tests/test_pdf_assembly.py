@@ -23,6 +23,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
     strip_invisible_text,
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
+    _scan_page_text,
     _scan_page_text_ops,
     get_pages_with_native_text,
     has_native_text,
@@ -144,6 +145,25 @@ def test_text_scanner_follows_render_mode_across_objects(operations, expected) -
     assert _scan_page_text_ops(operations) == expected
 
 
+def test_form_drawn_hidden_then_shown_is_visible_text() -> None:
+    """A form without a render mode of its own draws in the one it inherits:
+    drawn after 3 Tr and again after 0 Tr, its text shows the second time."""
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 100))
+        form = pdf.make_stream(
+            b"BT /F1 12 Tf 10 10 Td (typed) Tj ET",
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Form,
+            BBox=pikepdf.Array([0, 0, 200, 100]),
+        )
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Fm0=form))
+        page.Contents = pdf.make_stream(b"BT 3 Tr ET /Fm0 Do BT 0 Tr ET /Fm0 Do")
+
+        state = _scan_page_text(page)
+
+    assert (state.has_visible_text, state.has_invisible_ocr_text) == (True, True)
+
+
 def test_invisible_text_filter_preserves_mixed_render_mode_block() -> None:
     operations = [
         ([], "BT"),
@@ -247,6 +267,26 @@ def test_strip_removes_text_an_earlier_object_left_invisible() -> None:
 
     assert removed == 2
     assert [operands[0] for operands, operator in filtered if str(operator) == "Tj"] == ["typed"]
+
+
+def test_strip_keeps_marked_content_balanced() -> None:
+    """A hidden group whose EMC closes marked content begun before it stays,
+    or the image drawn after would fall inside that marked content."""
+    operations = [
+        ([pikepdf.Name.OC, pikepdf.Name("/Hidden")], "BDC"),
+        ([3], "Tr"),
+        ([], "q"),
+        ([], "BT"),
+        (["old"], "Tj"),
+        ([], "ET"),
+        ([], "EMC"),
+        ([], "Q"),
+        ([pikepdf.Name("/Im0")], "Do"),
+    ]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert (removed, filtered) == (0, operations)
 
 
 def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Path) -> None:
@@ -774,6 +814,26 @@ def test_split_part_recorded_past_empty_xmp_keyword(tmp_path: Path) -> None:
     _write_split_family(part, family)
 
     assert _read_split_family(part) == family
+
+
+@pytest.mark.parametrize("root_name", ["out.pdf", "100%25.pdf", "scan\udcff.pdf", "bell\x07.pdf"])
+def test_split_part_known_by_any_file_name(tmp_path: Path, root_name: str) -> None:
+    """XML cannot carry an undecodable byte or a control character, yet a
+    later overwrite must still find the part under the family's name."""
+    from bigocrpdf.services.ocr.ocr_document_io import (
+        _is_split_family_part,
+        _SplitFamily,
+        _write_split_family,
+    )
+
+    root = tmp_path / root_name
+    part = root.with_name(f"{root.stem}-02.pdf")
+    _save_with_empty_xmp_keyword(part, claims_pdfa=False)
+
+    _write_split_family(part, _SplitFamily(family_root=root.name, part_index=2, part_count=2))
+
+    assert _is_split_family_part(part, root, 2)
+    assert not _is_split_family_part(part, root.with_name("other.pdf"), 2)
 
 
 class TestConvertToPdfa:

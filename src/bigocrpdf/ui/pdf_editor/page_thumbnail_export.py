@@ -12,7 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk
 
-from bigocrpdf.utils.i18n import _, describe_error
+from bigocrpdf.utils.i18n import _, describe_error, display_text
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_image_file, is_regular_file, open_pdf, run_confined
 
@@ -67,7 +67,7 @@ class PageThumbnailExporter:
                 self._remove_temp_image_dir(tmpdir)
                 self._report_error(_("Could not render page {page}").format(page=page_num))
                 return
-            base = os.path.splitext(os.path.basename(source))[0]
+            base = display_text(os.path.splitext(os.path.basename(source))[0])
             self._open_save_image_dialog(f"{base}_page{page_num}{ext}", extracted, tmpdir)
 
         def image() -> tuple[str | None, str]:
@@ -221,7 +221,7 @@ class PageThumbnailExporter:
         return path
 
     def _report_saved(self, save_path: str, error: str | None) -> None:
-        name = os.path.basename(save_path)
+        name = display_text(os.path.basename(save_path))
         if error is not None:
             self._report_error(_("Could not save {name}: {error}").format(name=name, error=error))
             return
@@ -265,7 +265,7 @@ class PageThumbnailExporter:
         source = state.source_file or self._thumbnail.pdf_path
         page_num = state.page_number
         edited = _edited_page(state, source)
-        base = os.path.splitext(os.path.basename(source))[0]
+        base = display_text(os.path.splitext(os.path.basename(source))[0])
         default_name = f"{base}_page{page_num}.pdf"
 
         file_dialog = Gtk.FileDialog()
