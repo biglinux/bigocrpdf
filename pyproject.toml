@@ -78,8 +78,42 @@ line-length = 100
 src = ["src"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "C4", "UP"]
+extend-select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "B",
+    "C4",
+    "UP",
+    "S113",
+    "S202",
+    "S301",
+    "S306",
+    "S307",
+    "S324",
+    "S501",
+    "S506",
+    "S602",
+    "S604",
+    "S605",
+    "S608",
+    "S701",
+    "PGH003",
+    "PGH004",
+    "RUF006",
+    "LOG004",
+    "LOG007",
+    "PLE0237",
+    "PLE0302",
+    "PLW2901",
+    "PLW1641",
+    "DTZ",
+    "TID251",
+]
 ignore = ["E501", "E402"]  # E402: Module level import not at top (needed for gi.require_version)
+# The application logger, so a handler that logs its traceback through it counts as reporting.
+logger-objects = ["bigocrpdf.utils.logger.logger"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "os.replace".msg = "Publish files through bigocrpdf.utils.durable_writes, which keeps a replaced file's mode."

@@ -266,7 +266,7 @@ def gentle_margin_perspective_correction(
     Returns:
         Corrected image, or ``None`` if no correction was applied.
     """
-    if image is None or image.size == 0:
+    if image.size == 0:
         return None
 
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if len(image.shape) == 3 else image.copy()

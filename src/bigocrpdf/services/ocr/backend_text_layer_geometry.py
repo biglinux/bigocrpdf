@@ -46,12 +46,14 @@ def _extract_image_placements_from_pdf(
                     continue
                 try:
                     placements.append(_extract_image_placement(pdf.pages[page_index], page_num))
-                except Exception as exc:
-                    logger.debug(f"Failed to extract image placement for page {page_num}: {exc}")
+                except (pikepdf.PikepdfError, ValueError):
+                    logger.debug(
+                        f"Failed to extract image placement for page {page_num}", exc_info=True
+                    )
                     placements.append(None)
             return placements
-    except Exception as exc:
-        logger.debug(f"Failed to open PDF for image placement extraction: {exc}")
+    except (pikepdf.PikepdfError, OSError):
+        logger.debug("Failed to open PDF for image placement extraction", exc_info=True)
         return [None] * (expected_pages or 0)
 
 

@@ -437,9 +437,9 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                 generation,
                 cancellable,
             )
-        except Exception as e:
+        except Exception:
             if self._is_current_input_operation(generation, cancellable):
-                logger.error(f"Clipboard paste error: {e}")
+                logger.exception("Clipboard paste error")
                 self._toast_overlay.add_toast(
                     Adw.Toast(title=_("Could not read the clipboard image"))
                 )
@@ -539,7 +539,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                 saved = bool(rgba.save_to_tiff(tmp_path))
                 if not saved:
                     error = OSError("GTK could not write the clipboard texture")
-        except Exception as caught_error:
+        except Exception as caught_error:  # noqa: BLE001  # the main loop reports the failure the worker hands it
             error = caught_error
         GLib.idle_add(
             self._on_clipboard_texture_saved,
@@ -930,7 +930,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
                 config=config,
             )
         except Exception as error:
-            logger.error(f"Could not start screen capture: {error}")
+            logger.exception("Could not start screen capture")
             if not completed and self._is_current_operation(generation):
                 self._active_request = None
                 self._set_cancel_enabled(False)

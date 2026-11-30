@@ -404,7 +404,7 @@ class ScreenCaptureService:
         except ImageOcrCancelled:
             outcome = ImageOcrOutcome(ImageOcrStatus.CANCELLED)
         except Exception as e:
-            logger.error(f"Image OCR worker error: {e}")
+            logger.exception("Image OCR worker error")
             outcome = ImageOcrOutcome(
                 ImageOcrStatus.ERROR,
                 message=_("OCR processing failed."),
@@ -467,8 +467,8 @@ class ScreenCaptureService:
         except ImageInputError as e:
             logger.warning(f"Rejected captured image: {e}")
             outcome = ImageOcrOutcome(ImageOcrStatus.ERROR, message=str(e))
-        except Exception as e:
-            logger.error(f"Screenshot capture error: {e}")
+        except Exception:
+            logger.exception("Screenshot capture error")
             outcome = ImageOcrOutcome(
                 ImageOcrStatus.ERROR,
                 message=_("Screen capture failed. Please try again or open an image file."),
@@ -1193,21 +1193,23 @@ class ScreenCaptureService:
 
         assert source_fd is not None
         assert destination_fd is not None
-        with os.fdopen(source_fd, "rb") as source_stream:
-            with os.fdopen(destination_fd, "wb") as destination_stream:
-                initial_stat = os.fstat(source_stream.fileno())
-                if not stat.S_ISREG(initial_stat.st_mode) or initial_stat.st_size <= 0:
-                    raise ImageInputError(_("Could not load image file."))
-                if initial_stat.st_size > MAX_IMAGE_FILE_BYTES:
-                    raise ImageInputError(_("Image file is too large to process safely."))
-                ScreenCaptureService._copy_image_snapshot(
-                    source_stream,
-                    destination_stream,
-                )
-                ScreenCaptureService._ensure_unchanged_file(
-                    initial_stat,
-                    os.fstat(source_stream.fileno()),
-                )
+        with (
+            os.fdopen(source_fd, "rb") as source_stream,
+            os.fdopen(destination_fd, "wb") as destination_stream,
+        ):
+            initial_stat = os.fstat(source_stream.fileno())
+            if not stat.S_ISREG(initial_stat.st_mode) or initial_stat.st_size <= 0:
+                raise ImageInputError(_("Could not load image file."))
+            if initial_stat.st_size > MAX_IMAGE_FILE_BYTES:
+                raise ImageInputError(_("Image file is too large to process safely."))
+            ScreenCaptureService._copy_image_snapshot(
+                source_stream,
+                destination_stream,
+            )
+            ScreenCaptureService._ensure_unchanged_file(
+                initial_stat,
+                os.fstat(source_stream.fileno()),
+            )
 
     @staticmethod
     def _copy_image_snapshot(

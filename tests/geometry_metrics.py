@@ -74,7 +74,7 @@ def _resize_to_common_height(image: np.ndarray) -> np.ndarray:
     scale = _REGISTRATION_HEIGHT / gray.shape[0]
     return cv2.resize(
         gray,
-        (max(1, int(round(gray.shape[1] * scale))), _REGISTRATION_HEIGHT),
+        (max(1, round(gray.shape[1] * scale)), _REGISTRATION_HEIGHT),
         interpolation=cv2.INTER_AREA,
     )
 

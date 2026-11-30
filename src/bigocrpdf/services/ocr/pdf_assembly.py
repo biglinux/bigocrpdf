@@ -23,6 +23,7 @@ from bigocrpdf.services.ocr.renderer import (
     text_lines,
 )
 from bigocrpdf.utils import pdf_utils
+from bigocrpdf.utils.i18n import _
 
 logger = logging.getLogger(__name__)
 
@@ -287,7 +288,7 @@ def strip_invisible_text(page: pikepdf.Page, pdf: pikepdf.Pdf) -> int:
 
     try:
         ops = list(pikepdf.parse_content_stream(page))
-    except Exception:
+    except pikepdf.PdfError:
         return 0
 
     filtered, removed = _filter_invisible_text_ops(ops)
@@ -306,7 +307,7 @@ def _page_may_have_invisible_text(page: pikepdf.Page) -> bool:
     try:
         streams = list(contents) if isinstance(contents, pikepdf.Array) else [contents]
         return any(may_hold_invisible_text(stream.read_bytes()) for stream in streams)
-    except Exception:
+    except pikepdf.PdfError:
         return True
 
 
@@ -422,7 +423,7 @@ def overlay_text_on_original(
     original_pdf_path: Path,
     text_layer_pdf_path: Path,
     output_pdf_path: Path,
-) -> None:
+) -> dict[int, str]:
     """Overlay text layer PDF on original PDF, preserving everything from original.
 
     Uses pikepdf to merge the text layer as an underlay while keeping
@@ -432,8 +433,12 @@ def overlay_text_on_original(
         original_pdf_path: Path to the original PDF
         text_layer_pdf_path: Path to the text layer PDF
         output_pdf_path: Path for the merged output PDF
+
+    Returns:
+        The pages, numbered from 1, left without their text layer, and why.
     """
     logger.info("Merging text layer with original PDF...")
+    unmerged: dict[int, str] = {}
 
     with (
         pikepdf.open(original_pdf_path) as original,
@@ -450,11 +455,9 @@ def overlay_text_on_original(
         ):
             try:
                 merge_single_page(orig_page, text_page, original, page_num)
-            except Exception as e:
-                logger.warning(f"Failed to merge text layer for page {page_num + 1}: {e}")
-                import traceback
-
-                logger.debug(traceback.format_exc())
+            except (pikepdf.PikepdfError, ValueError):
+                logger.warning(f"Failed to merge text layer for page {page_num + 1}", exc_info=True)
+                unmerged[page_num + 1] = _("its text layer could not be added")
 
         original.save(
             output_pdf_path,
@@ -464,6 +467,7 @@ def overlay_text_on_original(
         )
 
     logger.info(f"Merged PDF saved: {output_pdf_path}")
+    return unmerged
 
 
 def smart_merge_pdfs(
@@ -471,7 +475,7 @@ def smart_merge_pdfs(
     text_layer_pdf_path: Path,
     output_pdf_path: Path,
     page_standalone_flags: list[bool],
-) -> None:
+) -> dict[int, str]:
     """Merge text layer with original PDF using per-page strategy.
 
     For pages that need standalone mode (geometry changes, appearance effects,
@@ -484,8 +488,12 @@ def smart_merge_pdfs(
         text_layer_pdf_path: Path to text layer PDF (may contain images on some pages)
         output_pdf_path: Path for merged output PDF
         page_standalone_flags: Per-page booleans; True means use standalone
+
+    Returns:
+        The pages, numbered from 1, left without their text layer, and why.
     """
     logger.info("Smart merging text layer with per-page strategy...")
+    unmerged: dict[int, str] = {}
 
     with (
         pikepdf.open(original_pdf_path) as original,
@@ -504,8 +512,9 @@ def smart_merge_pdfs(
             else:
                 try:
                     merge_single_page(original.pages[i], text_layer.pages[i], original, i)
-                except Exception as e:
-                    logger.warning(f"Failed to merge text layer for page {i + 1}: {e}")
+                except (pikepdf.PikepdfError, ValueError):
+                    logger.warning(f"Failed to merge text layer for page {i + 1}", exc_info=True)
+                    unmerged[i + 1] = _("its text layer could not be added")
                 overlay_count += 1
 
         logger.info(
@@ -520,6 +529,7 @@ def smart_merge_pdfs(
         )
 
     logger.info(f"Smart merged PDF saved: {output_pdf_path}")
+    return unmerged
 
 
 def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> None:
@@ -602,7 +612,7 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
 
         logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
 
-    except Exception as e:
-        logger.error(f"PDF/A conversion failed: {e}")
+    except Exception:
+        logger.exception("PDF/A conversion failed")
         shutil.copy2(input_pdf, output_pdf)
         logger.warning("Using non-PDF/A output due to conversion failure")

@@ -235,7 +235,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
                         self._document = PDFDocument.from_dict(self._initial_state)
                         # Ensure path matches current file
                         self._document.path = self._pdf_path
-                    except Exception as e:
+                    except (KeyError, TypeError, ValueError) as e:
                         logger.error(f"Failed to restore state: {e}")
                         self._document = PDFDocument(
                             path=self._pdf_path,
@@ -254,7 +254,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             logger.info(f"Loaded PDF with {page_count} pages: {self._pdf_path}")
 
         except Exception as e:
-            logger.error(f"Failed to load PDF: {e}")
+            logger.exception("Failed to load PDF")
             self._show_error(_("Failed to load PDF: {}").format(str(e)))
 
     def _update_status_bar(self) -> None:

@@ -320,7 +320,7 @@ def select_render_dpi_for_page(
         return preferred_dpi
 
     page_area_inches = (width_pts / _PDF_POINTS_PER_INCH) * (height_pts / _PDF_POINTS_PER_INCH)
-    capped_dpi = int(math.floor(math.sqrt((max_megapixels * 1_000_000) / page_area_inches)))
+    capped_dpi = math.floor(math.sqrt((max_megapixels * 1_000_000) / page_area_inches))
     if capped_dpi < 1:
         raise ValueError(
             f"Page would render at {estimate_page_megapixels(width_pts, height_pts, 1):.1f} MP "

@@ -1,5 +1,6 @@
 """OCR text and structured-box formatting controller."""
 
+import itertools
 import re
 
 from bigocrpdf.services.ocr.config import OCRBoxData, OCRConfig, OCRResult
@@ -25,9 +26,7 @@ def _should_break_before(
         return True
     if next_indent > 8 and next_indent > para_start_indent + 4:
         return True
-    if next_indent > 15 and para_start_indent < 8:
-        return True
-    return False
+    return next_indent > 15 and para_start_indent < 8
 
 
 def _classify_join(
@@ -320,7 +319,7 @@ class TextFormattingController:
         avg_char_width = total_text_width / total_text_len if total_text_len > 0 else 15.0
 
         gap_ratios = []
-        for upper, lower in zip(lines, lines[1:], strict=False):
+        for upper, lower in itertools.pairwise(lines):
             bottom = max(max(p[1] for p in r.box) for r in upper)
             top = min(min(p[1] for p in r.box) for r in lower)
             height = max(max(p[1] for p in r.box) for r in lower) - top

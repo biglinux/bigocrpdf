@@ -31,7 +31,7 @@ def _render(pdf_path: Path, lines: list[str], config: OCRConfig) -> tuple[list[s
 
     with pikepdf.open(pdf_path) as pdf:
         fonts = pdf.pages[0].Resources.Font
-        base_fonts = [str(fonts[name].BaseFont) for name in fonts.keys()]
+        base_fonts = [str(fonts[name].BaseFont) for name in fonts]
     result = subprocess.run(
         ["pdftotext", str(pdf_path), "-"],
         check=True,

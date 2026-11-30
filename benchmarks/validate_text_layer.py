@@ -42,7 +42,7 @@ def extract_text_with_pypdf(pdf_path: Path) -> str | None:
 
         reader = PdfReader(str(pdf_path))
         return "\n".join(page.extract_text() or "" for page in reader.pages)
-    except Exception:
+    except Exception:  # noqa: BLE001  # any failure of the optional extractor leaves its text unknown
         return None
 
 
@@ -51,7 +51,7 @@ def extract_text_with_pdfminer(pdf_path: Path) -> str | None:
         from pdfminer.high_level import extract_text
 
         return extract_text(str(pdf_path))
-    except Exception:
+    except Exception:  # noqa: BLE001  # any failure of the optional extractor leaves its text unknown
         return None
 
 

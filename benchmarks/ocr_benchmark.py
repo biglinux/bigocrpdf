@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import hashlib
 import importlib
@@ -21,7 +22,7 @@ import tempfile
 import threading
 import time
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from functools import lru_cache
 from itertools import product
@@ -170,7 +171,7 @@ SUMMARY_COLUMNS = [
 def load_manifest(
     path: Path,
     limit: int | None,
-) -> Iterator[list[dict[str, Any]]]:
+) -> Generator[list[dict[str, Any]]]:
     """Yield manifest rows backed by private, hash-verified material snapshots."""
     rows: list[dict[str, Any]] = []
     base = path.parent.resolve(strict=True)
@@ -209,9 +210,9 @@ def load_manifest(
                 expected_hashes = row.get("file_sha256")
                 expected_sizes = row.get("file_bytes")
                 if not isinstance(expected_hashes, dict):
-                    raise ValueError(f"Manifest sample {sample_id} has no file_sha256 map")
+                    raise ValueError(f"Manifest sample {sample_id} has no file_sha256 map")  # noqa: TRY004  # a malformed manifest is a ValueError to its caller
                 if not isinstance(expected_sizes, dict):
-                    raise ValueError(f"Manifest sample {sample_id} has no file_bytes map")
+                    raise ValueError(f"Manifest sample {sample_id} has no file_bytes map")  # noqa: TRY004  # a malformed manifest is a ValueError to its caller
 
                 sample_snapshot = snapshot_root / f"{len(rows):04d}"
                 sample_snapshot.mkdir(mode=0o700)
@@ -358,7 +359,7 @@ def run_bigocrpdf(
     ]
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
-    process = subprocess.Popen(  # noqa: S603 - argv is fixed and paths are separate arguments
+    process = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -388,10 +389,9 @@ def run_bigocrpdf(
         stdout, stderr = _terminate_and_reap_process_group(process)
         stderr = f"{stderr}\nBenchmark timed out after 600 seconds".strip()
     except BaseException:
-        try:
+        # The failure that brought us here is the one to report.
+        with contextlib.suppress(BaseException):
             _terminate_and_reap_process_group(process)
-        except BaseException:
-            pass
         raise
     finally:
         stop_sampling.set()
@@ -533,7 +533,7 @@ def benchmark_row(
         try:
             validation = build_report(output_pdf, expected_path)
             record.update(validation)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # a sample's failure is recorded in its row and the run goes on
             record["text_layer_ok"] = False
             record["failure_reason"] = str(exc)
 

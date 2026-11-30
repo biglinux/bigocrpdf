@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
@@ -394,7 +394,7 @@ class Detector:
                 raise OSError(f"OpenCV could not write {image_path}")
             boxes = self._request("detect", image_path, str(max_side)).get("boxes")
         if not isinstance(boxes, list):
-            raise RuntimeError(f"{WORKER} returned no box list")
+            raise RuntimeError(f"{WORKER} returned no box list")  # noqa: TRY004  # a worker that breaks the protocol is a RuntimeError
         return boxes
 
     def close(self) -> None:
@@ -406,7 +406,7 @@ class Detector:
 
 
 @contextlib.contextmanager
-def temp_file(suffix: str) -> Iterator[str]:
+def temp_file(suffix: str) -> Generator[str]:
     """A private temporary path, removed on exit."""
     fd, path = tempfile.mkstemp(suffix=suffix, prefix="bigocrpdf-ocr-")
     os.close(fd)

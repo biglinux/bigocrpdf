@@ -29,9 +29,11 @@ class TestPdfOperationsErrorHandling:
     def test_split_nonexistent_file(self):
         from bigocrpdf.services.pdf_operations import split_by_pages
 
-        with tempfile.TemporaryDirectory() as tmpdir:
-            with pytest.raises((FileNotFoundError, OSError)):
-                split_by_pages("/nonexistent/file.pdf", tmpdir, pages_per_file=1)
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            pytest.raises((FileNotFoundError, OSError)),
+        ):
+            split_by_pages("/nonexistent/file.pdf", tmpdir, pages_per_file=1)
 
     def test_extract_pages_arg_order(self):
         from bigocrpdf.services.pdf_operations import extract_pages
@@ -93,9 +95,8 @@ class TestCorruptPdfHandling:
             f.write(b"This is not a PDF file at all")
             corrupt_path = f.name
         try:
-            with pytest.raises(pikepdf.PdfError):
-                with pikepdf.Pdf.open(corrupt_path):
-                    pass
+            with pytest.raises(pikepdf.PdfError), pikepdf.Pdf.open(corrupt_path):
+                pass
         finally:
             os.unlink(corrupt_path)
 
@@ -103,8 +104,7 @@ class TestCorruptPdfHandling:
         with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as f:
             empty_path = f.name
         try:
-            with pytest.raises(pikepdf.PdfError):
-                with pikepdf.Pdf.open(empty_path):
-                    pass
+            with pytest.raises(pikepdf.PdfError), pikepdf.Pdf.open(empty_path):
+                pass
         finally:
             os.unlink(empty_path)

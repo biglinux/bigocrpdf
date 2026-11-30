@@ -288,18 +288,17 @@ class BigOcrPdfUI:
         logger.debug(f"Main stack changed to: {current_page}")
 
     def cleanup(self) -> None:
-        """Clean up resources owned by page managers."""
-        try:
-            self.settings_page_manager.cleanup()
-        except Exception as error:
-            logger.error("Error cleaning settings page: %s", error)
-
-        try:
-            self.terminal_page_manager.cleanup()
-        except Exception as error:
-            logger.error("Error cleaning terminal page: %s", error)
-
-        try:
-            self.conclusion_page_manager.reset_page()
-        except Exception as error:
-            logger.error("Error cleaning conclusion page: %s", error)
+        """Clean up every page manager; one that fails does not stop the others,
+        and the caller gets every failure together."""
+        failures = []
+        for clean in (
+            self.settings_page_manager.cleanup,
+            self.terminal_page_manager.cleanup,
+            self.conclusion_page_manager.reset_page,
+        ):
+            try:
+                clean()
+            except Exception as error:  # noqa: BLE001  # raised with the others after the loop
+                failures.append(error)
+        if failures:
+            raise ExceptionGroup("Window page cleanup failed", failures)

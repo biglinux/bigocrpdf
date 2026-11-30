@@ -83,9 +83,8 @@ def test_load_manifest_rejects_material_changed_after_publication(tmp_path: Path
     )
     ground_truth_path.write_text("tampered", encoding="utf-8")
 
-    with pytest.raises(ValueError, match="SHA-256"):
-        with load_manifest(manifest_path, None):
-            pass
+    with pytest.raises(ValueError, match="SHA-256"), load_manifest(manifest_path, None):
+        pass
 
 
 def test_load_manifest_hashes_and_parses_one_file_snapshot(
@@ -207,9 +206,8 @@ def test_manifest_snapshot_rejects_symlinked_material(tmp_path: Path) -> None:
         ],
     )
 
-    with pytest.raises(ValueError, match="safe regular file"):
-        with load_manifest(manifest_path, None):
-            pass
+    with pytest.raises(ValueError, match="safe regular file"), load_manifest(manifest_path, None):
+        pass
 
 
 def test_benchmark_output_path_never_uses_untrusted_sample_id(monkeypatch) -> None:

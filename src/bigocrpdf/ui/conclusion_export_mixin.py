@@ -3,6 +3,7 @@
 import os
 import threading
 from collections.abc import Callable
+from typing import ClassVar
 
 import gi
 
@@ -604,7 +605,7 @@ class ConclusionExportMixin(ConclusionPageState):
             daemon=True,
         ).start()
 
-    _BULK_EXTENSIONS = {"md": ".md", "odf": ".odt"}
+    _BULK_EXTENSIONS: ClassVar[dict[str, str]] = {"md": ".md", "odf": ".odt"}
 
     @staticmethod
     def _safe_remove(path: str) -> None:

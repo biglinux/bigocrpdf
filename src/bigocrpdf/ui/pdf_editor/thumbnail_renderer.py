@@ -280,11 +280,11 @@ class ThumbnailRenderer:
                 logger.error(f"Failed to render page {page_num} of {pdf_path}")
                 GLib.idle_add(self._complete_render_error, job, size)
 
-        except Exception as e:
+        except Exception:
             if job.cancel_event.is_set():
                 self._finish_cancelled_job(job)
             else:
-                logger.error(f"Render worker error: {e}")
+                logger.exception("Render worker error")
                 GLib.idle_add(self._complete_render_error, job, size)
 
     def _complete_render_error(self, job: _ThumbnailJob, size: int) -> bool:
@@ -342,10 +342,7 @@ class ThumbnailRenderer:
         for request, callback in callbacks:
             if not request._claim_delivery():
                 continue
-            try:
-                callback(pixbuf)
-            except Exception as error:
-                logger.error(f"Thumbnail callback failed: {error}")
+            callback(pixbuf)
         return False
 
     def _render_pdf_page_pdftoppm(
@@ -411,8 +408,8 @@ class ThumbnailRenderer:
             if process is not None:
                 self._terminate_and_reap(process)
             logger.warning(f"pdftoppm single-page timed out: {error}")
-        except Exception as e:
-            logger.warning(f"pdftoppm single-page failed: {e}")
+        except (OSError, subprocess.SubprocessError, GLib.Error):
+            logger.warning("pdftoppm single-page failed", exc_info=True)
         finally:
             if job is not None:
                 with self._lock:

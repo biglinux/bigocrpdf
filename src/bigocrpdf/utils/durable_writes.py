@@ -189,7 +189,13 @@ def numbered_path(path: Path, counter: int) -> Path:
 
 
 def _temp_beside(target: Path) -> Path:
-    descriptor, name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=target.parent)
+    try:
+        descriptor, name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
+        )
+    except OSError as error:
+        # The caller asked for the target; the private file's random name means nothing to it.
+        raise OSError(error.errno, error.strerror, str(target)) from error
     os.close(descriptor)
     return Path(name)
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Application identity, paths, window defaults and command-line options."""
 
 import argparse

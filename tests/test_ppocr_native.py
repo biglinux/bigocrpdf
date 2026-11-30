@@ -300,7 +300,7 @@ def test_cancel_frees_a_waiting_request(tmp_path: Path) -> None:
     def request() -> None:
         try:
             worker.recognize("/tmp/page.ppm")
-        except BaseException as exc:
+        except BaseException as exc:  # noqa: BLE001  # the thread hands any failure to the test
             failure.append(exc)
 
     waiting = threading.Thread(target=request)

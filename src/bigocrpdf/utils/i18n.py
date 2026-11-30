@@ -83,7 +83,7 @@ def setup_i18n() -> None:
     # resolved outside Python's gettext: GtkBuilder templates and anything
     # GLib translates on our behalf.  Absent on non-glibc platforms.
     try:
-        locale.bindtextdomain(_DOMAIN, locale_dir)  # type: ignore[attr-defined]
-        locale.textdomain(_DOMAIN)  # type: ignore[attr-defined]
+        locale.bindtextdomain(_DOMAIN, locale_dir)
+        locale.textdomain(_DOMAIN)
     except AttributeError:
         pass

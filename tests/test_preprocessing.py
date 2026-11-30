@@ -92,7 +92,7 @@ class TestMeasureBoxAngles:
 
     def test_horizontal_box_returns_near_zero(self):
         box = np.array([[10, 50], [200, 50], [200, 70], [10, 70]], dtype=np.float32)
-        angles, ys, widths = measure_box_angles([box], page_width=400)
+        angles, _ys, _widths = measure_box_angles([box], page_width=400)
         assert len(angles) == 1
         assert abs(angles[0]) < 1.0
 
@@ -110,11 +110,11 @@ class TestMeasureBoxAngles:
     def test_multiple_boxes(self):
         box1 = np.array([[10, 50], [200, 52], [200, 72], [10, 70]])
         box2 = np.array([[10, 100], [200, 103], [200, 123], [10, 120]])
-        angles, ys, widths = measure_box_angles([box1, box2], page_width=400)
+        angles, _ys, _widths = measure_box_angles([box1, box2], page_width=400)
         assert len(angles) == 2
 
     def test_empty_boxes(self):
-        angles, ys, widths = measure_box_angles([], page_width=400)
+        angles, _ys, _widths = measure_box_angles([], page_width=400)
         assert len(angles) == 0
 
 

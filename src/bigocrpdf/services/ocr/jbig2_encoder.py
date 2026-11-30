@@ -28,7 +28,7 @@ def jbig2enc_available() -> bool:
     return shutil.which("jbig2") is not None
 
 
-def encode_jbig2_with_globals(img: np.ndarray) -> tuple[bytes, bytes] | None:
+def encode_jbig2_with_globals(img: np.ndarray | None) -> tuple[bytes, bytes] | None:
     """Encode a binary image to JBIG2 with separate globals stream.
 
     Uses symbol mode (-s) for better compression on text documents.
@@ -80,7 +80,7 @@ def encode_jbig2_with_globals(img: np.ndarray) -> tuple[bytes, bytes] | None:
         return page_data, globals_data
 
 
-def encode_ccitt_g4(img: np.ndarray) -> tuple[bytes, int, int] | None:
+def encode_ccitt_g4(img: np.ndarray | None) -> tuple[bytes, int, int] | None:
     """Encode a binary image as CCITT Group 4 via Pillow/libtiff.
 
     Saves to a TIFF with Group 4 compression, then extracts the raw
@@ -104,8 +104,8 @@ def encode_ccitt_g4(img: np.ndarray) -> tuple[bytes, int, int] | None:
         tiffinfo = TiffImagePlugin.ImageFileDirectory_v2()
         tiffinfo[278] = height  # RowsPerStrip = full image
         pil_img.save(buf, format="TIFF", compression="group4", tiffinfo=tiffinfo)
-    except Exception as e:
-        logger.debug("CCITT G4 encoding failed: %s", e)
+    except (OSError, ValueError):
+        logger.debug("CCITT G4 encoding failed", exc_info=True)
         return None
 
     ccitt_data = _extract_ccitt_from_tiff(buf.getvalue())

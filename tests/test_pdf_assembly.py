@@ -2,11 +2,13 @@
 
 import subprocess
 from pathlib import Path
+from unittest.mock import patch
 
 import pikepdf
 import pytest
 from reportlab.pdfgen import canvas as reportlab_canvas
 
+from bigocrpdf.services.ocr import pdf_assembly
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult
 from bigocrpdf.services.ocr.pdf_assembly import (
     _filter_invisible_text_ops,
@@ -400,9 +402,40 @@ class TestTextLayerFontNamesDoNotCollide:
         page = pikepdf.open(self._draw(tmp_path / "page.pdf", self.PAGE_TEXT))
         layer = pikepdf.open(self._draw(tmp_path / "layer.pdf", self.LAYER_TEXT))
         monkeypatch.setattr(
-            type(page), "copy_foreign", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("no"))
+            type(page),
+            "copy_foreign",
+            lambda *_a, **_k: (_ for _ in ()).throw(pikepdf.ForeignObjectError("no")),
         )
 
         renames = merge_page_fonts(page.pages[0], layer.pages[0].resources, page)
 
         assert renames == {}
+
+
+@pytest.mark.parametrize("standalone", (None, [False, False]))
+def test_unmerged_page_is_reported(tmp_path: Path, standalone: list[bool] | None) -> None:
+    for name in ("original.pdf", "layer.pdf"):
+        pdf = pikepdf.Pdf.new()
+        pdf.add_blank_page()
+        pdf.add_blank_page()
+        pdf.save(tmp_path / name)
+    real_merge = pdf_assembly.merge_single_page
+
+    def merge(original_page, text_page, original, page_index):
+        if page_index == 1:
+            raise pikepdf.PdfError("damaged content stream")
+        real_merge(original_page, text_page, original, page_index)
+
+    with patch.object(pdf_assembly, "merge_single_page", merge):
+        if standalone is None:
+            unmerged = pdf_assembly.overlay_text_on_original(
+                tmp_path / "original.pdf", tmp_path / "layer.pdf", tmp_path / "out.pdf"
+            )
+        else:
+            unmerged = pdf_assembly.smart_merge_pdfs(
+                tmp_path / "original.pdf", tmp_path / "layer.pdf", tmp_path / "out.pdf", standalone
+            )
+
+    assert list(unmerged) == [2]
+    with pikepdf.open(tmp_path / "out.pdf") as merged:
+        assert len(merged.pages) == 2

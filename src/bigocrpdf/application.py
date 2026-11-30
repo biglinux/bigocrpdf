@@ -239,13 +239,15 @@ class BigOcrPdfApp(Adw.Application):
             logger.info(_("Application started successfully"))
 
         except Exception as e:
-            logger.error(f"{_('Error activating application')}: {e}")
+            logger.exception(_("Error activating application"))
             error_dialog = Gtk.AlertDialog()
             error_dialog.set_message(_("Error starting application"))
             error_dialog.set_detail(str(e))
             error_dialog.show()
 
-    _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"}
+    _IMAGE_EXTENSIONS = frozenset(
+        {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"}
+    )
 
     @staticmethod
     def _categorize_files(files) -> tuple[list[str], list[str], list[str]]:
@@ -329,22 +331,19 @@ class BigOcrPdfApp(Adw.Application):
         if remaining_pdfs:
 
             def add_remaining_files():
-                try:
-                    added_pages = win._add_files_to_document(remaining_pdfs)
-                    if added_pages == 0:
-                        logger.error("No pages from the additional PDFs could be imported")
-                        return False
-                    win.set_title(_("PDF Editor - Combined PDF"))
-                    win._filename_label.set_text(
-                        ngettext(
-                            "Combined PDF ({count} file)",
-                            "Combined PDF ({count} files)",
-                            len(pdf_paths),
-                        ).format(count=len(pdf_paths))
-                    )
-                    logger.info(f"Opened combined PDF editor with {len(pdf_paths)} files")
-                except Exception as e:
-                    logger.error(f"Failed to combine PDFs in editor: {e}")
+                added_pages = win._add_files_to_document(remaining_pdfs)
+                if added_pages == 0:
+                    logger.error("No pages from the additional PDFs could be imported")
+                    return False
+                win.set_title(_("PDF Editor - Combined PDF"))
+                win._filename_label.set_text(
+                    ngettext(
+                        "Combined PDF ({count} file)",
+                        "Combined PDF ({count} files)",
+                        len(pdf_paths),
+                    ).format(count=len(pdf_paths))
+                )
+                logger.info(f"Opened combined PDF editor with {len(pdf_paths)} files")
                 return False
 
             GLib.timeout_add(200, add_remaining_files)
@@ -374,19 +373,16 @@ class BigOcrPdfApp(Adw.Application):
         if input_paths:
 
             def add_files_when_ready():
-                try:
-                    added = win.settings.add_files(input_paths)
-                    if added > 0:
-                        logger.info(
-                            ngettext(
-                                "Added {count} file from command line",
-                                "Added {count} files from command line",
-                                added,
-                            ).format(count=added)
-                        )
-                        win.ui.update_file_info()
-                except Exception as e:
-                    logger.error(f"Error adding files: {e}")
+                added = win.settings.add_files(input_paths)
+                if added > 0:
+                    logger.info(
+                        ngettext(
+                            "Added {count} file from command line",
+                            "Added {count} files from command line",
+                            added,
+                        ).format(count=added)
+                    )
+                    win.ui.update_file_info()
                 return False
 
             GLib.timeout_add(100, add_files_when_ready)
@@ -397,35 +393,31 @@ class BigOcrPdfApp(Adw.Application):
 
     def _open_files(self, app: Adw.Application, files: list, *, edit_mode: bool) -> None:
         """Open files in the PDF editor or in the OCR windows."""
-        try:
-            load_css()
-            pdf_paths, image_paths, unsupported_paths = self._categorize_files(files)
+        load_css()
+        pdf_paths, image_paths, unsupported_paths = self._categorize_files(files)
 
-            if not pdf_paths and not image_paths:
-                if edit_mode:
-                    self._open_standalone_editor(app)
-                else:
-                    self.on_activate(app)
-
+        if not pdf_paths and not image_paths:
             if edit_mode:
-                self._open_edit_mode(app, pdf_paths, image_paths)
+                self._open_standalone_editor(app)
             else:
-                self._open_normal_mode(app, pdf_paths, image_paths)
+                self.on_activate(app)
 
-            opened_count = len(pdf_paths) + len(image_paths)
-            if opened_count:
-                logger.info(
-                    ngettext(
-                        "Opened {count} file",
-                        "Opened {count} files",
-                        opened_count,
-                    ).format(count=opened_count)
-                )
-            if unsupported_paths:
-                GLib.idle_add(self._show_unsupported_files_dialog, unsupported_paths)
+        if edit_mode:
+            self._open_edit_mode(app, pdf_paths, image_paths)
+        else:
+            self._open_normal_mode(app, pdf_paths, image_paths)
 
-        except Exception as e:
-            logger.error(f"{_('Error opening files')}: {e}")
+        opened_count = len(pdf_paths) + len(image_paths)
+        if opened_count:
+            logger.info(
+                ngettext(
+                    "Opened {count} file",
+                    "Opened {count} files",
+                    opened_count,
+                ).format(count=opened_count)
+            )
+        if unsupported_paths:
+            GLib.idle_add(self._show_unsupported_files_dialog, unsupported_paths)
 
     def _show_unsupported_files_dialog(self, paths: list[str]) -> bool:
         """Explain which command-line or file-manager inputs were rejected."""
@@ -515,10 +507,10 @@ class BigOcrPdfApp(Adw.Application):
 
             logger.info("Opened PDF editor with the first image")
 
-        except Exception as e:
+        except Exception:
             if tmp_pdf is not None and not transferred:
                 remove_file(tmp_pdf)
-            logger.error(f"Failed to open images in editor: {e}")
+            logger.exception("Failed to open images in editor")
 
     def _on_shortcuts_action(self, _action: Gio.SimpleAction, _param: Any) -> None:
         """Show the keyboard shortcuts dialog of the active window."""

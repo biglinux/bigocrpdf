@@ -364,8 +364,8 @@ def merge_pdfs(
     open_sources: list[pikepdf.Pdf] = []
 
     try:
-        for path in input_paths:
-            path = Path(path)
+        for input_path in input_paths:
+            path = Path(input_path)
             if not path.is_file():
                 logger.warning("Skipping missing file: %s", path)
                 continue

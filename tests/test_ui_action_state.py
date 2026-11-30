@@ -502,11 +502,13 @@ def test_ui_cleanup_continues_after_terminal_cleanup_failure():
         conclusion_page_manager=SimpleNamespace(reset_page=conclusion_reset),
     )
 
-    BigOcrPdfUI.cleanup(ui)
+    with pytest.raises(ExceptionGroup) as raised:
+        BigOcrPdfUI.cleanup(ui)
 
     settings_cleanup.assert_called_once_with()
     terminal_cleanup.assert_called_once_with()
     conclusion_reset.assert_called_once_with()
+    assert [str(error) for error in raised.value.exceptions] == ["failed"]
 
 
 def test_reset_syncs_settings_owner_before_toast_and_preserves_queue():

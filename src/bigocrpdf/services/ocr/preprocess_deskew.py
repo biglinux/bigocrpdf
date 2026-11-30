@@ -146,8 +146,8 @@ def detect_text_boxes(detector: Detector, image: np.ndarray) -> list[np.ndarray]
         boxes = detector.boxes(image, _DESKEW_DETECT_SIDE_LEN)
     except InterruptedError:
         raise
-    except Exception as e:
-        logger.warning(f"Text detection failed: {e}")
+    except (RuntimeError, OSError):
+        logger.warning("Text detection failed", exc_info=True)
         return []
     return [np.asarray(box, dtype=np.float64) for box in boxes]
 
@@ -195,7 +195,7 @@ def _extract_text_line_angles(
     text_y_positions: list[float] = []
     for cnt in contours:
         area = cv2.contourArea(cnt)
-        x, y, bw, bh = cv2.boundingRect(cnt)
+        _x, y, bw, bh = cv2.boundingRect(cnt)
         if (
             bw > w // _TEXT_LINE_WIDTH_DIVISOR
             and bh < h // _TEXT_LINE_HEIGHT_DIVISOR
@@ -327,8 +327,8 @@ def detect_skew(img: np.ndarray) -> float:
                 f"(text lines: {len(text_angles)}, hough: {len(hough_angles)})"
             )
             return clamped
-    except Exception as e:
-        logger.debug(f"Contour skew fallback failed: {e}")
+    except (cv2.error, ValueError):
+        logger.debug("Contour skew fallback failed", exc_info=True)
 
     return 0.0
 
@@ -658,8 +658,8 @@ def _probmap_measured_angles(
         measured = measure_baselines(detector, img, probmap_max_side, known)
     except InterruptedError:
         raise
-    except Exception as exc:
-        logger.debug(f"Probmap deskew measurement failed: {exc}")
+    except (RuntimeError, OSError, ValueError, cv2.error):
+        logger.debug("Probmap deskew measurement failed", exc_info=True)
         return None
 
     if len(measured.lines) < 3:

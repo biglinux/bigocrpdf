@@ -14,7 +14,7 @@ So values must stay JSON scalars, and the whole thing must stay small.
 """
 
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
@@ -67,7 +67,7 @@ class GeometryTrace:
         self.steps.clear()
 
     @contextmanager
-    def stage(self, step: str) -> Iterator[GeometryStep]:
+    def stage(self, step: str) -> Generator[GeometryStep]:
         """Time a correction stage and record it.
 
         The caller fills in ``method``, ``applied``, ``reason`` and ``params``

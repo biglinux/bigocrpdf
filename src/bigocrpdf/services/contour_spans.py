@@ -34,16 +34,16 @@ class _ContourInfo:
     """Geometric and orientation data about a single text contour."""
 
     __slots__ = (
-        "rect",
-        "mask",
-        "center",
-        "tangent",
         "angle",
+        "center",
         "local_xrng",
+        "mask",
         "point0",
         "point1",
         "pred",
+        "rect",
         "succ",
+        "tangent",
     )
 
     def __init__(
@@ -264,10 +264,11 @@ def _walk_contour_spans(cinfo_list: list[_ContourInfo]) -> list[list[_ContourInf
 def _walk_single_contour_span(
     remaining: list[_ContourInfo],
 ) -> tuple[list[_ContourInfo], float]:
-    cinfo: _ContourInfo | None = remaining[0]
-    while cinfo is not None and cinfo.pred:
-        cinfo = cinfo.pred
+    head = remaining[0]
+    while head.pred:
+        head = head.pred
 
+    cinfo: _ContourInfo | None = head
     cur_span: list[_ContourInfo] = []
     width = 0.0
     while cinfo:

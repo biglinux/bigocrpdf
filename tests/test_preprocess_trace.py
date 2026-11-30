@@ -237,10 +237,10 @@ def _measuring_preprocessor(enable_perspective_correction: bool = False) -> Imag
 class TestPerspectiveCascade:
     """First hit wins, and every later detector must stay unconsulted."""
 
-    DETECTORS = [
+    DETECTORS = (
         ("detect_photo_document_borders", "photo_borders"),
         ("detect_perspective_distortion", "margins"),
-    ]
+    )
 
     @pytest.mark.parametrize("winner,expected_method", DETECTORS)
     def test_the_first_detector_that_fires_owns_the_page(
@@ -248,16 +248,16 @@ class TestPerspectiveCascade:
     ):
         consulted: list[str] = []
 
+        def detector(name: str, corners):
+            def detect(image):
+                consulted.append(name)
+                return corners
+
+            return detect
+
         for name, _ in self.DETECTORS:
-            monkeypatch.setattr(
-                perspective_module,
-                name,
-                (lambda n: lambda image: (consulted.append(n), np.zeros((4, 2), np.float32))[1])(
-                    name
-                )
-                if name == winner
-                else (lambda n: lambda image: (consulted.append(n), None)[1])(name),
-            )
+            corners = np.zeros((4, 2), np.float32) if name == winner else None
+            monkeypatch.setattr(perspective_module, name, detector(name, corners))
         monkeypatch.setattr(
             perspective_module, "correct_photo_perspective", lambda image, corners: image.copy()
         )

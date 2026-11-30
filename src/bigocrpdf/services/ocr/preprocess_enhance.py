@@ -397,6 +397,6 @@ def apply_vintage_look(image: np.ndarray, config: "OCRConfig") -> np.ndarray:
 
         return np.asarray(cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR))
 
-    except Exception as e:
-        logger.warning(f"Vintage look failed: {e}")
+    except (OSError, ValueError, cv2.error):
+        logger.warning("Vintage look failed", exc_info=True)
         return image

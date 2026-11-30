@@ -2,6 +2,7 @@
 
 import glob
 import os
+import subprocess
 import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
@@ -39,7 +40,7 @@ def _page_tool_outputs(
 
 
 class PageThumbnailExporter:
-    _COMMON_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
+    _COMMON_IMAGE_EXTS = frozenset({".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"})
 
     def __init__(self, thumbnail: "PageThumbnail") -> None:
         self._thumbnail = thumbnail
@@ -93,7 +94,7 @@ class PageThumbnailExporter:
                 timeout=10,
                 check=False,
             )
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             return 0
         return sum(1 for line in result.stdout.splitlines()[2:] if line.split())
 
@@ -107,8 +108,8 @@ class PageThumbnailExporter:
         source = os.path.abspath(source)
         try:
             files = _page_tool_outputs(["pdfimages", "-all"], source, page_num, prefix, tmpdir)
-        except Exception as e:
-            logger.error(f"pdfimages failed: {e}")
+        except (OSError, subprocess.SubprocessError):
+            logger.exception("pdfimages failed")
             return None, ".png"
 
         if not files:

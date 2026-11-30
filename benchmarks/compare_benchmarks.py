@@ -92,8 +92,8 @@ REQUIRED_CORE_DEPENDENCIES = {
 def _load_jsonl_snapshot(path: Path) -> tuple[list[dict[str, Any]], str]:
     payload = path.read_bytes()
     rows: list[dict[str, Any]] = []
-    for line in payload.decode("utf-8").splitlines():
-        line = line.strip()
+    for raw_line in payload.decode("utf-8").splitlines():
+        line = raw_line.strip()
         if line:
             rows.append(json.loads(line))
     return rows, hashlib.sha256(payload).hexdigest()
@@ -257,7 +257,7 @@ def _benchmark_environment_complete(value: Any) -> bool:
         return False
     if value.get("schema_version") != 1:
         return False
-    for field in {"platform", "machine", "python", "cpu_model"}:
+    for field in ("platform", "machine", "python", "cpu_model"):
         if not _has_complete_contract_value(value.get(field)):
             return False
     cpu_count = value.get("cpu_count")
@@ -343,11 +343,14 @@ def _empty_output_regressions(
 
     baseline_blank = baseline_row.get("pages_with_zero_boxes")
     candidate_blank = candidate_row.get("pages_with_zero_boxes")
-    if isinstance(baseline_blank, int) and isinstance(candidate_blank, int):
-        # Per page, because an eighteen-page contract whose pages 2-18 came
-        # back blank still averages acceptably at document level.
-        if candidate_blank - baseline_blank > MAX_NEW_EMPTY_OUTPUTS:
-            regressions.append("pages_with_zero_boxes")
+    # Per page, because an eighteen-page contract whose pages 2-18 came back
+    # blank still averages acceptably at document level.
+    if (
+        isinstance(baseline_blank, int)
+        and isinstance(candidate_blank, int)
+        and candidate_blank - baseline_blank > MAX_NEW_EMPTY_OUTPUTS
+    ):
+        regressions.append("pages_with_zero_boxes")
 
     return regressions
 

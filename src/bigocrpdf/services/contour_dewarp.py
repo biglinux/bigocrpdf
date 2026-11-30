@@ -243,7 +243,7 @@ def _extract_baseline_controls(
     n_curved = 0
 
     for c in contours:
-        x, y, cw, ch = cv2.boundingRect(c)
+        _x, _y, cw, ch = cv2.boundingRect(c)
         if cw < min_line_w or ch > max_line_h or cw < 2 * ch:
             continue
         n_lines += 1
@@ -531,7 +531,7 @@ def _apply_baseline_pass(
         ah, aw = rh, rw
 
     result_scale = min(1.0, _3D_MAX_DIM / max(ah, aw))
-    bl_cx, bl_cy, bl_cdy, n_lines, n_curved = _extract_baseline_controls(
+    bl_cx, bl_cy, bl_cdy, _n_lines, n_curved = _extract_baseline_controls(
         analysis_gray,
         ah,
         aw,

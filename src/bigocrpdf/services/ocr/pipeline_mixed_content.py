@@ -98,9 +98,9 @@ def _prefer_native_text(
                 "replaced with the exact native text underneath"
             )
         return verified
-    except Exception as exc:
+    except (pikepdf.PikepdfError, OSError, subprocess.SubprocessError, ValueError):
         # Reading the native layer is an improvement, never a requirement.
-        logger.debug(f"Page {page_num}: native text comparison unavailable: {exc}")
+        logger.debug(f"Page {page_num}: native text comparison unavailable", exc_info=True)
         return ocr_results
 
 
@@ -464,7 +464,7 @@ class MixedContentMixin(OCRJobHost):
             except InterruptedError:
                 raise
             except Exception as e:
-                logger.error(f"Error processing image {img_path}: {e}")
+                logger.exception(f"Error processing image {img_path}")
                 record_image_failure(stats, page_num, (number, len(located)), e)
         return processed
 
@@ -628,7 +628,7 @@ class MixedContentMixin(OCRJobHost):
             )
             if result.returncode != 0:
                 return ""
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError) as e:
             logger.warning(f"Could not extract native text: {e}")
             return ""
 

@@ -151,11 +151,11 @@ def merge_page_fonts(
         )
         try:
             page_fonts[target] = original_pdf.copy_foreign(font_obj)
-        except Exception as e:
+        except pikepdf.PikepdfError:
             # Recorded only once the font is installed. A rename pointing at a
             # font that failed to copy would send the stream to a resource
             # that is not there, which is worse than the wrong font.
-            logger.debug(f"Could not copy font {font_name}: {e}")
+            logger.debug(f"Could not copy font {font_name}", exc_info=True)
             continue
         if target != font_name:
             renames[font_name] = target
@@ -201,10 +201,13 @@ def load_image_with_exif_rotation(
                     f"configured limit is {limit:.1f} MP"
                 )
             try:
-                with ImageOps.exif_transpose(source) as oriented:
-                    with oriented.convert("RGB") as rgb_image:
-                        img_rgb = np.array(rgb_image)
+                with (
+                    ImageOps.exif_transpose(source) as oriented,
+                    oriented.convert("RGB") as rgb_image,
+                ):
+                    img_rgb = np.array(rgb_image)
             except Exception:
+                logger.debug("Pillow could not decode %s; trying OpenCV", img_path, exc_info=True)
                 # OpenCV decodes whole: never for a file opened to decode reduced.
                 if scale > 1:
                     return None

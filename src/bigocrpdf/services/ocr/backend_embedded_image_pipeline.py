@@ -51,7 +51,7 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
 
         try:
             ops = pikepdf.parse_content_stream(page)
-        except Exception:
+        except pikepdf.PdfError:
             return identity
 
         for operands, operator in ops:
@@ -124,8 +124,8 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 return None
             with source, source.convert("RGB") as rgb_image:
                 return np.array(rgb_image)
-        except Exception as e:
-            logger.debug(f"Could not extract {xobj_name}: {e}")
+        except (pikepdf.PikepdfError, OSError, ValueError):
+            logger.debug(f"Could not extract {xobj_name}", exc_info=True)
             return None
 
     def _ocr_page_embedded_images(

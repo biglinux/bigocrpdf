@@ -79,7 +79,7 @@ class TestEncodeCcittG4(unittest.TestCase):
 
     def test_returns_correct_dimensions(self):
         img = _make_binary_image(200, 100)
-        ccitt_data, width, height = encode_ccitt_g4(img)
+        _ccitt_data, width, height = encode_ccitt_g4(img)
         self.assertEqual(width, 200)
         self.assertEqual(height, 100)
 

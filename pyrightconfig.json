@@ -25,5 +25,13 @@
 	"reportOptionalSubscript": "error",
 	"reportOptionalIterable": "error",
 
-	"reportPossiblyUnboundVariable": "error"
+	"reportPossiblyUnboundVariable": "error",
+	"reportUnnecessaryTypeIgnoreComment": "error",
+	"reportDeprecated": "error",
+	"reportMatchNotExhaustive": "error",
+	"reportUnnecessaryCast": "error",
+	"reportUnnecessaryContains": "error",
+	"reportUnnecessaryComparison": "warning",
+	"reportUnnecessaryIsInstance": "warning",
+	"reportUnreachable": "warning"
 }

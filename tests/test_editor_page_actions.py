@@ -1,7 +1,7 @@
 """Regression tests for editor actions that own undo snapshots."""
 
 import dataclasses
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock, call, patch
 
@@ -106,6 +106,7 @@ def test_add_files_without_pages_does_not_record_snapshot() -> None:
 def test_external_drop_reports_failure_when_no_pages_are_added() -> None:
     document = PDFDocument(path="source.pdf", total_pages=1)
     owner = _owner(document)
+    owner._add_files_to_document = MethodType(EditorPageActionsMixin._add_files_to_document, owner)
     renderer = MagicMock()
     renderer.get_page_count.return_value = 0
 

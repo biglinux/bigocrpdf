@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Reproducible image degradations for the difficult-image benchmark corpus.
 
 Clean renderings alone (no blur, no noise, no rotation, no lighting variation)

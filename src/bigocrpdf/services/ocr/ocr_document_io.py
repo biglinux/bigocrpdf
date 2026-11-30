@@ -353,7 +353,7 @@ def _read_sidecar_payload(sidecar_path: Path) -> dict | None:
         if descriptor >= 0:
             os.close(descriptor)
     if not isinstance(payload, dict):
-        raise ValueError(f"Invalid OCR JSON {sidecar_path}: payload must be an object")
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: payload must be an object")  # noqa: TRY004  # callers refuse a malformed sidecar by ValueError
     return payload
 
 
@@ -365,7 +365,7 @@ def _sidecar_describes_pdf(payload: dict, sidecar_path: Path, pdf_path: Path) ->
     """
     pdf_payload = payload.get("pdf")
     if not isinstance(pdf_payload, dict):
-        raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing PDF metadata")
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing PDF metadata")  # noqa: TRY004  # callers refuse a malformed sidecar by ValueError
     expected_hash = pdf_payload.get("sha256")
     expected_size = pdf_payload.get("size_bytes")
     if (
@@ -422,7 +422,7 @@ def load_ocr_document_json(
         raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing document payload")
     document_payload = payload["document"]
     if not isinstance(document_payload, dict):
-        raise ValueError(f"Invalid OCR JSON {sidecar_path}: document payload must be an object")
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: document payload must be an object")  # noqa: TRY004  # callers refuse a malformed sidecar by ValueError
     try:
         document = _document_from_dict(document_payload)
     except (KeyError, TypeError, ValueError, OverflowError) as exc:

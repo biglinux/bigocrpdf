@@ -10,7 +10,7 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
@@ -269,7 +269,7 @@ class TextLayerRenderer:
     """
 
     # Register fonts as class variable to avoid re-registration
-    _registered_fonts: dict[str, TTFont] = {}
+    _registered_fonts: ClassVar[dict[str, TTFont]] = {}
     _missing_cjk_logged = False
 
     def __init__(self, config: "OCRConfig") -> None:
@@ -453,8 +453,8 @@ class TextLayerRenderer:
                 text_obj.setFont(font_name, run.font_size)
                 text_obj.setHorizScale(run.horizontal_scale)
                 text_obj.textOut(run.text)
-            except Exception as e:
-                logger.debug(f"Failed to render line at y={line_boxes[0].y:.1f}: {e}")
+            except (KeyError, ValueError):
+                logger.debug(f"Failed to render line at y={line_boxes[0].y:.1f}", exc_info=True)
                 continue
             # Render mode is graphics state and outlives ET; q/Q keeps it local.
             canvas.saveState()

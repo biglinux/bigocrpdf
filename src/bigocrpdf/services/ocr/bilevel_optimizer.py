@@ -8,6 +8,7 @@ Typical savings: 50-75% on text-heavy scanned pages vs JPEG/PNG.
 """
 
 import logging
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -86,8 +87,8 @@ def optimize_bilevel_images(
                 )
                 logger.info(f"Optimized {optimized} bilevel images in {pdf_path.name}")
 
-    except Exception as e:
-        logger.error(f"Bilevel optimization failed: {e}")
+    except (pikepdf.PikepdfError, OSError):
+        logger.exception("Bilevel optimization failed")
         return 0
 
     return optimized
@@ -105,7 +106,7 @@ def _get_page_xobjects(page: pikepdf.Page) -> pikepdf.Dictionary | None:
             return None
         xobjects = resources.get("/XObject")
         return xobjects if isinstance(xobjects, pikepdf.Dictionary) and xobjects else None
-    except Exception:
+    except (pikepdf.PdfError, AttributeError, TypeError):
         return None
 
 
@@ -132,8 +133,8 @@ def _try_optimize_image(
         binary = _extract_binary_image(obj)
         return _embed_best_bilevel_encoding(pdf, xobjects, key, page_num, binary, has_jbig2)
 
-    except Exception as e:
-        logger.debug(f"Could not optimize image {key} on page {page_num}: {e}")
+    except (pikepdf.PikepdfError, OSError, ValueError, subprocess.SubprocessError):
+        logger.debug(f"Could not optimize image {key} on page {page_num}", exc_info=True)
 
     return False
 
@@ -217,7 +218,8 @@ def _extract_pil_image(obj: pikepdf.Stream):
     try:
         pdf_image = pikepdf.PdfImage(obj)
         return pdf_image.as_pil_image()
-    except Exception:
+    except (pikepdf.PikepdfError, OSError, ValueError):
+        logger.debug("Could not decode an image stream", exc_info=True)
         return None
 
 

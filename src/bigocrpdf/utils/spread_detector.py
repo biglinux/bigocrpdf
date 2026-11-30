@@ -9,6 +9,8 @@ separated by a clear vertical gap near the horizontal center.
 
 from __future__ import annotations
 
+import itertools
+
 from bigocrpdf.utils.logger import logger
 
 # Minimum gap (as percentage of page width) between left and right columns
@@ -226,7 +228,7 @@ def _find_center_gap(boxes: list) -> float | None:
     center_lo = 50.0 - _CENTER_TOLERANCE_PCT
     center_hi = 50.0 + _CENTER_TOLERANCE_PCT
 
-    for left, right in zip(occupied, occupied[1:], strict=False):
+    for left, right in itertools.pairwise(occupied):
         gap_size = right[0] - left[1]
         gap_mid = (left[1] + right[0]) / 2
 

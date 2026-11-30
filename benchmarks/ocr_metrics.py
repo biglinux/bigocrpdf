@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Small OCR benchmark metrics shared by tooling scripts."""
 
 from __future__ import annotations

@@ -97,7 +97,7 @@ def create_wrap_box(
     )
     # Gtk.FlowBox only exposes insert(); give callers the WrapBox spelling so
     # the call sites stay identical on both paths.
-    flow_box.append = lambda child: flow_box.insert(child, -1)  # type: ignore[method-assign]
+    flow_box.append = lambda child: flow_box.insert(child, -1)
     return flow_box
 
 

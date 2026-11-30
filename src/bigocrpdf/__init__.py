@@ -205,21 +205,17 @@ def main() -> int:
         if os.path.exists(SELECTED_FILE_PATH):
             os.remove(SELECTED_FILE_PATH)
             logger.info("Cleared file queue at startup")
-    except Exception as e:
+    except OSError as e:
         logger.error(f"Error clearing file queue: {e}")
 
     # Run application
-    try:
-        app = BigOcrPdfApp(ocr_dependency=ocr_dependency)
+    app = BigOcrPdfApp(ocr_dependency=ocr_dependency)
 
-        if hasattr(args, "files") and args.files:
-            logger.debug(f"Files provided in arguments: {args.files}")
+    if hasattr(args, "files") and args.files:
+        logger.debug(f"Files provided in arguments: {args.files}")
 
-        # Run the application
-        return run_quitting_on_termination(app)
-    except Exception as e:
-        logger.error(f"Critical error starting application: {e}")
-        return 1
+    # Run the application
+    return run_quitting_on_termination(app)
 
 
 def main_image() -> int:
@@ -233,7 +229,7 @@ def main_image() -> int:
     set_process_environment()
     setup_i18n()
 
-    from bigocrpdf.utils.logger import logger, setup_logger
+    from bigocrpdf.utils.logger import setup_logger
 
     setup_logger()
     if not _check_gtk_dependencies():
@@ -243,18 +239,14 @@ def main_image() -> int:
 
     ocr_dependency = _check_ocr_dependencies()
 
-    try:
-        app = ImageOcrApp(ocr_dependency=ocr_dependency)
-        return run_quitting_on_termination(app)
-    except Exception as e:
-        logger.error(f"Critical error starting Image OCR: {e}")
-        return 1
+    app = ImageOcrApp(ocr_dependency=ocr_dependency)
+    return run_quitting_on_termination(app)
 
 
 __all__ = [
     "OcrDependencyState",
+    "__version__",
     "main",
     "main_image",
-    "__version__",
     "setup_i18n",
 ]

@@ -191,10 +191,11 @@ class PerspectiveCorrector:
             logger.debug("Detected contour is an internal frame. Skipping perspective correction.")
             return None
 
-        if self.skew_threshold > 0:
-            if not _contour_needs_perspective_correction(contour, np.radians(self.skew_threshold)):
-                logger.debug("Document appears flat. Skipping perspective correction.")
-                return None
+        if self.skew_threshold > 0 and not _contour_needs_perspective_correction(
+            contour, np.radians(self.skew_threshold)
+        ):
+            logger.debug("Document appears flat. Skipping perspective correction.")
+            return None
 
         logger.info("Applying perspective correction from document boundary...")
         corrected = four_point_transform(image, contour)

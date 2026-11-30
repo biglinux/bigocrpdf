@@ -41,7 +41,7 @@ class TestProcessorThreadSafety:
                         proc._file_progress = (i + 1) / 100.0
                         proc._current_status = f"Thread {thread_id} step {i}"
                         proc._current_filename = f"file_{thread_id}.pdf"
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001  # the thread hands any failure to the test
                 errors.append(e)
 
         threads = [threading.Thread(target=update_progress, args=(i,)) for i in range(4)]

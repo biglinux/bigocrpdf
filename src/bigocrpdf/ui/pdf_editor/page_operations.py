@@ -30,23 +30,18 @@ def rotate_pages(doc: PDFDocument, page_indices: list[int], degrees: int) -> boo
     if degrees == 0:
         return False
 
-    try:
-        changed_pages = 0
-        for idx in dict.fromkeys(page_indices):
-            page = doc.get_page_by_position(idx)
-            if page:
-                page.rotate(degrees)
-                changed_pages += 1
+    changed_pages = 0
+    for idx in dict.fromkeys(page_indices):
+        page = doc.get_page_by_position(idx)
+        if page:
+            page.rotate(degrees)
+            changed_pages += 1
 
-        if not changed_pages:
-            return False
-        doc.mark_modified()
-        logger.info(f"Rotated {changed_pages} page(s) by {degrees}°")
-        return True
-
-    except Exception as e:
-        logger.error(f"Failed to rotate pages: {e}")
+    if not changed_pages:
         return False
+    doc.mark_modified()
+    logger.info(f"Rotated {changed_pages} page(s) by {degrees}°")
+    return True
 
 
 def delete_pages(
@@ -68,40 +63,35 @@ def delete_pages(
     if not page_indices or doc is None:
         return False
 
-    try:
-        if hard_delete:
-            # Remove pages from the list (in reverse order to maintain indices)
-            pages_to_remove = []
-            for idx in sorted(set(page_indices), reverse=True):
-                page = doc.get_page_by_position(idx)
-                if page:
-                    pages_to_remove.append(page)
+    if hard_delete:
+        # Remove pages from the list (in reverse order to maintain indices)
+        pages_to_remove = []
+        for idx in sorted(set(page_indices), reverse=True):
+            page = doc.get_page_by_position(idx)
+            if page:
+                pages_to_remove.append(page)
 
-            if not pages_to_remove:
-                return False
-            changed_pages = len(pages_to_remove)
-            for page in pages_to_remove:
-                doc.pages.remove(page)
+        if not pages_to_remove:
+            return False
+        changed_pages = len(pages_to_remove)
+        for page in pages_to_remove:
+            doc.pages.remove(page)
 
-            doc.update_positions()
-        else:
-            # Soft delete: mark pages as deleted
-            changed_pages = 0
-            for idx in dict.fromkeys(page_indices):
-                page = doc.get_page_by_position(idx)
-                if page and not page.deleted:
-                    page.deleted = True
-                    changed_pages += 1
-            if not changed_pages:
-                return False
+        doc.update_positions()
+    else:
+        # Soft delete: mark pages as deleted
+        changed_pages = 0
+        for idx in dict.fromkeys(page_indices):
+            page = doc.get_page_by_position(idx)
+            if page and not page.deleted:
+                page.deleted = True
+                changed_pages += 1
+        if not changed_pages:
+            return False
 
-        doc.mark_modified()
-        logger.info(f"Deleted {changed_pages} page(s) (hard={hard_delete})")
-        return True
-
-    except Exception as e:
-        logger.error(f"Failed to delete pages: {e}")
-        return False
+    doc.mark_modified()
+    logger.info(f"Deleted {changed_pages} page(s) (hard={hard_delete})")
+    return True
 
 
 def select_all_for_ocr(doc: PDFDocument) -> bool:
@@ -113,22 +103,17 @@ def select_all_for_ocr(doc: PDFDocument) -> bool:
     Returns:
         True if successful
     """
-    try:
-        changed_pages = 0
-        for page in doc.pages:
-            if not page.deleted and not page.included_for_ocr:
-                page.included_for_ocr = True
-                changed_pages += 1
+    changed_pages = 0
+    for page in doc.pages:
+        if not page.deleted and not page.included_for_ocr:
+            page.included_for_ocr = True
+            changed_pages += 1
 
-        if not changed_pages:
-            return False
-        doc.mark_modified()
-        logger.info("Marked every page for OCR")
-        return True
-
-    except Exception as e:
-        logger.error(f"Failed to mark every page for OCR: {e}")
+    if not changed_pages:
         return False
+    doc.mark_modified()
+    logger.info("Marked every page for OCR")
+    return True
 
 
 def deselect_all_for_ocr(doc: PDFDocument) -> bool:
@@ -140,22 +125,17 @@ def deselect_all_for_ocr(doc: PDFDocument) -> bool:
     Returns:
         True if successful
     """
-    try:
-        changed_pages = 0
-        for page in doc.pages:
-            if page.included_for_ocr:
-                page.included_for_ocr = False
-                changed_pages += 1
+    changed_pages = 0
+    for page in doc.pages:
+        if page.included_for_ocr:
+            page.included_for_ocr = False
+            changed_pages += 1
 
-        if not changed_pages:
-            return False
-        doc.mark_modified()
-        logger.info("Cleared OCR selection on every page")
-        return True
-
-    except Exception as e:
-        logger.error(f"Failed to clear OCR selection: {e}")
+    if not changed_pages:
         return False
+    doc.mark_modified()
+    logger.info("Cleared OCR selection on every page")
+    return True
 
 
 def _add_image_page(source_file, page_state, new_pdf, resources: ExitStack):
@@ -205,8 +185,10 @@ def _resolve_source_rotation(src_page) -> int:
                 return int(node["/Rotate"])
             parent = node.get("/Parent")
             node = parent if parent is not None else None
-    except Exception:
-        pass
+    except (TypeError, ValueError):
+        # A /Rotate that is no number, or a parent that is no dictionary, leaves
+        # the page upright, as PDF readers show it.
+        return 0
     return 0
 
 
@@ -426,15 +408,10 @@ def _transform_annotation_appearances(
         return
     wrapped_appearances = pikepdf.Dictionary()
     for key, value in appearances.items():
-        if str(key) in {"/N", "/R", "/D"}:
-            value = _wrap_appearance_value(
-                new_pdf,
-                value,
-                old_rect,
-                new_rect,
-                matrix,
-            )
-        wrapped_appearances[key] = value
+        wraps = str(key) in {"/N", "/R", "/D"}
+        wrapped_appearances[key] = (
+            _wrap_appearance_value(new_pdf, value, old_rect, new_rect, matrix) if wraps else value
+        )
     annotation.AP = wrapped_appearances
 
 
@@ -584,10 +561,12 @@ def apply_changes_to_pdf(doc: PDFDocument | None, output_path: str) -> bool:
     """Write the edited document to ``output_path``; False, logged, on failure."""
     if doc is None:
         return False
+    import pikepdf
+
     try:
         write_changes_to_pdf(doc, output_path)
-    except Exception as e:
-        logger.error(f"Failed to save PDF: {e}")
+    except (pikepdf.PikepdfError, OSError, ValueError, IndexError):
+        logger.exception("Failed to save PDF")
         return False
     return True
 

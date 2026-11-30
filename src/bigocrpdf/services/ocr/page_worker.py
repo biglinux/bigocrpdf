@@ -156,8 +156,8 @@ def detect_image_quality(img_path: str) -> int:
                 return quality
             return _lossless_or_default_quality(img.format)
 
-    except Exception as e:
-        logger.debug(f"Could not detect image quality: {e}")
+    except (OSError, ValueError):
+        logger.debug("Could not detect image quality", exc_info=True)
     return 0  # Not detectable
 
 
@@ -166,7 +166,7 @@ def _detect_jpeg_quality_from_tables(img: Image.Image) -> int:
     if not qtables:
         return 0
 
-    first_table = list(qtables.values())[0] if isinstance(qtables, dict) else qtables[0]
+    first_table = next(iter(qtables.values())) if isinstance(qtables, dict) else qtables[0]
     scaling_factors = [
         (actual * 100.0) / base
         for actual, base in zip(first_table, _IJG_LUMA_BASE, strict=False)
@@ -177,9 +177,9 @@ def _detect_jpeg_quality_from_tables(img: Image.Image) -> int:
 
     avg_scaling = _median(scaling_factors)
     if avg_scaling < 100:
-        quality = int(round((200 - avg_scaling) / 2))
+        quality = round((200 - avg_scaling) / 2)
     else:
-        quality = int(round(5000.0 / avg_scaling))
+        quality = round(5000.0 / avg_scaling)
     return max(1, min(100, quality))
 
 
@@ -228,8 +228,8 @@ def detect_original_format(img_path: str) -> str:
                 "PGM": "ppm",
             }
             return format_map.get(fmt, "unknown")
-    except Exception as e:
-        logger.debug(f"Could not detect image format: {e}")
+    except (OSError, ValueError):
+        logger.debug("Could not detect image format", exc_info=True)
     return "unknown"
 
 
@@ -261,8 +261,8 @@ def save_jpeg2000(img: np.ndarray, output_path: str, quality: int = 85) -> None:
 
         logger.debug(f"Saved JPEG 2000: {output_path} (quality={quality})")
 
-    except Exception as e:
-        logger.warning(f"JPEG 2000 save failed, falling back to PNG: {e}")
+    except Exception:
+        logger.warning("JPEG 2000 save failed, falling back to PNG", exc_info=True)
         # Fallback to PNG (lossless, universally readable)
         fallback_path = str(Path(output_path).with_suffix(".png"))
         try:
@@ -298,8 +298,8 @@ def _apply_pdf_rotation(
             exif_orient = exif_data.get(274, 1)
             _exif_to_deg = {1: 0, 2: 0, 3: 180, 4: 180, 5: 90, 6: 90, 7: 270, 8: 270}
             exif_degrees = _exif_to_deg.get(exif_orient, 0)
-    except Exception as e:
-        logger.debug("EXIF orientation read failed for page %d: %s", page_num, e)
+    except (OSError, ValueError):
+        logger.debug("EXIF orientation read failed for page %d", page_num, exc_info=True)
 
     # The loaded pixels already carry the EXIF turn; a mirror reverses its sense.
     exif_undo = exif_degrees if mirrored else -exif_degrees
@@ -701,7 +701,7 @@ def process_page(args: dict[str, Any]) -> dict[str, Any]:
         ownership_transferred = True
         return result
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001  # the worker hands every failure, traceback included, to its parent
         import traceback
 
         return {
