@@ -121,6 +121,9 @@ def check_arguments(args: argparse.Namespace) -> None:
         _check_between("--image-quality", args.image_quality, 1, 95)
         if args.save_preprocessed is not None and not args.dewarp_only:
             raise ValueError(_("--save-preprocessed works only with --dewarp-only"))
+        # --dewarp-only reads no text, so there would be nothing to write.
+        if args.sidecar_json is not None and args.dewarp_only:
+            raise ValueError(_("--sidecar-json cannot be combined with --dewarp-only"))
     elif command == "split":
         if args.pages is not None:
             _check_at_least("--pages", args.pages, 1)
@@ -128,7 +131,7 @@ def check_arguments(args: argparse.Namespace) -> None:
             raise ValueError(_("--size must be a finite number greater than 0"))
         if args.ranges is not None:
             _check_names_pages("--ranges", _parse_ranges(args.ranges))
-        # Parts are named <prefix>_part001.pdf inside -o, so only a separator can leave it.
+        # Parts are <prefix>_... names inside -o, so only a separator can leave it.
         if "/" in args.prefix:
             raise ValueError(_("--prefix is the start of a file name and cannot contain '/'"))
     elif command == "compress":
@@ -179,7 +182,10 @@ def _add_ocr_parser(subparsers: argparse._SubParsersAction) -> None:
         "--pages",
         type=str,
         default=None,
-        help=_("Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."),
+        help=_(
+            "Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+            "to the output. Default: all."
+        ),
     )
     ocr_parser.add_argument(
         "--workers", type=int, default=0, help=_("Parallel workers (0 = auto). Default: 0.")
@@ -212,7 +218,12 @@ def _add_ocr_behavior_options(ocr_parser: argparse.ArgumentParser) -> None:
         "--pdf-mode",
         default="auto",
         choices=["ocr", "geometric", "auto", "auto_verified"],
-        help=_("PDF text handling mode (default: auto)."),
+        help=_(
+            "How pages that already have text are handled: 'auto' keeps text it can "
+            "trust and reads the rest; 'auto_verified' reads every page and takes the "
+            "existing text for each line the reading confirms; 'ocr' reads every page "
+            "as an image. 'geometric' is another name for 'auto'. Default: auto."
+        ),
     )
     behavior.add_argument(
         "--full-resolution",
@@ -265,7 +276,11 @@ def _add_ocr_image_options(ocr_parser: argparse.ArgumentParser) -> None:
     image.add_argument("--auto-brightness", action="store_true", help=_("Enable auto brightness"))
     image.add_argument("--denoise", action="store_true", help=_("Enable denoising"))
     image.add_argument("--border-clean", action="store_true", help=_("Remove dark borders"))
-    image.add_argument("--vintage", action="store_true", help=_("Enable vintage look (sepia/BW)."))
+    image.add_argument(
+        "--vintage",
+        action="store_true",
+        help=_("Enable the vintage look: slightly softened, or black and white with --vintage-bw."),
+    )
     image.add_argument("--vintage-bw", action="store_true", help=_("Vintage in black & white"))
 
 

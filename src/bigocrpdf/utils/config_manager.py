@@ -398,18 +398,16 @@ class ConfigManager:
             return True
         return self._load_config()
 
-    def reset_to_defaults(self) -> bool:
-        """Replace the complete settings document after an explicit user reset."""
+    def reset_to_defaults(self) -> None:
+        """Replace the complete settings document after an explicit user reset.
+
+        Raises OSError when the file cannot be written; the settings in memory
+        and ``save_error`` then stay as they were, since nothing changed.
+        """
         defaults = self._get_default_config()
-        try:
-            with self._exclusive_config_lock():
-                self._write_config_file(defaults)
-        except (OSError, TypeError, ValueError) as error:
-            logger.error(f"Error resetting config: {error}")
-            self.save_error = describe_error(error)
-            return False
+        with self._exclusive_config_lock():
+            self._write_config_file(defaults)
         self._adopt_published(defaults)
-        return True
 
     def _write_config_file(self, config: dict[str, Any]) -> None:
         """Replace the settings file with *config*; the caller holds the config lock."""

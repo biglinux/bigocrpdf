@@ -79,10 +79,30 @@ def set_process_environment() -> None:
     interpreters do not import from it. OpenCV reads its decoders' pixel limit
     when it is imported: it gets the one Pillow's checks use.
     """
+    import atexit
+
     from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
 
     os.environ["PYTHONSAFEPATH"] = "1"
     os.environ["OPENCV_IO_MAX_IMAGE_PIXELS"] = str(int(DEFAULT_MAX_IMAGE_MEGAPIXELS * 1_000_000))
+    atexit.register(keep_thread_composability_manager_mapped)
+
+
+def keep_thread_composability_manager_mapped() -> None:
+    """Keep libtcm, which OpenCV's oneTBB loads, mapped through the process exit.
+
+    At exit a oneTBB worker thread may unload it while the main thread still
+    runs its exit handler, which then faults (oneTBB issue 2220, fixed after
+    2023.2.0). Python's exit handlers run before the C library's, so marking
+    it never-unloaded here closes that window; a process that never loaded it
+    has nothing to keep.
+    """
+    import ctypes
+
+    try:
+        ctypes.CDLL("libtcm.so.1", mode=os.RTLD_NOLOAD | os.RTLD_NODELETE)
+    except OSError:
+        pass
 
 
 def _check_ocr_dependencies() -> OcrDependencyState:

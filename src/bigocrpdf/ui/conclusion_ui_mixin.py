@@ -158,7 +158,9 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
             check = Gtk.CheckButton()
             check.set_active(output_file in self._selected_files)
             check.connect("toggled", self._on_row_check_toggled, output_file)
+            set_a11y_label(check, os.path.basename(output_file))
             row.add_prefix(check)
+            row.set_activatable_widget(check)
         else:
             icon = "dialog-warning-symbolic" if incomplete else "x-office-document-symbolic"
             # The subtitle says what the warning icon shows.
@@ -251,8 +253,9 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
             halign=Gtk.Align.END,
         )
 
+        # Adwaita draws document-open and folder-open alike.
         open_button = _icon_button(
-            "document-open-symbolic",
+            "x-office-document-symbolic",
             _("Open the processed file"),
             lambda: self._open_file(output_file),
         )

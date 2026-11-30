@@ -162,8 +162,11 @@ class ProfessionalPDFOCR(
                 stats = self._process_image_only_pdf(input_pdf, output_pdf, progress_callback)
         # Pages left without their text go out with the rest and are reported
         # by the caller; a document none of whose pages to read could be read
-        # fails. Pages the user left out are not counted.
+        # fails, unless a page keeps text of its own. Pages the user left out
+        # are not counted.
         excluded = len(omitted_pages(self.config.page_modifications))
         if stats.failed_pages and len(stats.failed_pages) >= stats.pages_total - excluded:
-            raise RuntimeError(failed_pages_message(stats.failed_pages))
+            outputs = [Path(part) for part in stats.split_output_files] or [output_pdf]
+            if not any(self._extract_native_text(part).strip() for part in outputs):
+                raise RuntimeError(failed_pages_message(stats.failed_pages))
         return stats

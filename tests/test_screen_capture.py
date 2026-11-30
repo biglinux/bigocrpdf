@@ -918,6 +918,22 @@ def test_image_loader_reports_oversized_jpeg_dimensions(tmp_path):
         service._load_image_for_ocr(str(image_path), config)
 
 
+@pytest.mark.parametrize("size", [(6000, 5000), (12000, 2160)])
+def test_image_loader_reduces_a_large_image(tmp_path, size):
+    """A large screenshot or scan is read reduced to the image OCR limit, its shape kept."""
+    image_path = tmp_path / "wide.png"
+    Image.new("RGB", size, "white").save(image_path)
+
+    loaded = ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
+
+    height, width = loaded.shape[:2]
+    assert width * height <= screen_capture_module.DIRECT_IMAGE_HARD_MAX_MEGAPIXELS * 1_000_000
+    assert (
+        width * height > 0.98 * screen_capture_module.DIRECT_IMAGE_HARD_MAX_MEGAPIXELS * 1_000_000
+    )
+    assert width / height == pytest.approx(size[0] / size[1], rel=0.01)
+
+
 def test_image_loader_rejects_fifo_without_blocking(tmp_path):
     image_path = tmp_path / "image.pipe"
     os.mkfifo(image_path)
@@ -1026,21 +1042,6 @@ def test_image_loader_refuses_file_changed_while_read(monkeypatch, tmp_path):
 
     with pytest.raises(screen_capture_module.ImageInputError, match="changed while"):
         ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
-
-
-def test_image_loader_caps_pixels_below_a_larger_setting(monkeypatch, tmp_path):
-    """Direct image OCR decodes at most 24 MP, whatever the page limit allows."""
-    image_path = tmp_path / "poster.png"
-    Image.new("1", (5000, 5000), 1).save(image_path)
-    array_conversion = MagicMock(side_effect=AssertionError("pixels were decoded"))
-    monkeypatch.setattr(screen_capture_module.np, "asarray", array_conversion)
-
-    with pytest.raises(screen_capture_module.ImageInputError, match="dimensions exceed"):
-        ScreenCaptureService()._load_image_for_ocr(
-            str(image_path), OCRConfig(max_image_megapixels=128)
-        )
-
-    array_conversion.assert_not_called()
 
 
 def test_image_loader_refuses_link_swapped_in_after_resolving(monkeypatch, tmp_path):

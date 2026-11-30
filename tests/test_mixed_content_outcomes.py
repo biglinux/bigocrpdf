@@ -13,6 +13,7 @@ from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
 from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, OutputNote, ProcessingStats
+from bigocrpdf.services.ocr.native_text_verification import _save_visible_text_page
 from bigocrpdf.services.ocr.pdf_assembly import (
     DisplayFrame,
     append_text_to_page,
@@ -25,9 +26,7 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
     parse_pdfimages_list,
 )
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
-from bigocrpdf.services.ocr.pipeline_mixed_content import (
-    MixedContentMixin,
-)
+from bigocrpdf.services.ocr.pipeline_mixed_content import MixedContentMixin
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
@@ -267,9 +266,9 @@ def test_oversized_embedded_jpeg_is_skipped() -> None:
         engine = _EmbeddedEngine(OCRConfig(max_image_megapixels=1.0))
 
         with engine.image_decoder:
-            assert engine._extract_xobj_image(image, "/Im0") is None
+            assert engine._decode_xobject(image, "/Im0") is None
             engine.config.max_image_megapixels = 2.0
-            pixels = engine._extract_xobj_image(image, "/Im0")
+            pixels = engine._decode_xobject(image, "/Im0")
         assert pixels.shape == (1000, 1200, 3)
 
 
@@ -296,7 +295,7 @@ def test_undecodable_embedded_image_is_skipped(fields) -> None:
         )
         engine = _EmbeddedEngine(OCRConfig())
         with engine.image_decoder:
-            assert engine._extract_xobj_image(image, "/Im0") is None
+            assert engine._decode_xobject(image, "/Im0") is None
 
 
 def test_page_with_oversized_image_is_rendered() -> None:
@@ -318,16 +317,14 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
         ),
     )
     sizes = [(600, 400), (20, 20), (600, 400), (600, 400)]
-    positions = [
-        SimpleNamespace(name=f"/Im{i}", width=w, height=h) for i, (w, h) in enumerate(sizes)
-    ]
+    positions = [ImagePosition(f"/Im{i}", 4, 10 * i, 0, w, h) for i, (w, h) in enumerate(sizes)]
     stats = ProcessingStats()
 
-    read, commands = MixedContentMixin._ocr_positioned_images(
+    commands, read = MixedContentMixin._ocr_positioned_images(
         engine, None, None, 4, None, positions, stats, None
     )
 
-    assert (read, commands) == (1, ["Hello"])
+    assert (commands, read) == (["Hello"], 1)
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
 
@@ -349,6 +346,9 @@ def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
     class Engine(MixedContentMixin):
         config = OCRConfig()
         _ocr_image_in_page = MagicMock(return_value=["ZEBRAQUOTA 4821"])
+
+        def __init__(self) -> None:
+            self._original_images = {}
 
         def _raise_if_cancelled(self) -> None:
             pass
@@ -603,6 +603,92 @@ def test_mixed_output_with_unembedded_font_is_not_pdfa(tmp_path: Path) -> None:
     assert not_pdfa in stats.output_notes
 
 
+def test_split_copy_drops_pdfa_claim(tmp_path: Path) -> None:
+    """Parts split from a PDF/A input published unchanged are files the app
+    made and did not check: none keeps the input's claim."""
+    source = tmp_path / "source.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        for _page in range(2):
+            page = pdf.add_blank_page()
+            # 600 KB of noise each, so a 1 MB limit puts every page in its own part.
+            noise = pdf.make_stream(
+                np.random.default_rng(0).bytes(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"] = "2"
+            meta["pdfaid:conformance"] = "A"
+        pdf.save(source)
+    output = tmp_path / "output.pdf"
+
+    stats = _run_mixed_pipeline(source, output, {}, [], convert_to_pdfa=False, max_file_size_mb=1)
+
+    assert stats.split_output_files
+    for part in stats.split_output_files:
+        with pikepdf.open(part) as result:
+            assert "pdfaid:part" not in result.open_metadata()
+
+
+@pytest.mark.parametrize("convert_to_pdfa", [False, True])
+@pytest.mark.parametrize(
+    ("image_positions", "page_modifications", "page_layout", "claim"),
+    [
+        ({}, [], "default", ["part", "conformance", "amd"]),
+        ({}, [{"page_number": 1, "rotation": 90}], "default", []),
+        (_image_on(1), [], "default", []),
+        ({}, [], "two_page", []),
+    ],
+    ids=["copied", "edited", "read", "laid out"],
+)
+def test_unchanged_copy_keeps_pdfa_claim(
+    tmp_path: Path,
+    image_positions: dict,
+    page_modifications: list[dict],
+    page_layout: str,
+    claim: list[str],
+    convert_to_pdfa: bool,
+) -> None:
+    """A PDF/A input whose output is not declared PDF/A again, unasked or
+    refused, keeps its claim only as the file it was: one the app changed,
+    and did not check, loses it."""
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "typed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    # ReportLab's Helvetica is not embedded, so PDF/A is refused when asked.
+    document.drawString(72, 720, "Typed in Helvetica")
+    document.save()
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"] = "1"
+            meta["pdfaid:conformance"] = "B"
+            meta["pdfaid:amd"] = "2005"
+        pdf.save(source)
+    output = tmp_path / "output.pdf"
+
+    _run_mixed_pipeline(
+        source,
+        output,
+        image_positions,
+        page_modifications,
+        convert_to_pdfa=convert_to_pdfa,
+        page_layout=page_layout,
+    )
+
+    with pikepdf.open(output) as result:
+        metadata = result.open_metadata()
+        assert [
+            key for key in ("part", "conformance", "amd") if f"pdfaid:{key}" in metadata
+        ] == claim
+    assert (output.read_bytes() == source.read_bytes()) is bool(claim)
+
+
 @requires_pdftotext
 def test_mixed_text_keeps_page_order(tmp_path: Path) -> None:
     """The text a mixed-content PDF shows holds each page's own text and the
@@ -784,6 +870,114 @@ def test_unread_page_keeps_its_ocr_layer(tmp_path: Path, rendered: bool) -> None
     assert stats.failed_pages == {1: cause}
 
 
+def _read_layered_page(source: Path, tmp_path: Path, reading: str, rendered: bool) -> str:
+    """The text of ``source`` once its dark block, read as ``reading`` from
+    its image or its render, replaces its earlier OCR layer."""
+
+    def read_again(image, *_args) -> list[OCRResult]:
+        [block] = _read_dark_block(image)
+        return [OCRResult(reading, block.box, block.confidence)]
+
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True, fallback_render_dpi=72),
+        _ocr_via_persistent=read_again,
+    )
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            {1} if rendered else set(),
+            set(),
+            ProcessingStats(),
+            None,
+            None,
+        )
+        pdf.save(output)
+    return _page_text(output)
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("rendered", [False, True])
+def test_replaced_layer_is_no_native_text(tmp_path: Path, rendered: bool) -> None:
+    """Replacing OCR, the new reading is not swapped for the earlier
+    layer's, which pdftotext reads as if it were the page's own text."""
+    source = tmp_path / "scan.pdf"
+    _page_with_ocr_layer(source)
+
+    text = _read_layered_page(source, tmp_path, "ALPHABRAVQ", rendered)
+
+    assert (text.count("ALPHABRAVQ"), text.count("ALPHABRAVO")) == (1, 0)
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("rendered", [False, True])
+def test_typed_text_corrects_layered_page(tmp_path: Path, rendered: bool) -> None:
+    """Replacing OCR, a reading still gives way to the typed text under it,
+    though the earlier layer lies there too."""
+    source = tmp_path / "scan.pdf"
+    _page_with_ocr_layer(source)
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        # White on the dark block, which keeps its bounds in a render.
+        typed = b"q 1 g BT /F1 16 Tf 45 155 Td (ZEBRAQUOTA) Tj ET Q"
+        pdf.pages[0].contents_add(pdf.make_stream(typed))
+        pdf.save(source)
+
+    text = _read_layered_page(source, tmp_path, "ZEBRAQU0TA", rendered)
+
+    assert ("ZEBRAQUOTA" in text, "ZEBRAQU0TA" in text, "ALPHABRAVO" in text) == (
+        True,
+        False,
+        False,
+    )
+
+
+@requires_pdftotext
+def test_visible_text_page_keeps_inherited_attributes(tmp_path: Path) -> None:
+    """The page compared shows what its document shows, turned and sized by
+    its page tree, with its visible text alone; the page itself is untouched."""
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(300, 200))
+        helvetica = pikepdf.Dictionary(
+            Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+        )
+        # 300 KB of noise pdftotext has no use for.
+        scan = pdf.make_stream(
+            np.random.default_rng(0).bytes(300 * 1024),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=600,
+            Height=512,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+        )
+        pdf.Root.Pages.Resources = pikepdf.Dictionary(
+            Font=pikepdf.Dictionary(F1=pdf.make_indirect(helvetica)),
+            XObject=pikepdf.Dictionary(Im0=scan),
+        )
+        pdf.Root.Pages.MediaBox = pikepdf.Array([0, 0, 300, 200])
+        pdf.Root.Pages.Rotate = 90
+        del page.obj["/MediaBox"]
+        del page.obj["/Resources"]
+        page.Contents = pdf.make_stream(
+            b"q 300 0 0 200 0 0 cm /Im0 Do Q "
+            b"BT /F1 9 Tf 3 Tr 10 10 Td (OLDLAYER) Tj ET BT /F1 9 Tf 10 50 Td (TYPEDWORD) Tj ET"
+        )
+        own_keys = sorted(page.obj.keys())
+        visible = tmp_path / "visible.pdf"
+
+        _save_visible_text_page(page, visible)
+
+        assert sorted(page.obj.keys()) == own_keys
+    with pikepdf.open(visible) as saved:
+        shown = saved.pages[0]
+        assert (int(shown.Rotate), list(shown.MediaBox)) == (90, [0, 0, 300, 200])
+    assert _page_text(visible).split() == ["TYPEDWORD"]
+    assert visible.stat().st_size < 50 * 1024
+
+
 @requires_pdftotext
 def test_native_page_image_text_replaces_its_layer(tmp_path: Path) -> None:
     """In a full OCR run the merge keeps a typed page whole; the text read
@@ -806,6 +1000,158 @@ def test_native_page_image_text_replaces_its_layer(tmp_path: Path) -> None:
         pdf.save(output)
 
     assert _page_text(output).count("ALPHABRAVO") == 1
+
+
+def _two_figure_page(path: Path, layer: str, figure_b_reads: bool) -> None:
+    """A typed 400x300 page drawing figure A over (20, 160)-(180, 260) and
+    figure B over (220, 160)-(380, 260), each with a dark block that reads,
+    B as a corrupt Flate stream unless ``figure_b_reads``. An earlier OCR
+    layer, unless ``layer`` is "none", holds OLDTEXTA from x 30, OLDTEXTB from
+    x 230 and OLDCAPTION from x 60 below the figures; the foreign one draws
+    all three in one text object."""
+    import zlib
+
+    from reportlab.pdfgen import canvas
+
+    document = canvas.Canvas(str(path), pagesize=(400, 300))
+    document.drawString(5, 5, "Typed")
+    document.save()
+    figure = np.full((100, 160), 255, np.uint8)
+    figure[30:50, 40:120] = 0
+    read = zlib.compress(figure.tobytes())
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[0]
+        stored = {"A": read, "B": read if figure_b_reads else b"not a zlib stream"}
+        page.Resources.XObject = pikepdf.Dictionary(
+            {
+                f"/Im{name}": pdf.make_stream(
+                    data,
+                    Type=pikepdf.Name.XObject,
+                    Subtype=pikepdf.Name.Image,
+                    Width=160,
+                    Height=100,
+                    BitsPerComponent=8,
+                    ColorSpace=pikepdf.Name.DeviceGray,
+                    Filter=pikepdf.Name.FlateDecode,
+                )
+                for name, data in stored.items()
+            }
+        )
+        page.contents_add(
+            pdf.make_stream(b"q 160 0 0 100 20 160 cm /ImA Do Q q 160 0 0 100 220 160 cm /ImB Do Q")
+        )
+        if layer == "foreign":
+            page.contents_add(
+                pdf.make_stream(
+                    b"q BT /F1 10 Tf 3 Tr 30 230 Td (OLDTEXTA) Tj 200 -40 Td (OLDTEXTB) Tj"
+                    b" -170 -170 Td (OLDCAPTION) Tj ET Q"
+                )
+            )
+        elif layer == "own":
+            words = [
+                OCRResult("OLDTEXTA", [[30, 55], [110, 55], [110, 70], [30, 70]], 0.9),
+                OCRResult("OLDTEXTB", [[230, 100], [310, 100], [310, 115], [230, 115]], 0.9),
+                OCRResult("OLDCAPTION", [[60, 270], [160, 270], [160, 285], [60, 285]], 0.9),
+            ]
+            append_text_to_page(pdf, page, create_text_layer_commands(words, 0, 0, 300, 1, 1))
+        pdf.save(path)
+
+
+@requires_pdftotext
+@pytest.mark.parametrize("figure_b_reads", [True, False])
+@pytest.mark.parametrize("pipeline", ["full", "mixed"])
+@pytest.mark.parametrize("layer", ["foreign", "own", "none"])
+def test_layer_replaced_when_all_read(
+    tmp_path: Path, layer: str, pipeline: str, figure_b_reads: bool
+) -> None:
+    """In a full OCR run, or a mixed one replacing OCR, a page whose figures
+    were all read loses its whole earlier layer to their text; one figure the
+    decoder refuses leaves the layer whole and gives the page no new text.
+    A page without a layer gets the text of the figures read. Either way the
+    refused figure is reported."""
+    source = tmp_path / "typed.pdf"
+    _two_figure_page(source, layer, figure_b_reads)
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    stats = ProcessingStats()
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        if pipeline == "full":
+            engine._ocr_native_text_page_image_overlays(
+                pdf, extract_image_positions(source), None, stats, None
+            )
+        else:
+            engine._run_mixed_ocr_pass(
+                source,
+                pdf,
+                str(tmp_path),
+                extract_image_positions(source),
+                set(),
+                set(),
+                stats,
+                None,
+                None,
+            )
+        pdf.save(output)
+
+    text = _page_text(output)
+    old_words = ("OLDTEXTA", "OLDTEXTB", "OLDCAPTION")
+    keeps_layer = layer != "none" and not figure_b_reads
+    # Each figure read gives one region, ZEBRAQUOTA, on a page that takes it.
+    regions = 0 if keeps_layer else (2 if figure_b_reads else 1)
+    assert [text.count(word) for word in old_words] == [int(keeps_layer)] * 3
+    assert text.count("ZEBRAQUOTA") == regions
+    refused = {1: "image 2 of 2: Unsupported or corrupted image file."}
+    assert stats.failed_pages == ({} if figure_b_reads else refused)
+    # The records exports and the text viewer read hold what the PDF holds.
+    recorded = [result.text for page in stats.ocr_document.pages for result in page.text_results]
+    assert (recorded, stats.total_text_regions) == (["ZEBRAQUOTA"] * regions, regions)
+    boxes = [box.text for box in stats.ocr_boxes]
+    assert boxes == (["ZEBRAQUOTA"] * regions if pipeline == "mixed" else [])
+
+
+@pytest.mark.parametrize("figure_b_reads", [True, False])
+def test_kept_layer_keeps_its_pixels(tmp_path: Path, figure_b_reads: bool) -> None:
+    """A figure read on a page that keeps its earlier layer stays as stored,
+    under the layer read from it; read with the rest, it is written back
+    enhanced."""
+    source = tmp_path / "typed.pdf"
+    _two_figure_page(source, "foreign", figure_b_reads)
+    with pikepdf.open(source) as pdf:
+        stored = pdf.pages[0].Resources.XObject.ImA.read_raw_bytes()
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=True, replace_existing_ocr=True),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    engine.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img[2:-2, 2:-2],
+        geometry_applied=False,
+        crop_applied=True,
+    )
+    output = tmp_path / "out.pdf"
+    with pikepdf.open(source) as pdf, engine.image_decoder:
+        engine._run_mixed_ocr_pass(
+            source,
+            pdf,
+            str(tmp_path),
+            extract_image_positions(source),
+            set(),
+            set(),
+            ProcessingStats(),
+            None,
+            None,
+        )
+        pdf.save(output)
+
+    with pikepdf.open(output) as result:
+        figure = result.pages[0].Resources.XObject.ImA
+        kept = (figure.read_raw_bytes(), int(figure.Width), figure.Filter)
+    if figure_b_reads:
+        assert kept[1:] == (156, pikepdf.Name.DCTDecode)
+    else:
+        assert kept == (stored, 160, pikepdf.Name.FlateDecode)
 
 
 def test_image_box_measured_from_page_top() -> None:
@@ -865,3 +1211,45 @@ def test_spot_color_image_pages_are_rendered(tmp_path: Path) -> None:
 
     assert set(image_positions) == {1, 2, 3}
     assert render_candidates == {1, 2}
+
+
+@requires_pdftotext
+def test_typed_page_survives_refused_image(tmp_path: Path) -> None:
+    """A page that keeps its own text is no failed document: the refused
+    image is reported, and the file goes out with the page's text."""
+    from reportlab.pdfgen import canvas
+
+    source = tmp_path / "typed.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    document.drawString(72, 740, "The quarterly report lists every branch office.")
+    document.save()
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[0]
+        page.Resources.XObject = pikepdf.Dictionary(
+            Im0=pdf.make_stream(
+                b"not a zlib stream",
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=400,
+                Height=300,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+                Filter=pikepdf.Name.FlateDecode,
+            )
+        )
+        page.contents_add(pdf.make_stream(b"q 400 0 0 300 72 300 cm /Im0 Do Q"))
+        pdf.save(source)
+    worker = SimpleNamespace(
+        threads=1, wait_ready=MagicMock(return_value=0), close=MagicMock(), gpu_fallback={}
+    )
+    engine = _mixed_engine(
+        OCRConfig(enhance_embedded_images=False, convert_to_pdfa=False),
+        _start_ocr_worker=MagicMock(return_value=worker),
+        _ocr_via_persistent=_read_dark_block,
+    )
+    output = tmp_path / "out.pdf"
+
+    stats = engine.process(source, output)
+
+    assert stats.failed_pages == {1: "Unsupported or corrupted image file."}
+    assert "The quarterly report lists every branch office." in _page_text(output)

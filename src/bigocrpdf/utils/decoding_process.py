@@ -262,6 +262,8 @@ def _body_length(
             and size[0] * size[1] <= max_pixels
         ):
             raise ValueError(f"an image of size {size!r}")
+        if (palette is None) is (mode == "P"):
+            raise ValueError(f"an image in mode {mode!r} with palette {palette is not None}")
         if palette is not None and not (
             isinstance(palette, list)
             and len(palette) <= 768
@@ -271,9 +273,15 @@ def _body_length(
             raise ValueError("a malformed palette")
         return -(-size[0] * MODE_BITS[mode] // 8) * size[1]
     if expected == "pages":
-        pages = header["pages"]
+        pages, size = header["pages"], header.get("size")
         if not (type(pages) is int and 0 < pages <= fields["max_pages"]):
             raise ValueError(f"{pages!r} pages")
+        if not (
+            isinstance(size, list)
+            and len(size) == 2
+            and all(type(side) is int and side > 0 for side in size)
+        ):
+            raise ValueError(f"a first page of size {size!r}")
         return 0
     length = header.get("length", 0)
     if header["stored"] is not None and not (type(length) is int and 0 < length <= payload_length):

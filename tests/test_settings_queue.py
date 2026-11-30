@@ -144,7 +144,7 @@ def test_queued_image_not_queued_again(tmp_path: Path, origin: str) -> None:
 
     assert manager.queue_files([str(image)], origin, on_done, on_nothing_new) is False
 
-    show_toast.assert_called_once_with("scan.png is already in the queue")
+    show_toast.assert_called_once_with("Already in the queue: scan.png")
     manager.queue_images_as_pdfs.assert_not_called()
     settings.add_files.assert_not_called()
     on_done.assert_not_called()

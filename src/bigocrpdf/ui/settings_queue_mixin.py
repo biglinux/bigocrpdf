@@ -1193,6 +1193,11 @@ class SettingsQueueMixin:
             self.window.ui.show_toast(_("Failed to open PDF editor"))
 
     def _handle_pdf_editor_save(self, file_path: str, document) -> bool:
+        """Keep the editor's changes on the queue entry it was opened for;
+        False, and nothing kept, once that entry left the queue."""
+        if file_path not in self.window.settings.selected_files:
+            logger.warning("Edited file is no longer queued: %s", file_path)
+            return False
         if document.path != file_path:
             if not self.window.settings._replace_file(file_path, document.path):
                 logger.warning("Edited file is no longer queued: %s", file_path)

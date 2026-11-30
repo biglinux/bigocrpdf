@@ -69,7 +69,6 @@ Optional runtime components:
   `BIGOCRPDF_CJK_FONT` names another file), which keeps Chinese and Japanese text in the
   text layer; without it those lines are left out
 - An sRGB ICC profile from colord or Ghostscript for the PDF/A-2b option
-- `python-psutil` for accurate available-memory detection
 - XDG Desktop Portal, Spectacle, GNOME Screenshot, or Flameshot for region capture
 - `nautilus-python` or `nemo-python` for the GNOME Files and Nemo context-menu actions
 
@@ -109,7 +108,7 @@ without that option, ODT paragraphs, tables, and columns remain reflowable. Run
 | Exit status | Meaning |
 |-------------|---------|
 | 0 | Success, including an OCR run that published the PDF with some pages left without text (logged as a warning) |
-| 1 | The command failed |
+| 1 | The command failed; `ocr --sidecar-json` also exits 1 when it published the PDF but could not write the JSON |
 | 2 | The command line is invalid |
 | 128 + N | Stopped by signal N: 130 for Ctrl+C, 143 for SIGTERM |
 
@@ -126,8 +125,9 @@ file manager's required extension package is present.
 
 ### Screen capture
 
-Open `bigocrimage` and select **Screen Capture**. The application first tries the desktop
-portal and then supported screenshot tools installed on the system.
+Open `bigocrimage` and select **Screen Capture**. On KDE Plasma the application runs
+Spectacle's region selector first and the desktop portal second; elsewhere the portal comes
+first and the screenshot tools installed on the system after it.
 
 ---
 
@@ -139,7 +139,7 @@ portal and then supported screenshot tools installed on the system.
 - Left/right rotation and horizontal/vertical flipping
 - Page deletion and multi-page selection
 - Merging PDFs and supported raster images into one PDF
-- JPEG, PNG, WebP, TIFF, and BMP image import; the main queue also accepts AVIF
+- JPEG, PNG, WebP, TIFF, BMP, and AVIF image import
 - EXIF orientation handling when images are converted to PDF
 - Thumbnail zoom presets from 50% through 400%
 - Per-page inclusion or exclusion from OCR
@@ -171,7 +171,8 @@ application requires ppocr-native and its plans at startup.
 
 - Perspective correction for photographed documents
 - Deskew and baseline dewarping
-- 90°/180°/270° orientation detection
+- Sideways page detection (90°/270°): the page is read both ways up and the better reading
+  kept; an upside-down page is not detected
 - Contrast and brightness correction (`bigocrpdf-cli ocr --auto-contrast --auto-brightness`)
 - Denoising and dark-border cleanup (`--denoise`, `--border-clean`)
 - Background whitening through the scanner-effect option
@@ -205,8 +206,8 @@ when the source contains complex layouts, unusual fonts, or ambiguous tables.
 - Open an image, drop one onto the window, or paste image data with
   <kbd>Ctrl</kbd>+<kbd>V</kbd>
 - Capture a region through the **Screen Capture** action
-- Use the XDG Desktop Portal when available, with Spectacle, GNOME Screenshot, and Flameshot
-  as command-line fallbacks
+- Use the XDG Desktop Portal, with Spectacle, GNOME Screenshot, and Flameshot as
+  command-line fallbacks (on KDE Plasma, Spectacle runs before the portal)
 - Edit the recognized text and copy it to the clipboard
 - Run `bigocrimage` as a separate image OCR application
 

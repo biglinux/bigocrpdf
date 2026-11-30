@@ -107,6 +107,34 @@ class TestPerspectiveCorrector:
 
         assert result is None
 
+    def test_contour_correction_drops_a_warp_that_blurs_the_lines(self, monkeypatch):
+        page = np.full((1000, 800, 3), 255, np.uint8)
+        for top in range(150, 900, 60):
+            page[top : top + 20, 80:720] = 0
+        contour = np.array([[10, 12], [790, 8], [788, 990], [12, 992]], np.float32)
+        monkeypatch.setattr(perspective_correction, "detect_document_contour", lambda _: contour)
+        monkeypatch.setattr(
+            perspective_correction, "_contour_needs_perspective_correction", lambda *_: True
+        )
+        monkeypatch.setattr(perspective_correction, "_ink_outside_contour", lambda *_: False)
+        monkeypatch.setattr(
+            perspective_correction,
+            "four_point_transform",
+            lambda image, _contour: np.full_like(image, 200),
+        )
+
+        assert PerspectiveCorrector()._try_contour_correction(page) is None
+
+    def test_page_edge_and_its_shadow_are_not_ink_outside(self):
+        """A white page on a darker table, its edge casting a shadow, is the page edge."""
+        image = np.full((1000, 800, 3), 110, np.uint8)
+        cv2.rectangle(image, (60, 50), (740, 950), (255, 255, 255), -1)
+        image[50:955, 741:747] = 30
+        image[951:957, 60:747] = 30
+        contour = np.array([[60, 50], [740, 50], [740, 950], [60, 950]], np.float32)
+
+        assert not perspective_correction._ink_outside_contour(image, contour)
+
     def test_cascade_drops_a_correction_that_blurs_the_lines(self, monkeypatch):
         page = np.full((400, 300, 3), 255, np.uint8)
         page[100:130, 40:260] = 0

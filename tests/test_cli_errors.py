@@ -50,6 +50,10 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["ocr", "-o", "out.pdf", "--image-quality", "96"], "--image-quality must be between"),
         (["ocr", "-o", "out.pdf", "--pages", "1,x"], "Invalid page specification 'x'"),
         (["ocr", "-o", "out.pdf", "--save-preprocessed", "dir"], "only with --dewarp-only"),
+        (
+            ["ocr", "-o", "out.pdf", "--dewarp-only", "--sidecar-json", "out.json"],
+            "--sidecar-json cannot be combined with --dewarp-only",
+        ),
         (["split", "-o", "parts", "--pages", "1", "--prefix", "../out"], "--prefix"),
         (
             ["export-odf", "--preserve-text-layout", "--from-json", "{source}"],
@@ -490,6 +494,29 @@ def test_log_records_cannot_drive_the_terminal() -> None:
 
     assert text.startswith("Saved evil\\x1b]0;PWNED\\x07.pdf\nTraceback")
     assert "\x1b" not in text
+
+
+def test_exception_message_cannot_forge_lines() -> None:
+    import logging
+
+    from bigocrpdf.cli_terminal import TerminalSafeFormatter
+
+    record = logging.LogRecord("bigocrpdf", logging.ERROR, __file__, 1, "Failed", (), None)
+    try:
+        try:
+            raise OSError("inner\nINFO - forged")
+        except OSError as error:
+            raise ValueError("outer\nINFO - forged") from error
+    except ValueError:
+        record.exc_info = sys.exc_info()
+
+    text = TerminalSafeFormatter("%(levelname)s - %(message)s").format(record)
+
+    assert "\nINFO - forged" not in text
+    assert "OSError: inner\\nINFO - forged" in text
+    assert text.endswith("ValueError: outer\\nINFO - forged")
+    assert "direct cause" in text
+    assert text.count("Traceback (most recent call last):") == 2
 
 
 def test_log_message_cannot_forge_lines() -> None:

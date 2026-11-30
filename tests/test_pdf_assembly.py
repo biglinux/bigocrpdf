@@ -564,6 +564,24 @@ def test_kept_page_keeps_earlier_ocr(tmp_path: Path) -> None:
     assert "EARLIEROCR" in _pdftotext(out)
 
 
+def test_merged_output_drops_pdfa_claim(tmp_path: Path) -> None:
+    """The merged file is the app's, unchecked: an input's PDF/A claim goes."""
+    original = _text_layer_pdf(tmp_path / "original.pdf", None)
+    with pikepdf.open(original, allow_overwriting_input=True) as pdf:
+        with pdf.open_metadata() as meta:
+            meta["pdfaid:part"] = "2"
+            meta["pdfaid:conformance"] = "B"
+        pdf.save(original)
+    layer = _text_layer_pdf(tmp_path / "layer.pdf", "NEWOCR")
+    out = tmp_path / "out.pdf"
+
+    pdf_assembly.merge_text_layer(original, layer, out, [PagePlan(PageAction.OVERLAY)])
+
+    with pikepdf.open(out) as merged:
+        metadata = merged.open_metadata()
+        assert [key for key in ("part", "conformance") if f"pdfaid:{key}" in metadata] == []
+
+
 def test_text_layer_state_stays_out_of_page_content(tmp_path: Path) -> None:
     """The page's own T* keeps the default leading of zero under a merged text layer."""
     original = tmp_path / "original.pdf"
@@ -651,7 +669,6 @@ class TestConvertToPdfa:
             ("cmyk_fill", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_image", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_intent", "its color output intent is not RGB"),
-            ("pdfa_claim", "it already declares a PDF/A conformance level"),
             ("attachment", "it contains embedded files"),
             ("javascript", "it contains JavaScript"),
             ("link_javascript", "it contains JavaScript"),
@@ -686,17 +703,26 @@ class TestConvertToPdfa:
 
     @pytest.mark.parametrize(
         "build",
-        ["ocr_layer", "embedded_font", "invisible_unembedded_font", "rgb_intent", "gray_image"],
+        [
+            "ocr_layer",
+            "embedded_font",
+            "invisible_unembedded_font",
+            "rgb_intent",
+            "gray_image",
+            "pdfa_claim",
+        ],
     )
     def test_ordinary_output_becomes_pdfa(self, tmp_path: Path, build: str):
         """Text drawn in render mode 3 needs no font program (ISO 19005-2,
-        6.2.11.4.1), so the OCR layer's Helvetica is no obstacle."""
+        6.2.11.4.1), so the OCR layer's Helvetica is no obstacle; an earlier
+        claim, checked again, gives way to PDF/A-2b's."""
         source = _pdfa_case(tmp_path, build)
         target = tmp_path / "out.pdf"
 
         assert pdf_assembly.convert_to_pdfa(source, target) is None
         with pikepdf.open(target) as result:
             assert result.open_metadata()["pdfaid:part"] == "2"
+            assert result.open_metadata()["pdfaid:conformance"] == "B"
 
 
 def _font(pdf: pikepdf.Pdf, *, embedded: bool) -> pikepdf.Dictionary:
@@ -894,3 +920,76 @@ def test_grafted_ocr_form_is_stripped(tmp_path: Path) -> None:
         operators = [str(op) for _operands, op in pikepdf.parse_content_stream(page)]
     assert "f" in operators
     assert "Do" not in operators
+
+
+_OLD_LAYER = b"BT 3 Tr /F1 12 Tf 10 50 Td (OLDLAYER) Tj ET"
+_BLUE_SQUARE = b"q 0 0 1 rg 0 0 50 50 re f Q"
+
+
+@pytest.mark.parametrize(
+    ("outer", "inner"),
+    [
+        (_BLUE_SQUARE + b" /Fm1 Do", _OLD_LAYER),
+        (_BLUE_SQUARE + b" " + _OLD_LAYER, None),
+    ],
+    ids=["form-in-form", "wrapped-page"],
+)
+def test_nested_ocr_layer_is_stripped(tmp_path: Path, outer: bytes, inner: bytes | None) -> None:
+    """An OCR layer as deep in forms as the page's OCR text is read goes with
+    it; a second page drawing the same forms keeps its own."""
+    path = tmp_path / "nested.pdf"
+    stripped_path = tmp_path / "stripped.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        form_resources = _helvetica(pdf)
+        if inner is not None:
+            form_resources.XObject = pikepdf.Dictionary(
+                Fm1=pdf.make_stream(
+                    inner,
+                    Type=pikepdf.Name.XObject,
+                    Subtype=pikepdf.Name.Form,
+                    BBox=[0, 0, 200, 100],
+                )
+            )
+        outer_form = pdf.make_stream(
+            outer,
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Form,
+            BBox=[0, 0, 200, 100],
+            Resources=form_resources,
+        )
+        shared = pdf.make_indirect(pikepdf.Dictionary(XObject=pikepdf.Dictionary(Fm0=outer_form)))
+        for _number in range(2):
+            page = pdf.add_blank_page(page_size=(200, 100))
+            page.obj.Resources = shared
+            page.Contents = pdf.make_stream(b"q /Fm0 Do Q")
+        pdf.save(path)
+
+    with pikepdf.open(path) as pdf:
+        first, second = pdf.pages
+        assert page_has_ocr_text(first) is True
+        assert strip_invisible_text(first, pdf) == 1
+        assert page_has_ocr_text(first) is False
+        assert page_has_ocr_text(second) is True
+        pdf.save(stripped_path)
+
+    first_text, second_text = _pdftotext(stripped_path).split("\f")[:2]
+    assert "OLDLAYER" not in first_text
+    assert "OLDLAYER" in second_text
+    assert _blue_pixels(stripped_path, tmp_path) == [2500, 2500]
+
+
+def _blue_pixels(path: Path, tmp_path: Path) -> list[int]:
+    """The count of pure blue pixels on each page, rendered at 72 DPI."""
+    from PIL import Image
+
+    subprocess.run(
+        ["pdftoppm", "-r", "72", "-png", str(path), str(tmp_path / "page")],
+        check=True,
+        timeout=30,
+    )
+    counts = []
+    for rendered in sorted(tmp_path.glob("page*.png")):
+        with Image.open(rendered) as image:
+            colors = image.convert("RGB").getcolors(1 << 16) or []
+            counts.append(sum(count for count, color in colors if color == (0, 0, 255)))
+    return counts

@@ -19,7 +19,50 @@ import os
 # objects, so a module that resolves a string first would keep the catalog.
 os.environ["LANGUAGE"] = "C"
 
+import atexit
+import functools
+import sys
+
 import pytest
+
+from bigocrpdf import keep_thread_composability_manager_mapped
+
+# The suite loads OpenCV as the app does, and exits through the same race.
+atexit.register(keep_thread_composability_manager_mapped)
+
+
+@functools.cache
+def _display_available() -> bool:
+    import gi
+
+    gi.require_version("Gdk", "4.0")
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gdk, Gtk  # noqa: F401  # importing Gtk opens the display
+
+    return Gdk.Display.get_default() is not None
+
+
+def _builds_widgets(module) -> bool:
+    """Whether the test module holds GTK or anything defined in a module that
+    uses GTK, the controllers and windows under test among them."""
+    for value in vars(module).values():
+        name = getattr(value, "__module__", None) or getattr(value, "__name__", None)
+        if not isinstance(name, str):
+            continue
+        if name in ("gi.repository.Gtk", "gi.repository.Adw"):
+            return True
+        owner = sys.modules.get(name)
+        if owner is not None and {"Gtk", "Adw"} & vars(owner).keys():
+            return True
+    return False
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Skip a test whose module builds GTK widgets when there is no display,
+    where GTK would crash the whole run instead."""
+    module = getattr(item, "module", None)
+    if module is not None and _builds_widgets(module) and not _display_available():
+        pytest.skip("needs a display (run the suite under gui-run)")
 
 
 @pytest.fixture(autouse=True)

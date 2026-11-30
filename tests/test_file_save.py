@@ -8,9 +8,17 @@ gi.require_version("Gtk", "4.0")
 
 from unittest.mock import MagicMock
 
+import pytest
 from gi.repository import Gio, GLib, Gtk
 
+from bigocrpdf.ui import file_save_controller
 from bigocrpdf.ui.file_save_controller import FileSaveController
+
+
+@pytest.fixture(autouse=True)
+def _write_at_once(monkeypatch):
+    """Run the worker's write and its report in the test's own thread."""
+    monkeypatch.setattr(file_save_controller, "run_in_worker", lambda work, done: done(work()))
 
 
 def _controller() -> FileSaveController:
@@ -95,3 +103,14 @@ def test_missing_parent_is_reported_without_creating_directories(tmp_path: Path)
 
     assert not target.parent.exists()
     controller._show_error_dialog.assert_called_once()
+
+
+def test_save_proposes_the_document_name_and_folder(monkeypatch, tmp_path: Path) -> None:
+    shown = []
+    monkeypatch.setattr(Gtk.FileDialog, "save", lambda dialog, **_kwargs: shown.append(dialog))
+
+    _controller().save_text("text", str(tmp_path / "scan-ocr.pdf"))
+
+    [dialog] = shown
+    assert dialog.get_initial_name() == "scan-ocr.txt"
+    assert dialog.get_initial_folder().get_path() == str(tmp_path)

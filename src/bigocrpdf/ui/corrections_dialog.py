@@ -45,8 +45,8 @@ _CORRECTIONS = [
         "svg": "autorotate.svg",
         "title": _("Fix Page Direction"),
         "description": _(
-            "Detects and fixes pages that are upside-down or sideways, "
-            "automatically rotating them to the correct orientation."
+            "Detects pages turned sideways and turns them upright, reading each "
+            "both ways up to choose the direction."
         ),
     },
     {

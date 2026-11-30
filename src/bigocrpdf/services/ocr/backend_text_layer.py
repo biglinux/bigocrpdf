@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pikepdf
 from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
@@ -11,8 +12,8 @@ from bigocrpdf.services.ocr.backend_text_layer_geometry import (
 from bigocrpdf.services.ocr.config import OcrLine, OcrPage, OCRResult, ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.native_text_verification import (
-    extract_native_text_spans,
     verify_ocr_lines_with_native_spans,
+    visible_native_text_spans,
 )
 from bigocrpdf.services.ocr.ocr_document_structure import build_ocr_lines_from_results
 from bigocrpdf.services.ocr.ocr_postprocess import fix_vertical_overlaps
@@ -189,12 +190,14 @@ class BackendTextLayerMixin(OCRJobHost):
             }
             return ocr_lines, None
 
-        native_spans = extract_native_text_spans(
-            input_pdf,
-            page_num,
-            ocr_img_size,
-            source_rect_pts=image_rect,
-        )
+        with pikepdf.open(input_pdf) as source:
+            native_spans = visible_native_text_spans(
+                input_pdf,
+                source.pages[page_num - 1],
+                page_num,
+                ocr_img_size,
+                source_rect_pts=image_rect,
+            )
         verified_page = verify_ocr_lines_with_native_spans(ocr_lines, native_spans)
         diagnostics["auto_verified"] = {
             "status": "checked",
@@ -312,6 +315,12 @@ class BackendTextLayerMixin(OCRJobHost):
                     result, page_info, (proc_w, proc_h), page_num
                 )
                 page_image_rect = None if page_rendered else page_info.get("image_rect")
+                mediabox = page_info.get("mediabox")
+                if page_image_rect and mediabox:
+                    # The text layer page, and pdftotext's page, start at the
+                    # MediaBox's lower-left corner; the rectangle is in user space.
+                    ix, iy, iw, ih = page_image_rect
+                    page_image_rect = (ix - mediabox[0], iy - mediabox[1], iw, ih)
                 if "ocr_img_w" in result and "ocr_img_h" in result:
                     ocr_img_size = (result["ocr_img_w"], result["ocr_img_h"])
 

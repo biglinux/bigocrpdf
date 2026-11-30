@@ -1,6 +1,9 @@
 """Choosing between an embedded page image and re-rendering the page."""
 
 import io
+import re
+import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -15,12 +18,12 @@ from bigocrpdf.services.ocr import page_worker, pdf_extractor, pdf_page_geometry
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
-from bigocrpdf.services.ocr.config import OCRConfig
+from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
 from bigocrpdf.services.ocr.page_worker import (
     detect_image_quality,
     detect_original_format,
 )
-from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame
+from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame, append_text_to_page
 from bigocrpdf.services.ocr.pdf_extractor import (
     Extraction,
     PDFImageExtractor,
@@ -280,6 +283,7 @@ def test_reduced_jpeg_uses_render_budget(tmp_path: Path):
 
 
 _UPRIGHT_FRAME = DisplayFrame(0, pikepdf.Matrix(), 400, 300)
+_READ_WORD = OCRResult("ZEBRAQUOTA", [[4, 4], [30, 4], [30, 14], [4, 14]], 0.9)
 
 
 @pytest.mark.parametrize("turn", [(False, 90), (False, 180), (True, 0), (True, 270)])
@@ -304,12 +308,14 @@ def test_turned_image_written_back_as_stored(turn):
     )
     pipeline._raise_if_cancelled = lambda: None
     pipeline._replace_pdf_image = MagicMock()
-    pipeline._ocr_via_persistent = MagicMock(return_value=[])
+    pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30, turn=turn)
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
 
     with pipeline.image_decoder:
-        pipeline._ocr_image_in_page(position, None, page, 1, _UPRIGHT_FRAME, None, None)
+        pipeline._ocr_image_in_page(
+            position, None, page, 1, _UPRIGHT_FRAME, ProcessingStats(), None
+        )
 
     mirrored, degrees = turn
     shown = np.rot90(stored[:, ::-1] if mirrored else stored, -degrees // 90)
@@ -343,13 +349,15 @@ def test_shared_image_written_back_once():
     pipeline._replace_pdf_image = MagicMock(
         side_effect=BackendEmbeddedImagePipelineMixin._replace_pdf_image
     )
-    pipeline._ocr_via_persistent = MagicMock(return_value=[])
+    pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
-    page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
+    page = _page_drawing(pdf, image)
 
     with pipeline.image_decoder:
         for page_num in (1, 2, 3):
-            pipeline._ocr_image_in_page(position, pdf, page, page_num, _UPRIGHT_FRAME, None, None)
+            pipeline._ocr_image_in_page(
+                position, pdf, page, page_num, _UPRIGHT_FRAME, ProcessingStats(), None
+            )
 
     assert [np.array_equal(pixels, stored) for pixels in read] == [True] * 3
     assert pipeline._replace_pdf_image.call_count == 1
@@ -380,12 +388,14 @@ def test_embedded_jpeg_read_as_stored_whatever_its_exif():
     )
     pipeline._raise_if_cancelled = lambda: None
     pipeline._replace_pdf_image = MagicMock()
-    pipeline._ocr_via_persistent = MagicMock(return_value=[])
+    pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
 
     with pipeline.image_decoder:
-        pipeline._ocr_image_in_page(position, None, page, 1, _UPRIGHT_FRAME, None, None)
+        pipeline._ocr_image_in_page(
+            position, None, page, 1, _UPRIGHT_FRAME, ProcessingStats(), None
+        )
 
     assert pipeline._ocr_via_persistent.call_args.args[0].shape == (30, 40, 3)
     assert pipeline._replace_pdf_image.call_args.args[2].shape == (30, 40, 3)
@@ -452,8 +462,17 @@ def test_replaced_image_draws_as_extracted():
         ({"SMask": "matte"}, (20, 40), True),
         ({"SMask": "plain"}, (20, 40), False),
         ({"SMask": "plain"}, (10, 20), True),
+        ({"Filter": pikepdf.Name.JPXDecode, "SMaskInData": 1}, (20, 40), True),
     ],
-    ids=["stencil", "color key", "jpeg with decode", "matte", "moved pixels", "resized"],
+    ids=[
+        "stencil",
+        "color key",
+        "jpeg with decode",
+        "matte",
+        "moved pixels",
+        "resized",
+        "jpeg 2000 alpha",
+    ],
 )
 def test_image_kept_when_jpeg_draws_differently(keys, extracted_size, geometry_kept):
     pdf = pikepdf.Pdf.new()
@@ -470,6 +489,39 @@ def test_image_kept_when_jpeg_draws_differently(keys, extracted_size, geometry_k
 
     assert image.read_raw_bytes() == stored
     assert image.ColorSpace == pikepdf.Name.DeviceGray
+
+
+@pytest.mark.parametrize(("read", "written"), [([], False), ([_READ_WORD], True)])
+def test_image_written_back_only_with_text(read: list, written: bool):
+    """A cropped image goes back into the page only with the text read from
+    it: an earlier OCR layer kept for an image that gave none stays over the
+    pixels it was read from."""
+    pdf = pikepdf.Pdf.new()
+    image = _gray_image(pdf, 40)
+    page = _page_drawing(pdf, image)
+    stored = image.read_raw_bytes()
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    pipeline.config = OCRConfig()
+    pipeline.image_decoder = PdfImageDecoder()
+    pipeline._original_images = {}
+    pipeline.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img[2:-2, 2:-2],
+        geometry_applied=False,
+        crop_applied=True,
+    )
+    pipeline._raise_if_cancelled = lambda: None
+    pipeline._ocr_via_persistent = MagicMock(return_value=read)
+    position = ImagePosition("/Im0", 1, 0, 0, 40, 20)
+    frame = DisplayFrame(0, pikepdf.Matrix(), 40, 20)
+
+    with pipeline.image_decoder:
+        commands = pipeline._ocr_image_in_page(
+            position, None, page, 1, frame, ProcessingStats(), None
+        )
+
+    assert bool(commands) is written
+    assert (image.read_raw_bytes() != stored) is written
+    assert (int(image.Width), int(image.Height)) == ((36, 16) if written else (40, 20))
 
 
 def test_unmasked_image_replaced_after_geometry_change():
@@ -601,3 +653,95 @@ def test_invalid_user_unit_is_refused(tmp_path: Path, user_unit: int):
 
     with pytest.raises(ValueError, match="UserUnit"):
         PDFImageExtractor(dpi=72).extract(source, tmp_path / "out")
+
+
+@pytest.mark.skipif(
+    shutil.which("pdftotext") is None, reason="poppler's pdftotext is not installed"
+)
+def test_kept_image_text_on_ink(tmp_path: Path):
+    """An image whose soft mask cannot follow a crop stays as stored, so its
+    text is read and placed where the page draws the word, not where the
+    cropped copy held it. The oracle is pdftotext's box for the word."""
+    pdf = pikepdf.Pdf.new()
+    stored = np.full((300, 400), 255, np.uint8)
+    stored[150:170, 200:260] = 0
+    image = pikepdf.Stream(pdf, stored.tobytes())
+    image.Type, image.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    image.Width, image.Height, image.BitsPerComponent = 400, 300, 8
+    image.ColorSpace = pikepdf.Name.DeviceGray
+    mask = pikepdf.Stream(pdf, bytes([255]) * (400 * 300))
+    mask.Type, mask.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    mask.Width, mask.Height, mask.BitsPerComponent = 400, 300, 8
+    mask.ColorSpace = pikepdf.Name.DeviceGray
+    image.SMask = mask
+    page = pdf.add_blank_page(page_size=(400, 300))
+    page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+    page.Contents = pdf.make_stream(b"q 400 0 0 300 0 0 cm /Im0 Do Q")
+    stored_bytes = image.read_raw_bytes()
+
+    def read_ink(picture, *_args):
+        rows, columns = np.nonzero(picture.min(axis=2) < 128)
+        left, top, right, bottom = columns.min(), rows.min(), columns.max(), rows.max()
+        box = [[left, top], [right, top], [right, bottom], [left, bottom]]
+        return [OCRResult("ZEBRAQUOTA", [[int(x), int(y)] for x, y in box], 0.9)]
+
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    pipeline.config = OCRConfig()
+    pipeline.image_decoder = PdfImageDecoder()
+    pipeline._original_images = {}
+    pipeline.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img[75:225, 100:300],
+        geometry_applied=False,
+        crop_applied=True,
+    )
+    pipeline._raise_if_cancelled = lambda: None
+    pipeline._ocr_via_persistent = read_ink
+    with pipeline.image_decoder:
+        commands = pipeline._ocr_image_in_page(
+            ImagePosition("/Im0", 1, 0, 0, 400, 300),
+            None,
+            page,
+            1,
+            DisplayFrame(0, pikepdf.Matrix(), 400, 300),
+            ProcessingStats(),
+            None,
+        )
+    append_text_to_page(pdf, page, commands)
+    merged = tmp_path / "merged.pdf"
+    pdf.save(merged)
+
+    shown = subprocess.run(
+        ["pdftotext", "-bbox", str(merged), "-"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    ).stdout
+    word = re.search(r'xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)"[^>]*>ZEBRAQUOTA<', shown)
+    assert image.read_raw_bytes() == stored_bytes
+    assert word, shown
+    left, top, right = (float(value) for value in word.groups())
+    # The word's ink spans x 200..260 and y 150..170 pt from the top-left.
+    assert (left, top, right) == pytest.approx((200, 150, 260), abs=6)
+
+
+def test_missing_image_is_reported():
+    """A drawn name the page's resources do not hold as an image is an image
+    not read, reported, so the page keeps an earlier OCR layer over it."""
+    pdf = pikepdf.Pdf.new()
+    page = _page_drawing(pdf, pikepdf.Dictionary())
+    pipeline = BackendEmbeddedImagePipelineMixin()
+    stats = ProcessingStats()
+
+    commands = pipeline._ocr_image_in_page(
+        ImagePosition("/Im0", 1, 0, 0, 40, 20),
+        None,
+        page,
+        1,
+        DisplayFrame(0, pikepdf.Matrix(), 40, 20),
+        stats,
+        None,
+    )
+
+    assert commands == []
+    assert 1 in stats.failed_pages

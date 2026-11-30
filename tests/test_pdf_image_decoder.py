@@ -750,6 +750,8 @@ for answer in (json.loads(sys.argv[1]), {"done": True}):
             {"kind": "file", "action": "pages", "max_pixels": 100, "max_pages": 9},
             {"pages": 1},
         ),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "L", "size": [1, 1], "palette": [0] * 3}),
+        ({"kind": "image", "max_pixels": 100}, {"mode": "P", "size": [1, 1]}),
     ],
 )
 def test_answer_of_another_request_refused(monkeypatch, fields, answer) -> None:
@@ -764,4 +766,4 @@ def test_answer_of_another_request_refused(monkeypatch, fields, answer) -> None:
         decoding_process.DecodingProcess() as process,
         pytest.raises(decoding_process.ImageDecodeError, match="malformed answer"),
     ):
-        list(process.frames(fields, b"payload", ("L",)))
+        list(process.frames(fields, b"payload", decoding_process.MODE_BITS))

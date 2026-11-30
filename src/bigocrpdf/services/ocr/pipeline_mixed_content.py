@@ -6,6 +6,7 @@ import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import pikepdf
 
@@ -13,8 +14,8 @@ from bigocrpdf.constants import MIN_IMAGE_BOX_SIZE_PX
 from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
 from bigocrpdf.services.ocr.job_host import OCRJobHost
 from bigocrpdf.services.ocr.native_text_verification import (
-    extract_native_text_spans,
     verify_ocr_results_with_native_spans,
+    visible_native_text_spans,
 )
 from bigocrpdf.services.ocr.ocr_document_pages import (
     average_confidence,
@@ -29,6 +30,7 @@ from bigocrpdf.services.ocr.pdf_assembly import (
     create_text_layer_commands,
     in_display_frame,
     page_display_frame,
+    remove_pdfa_claim,
     strip_invisible_text,
 )
 from bigocrpdf.services.ocr.pdf_extractor import (
@@ -71,6 +73,52 @@ def record_image_failure(
     stats.failed_pages[page_num] = f"{earlier}; {cause}" if earlier else str(cause)
 
 
+class PageReadStart(NamedTuple):
+    """The stats of a job as they stood before one page's images were read."""
+
+    failure: str | None
+    ocr_pages: int
+    ocr_boxes: int
+    text_regions: int
+
+    @classmethod
+    def of(cls, stats: ProcessingStats, page_num: int) -> "PageReadStart":
+        return cls(
+            stats.failed_pages.get(page_num),
+            len(stats.ocr_document.pages),
+            len(stats.ocr_boxes),
+            stats.total_text_regions,
+        )
+
+
+def keeps_ocr_layer(page, page_num: int, stats: ProcessingStats, start: PageReadStart) -> bool:
+    """Whether the page keeps its earlier OCR layer whole and takes no new
+    text from its images: it has one, and an image failed since ``start``.
+    A layer is replaced only by the reading of every image under it.
+
+    A page that keeps it drops the records of its images' reading, so the
+    stats hold the text the PDF holds.
+    """
+    if stats.failed_pages.get(page_num) == start.failure or not page_has_ocr_text(page):
+        return False
+    logger.info(f"Page {page_num}: an image could not be read; its OCR layer stays")
+    del stats.ocr_document.pages[start.ocr_pages :]
+    del stats.ocr_boxes[start.ocr_boxes :]
+    stats.total_text_regions = start.text_regions
+    return True
+
+
+def _restore_image(image: pikepdf.Stream, original: pikepdf.Object) -> None:
+    """Put back the stream and keys of an image written back in place."""
+    # The stored bytes go back as they are, encoded by the /Filter set below.
+    image.write(original.read_raw_bytes())
+    for key in set(image.keys()) - set(original.keys()):
+        del image[key]
+    for key, value in original.items():
+        if key != "/Length":
+            image[key] = value
+
+
 def _apply_page_modifications(pdf: pikepdf.Pdf, page_modifications: list[dict] | None) -> None:
     """Apply the editor's rotations and removals to every page of ``pdf``."""
     rotations = [PageRotation(page_number=n) for n in range(1, len(pdf.pages) + 1)]
@@ -79,6 +127,7 @@ def _apply_page_modifications(pdf: pikepdf.Pdf, page_modifications: list[dict] |
 
 def _prefer_native_text(
     source_pdf: Path,
+    page: pikepdf.Page,
     page_num: int,
     ocr_results: list,
     image_size_px: tuple[int, int],
@@ -94,10 +143,14 @@ def _prefer_native_text(
     is exact: OCR drops characters the native layer has, such as the tail of a
     long URL. Regions without an agreeing native counterpart keep their OCR
     text.
+
+    ``page`` is page ``page_num`` of ``source_pdf``. When it carries an
+    earlier OCR layer, which the new reading replaces, only its visible text
+    is compared: pdftotext would read that layer as the page's own.
     """
     try:
-        spans = extract_native_text_spans(
-            source_pdf, page_num, image_size_px, source_rect_pts=source_rect_pts
+        spans = visible_native_text_spans(
+            source_pdf, page, page_num, image_size_px, source_rect_pts=source_rect_pts
         )
         if not spans:
             return ocr_results
@@ -216,6 +269,7 @@ class MixedContentMixin(OCRJobHost):
                 stats.pages_total = len(source_pdf.pages)
                 if page_modifications:
                     _apply_page_modifications(source_pdf, page_modifications)
+                    remove_pdfa_claim(source_pdf)
                     source_pdf.save(assembled_pdf)
                 stats.pages_processed = len(source_pdf.pages)
             if not page_modifications:
@@ -279,6 +333,7 @@ class MixedContentMixin(OCRJobHost):
                     if progress_callback:
                         progress_callback(90, 100, _("Saving PDF..."))
                     stats.pages_processed = len(pdf.pages)
+                    remove_pdfa_claim(pdf)
                     pdf.save(assembled_pdf)
             finally:
                 ocr_worker.close()
@@ -351,11 +406,17 @@ class MixedContentMixin(OCRJobHost):
             )
 
         frame = page_display_frame(page)
-        processed, text_commands = self._ocr_positioned_images(
+        start = PageReadStart.of(stats, page_num)
+        written_back = set(self._original_images)
+        text_commands, read = self._ocr_positioned_images(
             pdf, page, page_num, frame, page_imgs, stats, ocr_worker
         )
+        if keeps_ocr_layer(page, page_num, stats, start):
+            for objgen in set(self._original_images) - written_back:
+                _restore_image(pdf.get_object(objgen), self._original_images.pop(objgen))
+            return read
         self._add_page_text(pdf, page, page_num, frame, text_commands)
-        return processed
+        return read
 
     def _should_read_page(self, page, page_num: int, what: str, stats: ProcessingStats) -> bool:
         """Whether to OCR the page: one with an OCR layer only when replacing it.
@@ -372,10 +433,11 @@ class MixedContentMixin(OCRJobHost):
     def _add_page_text(
         pdf, page, page_num: int, frame: DisplayFrame, text_commands: list[str]
     ) -> None:
-        """Lay the page's new text over it, laid out in ``frame``.
+        """Lay the page's new text over it, laid out in ``frame``, in place of
+        its whole earlier OCR layer.
 
-        An earlier OCR layer goes only once the new text exists, so a page
-        whose images or render could not be read keeps it.
+        The layer goes only once the new text exists, so a page whose render
+        could not be read keeps it.
         """
         if not text_commands:
             return
@@ -393,16 +455,17 @@ class MixedContentMixin(OCRJobHost):
         page_imgs: list[ImagePosition],
         stats: ProcessingStats,
         ocr_worker: Worker,
-    ) -> tuple[int, list[str]]:
-        """The count of images that held text, and their text commands laid out in ``frame``."""
+    ) -> tuple[list[str], int]:
+        """The text commands read from the page's images, laid out in
+        ``frame``, and the count of images they came from."""
         # A smaller one is likely an icon or a decoration.
         located = [
             img_pos
             for img_pos in page_imgs
             if min(img_pos.width, img_pos.height) >= MIN_IMAGE_BOX_SIZE_PX
         ]
-        processed = 0
         text_commands: list[str] = []
+        read = 0
         for number, img_pos in enumerate(located, 1):
             try:
                 image_commands = self._ocr_image_in_page(
@@ -422,9 +485,10 @@ class MixedContentMixin(OCRJobHost):
                 logger.exception(f"Error processing image {img_pos.name} on page {page_num}")
                 record_image_failure(stats, page_num, (number, len(located)), e)
                 continue
-            processed += 1 if image_commands else 0
-            text_commands += image_commands
-        return processed, text_commands
+            if image_commands:
+                text_commands += image_commands
+                read += 1
+        return text_commands, read
 
     def _ocr_rendered_pages(
         self,
@@ -513,7 +577,7 @@ class MixedContentMixin(OCRJobHost):
             return
 
         ocr_results = _prefer_native_text(
-            input_pdf, page_num, ocr_results, (img.shape[1], img.shape[0])
+            input_pdf, page, page_num, ocr_results, (img.shape[1], img.shape[0])
         )
         self._append_rendered_page_ocr(pdf, page, page_num, img, ocr_results, stats)
 

@@ -3,11 +3,10 @@
 Each hazard below looks plausible from the code; the tests pin why it does not
 happen, or that it does:
 
-* **MediaBox origin**: nothing subtracts a non-zero origin, yet the layer is
-  not offset after merging into the original page. Both the layer and the
-  original are drawn in the same content-stream space, so the origin cancels.
-  ``TestMediaBoxOrigin`` checks it through the real ``merge_text_layer``
-  with positive and negative origins.
+* **MediaBox origin**: the page image, rendered or scanned, starts at the
+  MediaBox's top-left corner, and the text layer page at (0, 0); the merge
+  moves the layer by the origin. ``TestMediaBoxOrigin`` checks it through the
+  real ``merge_text_layer`` with positive and negative origins.
 
 * **/UserUnit**: it scales the physical interpretation of user space; it does
   not change the numbers written into a content stream, so reading the raw
@@ -66,8 +65,11 @@ def _merged_displacement(tmp_path: Path, **page_attrs) -> tuple[float, float]:
     layer = [replace(word, token="L" + word.token[1:]) for word in base]
 
     original = write_truth_pdf(visible, PAGE, tmp_path / "orig.pdf", **page_attrs)
+    # OCR reads the page's image, which shows the page from its MediaBox's corner.
+    origin_x, origin_y = page_attrs.get("mediabox_origin", (0.0, 0.0))
+    seen = [replace(word, x=word.x - origin_x, baseline=word.baseline - origin_y) for word in layer]
     text_layer = render_layer_pdf(
-        truth_to_metric_quads(layer, PAGE, IMAGE), IMAGE, PAGE, tmp_path / "layer.pdf"
+        truth_to_metric_quads(seen, PAGE, IMAGE), IMAGE, PAGE, tmp_path / "layer.pdf"
     )
     merged = tmp_path / "merged.pdf"
     merge_text_layer(original, text_layer, merged, [PagePlan(PageAction.OVERLAY)])

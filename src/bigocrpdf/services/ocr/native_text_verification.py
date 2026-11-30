@@ -10,7 +10,12 @@ from difflib import SequenceMatcher
 from html.parser import HTMLParser
 from pathlib import Path
 
+import pikepdf
+
 from bigocrpdf.services.ocr.config import OcrLine, OCRResult, OcrWord
+from bigocrpdf.services.ocr.pdf_assembly import strip_invisible_text
+from bigocrpdf.services.ocr.pdf_extractor import page_has_ocr_text
+from bigocrpdf.services.ocr.ppocr_native import temp_file
 from bigocrpdf.utils.pdf_utils import run_confined
 
 _MIN_OVERLAP_RATIO = 0.20
@@ -85,6 +90,84 @@ def extract_native_text_spans(
     if result.returncode != 0 or not result.stdout.strip():
         return []
     return parse_pdftotext_bbox_layout(result.stdout, image_size_px, source_rect_pts)
+
+
+def visible_native_text_spans(
+    pdf_path: Path,
+    page: pikepdf.Page,
+    page_num: int,
+    image_size_px: tuple[int, int],
+    source_rect_pts: tuple[float, float, float, float] | None = None,
+) -> list[NativeTextSpan]:
+    """``extract_native_text_spans`` of page ``page_num`` of ``pdf_path``,
+    which is ``page``, from the text it shows: an earlier invisible OCR layer
+    on it is no text of its own."""
+    if not page_has_ocr_text(page):
+        return extract_native_text_spans(
+            pdf_path, page_num, image_size_px, source_rect_pts=source_rect_pts
+        )
+    with temp_file(".pdf") as visible_page:
+        _save_visible_text_page(page, Path(visible_page))
+        return extract_native_text_spans(
+            Path(visible_page), 1, image_size_px, source_rect_pts=source_rect_pts
+        )
+
+
+# The page attributes a page tree node passes down to its pages (ISO 32000-1, 7.7.3.4).
+_INHERITED_PAGE_KEYS = ("/Resources", "/MediaBox", "/CropBox", "/Rotate")
+
+
+def _save_visible_text_page(page: pikepdf.Page, path: Path) -> None:
+    """Save ``page`` alone to ``path``, shown as in its document, without the
+    invisible text an earlier OCR pass left on it."""
+    # Appending copies the page's own entries alone, so those it inherits
+    # are set on it for the copy and taken off again.
+    inherited = {
+        key: value
+        for key in _INHERITED_PAGE_KEYS
+        if key not in page.obj and (value := _inherited_page_attribute(page, key)) is not None
+    }
+    with pikepdf.new() as scratch:
+        try:
+            for key, value in inherited.items():
+                page.obj[key] = value
+            scratch.pages.append(page)
+        finally:
+            for key in inherited:
+                del page.obj[key]
+        visible = scratch.pages[0]
+        strip_invisible_text(visible, scratch)
+        # pdftotext needs the page's content, fonts and forms, not its images.
+        resources = visible.obj.get("/Resources")
+        xobjects = resources.get("/XObject") if isinstance(resources, pikepdf.Dictionary) else None
+        if isinstance(xobjects, pikepdf.Dictionary):
+            for name, xobject in list(xobjects.items()):
+                if (
+                    isinstance(xobject, pikepdf.Stream)
+                    and xobject.get("/Subtype") == pikepdf.Name.Image
+                ):
+                    del xobjects[name]
+        scratch.save(path, stream_decode_level=pikepdf.StreamDecodeLevel.none)
+
+
+def _inherited_page_attribute(page: pikepdf.Page, key: str) -> pikepdf.Object | None:
+    """The page's ``key``, its own or its nearest ancestor's, or None.
+
+    kept: rotation.inherited_rotation walks the same /Parent chain for a
+    /Rotate it also reads as a number.
+    """
+    node = page.obj
+    seen: set[tuple[int, int]] = set()
+    while isinstance(node, pikepdf.Dictionary):
+        if key in node:
+            return node[key]
+        # A /Parent chain that loops ends at the first node seen again.
+        if node.is_indirect:
+            if node.objgen in seen:
+                return None
+            seen.add(node.objgen)
+        node = node.get("/Parent")
+    return None
 
 
 def parse_pdftotext_bbox_layout(

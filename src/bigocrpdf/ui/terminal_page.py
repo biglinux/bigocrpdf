@@ -105,6 +105,7 @@ class TerminalPageManager:
     def _add_active_settings_summary(self, container: Gtk.Box) -> None:
         """Add a compact summary of the active processing settings."""
         from bigocrpdf.ui.corrections_dialog import CORRECTION_TITLES
+        from bigocrpdf.ui.settings_sidebar_mixin import image_quality_label
 
         settings = self.window.settings
         all_effects = (
@@ -117,12 +118,7 @@ class TerminalPageManager:
         active = [name for name, enabled in all_effects if enabled]
         inactive = [name for name, enabled in all_effects if not enabled]
 
-        image_format = settings.image_export_format.lower()
-        quality_label = (
-            _("Keep Original")
-            if image_format == "original"
-            else _("JPEG {quality}%").format(quality=settings.image_export_quality)
-        )
+        quality_label = image_quality_label(settings)
 
         summary = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         summary.set_halign(Gtk.Align.CENTER)

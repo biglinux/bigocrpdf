@@ -1,7 +1,5 @@
 """Layout builders for the PDF editor window."""
 
-from collections.abc import Callable
-
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -11,22 +9,9 @@ from gi.repository import Adw, Gio, GObject, Gtk, Pango
 from bigocrpdf.ui.pdf_editor.editor_window_host import EditorWindowHost
 from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
 from bigocrpdf.ui.widgets import window_buttons_on_left
-from bigocrpdf.utils.a11y import set_a11y_label
+from bigocrpdf.utils.a11y import offer_activation, set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
 from bigocrpdf.utils.i18n import _
-
-
-def _offer_activation(row: Gtk.ListBoxRow, activate: Callable[[], object]) -> None:
-    """Give an activatable row a ``row.activate`` action.
-
-    GTK's AT-SPI bridge offers a list row only the actions in its own action
-    muxer, so without one assistive technology cannot activate the row.
-    """
-    action = Gio.SimpleAction.new("activate", None)
-    action.connect("activate", lambda *_: activate())
-    group = Gio.SimpleActionGroup()
-    group.add_action(action)
-    row.insert_action_group("row", group)
 
 
 class EditorWindowLayoutMixin(EditorWindowHost):
@@ -117,7 +102,7 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         row.add_prefix(Gtk.Image.new_from_icon_name(icon_name))
         row.set_activatable(True)
         row.set_action_name(action_name)
-        _offer_activation(row, lambda: row.activate_action(action_name, None))
+        offer_activation(row, lambda: row.activate_action(action_name, None))
         return row
 
     def _add_page_layout_row(self, doc_group: Adw.PreferencesGroup) -> None:
@@ -171,7 +156,7 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         row.add_prefix(Gtk.Image.new_from_icon_name(icon_name))
         row.set_activatable(True)
         row.connect("activated", callback)
-        _offer_activation(row, lambda: callback(row))
+        offer_activation(row, lambda: callback(row))
         return row
 
     def _add_rotate_flip_row(self, page_group: Adw.PreferencesGroup) -> None:
@@ -194,7 +179,7 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         set_a11y_label(menu_button, _("Open rotate and flip actions"))
         self._rotate_flip_btn.add_suffix(menu_button)
         self._rotate_flip_btn.connect("activated", lambda _r: menu_button.popup())
-        _offer_activation(self._rotate_flip_btn, menu_button.popup)
+        offer_activation(self._rotate_flip_btn, menu_button.popup)
         self._rotate_flip_btn.set_tooltip_text(
             _("Rotate or flip selected pages") + " (Ctrl+L / Ctrl+R)"
         )
@@ -324,7 +309,6 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         self._filename_label.add_css_class("dim-label")
         self._filename_label.set_halign(Gtk.Align.START)
         self._filename_label.set_ellipsize(Pango.EllipsizeMode.END)
-        set_a11y_label(self._filename_label, _("Current file"))
         status_box.append(self._filename_label)
         filler = Gtk.Box()
         filler.set_hexpand(True)

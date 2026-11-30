@@ -90,7 +90,7 @@ def test_expected_structured_extraction_failure_uses_uncached_fallback(tmp_path)
     ):
         result = controller._get_extracted_text_for_file(str(pdf_path))
 
-    assert "could not be found" in result
+    assert result == ""
     assert str(pdf_path) not in settings.extracted_text
 
 

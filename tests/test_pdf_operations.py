@@ -474,6 +474,7 @@ def test_merge_without_readable_input_is_refused(tmp_path: Path) -> None:
     )
 
     assert not result.success
+    assert "missing.pdf" in result.message
     assert not (tmp_path / "merged.pdf").exists()
 
 
@@ -613,3 +614,120 @@ def test_split_parts_carry_only_their_pages_images(tmp_path: Path, split) -> Non
     assert len(sizes) > 1
     assert max(sizes) < 0.7 * 1024 * 1024
     assert sum(sizes) < 1.2 * source.stat().st_size
+
+
+def _rgb_image(pdf: pikepdf.Pdf, samples: np.ndarray, color_space) -> pikepdf.Stream:
+    import zlib
+
+    return pdf.make_stream(
+        zlib.compress(samples.tobytes()),
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Image,
+        Width=samples.shape[1],
+        Height=samples.shape[0],
+        ColorSpace=color_space,
+        BitsPerComponent=8,
+        Filter=pikepdf.Name.FlateDecode,
+    )
+
+
+def test_compress_reaches_every_page_of_a_shared_image(tmp_path: Path) -> None:
+    """A logo drawn on every page is one stream: all pages get its JPEG."""
+    with pikepdf.Pdf.new() as pdf:
+        image = _rgb_image(pdf, _grained_ramp(3), pikepdf.Name.DeviceRGB)
+        for _ in range(3):
+            page = pdf.add_blank_page(page_size=(400, 400))
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+            page.Contents = pdf.make_stream(b"q 400 0 0 400 0 0 cm /Im0 Do Q")
+        pdf.save(tmp_path / "in.pdf")
+
+    result = pdf_operations.compress_pdf(tmp_path / "in.pdf", tmp_path / "out.pdf", image_dpi=600)
+
+    assert result.pages_affected == 1
+    with pikepdf.open(tmp_path / "out.pdf") as pdf:
+        filters = {page.Resources.XObject.Im0.Filter for page in pdf.pages}
+    assert filters == {pikepdf.Name.DCTDecode}
+    assert (tmp_path / "out.pdf").stat().st_size < (tmp_path / "in.pdf").stat().st_size
+
+
+def test_compress_keeps_the_color_profile(tmp_path: Path) -> None:
+    from PIL import ImageCms
+
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    with pikepdf.Pdf.new() as pdf:
+        icc = pdf.make_stream(profile, N=3)
+        image = _rgb_image(pdf, _grained_ramp(3), pikepdf.Array([pikepdf.Name.ICCBased, icc]))
+        page = pdf.add_blank_page(page_size=(400, 400))
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+        page.Contents = pdf.make_stream(b"q 400 0 0 400 0 0 cm /Im0 Do Q")
+        pdf.save(tmp_path / "in.pdf")
+
+    result = pdf_operations.compress_pdf(tmp_path / "in.pdf", tmp_path / "out.pdf", image_dpi=600)
+
+    assert result.pages_affected == 1
+    with pikepdf.open(tmp_path / "out.pdf") as pdf:
+        color_space = pdf.pages[0].Resources.XObject.Im0.ColorSpace
+        assert color_space[0] == pikepdf.Name.ICCBased
+        assert color_space[1].read_bytes() == profile
+
+
+def test_compress_never_publishes_a_larger_file(tmp_path: Path) -> None:
+    """Saving again cannot beat a file already stored at the highest Flate level."""
+    import random
+
+    rng = random.Random(0)
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page()
+        page.Contents = pdf.make_stream(
+            " ".join(f"{rng.random():.4f}" for _ in range(20000)).encode()
+        )
+        pikepdf.settings.set_flate_compression_level(9)
+        try:
+            pdf.save(
+                tmp_path / "in.pdf",
+                compress_streams=True,
+                recompress_flate=True,
+                object_stream_mode=pikepdf.ObjectStreamMode.generate,
+            )
+        finally:
+            pikepdf.settings.set_flate_compression_level(-1)
+
+    result = pdf_operations.compress_pdf(tmp_path / "in.pdf", tmp_path / "out.pdf")
+
+    assert result.success
+    assert result.pages_affected == 0
+    assert (tmp_path / "out.pdf").read_bytes() == (tmp_path / "in.pdf").read_bytes()
+
+
+def test_refused_operation_leaves_no_folder(tmp_path: Path) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 1)
+
+    result = pdf_operations.extract_pages(source, tmp_path / "new" / "sub" / "out.pdf", [9])
+
+    assert not result.success
+    assert not (tmp_path / "new").exists()
+
+
+def test_split_sweeps_staging_of_a_dead_run(tmp_path: Path) -> None:
+    """Parts a killed split staged beside the output are removed by the next split."""
+    import socket
+    import subprocess
+    import sys
+
+    dead = subprocess.run(
+        [sys.executable, "-c", "import os; print(os.getpid())"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    parts = tmp_path / "parts"
+    left = parts / f".bigocr_split_{dead}@{socket.gethostname()}@abc"
+    left.mkdir(parents=True)
+    (left / "in_part001.pdf").write_bytes(b"partial")
+    os.utime(left, (0, 0))
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+
+    result = pdf_operations.split_by_pages(source, parts, 1)
+
+    assert sorted(os.listdir(parts)) == ["in_part001.pdf", "in_part002.pdf"]
+    assert result.parts == 2

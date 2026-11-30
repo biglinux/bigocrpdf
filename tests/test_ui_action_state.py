@@ -514,7 +514,11 @@ def test_clipboard_uri_toast_reports_only_files_actually_queued(tmp_path):
 
     controller.settings.add_files.assert_called_once_with([one])
     controller.ui.update_file_info.assert_called_once_with()
-    controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
+    # The file left out is named too, not skipped in silence.
+    assert [entry.args[0] for entry in controller.ui.show_toast.call_args_list] == [
+        "Already in the queue: duplicate.pdf",
+        "1 file added from clipboard",
+    ]
 
 
 def test_clipboard_counts_pdfs_now_and_images_after_merge_choice(tmp_path):
@@ -629,9 +633,11 @@ def test_reset_syncs_settings_owner_before_toast():
     assert event_order == ["sync", "toast"]
 
 
-def test_failed_reset_resyncs_and_reports_error():
+def test_failed_reset_leaves_banner_alone():
+    """A reset that could not write changed nothing: the toast names the
+    cause, and the page and the settings banner stay as they were."""
     settings = SimpleNamespace(
-        reset_to_defaults=MagicMock(side_effect=OSError("disk full")), save_error="disk full"
+        reset_to_defaults=MagicMock(side_effect=OSError("disk full")), save_error=None
     )
     sync = MagicMock()
     show_toast = MagicMock()
@@ -640,9 +646,9 @@ def test_failed_reset_resyncs_and_reports_error():
 
     reset._on_response(MagicMock(), "reset")
 
-    sync.assert_called_once_with()
+    sync.assert_not_called()
     show_toast.assert_called_once_with("Error saving settings: disk full")
-    report_settings_saved.assert_called_once_with(False)
+    report_settings_saved.assert_not_called()
 
 
 def test_full_width_header_uses_system_decoration_layout():

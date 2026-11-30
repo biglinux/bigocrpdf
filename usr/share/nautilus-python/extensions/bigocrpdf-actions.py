@@ -1,15 +1,14 @@
 """Nautilus extension for BigOCR PDF and image context-menu actions."""
 
 import gettext
-import subprocess
+import sys
 
-from gi.repository import GObject, Nautilus
+from gi.repository import Gio, GLib, GObject, Nautilus
 
 _ = gettext.translation("bigocrpdf", fallback=True).gettext
 
 _OCR_IMAGE_MIMES = frozenset(
     (
-        "image/apng",
         "image/avif",
         "image/bmp",
         "image/gif",
@@ -49,8 +48,11 @@ def _paths(files):
 
 
 def _run(command, paths):
-    """Launch a command with selected local paths."""
-    subprocess.Popen([*command, *paths])
+    """Launch a command with selected local paths; GLib reaps it when it exits."""
+    try:
+        Gio.Subprocess.new([*command, *paths], Gio.SubprocessFlags.NONE)
+    except GLib.Error as error:
+        print(f"bigocrpdf-actions: could not start {command[0]}: {error.message}", file=sys.stderr)
 
 
 class BigOcrPdfExtension(GObject.GObject, Nautilus.MenuProvider):

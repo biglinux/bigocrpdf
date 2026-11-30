@@ -19,6 +19,45 @@ if TYPE_CHECKING:
     from bigocrpdf.window import BigOcrPdfWindow
 
 
+def _image_quality_labels() -> list[str]:
+    """The Image Quality choices, in the order image_quality_index counts them."""
+    return [
+        _("Keep Original"),
+        _("Very Low (30%)"),
+        _("Low (50%)"),
+        _("Medium (70%)"),
+        _("High (85%)"),
+        _("Maximum (95%)"),
+        _("Black & White"),
+    ]
+
+
+def image_quality_index(settings) -> int:
+    """The Image Quality choice ``settings`` amount to; Black & White wins over the format."""
+    if settings.force_bilevel_compression:
+        return 6
+    if settings.image_export_format.lower() == "original":
+        return 0
+    quality = settings.image_export_quality
+    for index, ceiling in enumerate((35, 55, 75, 90), start=1):
+        if quality <= ceiling:
+            return index
+    return 5
+
+
+def image_quality_label(settings) -> str:
+    """The Image Quality choice ``settings`` amount to, as the selector names it."""
+    return _image_quality_labels()[image_quality_index(settings)]
+
+
+def _selected_text(combo: Adw.ComboRow) -> str:
+    model = combo.get_model()
+    index = combo.get_selected()
+    if isinstance(model, Gtk.StringList) and index < model.get_n_items():
+        return model.get_string(index) or ""
+    return ""
+
+
 class SettingsSidebarMixin:
     """Mixin providing sidebar config panel creation and settings callbacks."""
 
@@ -139,15 +178,15 @@ class SettingsSidebarMixin:
         show_output_settings_dialog(self.window, self._output_widgets)
 
     def _update_output_subtitle(self) -> None:
-        """Update the Output Settings row subtitle with summary."""
-        parts = []
-        idx = self.image_quality_combo.get_selected()
-        model = self.image_quality_combo.get_model()
-        if isinstance(model, Gtk.StringList) and idx < model.get_n_items():
-            parts.append(model.get_string(idx))
+        """Update the Output Settings row subtitle with what differs from a plain PDF."""
+        parts = [_selected_text(self.image_quality_combo)]
         if self.pdfa_switch_row.get_active():
             parts.append("PDF/A")
-        self._out_row.set_subtitle(", ".join(parts))
+        if self.max_size_combo.get_selected() > 0:
+            parts.append(_selected_text(self.max_size_combo))
+        if self.page_layout_combo.get_selected() > 0:
+            parts.append(_selected_text(self.page_layout_combo))
+        self._out_row.set_subtitle(", ".join(part for part in parts if part))
 
     def _create_output_widgets(self) -> None:
         """Create output settings widgets (not added to any parent)."""
@@ -156,17 +195,7 @@ class SettingsSidebarMixin:
 
         self.image_quality_combo = Adw.ComboRow(title=_("Image Quality"))
         set_a11y_label(self.image_quality_combo, _("Image Quality"))
-        quality_model = Gtk.StringList.new(
-            [
-                _("Keep Original"),
-                _("Very Low (30%)"),
-                _("Low (50%)"),
-                _("Medium (70%)"),
-                _("High (85%)"),
-                _("Maximum (95%)"),
-                _("Black & White"),
-            ]
-        )
+        quality_model = Gtk.StringList.new(_image_quality_labels())
         self.image_quality_combo.set_model(quality_model)
 
         self.pdfa_switch_row = Adw.SwitchRow(title=_("Export as PDF/A"))
@@ -390,21 +419,10 @@ class SettingsSidebarMixin:
 
     def _load_image_quality_combo(self, settings) -> None:
         self.image_quality_combo.set_can_focus(True)
-        self.image_quality_combo.set_selected(self._image_quality_index_from_settings(settings))
+        self.image_quality_combo.set_selected(image_quality_index(settings))
         if not self._quality_signal_connected:
             self.image_quality_combo.connect("notify::selected", self._on_image_quality_changed)
             self._quality_signal_connected = True
-
-    def _image_quality_index_from_settings(self, settings) -> int:
-        if settings.force_bilevel_compression:
-            return 6
-
-        fmt = settings.image_export_format.lower()
-        if fmt == "original":
-            return 0
-
-        quality = settings.image_export_quality
-        return self._get_quality_index_from_value(quality)
 
     def _load_pdfa_switch(self, settings) -> None:
         self.pdfa_switch_row.set_can_focus(True)
@@ -434,19 +452,6 @@ class SettingsSidebarMixin:
             return self._page_layout_values.index(layout)
         except ValueError:
             return 0
-
-    def _get_quality_index_from_value(self, quality: int) -> int:
-        """Map quality percentage to dropdown index."""
-        if quality <= 35:
-            return 1
-        elif quality <= 55:
-            return 2
-        elif quality <= 75:
-            return 3
-        elif quality <= 90:
-            return 4
-        else:
-            return 5
 
     def _on_image_quality_changed(self, combo: Adw.ComboRow, _pspec) -> None:
         """Handle unified quality selector changes."""
