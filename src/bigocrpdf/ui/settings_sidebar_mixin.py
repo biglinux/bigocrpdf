@@ -418,7 +418,15 @@ class SettingsSidebarMixin:
         self.page_layout_combo.set_selected(self._page_layout_index_from_settings(settings))
         if not self._page_layout_signal_connected:
             self.page_layout_combo.connect("notify::selected", self._on_page_layout_changed)
+            # The PDF editor sets the same setting from its own window.
+            self.window.connect("notify::is-active", self._on_window_active_changed)
             self._page_layout_signal_connected = True
+
+    def _on_window_active_changed(self, window: Gtk.Window, _pspec) -> None:
+        if window.is_active():
+            self.page_layout_combo.set_selected(
+                self._page_layout_index_from_settings(self.window.settings)
+            )
 
     def _page_layout_index_from_settings(self, settings) -> int:
         layout = settings.page_layout

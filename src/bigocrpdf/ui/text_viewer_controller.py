@@ -5,6 +5,7 @@ import locale
 import os
 import subprocess
 from dataclasses import dataclass, field
+from typing import cast
 
 import gi
 
@@ -13,7 +14,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from bigocrpdf.ui.widgets import get_default_clipboard
+from bigocrpdf.ui.file_save_controller import FileSaveController
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
@@ -39,11 +40,9 @@ class TextViewerState:
 class TextViewerController:
     """Own extracted-text lookup, presentation, search, and zoom behavior."""
 
-    def __init__(self, parent: Gtk.Window, settings, show_toast, file_save) -> None:
+    def __init__(self, parent: Gtk.Window, settings) -> None:
         self._parent = parent
         self._settings = settings
-        self._show_toast = show_toast
-        self._file_save = file_save
 
     def show_extracted_text(self, file_path: str) -> None:
         """Display the extracted text from a PDF file in a resizable window.
@@ -119,19 +118,14 @@ class TextViewerController:
         toolbar_view.add_top_bar(self._text_viewer_header(file_path, extracted_text))
         toolbar_view.set_content(self._text_viewer_content_box(text_view, search_bar))
         toolbar_view.add_bottom_bar(
-            self._text_viewer_action_bar(
-                win,
-                text_view,
-                extracted_text,
-                state,
-                zoom_out_btn,
-                zoom_in_btn,
-            )
+            self._text_viewer_action_bar(extracted_text, state, zoom_out_btn, zoom_in_btn)
         )
-        win.set_content(toolbar_view)
+        # The viewer sits above the main window, so its feedback needs its own overlay.
+        toast_overlay = Adw.ToastOverlay()
+        toast_overlay.set_child(toolbar_view)
+        win.set_content(toast_overlay)
         self._connect_text_viewer_shortcuts(
             toolbar_view,
-            win,
             search_entry,
             state,
             zoom_out_btn,
@@ -186,8 +180,6 @@ class TextViewerController:
 
     def _text_viewer_action_bar(
         self,
-        win: Adw.Window,
-        text_view: Gtk.TextView,
         extracted_text: str,
         state: TextViewerState,
         zoom_out_btn: Gtk.Button,
@@ -209,17 +201,19 @@ class TextViewerController:
         copy_btn.set_tooltip_text(_("Copy text to clipboard"))
         set_a11y_label(copy_btn, _("Copy text to clipboard"))
         copy_btn.add_css_class("flat")
-        copy_btn.connect("clicked", lambda _: self._copy_text_to_clipboard(extracted_text))
+        copy_btn.connect("clicked", self._copy_text_to_clipboard, extracted_text)
         action_bar.append(copy_btn)
 
         save_txt_btn = Gtk.Button(label=_("Save TXT"))
         save_txt_btn.add_css_class("suggested-action")
-        save_txt_btn.connect("clicked", lambda _: self._file_save.save_text(extracted_text))
+        save_txt_btn.connect("clicked", self._save_text, extracted_text)
         set_a11y_label(save_txt_btn, _("Save TXT"))
         action_bar.append(save_txt_btn)
 
+        # Handlers reach the window through their widget: a widget's closure
+        # holding the window it belongs to keeps the closed viewer alive.
         close_btn = Gtk.Button(label=_("Close"))
-        close_btn.connect("clicked", lambda _: win.close())
+        close_btn.connect("clicked", lambda button: button.get_root().close())
         set_a11y_label(close_btn, _("Close"))
         action_bar.append(close_btn)
         return action_bar
@@ -283,7 +277,6 @@ class TextViewerController:
     def _connect_text_viewer_shortcuts(
         self,
         toolbar_view: Adw.ToolbarView,
-        win: Adw.Window,
         search_entry: Gtk.SearchEntry,
         state: TextViewerState,
         zoom_out_btn: Gtk.Button,
@@ -292,8 +285,8 @@ class TextViewerController:
         key_ctrl = Gtk.EventControllerKey()
         key_ctrl.connect(
             "key-pressed",
-            lambda _ctrl, keyval, _keycode, mod: self._on_text_viewer_key_pressed(
-                win,
+            lambda ctrl, keyval, _keycode, mod: self._on_text_viewer_key_pressed(
+                ctrl.get_widget(),
                 search_entry,
                 state,
                 zoom_out_btn,
@@ -312,7 +305,7 @@ class TextViewerController:
 
     def _on_text_viewer_key_pressed(
         self,
-        win: Adw.Window,
+        viewer_content: Gtk.Widget,
         search_entry: Gtk.SearchEntry,
         state: TextViewerState,
         zoom_out_btn: Gtk.Button,
@@ -331,7 +324,7 @@ class TextViewerController:
             self._zoom_text_viewer(zoom_out_btn, zoom_in_btn, state, -2)
             return True
         if keyval == Gdk.KEY_Escape:
-            win.close()
+            cast(Gtk.Window, viewer_content.get_root()).close()
             return True
         return False
 
@@ -471,15 +464,15 @@ class TextViewerController:
         search_entry.connect("search-changed", _on_search_changed)
         search_entry.connect(
             "activate",
-            lambda _entry: self._go_to_next_text_match(match_label, text_view, state),
+            lambda entry: self._go_to_next_text_match(entry, match_label, text_view, state),
         )
         prev_btn.connect(
             "clicked",
-            lambda _: self._go_to_previous_text_match(match_label, text_view, state),
+            lambda button: self._go_to_previous_text_match(button, match_label, text_view, state),
         )
         next_btn.connect(
             "clicked",
-            lambda _: self._go_to_next_text_match(match_label, text_view, state),
+            lambda button: self._go_to_next_text_match(button, match_label, text_view, state),
         )
 
     def _run_text_search(
@@ -532,8 +525,9 @@ class TextViewerController:
             cursor = match_end
         return len(state.matches)
 
+    @staticmethod
     def _go_to_next_text_match(
-        self,
+        source: Gtk.Widget,
         match_label: Gtk.Label,
         text_view: Gtk.TextView,
         state: TextViewerState,
@@ -542,11 +536,12 @@ class TextViewerController:
             return
         next_index = (state.current_match + 1) % len(state.matches)
         if next_index == 0 and state.current_match == len(state.matches) - 1:
-            self._show_toast(_("Wrapped to first match"))
-        self._go_to_text_match(next_index, match_label, text_view, state)
+            _show_viewer_toast(source, _("Wrapped to first match"))
+        TextViewerController._go_to_text_match(next_index, match_label, text_view, state)
 
+    @staticmethod
     def _go_to_previous_text_match(
-        self,
+        source: Gtk.Widget,
         match_label: Gtk.Label,
         text_view: Gtk.TextView,
         state: TextViewerState,
@@ -555,8 +550,8 @@ class TextViewerController:
             return
         previous_index = (state.current_match - 1) % len(state.matches)
         if previous_index == len(state.matches) - 1 and state.current_match == 0:
-            self._show_toast(_("Wrapped to last match"))
-        self._go_to_text_match(previous_index, match_label, text_view, state)
+            _show_viewer_toast(source, _("Wrapped to last match"))
+        TextViewerController._go_to_text_match(previous_index, match_label, text_view, state)
 
     @staticmethod
     def _go_to_text_match(
@@ -595,16 +590,18 @@ class TextViewerController:
             state.debounce_id = 0
         return False
 
-    def _copy_text_to_clipboard(self, text: str) -> None:
-        """Copy text to clipboard.
+    @staticmethod
+    def _copy_text_to_clipboard(button: Gtk.Button, text: str) -> None:
+        button.get_clipboard().set(text)
+        _show_viewer_toast(button, _("Copied to clipboard"))
 
-        Args:
-            text: Text to copy
-        """
-        clipboard = get_default_clipboard()
-        if clipboard is None:
-            logger.warning("Clipboard is unavailable because no display is active")
-            return
-        # pygobject-stubs 2.17.0 omits this GTK 4 method.
-        clipboard.set_text(text)  # pyright: ignore[reportAttributeAccessIssue]
-        logger.info("Text copied to clipboard")
+    @staticmethod
+    def _save_text(button: Gtk.Button, text: str) -> None:
+        FileSaveController(
+            cast(Gtk.Window, button.get_root()), lambda message: _show_viewer_toast(button, message)
+        ).save_text(text)
+
+
+def _show_viewer_toast(source: Gtk.Widget, message: str) -> None:
+    overlay = cast(Adw.ToastOverlay, source.get_ancestor(Adw.ToastOverlay))
+    overlay.add_toast(Adw.Toast(title=message))

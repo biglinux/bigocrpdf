@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pikepdf
+import pytest
 from pikepdf import Name
 from PIL import Image
 from reportlab.pdfgen import canvas
@@ -282,3 +283,26 @@ def test_masked_images_kept_even_forced(tmp_path: Path) -> None:
         assert "/SMask" in xobjects.Logo
         assert "/Decode" in xobjects.Inverted
         assert "/ImageMask" in xobjects.Stencil
+
+
+def test_bilevel_image_never_reencoded(tmp_path: Path) -> None:
+    pdf_path = _create_test_pdf(tmp_path, num_pages=1, bilevel=True)
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+        assert optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS) == 1
+        encoded = pdf_path.read_bytes()
+
+        assert optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS, force_bilevel=True) == 0
+
+    assert pdf_path.read_bytes() == encoded
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "optimized"), [(63, 200, 0), (200, 63, 0), (64, 64, 1)]
+)
+def test_image_under_minimum_size_kept(
+    tmp_path: Path, width: int, height: int, optimized: int
+) -> None:
+    pdf_path = _create_test_pdf(tmp_path, num_pages=1, width=width, height=height)
+
+    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+        assert optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS) == optimized

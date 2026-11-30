@@ -179,7 +179,7 @@ class EditorToolsController:
     def _choose_compressed_destination(self, tmp_compressed: str, message: str) -> None:
         dialog = Gtk.FileDialog()
         dialog.set_title(_("Save Compressed PDF"))
-        source_name = os.path.basename(self._owner._pdf_path or "document.pdf")
+        source_name = os.path.basename(self._owner._display_path or "document.pdf")
         dialog.set_initial_name("compressed_" + source_name)
         dialog.set_initial_folder(Gio.File.new_for_path(self._owner._default_save_dir()))
 

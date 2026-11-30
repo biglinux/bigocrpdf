@@ -1,6 +1,6 @@
 """The PDF OCR Adw.Application: command line, windows, actions and shutdown."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import gi
 
@@ -17,6 +17,7 @@ from bigocrpdf.config import (
     APP_NAME,
     APP_VERSION,
     APP_WEBSITE,
+    EDITOR_APP_ID,
     SHORTCUTS,
     get_app_description,
     init_config,
@@ -26,25 +27,41 @@ from bigocrpdf.ui.image_ocr_window import shortcuts_dialog as image_shortcuts_di
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import shutdown_thumbnail_renderer
 from bigocrpdf.ui.widgets import load_css
 from bigocrpdf.utils.adw_compat import build_shortcuts_dialog
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.icons import setup_icons
 from bigocrpdf.utils.logger import logger
+from bigocrpdf.utils.pdf_utils import is_image_file
 from bigocrpdf.window import BigOcrPdfWindow
+
+if TYPE_CHECKING:
+    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
 
 class BigOcrPdfApp(Adw.Application):
     """Application class for BigOcrPdf."""
 
-    def __init__(self, *, ocr_dependency: OcrDependencyState) -> None:
-        """Initialize the application."""
-        # HANDLES_COMMAND_LINE forwards each invocation's options to the primary
-        # instance, so --edit still applies when a window is already open.
-        super().__init__(
-            application_id=APP_ID,
-            flags=Gio.ApplicationFlags.HANDLES_OPEN | Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
-        )
+    def __init__(
+        self, *, ocr_dependency: OcrDependencyState, edit_in_place: str | None = None
+    ) -> None:
+        """Initialize the application.
+
+        ``edit_in_place`` names a PDF to open alone in an editor whose Apply
+        rewrites it, as ``bigocrpdf-cli edit`` does.
+        """
+        if edit_in_place is None:
+            # HANDLES_COMMAND_LINE forwards each invocation's options to the primary
+            # instance, so --edit still applies when a window is already open.
+            super().__init__(
+                application_id=APP_ID,
+                flags=Gio.ApplicationFlags.HANDLES_OPEN | Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
+            )
+        else:
+            # Each file edited in place owns its process: a second edit command
+            # must open its own file, not activate this one.
+            super().__init__(application_id=EDITOR_APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
 
         self.ocr_dependency = ocr_dependency
+        self._edit_in_place = edit_in_place
 
         self.add_main_option(
             "version",
@@ -81,7 +98,10 @@ class BigOcrPdfApp(Adw.Application):
             None,
         )
 
-        self.connect("activate", self.on_activate)
+        if edit_in_place is None:
+            self.connect("activate", self.on_activate)
+        else:
+            self.connect("activate", self._open_editor_in_place)
         self.connect("open", self.on_open)
         self.connect("command-line", self.on_command_line)
         self.connect("handle-local-options", self.on_handle_local_options)
@@ -129,8 +149,26 @@ class BigOcrPdfApp(Adw.Application):
                 window._prepare_close()
 
     def _on_quit_action(self, *_args: object) -> None:
-        """Release window resources before explicit application quit."""
-        self._prepare_windows_for_shutdown()
+        """Close every window as its close button does, then quit.
+
+        A window that refuses, such as an editor asking about unsaved changes,
+        stays open and the application keeps running; an editor whose answer
+        then closes it resumes the quit. The main window closes last, so an
+        editor's Apply still has its queue.
+        """
+        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+
+        windows = sorted(self.get_windows(), key=lambda window: isinstance(window, BigOcrPdfWindow))
+        for window in windows:
+            # A window destroyed with its parent is gone; a hidden one cannot
+            # take a close request, and shutdown releases it.
+            if window not in self.get_windows() or not window.get_visible():
+                continue
+            window.close()
+            if window in self.get_windows():
+                if isinstance(window, PDFEditorWindow):
+                    window.run_after_close(self._on_quit_action)
+                return
         self.quit()
 
     def _on_shutdown(self, *_args: object) -> None:
@@ -195,7 +233,7 @@ class BigOcrPdfApp(Adw.Application):
             self.activate()
         return 0
 
-    def _open_standalone_editor(self, app: Adw.Application) -> None:
+    def _open_standalone_editor(self, app: Adw.Application) -> "PDFEditorWindow":
         """Open an empty PDF editor window."""
         from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
 
@@ -205,6 +243,15 @@ class BigOcrPdfApp(Adw.Application):
         )
         win.present()
         logger.info("Opened standalone PDF editor (no file)")
+        return win
+
+    def _open_editor_in_place(self, app: Adw.Application) -> None:
+        """Open the editor whose Apply rewrites the file given to edit in place."""
+        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+
+        init_config()
+        load_css()
+        PDFEditorWindow(application=app, pdf_path=self._edit_in_place, save_in_place=True).present()
 
     def on_activate(self, app: Adw.Application) -> None:
         """Callback for application activation.
@@ -218,11 +265,12 @@ class BigOcrPdfApp(Adw.Application):
 
             load_css()
 
-            # Check if we already have a window open
-            win = self.get_active_window()
-            if not isinstance(win, BigOcrPdfWindow):
-                win = BigOcrPdfWindow(app, ocr_dependency=self.ocr_dependency)
+            existing = self._find_main_window()
+            if existing is not None:
+                existing.present()
+                return
 
+            win = BigOcrPdfWindow(app, ocr_dependency=self.ocr_dependency)
             win.present()
 
             if self.ocr_dependency.is_available:
@@ -245,25 +293,25 @@ class BigOcrPdfApp(Adw.Application):
             error_dialog.set_detail(str(e))
             error_dialog.show()
 
-    _IMAGE_EXTENSIONS = frozenset(
-        {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"}
-    )
+    def _find_main_window(self) -> BigOcrPdfWindow | None:
+        """The application's main window, if it has one, whichever window has the focus."""
+        return next(
+            (window for window in self.get_windows() if isinstance(window, BigOcrPdfWindow)),
+            None,
+        )
 
     @staticmethod
     def _categorize_files(files) -> tuple[list[str], list[str], list[str]]:
         """Split GFile objects into supported PDFs, images, and rejected paths."""
-        import os
-
         pdf_paths: list[str] = []
         image_paths: list[str] = []
         unsupported_paths: list[str] = []
         for gfile in files:
             path = gfile.get_path()
             if path:
-                ext = os.path.splitext(path)[1].lower()
-                if ext in BigOcrPdfApp._IMAGE_EXTENSIONS:
+                if is_image_file(path):
                     image_paths.append(path)
-                elif ext == ".pdf":
+                elif path.lower().endswith(".pdf"):
                     pdf_paths.append(path)
                 else:
                     unsupported_paths.append(path)
@@ -349,8 +397,8 @@ class BigOcrPdfApp(Adw.Application):
             GLib.timeout_add(200, add_remaining_files)
 
     def _open_normal_mode(self, app, pdf_paths, image_paths):
-        """Handle normal mode file opening."""
-        if image_paths and not pdf_paths:
+        """Open one image in an Image OCR window, anything else in the main window's queue."""
+        if len(image_paths) == 1 and not pdf_paths:
             win = ImageOcrWindow(
                 app,
                 image_path=image_paths[0],
@@ -362,27 +410,18 @@ class BigOcrPdfApp(Adw.Application):
             logger.info(f"Opened image OCR window with: {image_paths[0]}")
             return
 
-        win = self.get_active_window()
-        if not isinstance(win, BigOcrPdfWindow):
+        win = self._find_main_window()
+        if win is None:
             win = BigOcrPdfWindow(app, ocr_dependency=self.ocr_dependency)
+            if not self.ocr_dependency.is_available:
+                GLib.idle_add(win.show_ocr_unavailable_dialog)
         win.present()
-        if not self.ocr_dependency.is_available:
-            GLib.idle_add(win.show_ocr_unavailable_dialog)
 
         input_paths = [*pdf_paths, *image_paths]
         if input_paths:
 
-            def add_files_when_ready():
-                added = win.settings.add_files(input_paths)
-                if added > 0:
-                    logger.info(
-                        ngettext(
-                            "Added {count} file from command line",
-                            "Added {count} files from command line",
-                            added,
-                        ).format(count=added)
-                    )
-                    win.ui.update_file_info()
+            def add_files_when_ready() -> bool:
+                win.file_manager.add_files(input_paths)
                 return False
 
             GLib.timeout_add(100, add_files_when_ready)
@@ -450,56 +489,42 @@ class BigOcrPdfApp(Adw.Application):
         """
         import os
 
+        from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
         from bigocrpdf.utils.temp_manager import mkstemp, remove_file
 
         tmp_pdf: str | None = None
-        transferred = False
+        win: PDFEditorWindow | None = None
         try:
+            from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
+            from bigocrpdf.ui.pdf_editor.page_operations import write_changes_to_pdf
             from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
 
-            get_thumbnail_renderer()
-
-            # Create a temporary PDF from the first image to bootstrap the editor
+            # The editor opens a PDF: the first image's pages become one, written
+            # as the editor writes every image page.
             first_path = image_paths[0]
+            page_count = get_thumbnail_renderer().get_page_count(first_path)
+            first_pages = [
+                PageState(page_number=index + 1, position=index, source_file=first_path)
+                for index in range(page_count)
+            ]
             fd, tmp_pdf = mkstemp(suffix=".pdf", prefix="bigocr_images_")
             os.close(fd)
+            write_changes_to_pdf(PDFDocument(path=first_path, pages=first_pages), tmp_pdf)
 
-            # Use pikepdf + Pillow to create a minimal PDF from the first image
-            from bigocrpdf.utils.pdf_utils import open_image
-
-            with open_image(first_path) as source_image:
-                img = source_image
-                if source_image.mode in ("RGBA", "LA", "P"):
-                    img = source_image.convert("RGB")
-                try:
-                    # Embed at native pixel resolution (1 px = 1 pt, i.e. 72 DPI) so the
-                    # bootstrap cover page matches the pages appended later via
-                    # _add_image_page. A non-native resolution (e.g. 150) here, or an
-                    # image carrying its own DPI metadata, would make this first page a
-                    # different physical size than the rest, which mobile viewers render
-                    # at a different scale.
-                    img.save(tmp_pdf, "PDF", resolution=72.0)
-                finally:
-                    if img is not source_image:
-                        img.close()
-
-            from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
-
-            win = PDFEditorWindow(
+            editor = win = PDFEditorWindow(
                 application=app,
                 pdf_path=tmp_pdf,
                 standalone=True,
                 source_path=first_path,
             )
-            win.present()
-            transferred = True
+            editor.present()
 
             # If there are additional images, add them after the window is ready
             if len(image_paths) > 1:
                 remaining = image_paths[1:]
 
                 def add_remaining():
-                    added_pages = win._add_files_to_document(remaining)
+                    added_pages = editor._add_files_to_document(remaining)
                     logger.info(f"Added {added_pages} additional image page(s) to the editor")
                     return False
 
@@ -507,10 +532,17 @@ class BigOcrPdfApp(Adw.Application):
 
             logger.info("Opened PDF editor with the first image")
 
-        except Exception:
-            if tmp_pdf is not None and not transferred:
-                remove_file(tmp_pdf)
+        except Exception as error:
             logger.exception("Failed to open images in editor")
+            if win is None:
+                if tmp_pdf is not None:
+                    remove_file(tmp_pdf)
+                win = self._open_standalone_editor(app)
+            win._show_error(
+                _("Could not open {name}: {error}").format(
+                    name=os.path.basename(image_paths[0]), error=describe_error(error)
+                )
+            )
 
     def _on_shortcuts_action(self, _action: Gio.SimpleAction, _param: Any) -> None:
         """Show the keyboard shortcuts dialog of the active window."""

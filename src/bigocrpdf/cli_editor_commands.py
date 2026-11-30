@@ -5,26 +5,16 @@ import logging
 
 
 def _cmd_edit(args: argparse.Namespace, logger: logging.Logger) -> int:
-    """Handle the 'edit' command: launch the GUI editor directly."""
-    from bigocrpdf import _check_gtk_dependencies
+    """Handle the 'edit' command: open the file in the editor, saving in place."""
+    from bigocrpdf import _check_gtk_dependencies, _check_ocr_dependencies
 
     if not _check_gtk_dependencies():
         return 1
 
-    from gi.repository import Adw
+    from bigocrpdf.application import BigOcrPdfApp
 
-    from bigocrpdf.config import EDITOR_APP_ID
-    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
-
-    app = Adw.Application(application_id=EDITOR_APP_ID)
-
-    def on_activate(_app):
-        win = PDFEditorWindow(
-            application=_app,
-            pdf_path=str(args.input.resolve()),
-            save_in_place=True,
-        )
-        win.present()
-
-    app.connect("activate", on_activate)
+    app = BigOcrPdfApp(
+        ocr_dependency=_check_ocr_dependencies(),
+        edit_in_place=str(args.input.resolve()),
+    )
     return app.run([])

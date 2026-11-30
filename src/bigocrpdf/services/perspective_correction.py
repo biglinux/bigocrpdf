@@ -49,8 +49,42 @@ _MIN_AREA_RATIO = 0.5
 _MAX_AREA_RATIO = 1.5
 # A page boundary should remain close to every image edge.
 _MAX_CONTOUR_INSET_RATIO = 0.15
+# Share of the pixels outside a contour that may be ink before the contour is
+# taken for a printed frame (a form, a certificate border) rather than the page
+# edge: cropping to it would drop the header and footer around it.
+_MAX_INK_OUTSIDE_CONTOUR = 0.001
+# Ink is a pixel this much darker than the mean of its block, so a plain
+# background of any shade holds none.
+_INK_BLOCK_PX = 31
+_INK_CONTRAST = 40
 # Number of horizontal regions for regional skew detection
 _N_SKEW_REGIONS = 5
+
+
+def _ink_outside_contour(image: np.ndarray, contour: np.ndarray) -> float:
+    """Return the share of ink among the pixels outside ``contour``.
+
+    The contour is grown by more than the ink block first, so the edge line
+    and the step from page to background are not counted.
+    """
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    ink = cv2.adaptiveThreshold(
+        gray,
+        255,
+        cv2.ADAPTIVE_THRESH_MEAN_C,
+        cv2.THRESH_BINARY_INV,
+        _INK_BLOCK_PX,
+        _INK_CONTRAST,
+    )
+    inside = np.zeros_like(gray)
+    cv2.fillPoly(inside, [contour.astype(np.int32)], 255)
+    margin = max(_INK_BLOCK_PX, min(gray.shape) // 100)
+    inside = cv2.dilate(inside, np.ones((2 * margin + 1, 2 * margin + 1), np.uint8))
+    outside = inside == 0
+    outside_count = np.count_nonzero(outside)
+    if outside_count == 0:
+        return 0.0
+    return np.count_nonzero(ink[outside]) / outside_count
 
 
 class PerspectiveCorrector:
@@ -195,6 +229,13 @@ class PerspectiveCorrector:
             contour, np.radians(self.skew_threshold)
         ):
             logger.debug("Document appears flat. Skipping perspective correction.")
+            return None
+
+        ink_outside = _ink_outside_contour(image, contour)
+        if ink_outside > _MAX_INK_OUTSIDE_CONTOUR:
+            logger.debug(
+                f"Ink outside the contour ({ink_outside:.2%}): a printed frame, not the page edge."
+            )
             return None
 
         logger.info("Applying perspective correction from document boundary...")

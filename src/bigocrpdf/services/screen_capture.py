@@ -2,6 +2,7 @@
 GNOME Screenshot, Flameshot), and OCR of the captured or opened image.
 """
 
+import dataclasses
 import math
 import os
 import secrets
@@ -32,7 +33,12 @@ from bigocrpdf.services.ocr.text_formatting_controller import (
 )
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_jpeg, open_jpeg_within, safe_image_formats
+from bigocrpdf.utils.pdf_utils import (
+    is_jpeg,
+    open_jpeg_within,
+    rgb_image,
+    safe_image_formats,
+)
 from bigocrpdf.utils.temp_manager import mkstemp as tm_mkstemp
 from bigocrpdf.utils.temp_manager import remove_file as tm_remove
 
@@ -866,11 +872,12 @@ class ScreenCaptureService:
 
     def _run_capture_tool(
         self, cmd: list[str], request: ImageOcrRequest
-    ) -> tuple[int, bytes, bytes] | None:
+    ) -> tuple[int, bytes, str] | None:
         """Exit status, stdout and stderr of a screenshot tool, or None when it timed out.
 
         The request can cancel the tool while it runs; a tool past its timeout is
-        killed and reaped.
+        killed and reaped. Stderr is text for the log, in whatever encoding the
+        tool wrote it.
         """
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         request.bind_process(proc)
@@ -882,7 +889,7 @@ class ScreenCaptureService:
             return None
         finally:
             request.unbind_process(proc)
-        return proc.returncode, stdout, stderr
+        return proc.returncode, stdout, stderr.decode(errors="replace").strip()
 
     def _run_flameshot(
         self,
@@ -909,7 +916,7 @@ class ScreenCaptureService:
             return CliCaptureStatus.SUCCESS
         if returncode in {0, 2}:
             return CliCaptureStatus.CANCELLED
-        logger.debug(f"Flameshot exited with code {returncode}: {stderr.decode().strip()}")
+        logger.debug("Flameshot exited with code %d: %s", returncode, stderr)
         return CliCaptureStatus.FAILED
 
     def _run_standard_tool(
@@ -939,7 +946,7 @@ class ScreenCaptureService:
         if os.path.getsize(temp_path) > 0:
             return CliCaptureStatus.SUCCESS
         if returncode != 0:
-            logger.debug(f"{tool_name} exited with code {returncode}: {stderr.decode().strip()}")
+            logger.debug("%s exited with code %d: %s", tool_name, returncode, stderr)
             return CliCaptureStatus.FAILED
         return CliCaptureStatus.CANCELLED
 
@@ -969,9 +976,10 @@ class ScreenCaptureService:
             worker = ppocr_native.Worker(ppocr_native.worker_command(config), request.cancel_event)
             try:
                 # Geometric corrections only; color enhancements stay off to
-                # preserve the source for OCR.
+                # preserve the source for OCR, whatever the saved settings say.
                 img = ImagePreprocessor(
-                    config, ppocr_native.Detector(request.cancel_event, worker)
+                    dataclasses.replace(config, enable_preprocessing=False),
+                    ppocr_native.Detector(request.cancel_event, worker),
                 ).process(img, cancel_check=request.raise_if_cancelled)
                 request.raise_if_cancelled()
                 with ppocr_native.temp_file(OCR_IMAGE_SUFFIX) as ocr_path:
@@ -1016,8 +1024,10 @@ class ScreenCaptureService:
         except ImageInputError as e:
             logger.warning(f"Rejected image input: {e}")
             return ImageOcrOutcome(ImageOcrStatus.ERROR, message=str(e))
-        except (OSError, subprocess.SubprocessError, ValueError) as e:
-            logger.error(f"OCR processing error: {e}")
+        except Exception as e:
+            # Whatever reading or preprocessing the image raises is an OCR
+            # failure: the capture that produced it has already succeeded.
+            logger.exception("OCR processing error")
             return ImageOcrOutcome(
                 ImageOcrStatus.ERROR, message=_("OCR processing failed."), detail=str(e)
             )
@@ -1240,30 +1250,13 @@ class ScreenCaptureService:
 
     @staticmethod
     def _image_to_rgb_array(image: Image.Image) -> np.ndarray:
-        """Composite transparency on white and return owned RGB pixels."""
-        has_alpha = "A" in image.getbands() or "transparency" in image.info
-        if not has_alpha:
-            rgb_image = image if image.mode == "RGB" else image.convert("RGB")
-            try:
-                rgb_image.load()
-                return np.asarray(rgb_image, dtype=np.uint8).copy()
-            finally:
-                if rgb_image is not image:
-                    rgb_image.close()
-
-        foreground = image.convert("RGBA")
-        alpha = foreground.getchannel("A")
-        foreground_rgb = foreground.convert("RGB")
-        background = Image.new("RGB", foreground.size, (255, 255, 255))
+        """Return owned 8-bit RGB pixels of the image as a page shows it."""
+        rgb = rgb_image(image)
         try:
-            background.paste(foreground_rgb, (0, 0), alpha)
-            background.load()
-            return np.asarray(background, dtype=np.uint8).copy()
+            return np.array(rgb, dtype=np.uint8)
         finally:
-            background.close()
-            foreground_rgb.close()
-            alpha.close()
-            foreground.close()
+            if rgb is not image:
+                rgb.close()
 
     @staticmethod
     def _validate_image_header(

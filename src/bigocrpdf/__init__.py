@@ -21,8 +21,9 @@ _MIN_ADW_VERSION = (1, 5)
 
 
 def run_quitting_on_termination(app: "Gio.Application") -> int:
-    """Run ``app``, quitting it through its quit action on SIGTERM and SIGHUP
-    as closing its windows does, which cancels a running OCR job.
+    """Run ``app``, quitting it on SIGTERM and SIGHUP. Its shutdown handler
+    releases the windows as closing them does, which cancels a running OCR
+    job; the quit action is not used, since a window may refuse it.
 
     Once the main loop has returned nothing would handle a second signal while
     the interpreter waits for a job's thread to finish its cleanup, so either
@@ -43,13 +44,7 @@ def run_quitting_on_termination(app: "Gio.Application") -> int:
         signal_add = GLib.unix_signal_add
 
     def quit_app(*_args: object) -> bool:
-        # A remote instance, which forwards its command line to the running
-        # one, has no quit action of its own: it only ends itself.
-        action = app.lookup_action("quit")
-        if action is None:
-            app.quit()
-        else:
-            action.activate(None)
+        app.quit()
         return GLib.SOURCE_CONTINUE
 
     def end_now(signum: int, _frame: object) -> None:

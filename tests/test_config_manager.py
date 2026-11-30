@@ -1,9 +1,11 @@
 """Tests for config_manager module."""
 
 import errno
+import fcntl
 import json
 import os
 import tempfile
+import threading
 from pathlib import Path
 
 import pytest
@@ -294,3 +296,54 @@ class TestConfigManager:
         assert manager.get("window.width") == DEFAULT_CONFIG["window"]["width"]
         assert config_path.read_text(encoding="utf-8") == raw_config
         assert list(tmp_path.glob("settings.json.corrupt*")) == []
+
+    def test_recovery_keeps_concurrent_writer_document(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        config_path = tmp_path / "settings.json"
+        config_path.write_text('{"version":', encoding="utf-8")
+        concurrent = json.dumps({"version": 1, "ocr": {"quality": "best"}})
+        real_backup = config_manager_module.write_file_atomically
+
+        def backup_then_concurrent_write(*args, **kwargs):
+            published = real_backup(*args, **kwargs)
+            config_path.write_text(concurrent, encoding="utf-8")
+            return published
+
+        monkeypatch.setattr(
+            config_manager_module, "write_file_atomically", backup_then_concurrent_write
+        )
+
+        manager = ConfigManager(config_path=str(config_path))
+
+        assert config_path.read_text(encoding="utf-8") == concurrent
+        assert manager.save_error is not None
+
+    def test_save_refuses_merge_into_invalid_document(self, tmp_path: Path):
+        config_path = tmp_path / "settings.json"
+        manager = ConfigManager(config_path=str(config_path))
+        future = json.dumps({"version": DEFAULT_CONFIG["version"] + 1, "future": {"mode": True}})
+        config_path.write_text(future, encoding="utf-8")
+
+        manager.set("ocr.quality", "best")
+
+        assert manager.save_error is not None
+        assert config_path.read_text(encoding="utf-8") == future
+
+    def test_save_waits_for_writer_lock(self, tmp_path: Path):
+        config_path = tmp_path / "settings.json"
+        manager = ConfigManager(config_path=str(config_path))
+        manager.set("ocr.quality", "best", save_immediately=False)
+        lock_fd = os.open(f"{config_path}.lock", os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+            saver = threading.Thread(target=manager.save)
+            saver.start()
+            saver.join(timeout=0.5)
+            assert saver.is_alive()
+            assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] != "best"
+        finally:
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            os.close(lock_fd)
+        saver.join()
+        assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] == "best"

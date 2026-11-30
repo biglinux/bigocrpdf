@@ -1,5 +1,9 @@
 """End-to-end CLI error-boundary contracts."""
 
+import os
+import signal
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,30 +12,168 @@ import pytest
 from bigocrpdf.cli import main
 
 
-def test_invalid_split_range_returns_error_without_traceback(
-    tmp_path: Path,
-    capsys,
+def _invalid_command_line(arguments: list[str], capsys) -> str:
+    """Run the CLI on an invalid command line: the error it prints."""
+    with patch("bigocrpdf.cli.logging.basicConfig"), pytest.raises(SystemExit) as exit_info:
+        main(arguments)
+
+    captured = capsys.readouterr()
+    assert exit_info.value.code == 2
+    assert captured.out == ""
+    assert "Traceback" not in captured.err
+    return captured.err
+
+
+@pytest.mark.parametrize(
+    ("command", "named"),
+    (
+        (["split", "-o", "parts", "--ranges", "not-a-range"], "Invalid range specification"),
+        (["split", "-o", "parts", "--pages", "0"], "--pages must be at least 1"),
+        (["split", "-o", "parts", "--size", "0"], "--size must be greater than 0"),
+        (["reorder", "-o", "out.pdf", "--order", "1,,2"], "Invalid page order '1,,2'"),
+        (["extract", "-o", "out.pdf", "--pages", "2-x"], "Invalid page specification '2-x'"),
+        (["rotate", "-o", "out.pdf", "--angle", "90", "--pages", "0"], "'0'"),
+        (["insert", "-o", "out.pdf", "--from", "{source}", "--at", "-1"], "--at must be"),
+        (["compress", "-o", "out.pdf", "--dpi", "0"], "--dpi must be at least 1"),
+        (["compress", "-o", "out.pdf", "--quality", "0"], "--quality must be between 1 and 95"),
+        (["compress", "-o", "out.pdf", "--quality", "500"], "--quality must be between"),
+        (["ocr", "-o", "out.pdf", "--dpi", "-5"], "--dpi must be at least 1"),
+        (["ocr", "-o", "out.pdf", "--workers", "-1"], "--workers must be at least 0"),
+        (["ocr", "-o", "out.pdf", "--image-quality", "96"], "--image-quality must be between"),
+        (["ocr", "-o", "out.pdf", "--pages", "1,x"], "Invalid page specification 'x'"),
+        (["ocr", "-o", "out.pdf", "--save-preprocessed", "dir"], "only with --dewarp-only"),
+        (
+            ["export-odf", "--preserve-text-layout", "--from-json", "{source}"],
+            "cannot be combined with --from-json",
+        ),
+    ),
+    ids=lambda value: " ".join(value) if isinstance(value, list) else "",
+)
+def test_invalid_values_are_an_invalid_command_line(
+    tmp_path: Path, capsys, command: list[str], named: str
 ) -> None:
     source = tmp_path / "input.pdf"
     source.write_bytes(b"present")
+    arguments = [argument.format(source=source) for argument in command]
+
+    error = _invalid_command_line([arguments[0], str(source), *arguments[1:]], capsys)
+
+    assert named in error
+    assert not (tmp_path / "parts").exists()
+
+
+def test_missing_from_json_file_is_refused(tmp_path: Path, capsys) -> None:
+    source = tmp_path / "input.pdf"
+    source.write_bytes(b"present")
+    missing = tmp_path / "nonexist.json"
 
     with patch("bigocrpdf.cli.logging.basicConfig"):
-        status = main(
-            [
-                "split",
-                str(source),
-                "--output",
-                str(tmp_path / "parts"),
-                "--ranges",
-                "not-a-range",
-            ]
-        )
+        status = main(["export-txt", str(source), "--from-json", str(missing)])
 
-    captured = capsys.readouterr()
     assert status == 1
-    assert captured.out == ""
-    assert "Error: Invalid range specification" in captured.err
-    assert "Traceback" not in captured.err
+    assert capsys.readouterr().err == f"Error: {missing} not found\n"
+    assert not source.with_suffix(".txt").exists()
+
+
+def test_ocr_failure_is_one_line_without_verbose(tmp_path: Path, caplog) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    output = tmp_path / "out.pdf"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["ocr", str(source), "-o", str(output), "--pages", "5"])
+
+    [record] = [record for record in caplog.records if record.levelname == "ERROR"]
+    assert status == 1
+    assert "Page 5 is out of range; document has 3 pages" in record.getMessage()
+    assert record.exc_info is None
+    assert "Traceback" not in caplog.text
+
+
+def test_ocr_creates_the_output_folder(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from bigocrpdf.services.ocr.config import ProcessingStats
+
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    output = tmp_path / "new" / "folder" / "out.pdf"
+
+    def process(_source, staged, progress_callback):
+        Path(staged).write_bytes(source.read_bytes())
+        return ProcessingStats(pages_total=3, pages_processed=3)
+
+    with (
+        patch("bigocrpdf.cli.logging.basicConfig"),
+        patch(
+            "bigocrpdf.services.ocr.backend.ProfessionalPDFOCR",
+            return_value=SimpleNamespace(process=process),
+        ),
+    ):
+        status = main(["ocr", str(source), "-o", str(output)])
+
+    assert status == 0
+    assert output.exists()
+
+
+def test_library_info_records_stay_out_of_the_output(tmp_path: Path) -> None:
+    import os
+    import subprocess
+    import sys
+
+    import bigocrpdf
+
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    source_root = Path(bigocrpdf.__file__).parents[1]
+
+    result = subprocess.run(
+        [sys.executable, "-m", "bigocrpdf.cli", "info", str(source)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+        env={**os.environ, "PYTHONPATH": str(source_root), "LANGUAGE": "C", "LC_ALL": "C"},
+    )
+
+    assert result.stderr == ""
+    assert "Pages:" in result.stdout
+
+
+def test_info_escapes_control_characters_from_the_document(tmp_path: Path, capsys) -> None:
+    from bigocrpdf.services.pdf_operations import PDFInfo
+
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    info = PDFInfo(
+        path=str(source),
+        page_count=3,
+        file_size_bytes=1,
+        creator="Writer\x1b]52;c;cHduZWQ=\x07\tv2",
+    )
+
+    with (
+        patch("bigocrpdf.cli.logging.basicConfig"),
+        patch("bigocrpdf.services.pdf_operations.get_pdf_info", return_value=info),
+    ):
+        status = main(["info", str(source)])
+
+    out = capsys.readouterr().out
+    assert status == 0
+    assert "\x1b" not in out
+    assert "\x07" not in out
+    assert "Writer\\x1b]52;c;cHduZWQ=\\x07\tv2" in out
+
+
+def test_split_counts_read_in_the_singular(tmp_path: Path, capsys) -> None:
+    import pikepdf
+
+    source = tmp_path / "one.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.save(source)
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["split", str(source), "-o", str(tmp_path / "parts"), "--pages", "1"])
+
+    assert status == 0
+    assert capsys.readouterr().out.splitlines()[0] == "Split into 1 part (1 page in total)"
 
 
 def _three_page_pdf(path: Path) -> Path:
@@ -73,6 +215,22 @@ def test_page_outside_document_refused(
     assert not output.exists()
 
 
+@pytest.mark.parametrize(
+    ("ranges", "named"),
+    [("1-2,2-9,5", "(3 pages): 2-9, 5"), ("1-2,3,1-2", "more than once: 1-2")],
+)
+def test_bad_split_ranges_refused(tmp_path: Path, capsys, ranges: str, named: str) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    parts = tmp_path / "parts"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["split", str(source), "-o", str(parts), "--ranges", ranges])
+
+    assert status == 1
+    assert named in capsys.readouterr().err
+    assert not parts.exists()
+
+
 def test_reorder_permutation_keeps_every_page(tmp_path: Path) -> None:
     import pikepdf
 
@@ -98,9 +256,6 @@ def test_child_interpreters_ignore_modules_planted_in_cwd(
     monkeypatch,
     capsys,
 ) -> None:
-    import subprocess
-    import sys
-
     marker = tmp_path / "planted-ran"
     (tmp_path / "json.py").write_text(f"open({str(marker)!r}, 'w').close()\n", encoding="utf-8")
     monkeypatch.delenv("PYTHONSAFEPATH", raising=False)
@@ -110,3 +265,93 @@ def test_child_interpreters_ignore_modules_planted_in_cwd(
     subprocess.run([sys.executable, "-c", "import json"], cwd=tmp_path, check=True, timeout=30)
 
     assert not marker.exists()
+
+
+@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGHUP])
+def test_termination_signal_unwinds_the_command(tmp_path: Path, signum: int) -> None:
+    """A job ended by its session or a kill runs its cleanup, as on Ctrl+C."""
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    script = (
+        "import sys, time\n"
+        "from bigocrpdf import cli\n"
+        "def running(_args, _logger):\n"
+        "    print('running', flush=True)\n"
+        "    try:\n"
+        "        time.sleep(30)\n"
+        "    finally:\n"
+        "        print('cleaned up', flush=True)\n"
+        "cli._cmd_info = running\n"
+        "sys.exit(cli.main(['info', sys.argv[1]]))\n"
+    )
+    child = subprocess.Popen(
+        [sys.executable, "-c", script, str(source)],
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
+    )
+    with child:
+        try:
+            assert child.stdout.readline() == "running\n"
+            child.send_signal(signum)
+            output, _ = child.communicate(timeout=30)
+        finally:
+            child.kill()
+
+    assert child.returncode == 128 + signum
+    assert output == "cleaned up\n"
+
+
+def test_missing_input_creates_no_output(tmp_path: Path, capsys) -> None:
+    parts = tmp_path / "parts"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["split", str(tmp_path / "gone.pdf"), "-o", str(parts), "--pages", "1"])
+
+    assert status == 1
+    assert "not found" in capsys.readouterr().err
+    assert not parts.exists()
+
+
+@pytest.mark.parametrize(
+    ("limit", "named"), [(["--pages", "0"], "--pages"), (["--size", "0"], "--size")]
+)
+def test_split_limit_below_one_part_names_its_option(
+    tmp_path: Path, capsys, limit: list[str], named: str
+) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    parts = tmp_path / "parts"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"), pytest.raises(SystemExit) as stopped:
+        main(["split", str(source), "-o", str(parts), *limit])
+
+    # A limit below one part is a usage error, refused by the parser.
+    assert stopped.value.code == 2
+    assert named in capsys.readouterr().err
+    assert not parts.exists()
+
+
+def test_merge_refuses_a_missing_input(tmp_path: Path, capsys) -> None:
+    """Merging the inputs that exist would publish a document without one of them."""
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    merged = tmp_path / "merged.pdf"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(["merge", str(source), str(tmp_path / "gone.pdf"), "-o", str(merged)])
+
+    assert status == 1
+    assert "gone.pdf not found" in capsys.readouterr().err
+    assert not merged.exists()
+
+
+def test_insert_names_a_missing_source(tmp_path: Path, capsys) -> None:
+    source = _three_page_pdf(tmp_path / "input.pdf")
+    output = tmp_path / "out.pdf"
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main(
+            ["insert", str(source), "-o", str(output), "--from", str(tmp_path / "gone.pdf")]
+        )
+
+    assert status == 1
+    assert "gone.pdf not found" in capsys.readouterr().err
+    assert not output.exists()

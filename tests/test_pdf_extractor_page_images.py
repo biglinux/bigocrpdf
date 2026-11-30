@@ -6,9 +6,11 @@ from unittest.mock import MagicMock
 
 import cv2
 import numpy as np
+import pikepdf
 import pytest
 from PIL import Image, ImageOps
 
+from bigocrpdf.services.ocr import pdf_extractor, pdf_page_geometry
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
@@ -350,3 +352,76 @@ def test_sidecar_never_taken_as_image(tmp_path: Path, names: tuple[str, str]):
     found = PDFImageExtractor()._find_file_for_index(tmp_path, 0)
 
     assert found == tmp_path / "obj-000.ccitt"
+
+
+def _plant_links_after(
+    monkeypatch: pytest.MonkeyPatch, module, tool: str, pattern: str, private: Path
+) -> None:
+    """Make ``tool`` act compromised: each file it writes matching ``pattern``
+    becomes a link to ``private``, another of the user's files."""
+    real_run = module.run_confined
+
+    def run(command, **kwargs):
+        result = real_run(command, **kwargs)
+        if command[0] == tool and "-list" not in command:
+            for written in Path(kwargs["write"][0]).glob(pattern):
+                written.unlink()
+                written.symlink_to(private)
+        return result
+
+    monkeypatch.setattr(module, "run_confined", run)
+
+
+def test_planted_image_link_is_never_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    source = tmp_path / "photo.pdf"
+    Image.new("RGB", (400, 300), (90, 90, 90)).save(source, resolution=72)
+    private = tmp_path / "private.jpg"
+    Image.new("RGB", (400, 300), (10, 200, 10)).save(private)
+    _plant_links_after(monkeypatch, pdf_extractor, "pdfimages", "obj-*", private)
+    extractor = PDFImageExtractor(dpi=72, max_render_megapixels=45, max_image_megapixels=128)
+
+    extraction = extractor.extract(source, tmp_path / "out")
+
+    assert extraction.images == [tmp_path / "out" / "page_1.png"]
+    assert not extraction.images[0].is_symlink()
+    assert extraction.rendered_pages == {1}
+
+
+def test_planted_render_link_is_never_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    source = tmp_path / "fax.pdf"
+    Image.new("1", (800, 1000), 1).save(source, resolution=100)
+    private = tmp_path / "private.png"
+    Image.new("RGB", (8, 8)).save(private)
+    _plant_links_after(monkeypatch, pdf_extractor, "pdftoppm", "render_*", private)
+    extractor = PDFImageExtractor(dpi=100, max_render_megapixels=45, max_image_megapixels=128)
+
+    extraction = extractor.extract(source, tmp_path / "out")
+
+    assert extraction.images == [None]
+    assert set(extraction.unreadable_pages) == {1}
+
+
+def test_planted_page_render_link_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    source = tmp_path / "page.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page(page_size=(72, 72))
+        pdf.save(source)
+    private = tmp_path / "private.ppm"
+    Image.new("RGB", (8, 8)).save(private)
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    _plant_links_after(monkeypatch, pdf_page_geometry, "pdftoppm", "*.ppm", private)
+
+    assert pdf_page_geometry.render_pdf_page_to_ppm(source, 1, 72, output_dir=renders) is None
+
+
+@pytest.mark.parametrize("user_unit", [0, -2])
+def test_invalid_user_unit_is_refused(tmp_path: Path, user_unit: int):
+    source = tmp_path / "scan.pdf"
+    Image.new("RGB", (400, 300), "white").save(source, resolution=72)
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        pdf.pages[0].obj.UserUnit = user_unit
+        pdf.save(source)
+
+    with pytest.raises(ValueError, match="UserUnit"):
+        PDFImageExtractor(dpi=72).extract(source, tmp_path / "out")

@@ -66,6 +66,28 @@ class TestFindCenterGap:
         # Gap between 7.5 and 45 is at ~26, which is < center_lo (35)
         assert gap is None
 
+    def test_narrow_central_gutter_is_no_spread(self):
+        """Two columns two percent apart are one page's columns, not two pages."""
+        boxes = [
+            _make_box(10, 20),
+            _make_box(20, 28),
+            _make_box(50, 20),
+            _make_box(52, 28),
+        ]
+
+        assert _find_center_gap(boxes) is None
+
+    def test_lone_box_beside_the_gap_is_no_spread(self):
+        """A page needs at least two boxes of text on each side."""
+        boxes = [
+            _make_box(10, 30),
+            _make_box(60, 10),
+            _make_box(62, 18),
+            _make_box(70, 20),
+        ]
+
+        assert _find_center_gap(boxes) is None
+
     def test_overlapping_boxes_do_not_form_a_gap(self):
         boxes = [
             _make_box(10, 45),

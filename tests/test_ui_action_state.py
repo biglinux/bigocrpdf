@@ -386,6 +386,20 @@ def test_paste_shortcut_does_not_read_clipboard_outside_queue(page_name):
     get_clipboard.assert_not_called()
 
 
+def test_paste_shortcut_pastes_into_focused_entry():
+    controller = _make_window_controller()
+    entry_text = MagicMock(spec=Gtk.Text)
+    entry_text.get_editable.return_value = True
+    entry_text.activate_action.return_value = True
+    controller.parent.get_focus.return_value = entry_text
+
+    with patch("bigocrpdf.window_controller.get_default_clipboard") as get_clipboard:
+        controller._on_paste_clipboard_action(MagicMock(), None)
+
+    entry_text.activate_action.assert_called_once_with("clipboard.paste", None)
+    get_clipboard.assert_not_called()
+
+
 def test_pending_clipboard_read_cannot_mutate_queue_after_page_transition():
     controller = _make_window_controller("terminal")
     controller._add_clipboard_supported_files = MagicMock()
@@ -409,28 +423,35 @@ def test_clipboard_texture_discards_png_after_conversion_failure():
             return_value=(10, "/tmp/paste.png"),
         ),
         patch("bigocrpdf.window_controller.os.fdopen", opened_file),
-        patch(
-            "bigocrpdf.window_controller.images_to_pdf",
-            side_effect=OSError("conversion failed"),
-        ),
         patch("bigocrpdf.window_controller.remove_file") as remove_file,
     ):
+        queue = controller.ui.dialogs_manager.queue_images_as_pdfs
+        queue.side_effect = lambda _groups, on_done: on_done(0)
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     opened_file.assert_called_once_with(10, "wb")
     opened_file().write.assert_called_once_with(b"png")
+    assert queue.call_args.args[0] == [["/tmp/paste.png"]]
     remove_file.assert_called_once_with("/tmp/paste.png")
-    controller.ui.show_toast.assert_called_once_with("Error adding files")
+    controller.ui.update_file_info.assert_not_called()
 
 
-def test_unreadable_pasted_image_is_reported(tmp_path):
+def test_unreadable_pasted_image_is_reported(tmp_path, finish_image_conversions):
+    from bigocrpdf.ui.dialogs_manager import DialogsManager
+
     garbage = tmp_path / "garbage.png"
     garbage.write_bytes(b"not an image")
     controller = _make_window_controller()
+    controller.ui.dialogs_manager = DialogsManager(
+        MagicMock(), controller.settings, controller.ui.show_toast
+    )
 
-    assert controller._add_clipboard_image_as_pdf(str(garbage)) is False
+    controller._add_clipboard_supported_files([str(garbage)])
+    finish_image_conversions()
 
-    controller.ui.show_toast.assert_called_once_with("Error adding files")
+    (toast,) = controller.ui.show_toast.call_args.args
+    assert controller.ui.show_toast.call_count == 1
+    assert "garbage.png" in toast
     controller.settings._add_generated_file.assert_not_called()
 
 
@@ -439,7 +460,10 @@ def test_clipboard_uri_toast_reports_only_files_actually_queued():
     controller._supported_clipboard_files = MagicMock(
         return_value=["one.pdf", "duplicate.pdf", "scan.png"]
     )
-    controller._add_clipboard_supported_files = MagicMock(return_value=1)
+    controller.settings.add_files.return_value = 1
+    controller.ui.dialogs_manager.queue_images_as_pdfs.side_effect = lambda _groups, on_done: (
+        on_done(0)
+    )
 
     controller._on_clipboard_files_ready(["one.pdf", "duplicate.pdf", "scan.png"], False)
 
@@ -455,11 +479,9 @@ def test_multiple_clipboard_images_wait_for_merge_choice_before_counting():
         "bigocrpdf.window_controller.is_image_file",
         side_effect=lambda path: path.endswith(".png"),
     ):
-        added = controller._add_clipboard_supported_files(
-            ["document.pdf", "first.png", "second.png"]
-        )
+        controller._add_clipboard_supported_files(["document.pdf", "first.png", "second.png"])
 
-    assert added == 1
+    controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
     controller.settings.add_files.assert_called_once_with(["document.pdf"])
     controller.ui.dialogs_manager.show_image_merge_dialog.assert_called_once()
 
@@ -523,29 +545,12 @@ def test_ui_cleanup_continues_after_terminal_cleanup_failure():
     assert [str(error) for error in raised.value.exceptions] == ["failed"]
 
 
-def test_reset_syncs_settings_owner_before_toast_and_preserves_queue():
-    settings = SimpleNamespace(
-        selected_files=["scan.pdf"],
-        original_file_paths={"scan.pdf": "original.png"},
-        page_ranges={"scan.pdf": (2, 4)},
-        file_modifications={"scan.pdf": {"rotation": 90}},
-    )
-
-    def reset_to_defaults():
-        settings.selected_files = []
-        settings.original_file_paths = {}
-        settings.page_ranges = {}
-        settings.file_modifications = {}
-
-    settings.reset_to_defaults = MagicMock(side_effect=reset_to_defaults)
+def test_reset_syncs_settings_owner_before_toast():
+    settings = SimpleNamespace(reset_to_defaults=MagicMock())
     event_order = []
 
     def sync_ui_to_settings():
         event_order.append("sync")
-        assert settings.selected_files == ["scan.pdf"]
-        assert settings.original_file_paths == {"scan.pdf": "original.png"}
-        assert settings.page_ranges == {"scan.pdf": (2, 4)}
-        assert settings.file_modifications == {"scan.pdf": {"rotation": 90}}
 
     settings_page_manager = SimpleNamespace(
         sync_ui_to_settings=MagicMock(side_effect=sync_ui_to_settings)
@@ -570,22 +575,9 @@ def test_reset_syncs_settings_owner_before_toast_and_preserves_queue():
     assert event_order == ["sync", "toast"]
 
 
-def test_failed_reset_preserves_queue_and_reports_error():
-    settings = SimpleNamespace(
-        selected_files=["scan.pdf"],
-        original_file_paths={"scan.pdf": "original.png"},
-        page_ranges={"scan.pdf": (2, 4)},
-        file_modifications={"scan.pdf": {"rotation": 90}},
-        reset_to_defaults=MagicMock(side_effect=OSError("disk full")),
-    )
-
-    def sync_ui_to_settings():
-        assert settings.selected_files == ["scan.pdf"]
-        assert settings.original_file_paths == {"scan.pdf": "original.png"}
-        assert settings.page_ranges == {"scan.pdf": (2, 4)}
-        assert settings.file_modifications == {"scan.pdf": {"rotation": 90}}
-
-    sync = MagicMock(side_effect=sync_ui_to_settings)
+def test_failed_reset_resyncs_and_reports_error():
+    settings = SimpleNamespace(reset_to_defaults=MagicMock(side_effect=OSError("disk full")))
+    sync = MagicMock()
     show_toast = MagicMock()
     reset = SettingsResetController(MagicMock(), settings, sync, show_toast)
 

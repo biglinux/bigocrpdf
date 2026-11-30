@@ -1,6 +1,5 @@
 """Save extracted text through native GTK dialogs."""
 
-import os
 from collections.abc import Callable
 
 import gi
@@ -19,7 +18,7 @@ class FileSaveController:
 
     def __init__(
         self,
-        parent: Adw.ApplicationWindow,
+        parent: Gtk.Window,
         show_toast: Callable[[str], None],
     ) -> None:
         self._parent = parent
@@ -67,43 +66,13 @@ class FileSaveController:
         file_path = file.get_path()
         if file_path is None:
             self._show_error_dialog(_("Save Failed"), _("Remote locations are not supported"))
-        elif os.path.lexists(file_path):
-            self._show_file_exists_dialog(file_path, text)
         else:
-            self._write_text_to_file(file_path, text, overwrite=False)
+            # The chooser already asked before returning an existing name.
+            self._write_text_to_file(file_path, text)
 
-    def _show_file_exists_dialog(self, file_path: str, text: str) -> None:
-        dialog = Adw.AlertDialog(
-            heading=_("File Already Exists"),
-            body=_("The file '{0}' already exists. What would you like to do?").format(
-                os.path.basename(file_path)
-            ),
-        )
-        dialog.add_response("overwrite", _("Overwrite"))
-        dialog.add_response("rename", _("Auto-Rename"))
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.set_response_appearance("overwrite", Adw.ResponseAppearance.DESTRUCTIVE)
-        dialog.set_response_appearance("rename", Adw.ResponseAppearance.SUGGESTED)
-        dialog.set_default_response("rename")
-        dialog.set_close_response("cancel")
-        dialog.connect("response", self._on_file_exists_response, file_path, text)
-        dialog.present(self._parent)
-
-    def _on_file_exists_response(
-        self,
-        _dialog: Adw.AlertDialog,
-        response: str,
-        file_path: str,
-        text: str,
-    ) -> None:
-        if response == "overwrite":
-            self._write_text_to_file(file_path, text, overwrite=True)
-        elif response == "rename":
-            self._write_text_to_file(file_path, text, overwrite=False)
-
-    def _write_text_to_file(self, file_path: str, text: str, *, overwrite: bool) -> None:
+    def _write_text_to_file(self, file_path: str, text: str) -> None:
         try:
-            saved_path = write_text_atomically(file_path, text, overwrite=overwrite)
+            saved_path = write_text_atomically(file_path, text)
         except (OSError, ValueError) as error:
             logger.error("Error writing text to file: %s", error)
             self._show_error_dialog(_("Save Failed"), str(error))

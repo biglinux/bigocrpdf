@@ -140,6 +140,10 @@ class PDFDocument:
             key=lambda p: p.position,
         )
 
+    def get_output_pages(self) -> list[PageState]:
+        """The pages a saved PDF holds: active and included, in position order."""
+        return [page for page in self.get_active_pages() if page.included_for_ocr]
+
     def snapshot(self) -> "PDFDocument":
         """Copy the active pages without thumbnails, for a worker thread to write."""
         return PDFDocument(

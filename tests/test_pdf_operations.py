@@ -272,19 +272,38 @@ def test_compress_writes_cmyk_as_cmyk(tmp_path: Path) -> None:
     assert cyan == pytest.approx(samples[:, 140:160, 0].mean(), abs=4)
 
 
-def test_compress_keeps_masked_images(tmp_path: Path) -> None:
+@pytest.mark.parametrize("kind", ["soft-mask", "stencil-mask", "color-key-mask", "decode"])
+def test_compress_keeps_masked_images(tmp_path: Path, kind: str) -> None:
+    """A JPEG would drop the transparency or invert the samples these carry."""
     fields = {
         "Type": pikepdf.Name.XObject,
         "Subtype": pikepdf.Name.Image,
         "Width": 200,
         "Height": 200,
-        "BitsPerComponent": 8,
     }
     with pikepdf.Pdf.new() as pdf:
         pdf.add_blank_page(page_size=(400, 400))
-        mask = pdf.make_stream(b"\0" * (200 * 200), ColorSpace=pikepdf.Name.DeviceGray, **fields)
+        extra = {
+            "soft-mask": lambda: {
+                "SMask": pdf.make_stream(
+                    b"\0" * (200 * 200),
+                    ColorSpace=pikepdf.Name.DeviceGray,
+                    BitsPerComponent=8,
+                    **fields,
+                )
+            },
+            "stencil-mask": lambda: {
+                "Mask": pdf.make_stream(b"\0" * (200 * 200 // 8), ImageMask=True, **fields)
+            },
+            "color-key-mask": lambda: {"Mask": pikepdf.Array([0, 10, 0, 10, 0, 10])},
+            "decode": lambda: {"Decode": pikepdf.Array([1, 0, 1, 0, 1, 0])},
+        }[kind]()
         image = pdf.make_stream(
-            _grained_ramp(3).tobytes(), ColorSpace=pikepdf.Name.DeviceRGB, SMask=mask, **fields
+            _grained_ramp(3).tobytes(),
+            ColorSpace=pikepdf.Name.DeviceRGB,
+            BitsPerComponent=8,
+            **extra,
+            **fields,
         )
         pdf.pages[0].Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
         pdf.pages[0].Contents = pdf.make_stream(b"q 400 0 0 400 0 0 cm /Im0 Do Q")
@@ -294,7 +313,91 @@ def test_compress_keeps_masked_images(tmp_path: Path) -> None:
 
     assert result.pages_affected == 0
     with pikepdf.open(tmp_path / "out.pdf") as pdf:
-        assert "/SMask" in pdf.pages[0].Resources.XObject.Im0
+        assert f"/{next(iter(extra))}" in pdf.pages[0].Resources.XObject.Im0
+
+
+def test_compress_keeps_stencil_images(tmp_path: Path) -> None:
+    source = _pdf_with_image(
+        tmp_path / "in.pdf",
+        data=bytes(range(256)) * (256 * 256 // 8 // 256),
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Image,
+        Width=256,
+        Height=256,
+        ImageMask=True,
+    )
+
+    result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf", image_dpi=600)
+
+    assert result.pages_affected == 0
+    with pikepdf.open(tmp_path / "out.pdf") as pdf:
+        assert pdf.pages[0].Resources.XObject.Im0.ImageMask is True
+
+
+def test_compress_keeps_image_saving_under_a_tenth(tmp_path: Path) -> None:
+    import io
+
+    from PIL import Image
+
+    noise = np.random.default_rng(0).integers(0, 256, (200, 200, 3)).astype(np.uint8)
+    jpeg = io.BytesIO()
+    Image.fromarray(noise).save(jpeg, "JPEG", quality=60, optimize=True)
+    source = _pdf_with_image(
+        tmp_path / "in.pdf",
+        data=jpeg.getvalue(),
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Image,
+        Width=200,
+        Height=200,
+        ColorSpace=pikepdf.Name.DeviceRGB,
+        BitsPerComponent=8,
+        Filter=pikepdf.Name.DCTDecode,
+    )
+    reencoded = len(pdf_operations._encode_pdf_image_as_jpeg(Image.open(jpeg), 60))
+    assert 0.9 <= reencoded / len(jpeg.getvalue()) < 1
+
+    result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf", image_quality=60)
+
+    assert result.pages_affected == 0
+    with pikepdf.open(tmp_path / "out.pdf") as pdf:
+        assert pdf.pages[0].Resources.XObject.Im0.read_raw_bytes() == jpeg.getvalue()
+
+
+def test_delete_every_page_is_refused(tmp_path: Path) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+
+    result = pdf_operations.delete_pages(source, tmp_path / "out.pdf", [1, 2])
+
+    assert not result.success
+    assert not (tmp_path / "out.pdf").exists()
+
+
+@pytest.mark.parametrize(
+    ("split", "limit"),
+    [
+        (pdf_operations.split_by_pages, 0),
+        (pdf_operations.split_by_pages, -1),
+        (pdf_operations.split_by_size, 0),
+        (pdf_operations.split_by_size, -1.5),
+    ],
+)
+def test_split_refuses_a_limit_below_one_part(tmp_path: Path, split, limit) -> None:
+    source = _create_test_pdf(str(tmp_path / "in.pdf"), 2)
+    output_dir = tmp_path / "parts"
+
+    with pytest.raises(ValueError, match="must be"):
+        split(source, output_dir, limit)
+
+    assert not output_dir.exists()
+
+
+def test_merge_without_readable_input_is_refused(tmp_path: Path) -> None:
+    result = pdf_operations.merge_pdfs(
+        [tmp_path / "missing.pdf", tmp_path / "gone.pdf"], tmp_path / "merged.pdf"
+    )
+
+    assert not result.success
+    assert not (tmp_path / "merged.pdf").exists()
 
 
 def test_compress_skips_flate_bombs(tmp_path: Path) -> None:

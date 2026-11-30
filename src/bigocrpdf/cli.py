@@ -1,14 +1,16 @@
 """BigOcrPdf CLI entry point."""
 
+import argparse
 import logging
 import signal
 import sys
+from pathlib import Path
 
 from bigocrpdf import set_process_environment
 from bigocrpdf.cli_editor_commands import _cmd_edit
 from bigocrpdf.cli_export_commands import _cmd_export_md, _cmd_export_odf, _cmd_export_txt
 from bigocrpdf.cli_ocr_commands import _cmd_ocr
-from bigocrpdf.cli_parser import _parse_page_list, _parse_ranges, build_parser
+from bigocrpdf.cli_parser import _parse_page_list, _parse_ranges, build_parser, check_arguments
 from bigocrpdf.cli_pdf_commands import (
     _cmd_compress,
     _cmd_delete,
@@ -20,6 +22,8 @@ from bigocrpdf.cli_pdf_commands import (
     _cmd_rotate,
     _cmd_split,
 )
+from bigocrpdf.config import LOGGER_NAME
+from bigocrpdf.utils.i18n import _
 
 __all__ = ["_parse_page_list", "_parse_ranges", "build_parser", "main"]
 
@@ -36,6 +40,12 @@ def _setup_environment() -> None:
     setup_i18n()
 
 
+def _input_files(args: argparse.Namespace) -> list[Path]:
+    """The files the command reads, each of which must exist."""
+    named = [getattr(args, option, None) for option in ("input", "insert_from", "from_json")]
+    return [*(path for path in named if path is not None), *getattr(args, "inputs", [])]
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     set_process_environment()
@@ -50,17 +60,26 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
 
-    level = logging.DEBUG if args.verbose else logging.INFO
+    try:
+        check_arguments(args)
+    except ValueError as error:
+        parser.error(str(error))
+
+    # Other libraries log at WARNING unless --verbose; this program's own
+    # progress shows at INFO.
     logging.basicConfig(
-        level=level,
+        level=logging.DEBUG if args.verbose else logging.WARNING,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
         datefmt="%H:%M:%S",
         force=True,
     )
+    for name in ("bigocrpdf", LOGGER_NAME):
+        logging.getLogger(name).setLevel(logging.DEBUG if args.verbose else logging.INFO)
     logger = logging.getLogger("bigocrpdf.cli")
 
-    if hasattr(args, "input") and args.input and not args.input.exists():
-        print(f"Error: {args.input} not found", file=sys.stderr)
+    missing = next((path for path in _input_files(args) if not path.exists()), None)
+    if missing is not None:
+        print(_("Error: {path} not found").format(path=missing), file=sys.stderr)
         return 1
 
     handlers = {
@@ -86,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
             return handler(args, logger)
         except Exception as e:
             logger.debug("Command failed", exc_info=True)
-            print(f"Error: {e}", file=sys.stderr)
+            print(_("Error: {message}").format(message=e), file=sys.stderr)
             return 1
 
     parser.print_help()

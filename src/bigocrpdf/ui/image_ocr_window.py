@@ -28,6 +28,7 @@ from bigocrpdf.ui.widgets import (
     failure_details,
     get_default_clipboard,
     offers_copied_files,
+    paste_into_focused_text,
     read_copied_files,
 )
 from bigocrpdf.utils.a11y import set_a11y_label
@@ -190,7 +191,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         self.add_action(cancel_action)
 
         paste_action = Gio.SimpleAction.new("paste-clipboard", None)
-        paste_action.connect("activate", lambda *_args: self.paste_from_clipboard())
+        paste_action.connect("activate", self._on_paste_action)
         paste_action.set_enabled(self.ocr_dependency.is_available)
         self.add_action(paste_action)
 
@@ -331,6 +332,10 @@ class ImageOcrWindow(Adw.ApplicationWindow):
             else:
                 self._toast_overlay.add_toast(Adw.Toast(title=_("Unsupported file format")))
         return False
+
+    def _on_paste_action(self, *_args: object) -> None:
+        if not paste_into_focused_text(self):
+            self.paste_from_clipboard()
 
     def paste_from_clipboard(self) -> None:
         """Paste image from clipboard (Ctrl+V)."""

@@ -440,6 +440,35 @@ class TestEditorWindowLogic(unittest.TestCase):
 
         self.assertEqual(folder, scans)
 
+    def test_document_built_from_an_image_is_named_after_the_image(self):
+        with (
+            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_ui"),
+            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_actions"),
+            patch(
+                "bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_keyboard_shortcuts"
+            ),
+            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._setup_drag_drop"),
+            patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow._load_document"),
+            patch.object(PDFEditorWindow, "set_title", create=True) as set_title,
+        ):
+            window = PDFEditorWindow(
+                self.mock_app,
+                "/tmp/session/bigocr_images_5e_89wst.pdf",
+                standalone=True,
+                source_path="/home/person/scans/receipt.jpg",
+            )
+        window._saving = False
+        window._document = PDFDocument(path=window._pdf_path, total_pages=1)
+
+        with (
+            patch("bigocrpdf.ui.pdf_editor.editor_window.Gtk.FileDialog") as file_dialog,
+            patch("bigocrpdf.ui.pdf_editor.editor_window.Gio.File.new_for_path"),
+        ):
+            window._save_as(close_after=False)
+
+        set_title.assert_called_once_with("PDF Editor - receipt.jpg")
+        file_dialog.return_value.set_initial_name.assert_called_once_with("receipt-edited.pdf")
+
     def test_opened_pdf_saves_beside_itself(self):
         scans = self._folders()
 
@@ -459,6 +488,58 @@ class TestEditorWindowLogic(unittest.TestCase):
                 window._apply_and_close.assert_called_once_with()
                 window._save_as.assert_not_called()
             window._close_window.assert_not_called()
+
+    def _answered_close_question(self, response):
+        """Answer the unsaved-changes question raised by a close the application
+        asked for, and return what the application asked to run afterwards."""
+        window = PDFEditorWindow.__new__(PDFEditorWindow)
+        window._document = PDFDocument(path="test.pdf", total_pages=1)
+        window._document.modified = True
+        window._close_prepared = True
+        window._on_close_callback = None
+        window.close = MagicMock()
+        resume_quit = MagicMock()
+        window.run_after_close(resume_quit)
+
+        with patch(
+            "bigocrpdf.ui.pdf_editor.editor_window.GLib.idle_add",
+            side_effect=lambda callback: callback(),
+        ):
+            PDFEditorWindow._on_save_dialog_response(window, MagicMock(), response)
+            # The person closes the editor again later, without any question.
+            window._close_window()
+        return resume_quit
+
+    def test_discarding_changes_resumes_the_quit_that_asked(self):
+        self._answered_close_question("discard").assert_called_once_with()
+
+    def test_keeping_the_editor_open_forgets_the_quit(self):
+        self._answered_close_question("close").assert_not_called()
+
+    def test_document_without_included_page_is_not_saved(self):
+        for save_in_place, standalone in ((True, False), (False, False), (False, True)):
+            window = PDFEditorWindow.__new__(PDFEditorWindow)
+            window._document = PDFDocument(path="test.pdf", total_pages=2)
+            for page in window._document.pages:
+                page.included_for_ocr = False
+            window._saving = False
+            window._save_in_place = save_in_place
+            window._pdf_path = "test.pdf"
+            window._on_save_callback = MagicMock()
+            window._publish = MagicMock()
+            window._deliver = MagicMock()
+            window._show_error = MagicMock()
+
+            with patch("bigocrpdf.ui.pdf_editor.editor_window.Gtk.FileDialog") as file_dialog:
+                if standalone:
+                    window._save_as(close_after=False)
+                else:
+                    window._apply_and_close()
+
+            window._publish.assert_not_called()
+            window._deliver.assert_not_called()
+            file_dialog.assert_not_called()
+            window._show_error.assert_called_once()
 
     def test_undo_stack_ignores_consecutive_duplicate_snapshots(self):
         window = PDFEditorWindow.__new__(PDFEditorWindow)

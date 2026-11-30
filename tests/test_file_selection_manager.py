@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 
 from gi.repository import Gio, GLib, Gtk
 
+from bigocrpdf.ui.dialogs_manager import DialogsManager
 from bigocrpdf.ui.file_selection_manager import FileSelectionManager
 
 
@@ -105,34 +106,42 @@ def test_remote_destination_is_rejected() -> None:
     _ui(manager).show_toast.assert_called_once_with("Remote locations are not supported")
 
 
-def test_single_converted_image_publishes_its_original_path() -> None:
+def _manager_queueing_into(settings: MagicMock) -> FileSelectionManager:
+    ui = MagicMock()
+    ui.dialogs_manager = DialogsManager(MagicMock(), settings, ui.show_toast)
+    return FileSelectionManager(MagicMock(), settings, ui)
+
+
+def test_single_converted_image_publishes_its_original_path(finish_image_conversions) -> None:
     settings = MagicMock()
     settings.add_files.return_value = 0
     settings._add_generated_file.return_value = True
-    manager = FileSelectionManager(MagicMock(), settings, MagicMock())
+    manager = _manager_queueing_into(settings)
 
     with patch(
-        "bigocrpdf.ui.file_selection_manager.images_to_pdf",
+        "bigocrpdf.ui.dialogs_manager.images_to_pdf",
         return_value="/tmp/generated.pdf",
     ):
-        manager._add_files_to_settings(["source.png"])
+        manager.add_files(["source.png"])
+        finish_image_conversions()
 
     settings._add_generated_file.assert_called_once_with("/tmp/generated.pdf", "source.png")
     _ui(manager).update_file_info.assert_called_once_with()
 
 
-def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path) -> None:
+def test_failed_image_conversion_keeps_added_pdfs(tmp_path: Path, finish_image_conversions) -> None:
     settings = MagicMock()
     settings.add_files.return_value = 1
-    manager = FileSelectionManager(MagicMock(), settings, MagicMock())
+    manager = _manager_queueing_into(settings)
     image = tmp_path / "source.png"
     pdf = tmp_path / "document.pdf"
 
     with patch(
-        "bigocrpdf.ui.file_selection_manager.images_to_pdf",
+        "bigocrpdf.ui.dialogs_manager.images_to_pdf",
         side_effect=RuntimeError("conversion failed"),
     ):
-        manager._add_files_to_settings([str(pdf), str(image)])
+        manager.add_files([str(pdf), str(image)])
+        finish_image_conversions()
 
     settings.add_files.assert_called_once_with([str(pdf)])
     _ui(manager).update_file_info.assert_called_once_with()

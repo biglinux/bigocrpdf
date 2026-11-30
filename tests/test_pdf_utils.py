@@ -2,8 +2,12 @@
 
 import os
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
+import time
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -20,6 +24,7 @@ from bigocrpdf.utils.pdf_utils import (
     is_jpeg,
     is_regular_file,
     open_jpeg_within,
+    rgb_image,
     run_confined,
     sandbox_state,
 )
@@ -79,7 +84,7 @@ def test_images_to_pdf_removes_owned_output_when_save_fails(tmp_path) -> None:
 
     with (
         patch("bigocrpdf.utils.temp_manager.mkstemp", side_effect=create_temp),
-        patch.object(pikepdf.Pdf, "save", side_effect=OSError("disk write failed")),
+        patch.object(pikepdf.Job, "run", side_effect=OSError("disk write failed")),
         pytest.raises(RuntimeError, match="Failed to create PDF"),
     ):
         images_to_pdf([str(image_path)])
@@ -101,6 +106,59 @@ def test_images_to_pdf_writes_page_per_image(tmp_path) -> None:
         assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(30, 40), (50, 20)]
 
 
+def _page_gray(pdf_path) -> list[list[int]]:
+    """The gray samples of the only image on the first page, row by row."""
+    with pikepdf.open(pdf_path) as pdf:
+        [raw] = pdf.pages[0].get_images().values()
+        with pikepdf.PdfImage(raw).as_pil_image() as page_image, page_image.convert("L") as gray:
+            return [[gray.getpixel((x, y)) for x in range(gray.width)] for y in range(gray.height)]
+
+
+def test_images_to_pdf_scales_16_bit_gray(tmp_path) -> None:
+    import numpy as np
+
+    scan = tmp_path / "scan16.png"
+    ramp = np.repeat(np.linspace(0, 65535, 64).astype(np.uint16)[None, :], 16, axis=0)
+    Image.fromarray(ramp).save(scan)
+    output = tmp_path / "scan.pdf"
+
+    images_to_pdf([str(scan)], str(output))
+
+    expected = [round(value * 255 / 65535) for value in ramp[0].tolist()]
+    # Pillow stores RGB pages as JPEG, which moves samples a little.
+    first_row = _page_gray(output)[0]
+    assert max(abs(a - b) for a, b in zip(first_row, expected, strict=True)) <= 8
+
+
+def test_images_to_pdf_composites_transparency_on_white(tmp_path) -> None:
+    overlay = tmp_path / "overlay.png"
+    Image.new("RGBA", (16, 16), (255, 0, 0, 0)).save(overlay)
+    output = tmp_path / "overlay.pdf"
+
+    images_to_pdf([str(overlay)], str(output))
+
+    assert min(min(row) for row in _page_gray(output)) >= 250
+
+
+@pytest.mark.parametrize(
+    ("mode", "samples", "expected"),
+    [
+        ("I;16", [0, 32896, 65535], [0, 128, 255]),
+        ("I", [-5, 32896, 70000], [0, 128, 255]),
+        ("F", [-0.5, 0.5, 2.0], [0, 128, 255]),
+    ],
+)
+def test_rgb_image_scales_wide_gray(mode, samples, expected) -> None:
+    import numpy as np
+
+    dtype = {"I;16": np.uint16, "I": np.int32, "F": np.float32}[mode]
+    with Image.fromarray(np.array([samples], dtype=dtype)) as wide:
+        assert wide.mode == mode
+        with rgb_image(wide) as rgb:
+            assert rgb.mode == "RGB"
+            assert [rgb.getpixel((x, 0)) for x in range(3)] == [(v, v, v) for v in expected]
+
+
 def test_unreadable_image_fails_merge(tmp_path) -> None:
     valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
     Image.new("RGB", (10, 10), "white").save(valid)
@@ -111,6 +169,36 @@ def test_unreadable_image_fails_merge(tmp_path) -> None:
         images_to_pdf([str(valid), str(garbage)], str(output))
 
     assert not output.exists()
+
+
+def test_images_to_pdf_writes_every_tiff_page(tmp_path) -> None:
+    batch, photo = tmp_path / "batch.tiff", tmp_path / "photo.png"
+    Image.new("L", (40, 60), 255).save(
+        batch, save_all=True, append_images=[Image.new("1", (50, 30))]
+    )
+    Image.new("RGB", (20, 10), "white").save(photo)
+    output = tmp_path / "merged.pdf"
+
+    images_to_pdf([str(batch), str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(40, 60), (50, 30), (20, 10)]
+
+
+def test_images_to_pdf_reduces_jpeg_over_limit(tmp_path, monkeypatch) -> None:
+    # A model of a 200 MP phone photo against the 128 MP OCR limit, which is
+    # also past Pillow's decompression-bomb refusal (twice MAX_IMAGE_PIXELS).
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1_000)
+    monkeypatch.setattr("bigocrpdf.services.ocr.config.DEFAULT_MAX_IMAGE_MEGAPIXELS", 0.001)
+    photo = tmp_path / "phone.jpg"
+    Image.new("RGB", (100, 80), "white").save(photo)
+    output = tmp_path / "merged.pdf"
+
+    images_to_pdf([str(photo)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
+        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(25, 20)]
 
 
 class TestIsImageFile:
@@ -262,6 +350,60 @@ def test_sandbox_has_no_network() -> None:
     interfaces = _run(confined(["cat", "/proc/self/net/dev"])).stdout.splitlines()[2:]
 
     assert [line.split(":")[0].strip() for line in interfaces] == ["lo"]
+
+
+@needs_sandbox
+def test_sandbox_environment_holds_only_its_own(monkeypatch) -> None:
+    monkeypatch.setenv("BIGOCRPDF_CANARY", "leaked")
+
+    listed = _run(confined(["env"])).stdout.splitlines()
+
+    names = {line.partition("=")[0] for line in listed}
+    assert names <= {"LANG", "HOME", "PWD", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"}
+    assert "LANG=C.UTF-8" in listed
+
+
+@needs_sandbox
+def test_sandbox_dies_with_its_parent() -> None:
+    """A confined tool never outlives the process that started it."""
+    script = (
+        "import subprocess, time\n"
+        "from bigocrpdf.utils.pdf_utils import confined\n"
+        "tool = subprocess.Popen(confined(['sh', '-c', 'echo running; exec sleep 60']))\n"
+        "print(tool.pid, flush=True)\n"
+        "time.sleep(60)\n"
+    )
+    parent = subprocess.Popen(
+        [sys.executable, "-c", script],
+        stdout=subprocess.PIPE,
+        text=True,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
+    )
+    with parent:
+        try:
+            # bwrap arms its parent-death signal during setup, before the tool runs.
+            lines = {parent.stdout.readline().strip() for _ in range(2)}
+            assert "running" in lines
+            bwrap_pid = int((lines - {"running"}).pop())
+            bwrap_exe = os.readlink(f"/proc/{bwrap_pid}/exe")
+        finally:
+            parent.kill()
+
+    deadline = time.monotonic() + 5
+    while os.path.exists(f"/proc/{bwrap_pid}") and time.monotonic() < deadline:
+        time.sleep(0.05)
+    survived = os.path.exists(f"/proc/{bwrap_pid}")
+    if survived and os.readlink(f"/proc/{bwrap_pid}/exe") == bwrap_exe:
+        os.kill(bwrap_pid, signal.SIGKILL)
+    assert not survived
+
+
+def test_flatpak_runs_tools_as_given(monkeypatch) -> None:
+    monkeypatch.setenv("FLATPAK_ID", "org.biglinux.bigocrpdf")
+    monkeypatch.setattr(pdf_utils, "_sandbox", None)
+
+    assert sandbox_state() == (None, "none (flatpak)")
+    assert confined(["pdfinfo", "/x.pdf"], read=["/x.pdf"]) == ["pdfinfo", "/x.pdf"]
 
 
 def test_missing_bwrap_runs_tools_as_given(monkeypatch) -> None:

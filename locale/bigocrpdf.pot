@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 09:36-0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -69,13 +69,6 @@ msgstr[1] ""
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] ""
@@ -103,6 +96,11 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Close"
+msgstr ""
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
 msgstr ""
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
@@ -182,6 +180,101 @@ msgstr ""
 
 #: src/bigocrpdf/application.py
 msgid "Powered by"
+msgstr ""
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr ""
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr ""
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr ""
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr ""
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be greater than 0"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
 msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
@@ -502,6 +595,69 @@ msgstr ""
 
 #: src/bigocrpdf/cli_parser.py
 msgid "PDF file to edit"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Error: specify --pages, --size, or --ranges"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr ""
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
 msgstr ""
 
 #: src/bigocrpdf/config.py
@@ -1046,7 +1202,15 @@ msgid "Remote locations are not supported"
 msgstr ""
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "File Already Exists"
+msgstr ""
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr ""
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_options_controller.py
@@ -1054,6 +1218,10 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Cancel"
+msgstr ""
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
 msgstr ""
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
@@ -1209,14 +1377,6 @@ msgid "Selected: {count}"
 msgstr ""
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] ""
-msgstr[1] ""
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
 msgid "Open the processed file"
 msgstr ""
 
@@ -1321,12 +1481,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr ""
+#, python-brace-format
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #: src/bigocrpdf/ui/file_selection_manager.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/window_controller.py
 msgid "Error adding files"
 msgstr ""
 
@@ -1341,23 +1503,6 @@ msgstr ""
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
 msgstr ""
 
 #: src/bigocrpdf/ui/file_save_controller.py
@@ -1569,7 +1714,8 @@ msgstr ""
 msgid "Could not copy text to the clipboard"
 msgstr ""
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr ""
 
@@ -1919,6 +2065,10 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail_export.py
 #, python-brace-format
 msgid "Saved: {}"
+msgstr ""
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
 msgstr ""
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
@@ -3056,11 +3206,6 @@ msgstr ""
 
 #: src/bigocrpdf/ui/widgets.py
 msgid "The OCR engine could not be loaded."
-msgstr ""
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
-msgid "Could not open {name}: {error}"
 msgstr ""
 
 #: src/bigocrpdf/ui/widgets.py

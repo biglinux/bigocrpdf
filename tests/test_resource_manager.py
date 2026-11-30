@@ -248,3 +248,15 @@ class TestPdfResourceLimits:
     def test_pdf_render_budget_rejects_invalid_page_number(self, tmp_path):
         with pytest.raises(ValueError, match="Invalid PDF page number"):
             select_pdf_page_render_dpi(tmp_path / "unused.pdf", 0, 300, 45)
+
+    @pytest.mark.parametrize("user_unit", [0, -10])
+    def test_pdf_render_budget_rejects_invalid_user_unit(self, tmp_path, user_unit):
+        import pikepdf
+
+        pdf_path = tmp_path / "bad-user-unit.pdf"
+        with pikepdf.Pdf.new() as pdf:
+            pdf.add_blank_page(page_size=(612, 792))["/UserUnit"] = user_unit
+            pdf.save(pdf_path)
+
+        with pytest.raises(ValueError, match="UserUnit"):
+            select_pdf_page_render_dpi(pdf_path, 1, 300, 45)

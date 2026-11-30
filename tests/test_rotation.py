@@ -13,6 +13,7 @@ from bigocrpdf.services.ocr import page_worker, preprocess_orientation
 from bigocrpdf.services.ocr.rotation import (
     PageRotation,
     apply_editor_modifications,
+    extract_page_rotations,
 )
 
 
@@ -180,3 +181,16 @@ class TestApplyEditorModifications(unittest.TestCase):
         self.assertEqual(result[1].editor_rotation, 0)
         self.assertEqual(result[2].editor_rotation, 270)
         self.assertTrue(result[2].deleted)
+
+
+@pytest.mark.parametrize("user_unit", [0, -2])
+def test_invalid_user_unit_is_refused(tmp_path, user_unit) -> None:
+    import pikepdf
+
+    pdf_path = tmp_path / "bad-user-unit.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page(page_size=(612, 792))["/UserUnit"] = user_unit
+        pdf.save(pdf_path)
+
+    with pytest.raises(ValueError, match="UserUnit"):
+        extract_page_rotations(pdf_path)

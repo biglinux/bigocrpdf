@@ -281,7 +281,7 @@ def _compress(
     document.pages[0].thumbnail_pixbuf = object()
     pages_at_start = [dataclasses.replace(page, thumbnail_pixbuf=None) for page in document.pages]
     owner = _owner(document)
-    owner._pdf_path = "source.pdf"
+    owner._display_path = "source.pdf"
     owner._default_save_dir = MagicMock(return_value="/output")
     owner._show_busy = MagicMock()
     owner._end_busy = MagicMock()

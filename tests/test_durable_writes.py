@@ -122,6 +122,57 @@ def test_atomic_copy_failure_preserves_existing_target(tmp_path: Path) -> None:
     ]
 
 
+def test_atomic_copy_refuses_device_source(tmp_path: Path) -> None:
+    target = tmp_path / "target.pdf"
+    target.write_bytes(b"original payload")
+
+    with pytest.raises(ValueError, match="not a regular file"):
+        copy_file_atomically(os.devnull, target, overwrite=True)
+
+    assert target.read_bytes() == b"original payload"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["target.pdf"]
+
+
+def test_atomic_copy_refuses_fifo_without_blocking(tmp_path: Path) -> None:
+    import threading
+
+    fifo = tmp_path / "source.pdf"
+    os.mkfifo(fifo)
+    target = tmp_path / "target.pdf"
+    outcome: list[BaseException] = []
+
+    def copy() -> None:
+        try:
+            copy_file_atomically(fifo, target, overwrite=True)
+        except BaseException as error:  # noqa: BLE001  # the test inspects what the copy raised
+            outcome.append(error)
+
+    worker = threading.Thread(target=copy, daemon=True)
+    worker.start()
+    worker.join(5)
+
+    assert not worker.is_alive(), "opening a FIFO with no writer blocked the copy"
+    assert isinstance(outcome[0], ValueError)
+    assert not target.exists()
+
+
+def test_state_read_refuses_fifo_with_content(tmp_path: Path) -> None:
+    fifo = tmp_path / "state.json"
+    os.mkfifo(fifo)
+    writer = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)
+    try:
+        os.write(writer, b'{"planted": true}')
+        with pytest.raises(OSError, match="Not a regular file"):
+            durable_writes.read_regular_file_bytes(fifo)
+    finally:
+        os.close(writer)
+
+
+def test_state_read_refuses_device() -> None:
+    with pytest.raises(OSError, match="Not a regular file"):
+        durable_writes.read_regular_file_bytes(os.devnull)
+
+
 @pytest.mark.parametrize(
     ("overwrite", "source_mode", "existing_mode"),
     (
@@ -307,6 +358,27 @@ def test_no_replace_install_falls_back_where_rename_flags_are_unsupported(
     assert taken.read_text(encoding="utf-8") == "existing"
     assert (tmp_path / "free.pdf").read_text(encoding="utf-8") == "new"
     assert not source.exists()
+
+
+def test_linkless_no_replace_keeps_existing_target(tmp_path: Path) -> None:
+    source = tmp_path / ".staged"
+    source.write_text("new", encoding="utf-8")
+    taken = tmp_path / "taken.pdf"
+    taken.write_text("existing", encoding="utf-8")
+
+    with (
+        patch.object(
+            durable_writes,
+            "_rename_without_replacement",
+            side_effect=OSError(errno.EINVAL, "unsupported"),
+        ),
+        patch.object(durable_writes.os, "link", side_effect=OSError(errno.EPERM, "no links")),
+        pytest.raises(FileExistsError),
+    ):
+        publish_file_exclusively(source, taken)
+
+    assert taken.read_text(encoding="utf-8") == "existing"
+    assert source.read_text(encoding="utf-8") == "new"
 
 
 def test_no_replace_install_works_without_hard_links(tmp_path: Path) -> None:

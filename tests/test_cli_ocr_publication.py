@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import pikepdf
 import pytest
@@ -303,7 +303,7 @@ def test_load_dewarp_image_closes_pillow_image(monkeypatch, tmp_path: Path) -> N
     image = FakeImage()
     monkeypatch.setattr("PIL.Image.open", lambda _path, **_kwargs: image)
 
-    result = _load_dewarp_image(tmp_path / "page.png", 1, [], _logger())
+    result = _load_dewarp_image(tmp_path / "page.png", 1, 0, _logger())
 
     assert result.shape == (3, 4, 3)
     assert image.closed is True
@@ -467,15 +467,19 @@ def test_sidecar_json_failure_does_not_fail_a_finished_ocr(tmp_path: Path, caplo
     assert not ocr_document_json_path(published).exists()
 
 
-def test_cli_warns_of_unread_pages(tmp_path: Path) -> None:
+def test_cli_warns_of_unread_pages_and_output_notes(tmp_path: Path) -> None:
     source = tmp_path / "source.pdf"
     _write_pdf(source, pages=3)
     output = tmp_path / "output.pdf"
+    note = "Saved as a regular PDF: PDF/A conversion failed"
 
     def process(_source, staged, progress_callback):
         _write_pdf(Path(staged), pages=3)
         return ProcessingStats(
-            pages_total=3, pages_processed=3, failed_pages={2: "image stream is corrupt"}
+            pages_total=3,
+            pages_processed=3,
+            failed_pages={2: "image stream is corrupt"},
+            output_notes=[note],
         )
 
     logger = logging.Logger("test")  # noqa: LOG001  # isolated: reaches no root handler
@@ -490,7 +494,10 @@ def test_cli_warns_of_unread_pages(tmp_path: Path) -> None:
 
     assert result == 0
     assert _pdf_page_count(output) == 3
-    warning.assert_called_once_with("Page 2 could not be read: image stream is corrupt")
+    assert warning.call_args_list == [
+        call("Page 2 could not be read: image stream is corrupt"),
+        call(note),
+    ]
 
 
 def test_dewarp_only_fails_without_images(tmp_path: Path) -> None:
@@ -519,6 +526,45 @@ def test_dewarp_only_fails_without_images(tmp_path: Path) -> None:
     assert result == 1
     assert list((tmp_path / "tmp").iterdir()) == []
     warning.assert_called_once_with("Page 1 could not be read: the page could not be rendered")
+
+
+@pytest.mark.parametrize(("rendered", "saved_shape"), [(False, (4, 2, 3)), (True, (2, 4, 3))])
+def test_dewarp_only_turns_by_rotate_only_pages_not_rendered_upright(
+    tmp_path: Path, rendered: bool, saved_shape: tuple[int, int, int]
+) -> None:
+    import cv2
+    import pikepdf
+    from PIL import Image
+
+    from bigocrpdf.cli_ocr_commands import _run_dewarp_only
+    from bigocrpdf.services.ocr.pdf_extractor import Extraction
+
+    source = tmp_path / "source.pdf"
+    _write_pdf(source, pages=1)
+    with pikepdf.open(source, allow_overwriting_input=True) as pdf:
+        pdf.pages[0].Rotate = 90
+        pdf.save(source)
+    page_image = tmp_path / "page_1.png"
+    Image.new("RGB", (4, 2)).save(page_image)
+    extraction = Extraction(images=[page_image], rendered_pages={1} if rendered else set())
+    save_dir = tmp_path / "saved"
+    args = argparse.Namespace(input=source, save_preprocessed=save_dir)
+
+    with (
+        patch(
+            "bigocrpdf.services.ocr.pdf_extractor.PDFImageExtractor.extract",
+            return_value=extraction,
+        ),
+        patch("bigocrpdf.services.ocr.ppocr_native.Detector"),
+        patch(
+            "bigocrpdf.services.ocr.preprocessor.ImagePreprocessor",
+            return_value=SimpleNamespace(process=lambda image: image),
+        ),
+    ):
+        result = _run_dewarp_only(args, OCRConfig(), None, _logger())
+
+    assert result == 0
+    assert cv2.imread(str(save_dir / "page_01_original.png")).shape == saved_shape
 
 
 def _descendants(pid: int) -> dict[int, str]:

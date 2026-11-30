@@ -1,4 +1,4 @@
-"""Confirmed settings reset while preserving the active file queue."""
+"""Confirmed reset of every setting to its default."""
 
 from collections.abc import Callable
 from typing import TYPE_CHECKING
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 
 class SettingsResetController:
-    """Own the reset confirmation and queue-preserving transaction."""
+    """Own the reset confirmation and its report."""
 
     def __init__(
         self,
@@ -49,14 +49,9 @@ class SettingsResetController:
         dialog.present(self._parent)
 
     def _on_response(self, _dialog: Adw.AlertDialog, response: str) -> None:
-        """Restore defaults while retaining the current queue state."""
+        """Restore defaults; the settings owner keeps the queue and run state."""
         if response != "reset":
             return
-
-        selected_files = list(self._settings.selected_files)
-        original_paths = dict(self._settings.original_file_paths)
-        page_ranges = dict(self._settings.page_ranges)
-        file_modifications = dict(self._settings.file_modifications)
 
         try:
             self._settings.reset_to_defaults()
@@ -65,10 +60,6 @@ class SettingsResetController:
             self._show_toast(_("Error saving settings: {0}").format(describe_error(error)))
             return
         finally:
-            self._settings.selected_files = selected_files
-            self._settings.original_file_paths = original_paths
-            self._settings.page_ranges = page_ranges
-            self._settings.file_modifications = file_modifications
             self._sync_ui_to_settings()
 
         logger.info("Settings reset to defaults via menu")
