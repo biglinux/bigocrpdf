@@ -7,6 +7,7 @@ import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pikepdf
 import pytest
 from PIL import Image
 
@@ -78,13 +79,38 @@ def test_images_to_pdf_removes_owned_output_when_save_fails(tmp_path) -> None:
 
     with (
         patch("bigocrpdf.utils.temp_manager.mkstemp", side_effect=create_temp),
-        patch.object(Image.Image, "save", side_effect=OSError("disk write failed")),
+        patch.object(pikepdf.Pdf, "save", side_effect=OSError("disk write failed")),
         pytest.raises(RuntimeError, match="Failed to create PDF"),
     ):
         images_to_pdf([str(image_path)])
 
     assert generated_path
     assert not os.path.exists(generated_path)
+
+
+def test_images_to_pdf_writes_page_per_image(tmp_path) -> None:
+    portrait, landscape = tmp_path / "portrait.png", tmp_path / "landscape.jpg"
+    Image.new("LA", (30, 40)).save(portrait)
+    Image.new("RGB", (50, 20), "white").save(landscape)
+    output = tmp_path / "merged.pdf"
+
+    images_to_pdf([str(portrait), str(landscape)], str(output))
+
+    with pikepdf.open(output) as pdf:
+        # One pixel per point: Pillow writes PDF pages at 72 dpi.
+        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(30, 40), (50, 20)]
+
+
+def test_unreadable_image_fails_merge(tmp_path) -> None:
+    valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
+    Image.new("RGB", (10, 10), "white").save(valid)
+    garbage.write_bytes(b"not an image")
+    output = tmp_path / "merged.pdf"
+
+    with pytest.raises(ValueError, match=r"garbage\.png"):
+        images_to_pdf([str(valid), str(garbage)], str(output))
+
+    assert not output.exists()
 
 
 class TestIsImageFile:

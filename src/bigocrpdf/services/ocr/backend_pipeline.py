@@ -37,18 +37,39 @@ from bigocrpdf.services.ocr.rotation import (
 from bigocrpdf.services.pdf_operations import page_groups_within_size
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.temp_manager import staging_directory
+from bigocrpdf.utils.temp_manager import reserve_output_pdf, staging_directory
+
+# Catalog entries that address the source's pages, by reference or by index,
+# and the tagged-PDF claim, which needs the page-bound structure tree.
+_PAGE_BOUND_CATALOG_KEYS = frozenset(
+    {
+        "/Type",
+        "/Pages",
+        "/Outlines",
+        "/Names",
+        "/Dests",
+        "/OpenAction",
+        "/PageLabels",
+        "/Threads",
+        "/AcroForm",
+        "/StructTreeRoot",
+        "/MarkInfo",
+    }
+)
 
 
-def _reserve_output_pdf(output_dir: Path, role: str) -> Path:
-    """Reserve a private, unpredictable PDF path on the output filesystem."""
-    descriptor, path = tempfile.mkstemp(
-        prefix=f".bigocr_{role}_",
-        suffix=".pdf",
-        dir=output_dir,
+def _copy_document_properties(source: pikepdf.Pdf, part: pikepdf.Pdf) -> None:
+    """Give a split part the source's info and every catalog entry not bound to its pages.
+
+    Those carry the PDF/A claim (XMP), output intents, optional content,
+    language and viewer settings.
+    """
+    shared = pikepdf.Dictionary(
+        {key: value for key, value in source.Root.items() if key not in _PAGE_BOUND_CATALOG_KEYS}
     )
-    os.close(descriptor)
-    return Path(path)
+    for key, value in part.copy_foreign(source.make_indirect(shared)).items():
+        part.Root[key] = value
+    part.trailer.Info = part.copy_foreign(source.make_indirect(source.docinfo))
 
 
 class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, MixedContentMixin):
@@ -99,8 +120,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             worker_scratch_dir = Path(images_temp_dir.name) / "page_workers"
             worker_scratch_dir.mkdir()
 
-            merged_pdf = _reserve_output_pdf(output_dir, "processing")
-            text_layer_pdf = _reserve_output_pdf(output_dir, "textlayer")
+            merged_pdf = reserve_output_pdf(output_dir, "processing")
+            text_layer_pdf = reserve_output_pdf(output_dir, "textlayer")
 
             # Phase 1: Analyze PDF metadata
             ctx = self._analyze_pdf_metadata(input_pdf, stats, progress_callback)
@@ -130,7 +151,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             raise
         except Exception as e:
             logger.error(f"Error in image-only PDF processing: {e}")
-            stats.error = str(e)
             raise
         finally:
             try:
@@ -267,15 +287,12 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         merged_pdf: Path,
         page_standalone_flags: list[bool],
     ) -> dict[int, str]:
-        """Write the merged PDF; return the pages left without their text layer."""
-        any_standalone = any(page_standalone_flags) if page_standalone_flags else False
-        all_standalone = all(page_standalone_flags) if page_standalone_flags else False
-        if self.config.image_export_format not in ("original", "") or all_standalone:
-            import shutil
+        """Write the merged PDF; return the pages left without their text layer.
 
-            shutil.copy2(text_layer_pdf, merged_pdf)
-            return {}
-        if any_standalone:
+        A page the text layer leaves blank (typed, skipped or unreadable) is
+        never standalone, so it comes from the original.
+        """
+        if any(page_standalone_flags):
             return smart_merge_pdfs(input_pdf, text_layer_pdf, merged_pdf, page_standalone_flags)
         return overlay_text_on_original(input_pdf, text_layer_pdf, merged_pdf)
 
@@ -292,7 +309,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             progress_callback(87, 100, _("Processing text page images..."))
         self._ocr_native_text_page_images(merged_pdf, native_text_pages, stats, progress_callback)
 
-        native_text = self._extract_native_text(merged_pdf).strip()
+        # The other pages' text layers are already in the OCR text.
+        native_text = self._extract_native_text(merged_pdf, native_text_pages).strip()
         if not native_text:
             return
         stats.full_text = native_text + "\n\n" + stats.full_text if stats.full_text else native_text
@@ -328,7 +346,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             force_bilevel=force_bilevel,
         )
         if n_opt:
-            stats.warnings.append(
+            stats.output_notes.append(
                 ngettext(
                     "{count} page re-encoded with JBIG2",
                     "{count} pages re-encoded with JBIG2",
@@ -416,7 +434,8 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
                 part_pdf = pikepdf.new()
                 for idx in pages:
                     part_pdf.pages.append(source_pdf.pages[idx])
-                part_pdf.save(str(part_path))
+                _copy_document_properties(source_pdf, part_pdf)
+                part_pdf.save(str(part_path), min_version=source_pdf.pdf_version)
                 part_pdf.close()
                 parts.append(part_path)
                 logger.info(

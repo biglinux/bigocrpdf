@@ -117,24 +117,92 @@ def test_oversized_png_is_refused(tmp_path: Path):
 
 def test_mapping_line_reads_placement_resolution():
     mapping: dict[int, list[_PageImage]] = {}
-    masked: set[int] = set()
+    layers: dict[int, list[_PageImage]] = {}
     line = "   1     0 image    1920  2560  icc     3   8  jpeg   no         8  0    72    72  550K 3.8%"
 
-    _add_pdfimages_mapping_line(line, mapping, masked)
+    _add_pdfimages_mapping_line(line, mapping, layers)
 
     assert mapping == {1: [PHOTO_IMAGE]}
-    assert not masked
+    assert not layers
 
 
-def test_mapping_line_records_masked_page():
+@pytest.mark.parametrize("kind", ["mask", "smask", "stencil"])
+def test_mapping_line_records_layer(kind: str):
     mapping: dict[int, list[_PageImage]] = {}
-    masked: set[int] = set()
-    line = "   2     3 mask     1920  2560  gray    1   1  jbig2  no        11  0    72    72   12K 1.0%"
+    layers: dict[int, list[_PageImage]] = {}
+    line = f"   2     3 {kind:<8} 1920  2560  gray    1   1  jbig2  no        11  0    72    72   12K 1.0%"
 
-    _add_pdfimages_mapping_line(line, mapping, masked)
+    _add_pdfimages_mapping_line(line, mapping, layers)
 
     assert mapping == {}
-    assert masked == {2}
+    assert layers == {2: [PHOTO_IMAGE._replace(index=3)]}
+
+
+def _layered_pdf(path: Path) -> Path:
+    """Page 1: a blank scan with its text in a page-wide stencil; page 2: the
+    same stencil shrunk to a stamp; page 3: a scan with a soft mask."""
+    import zlib
+
+    import pikepdf
+    from PIL import ImageDraw
+
+    def image(pdf, pixels, **extra):
+        return pikepdf.Stream(
+            pdf,
+            zlib.compress(pixels.tobytes()),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=pixels.width,
+            Height=pixels.height,
+            BitsPerComponent=1 if pixels.mode == "1" else 8,
+            Filter=pikepdf.Name.FlateDecode,
+            **extra,
+        )
+
+    text = Image.new("1", (1275, 1650), 1)
+    ImageDraw.Draw(text).text((200, 300), "STENCILWORDS", fill=0)
+    blank = Image.new("L", (1275, 1650), 255)
+    gray = pikepdf.Name.DeviceGray
+    with pikepdf.new() as pdf:
+        for content, xobjects in (
+            (
+                b"q 612 0 0 792 0 0 cm /Bg Do Q q 0 g 612 0 0 792 0 0 cm /Fg Do Q",
+                {
+                    "/Bg": image(pdf, blank, ColorSpace=gray),
+                    "/Fg": image(pdf, text, ImageMask=True),
+                },
+            ),
+            (
+                b"q 612 0 0 792 0 0 cm /Bg Do Q q 0 g 60 0 0 60 500 40 cm /Fg Do Q",
+                {
+                    "/Bg": image(pdf, blank, ColorSpace=gray),
+                    "/Fg": image(pdf, text, ImageMask=True),
+                },
+            ),
+            (
+                b"q 612 0 0 792 0 0 cm /Im Do Q",
+                {
+                    "/Im": image(
+                        pdf, blank, ColorSpace=gray, SMask=image(pdf, blank, ColorSpace=gray)
+                    )
+                },
+            ),
+        ):
+            page = pdf.add_blank_page(page_size=(612, 792))
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(xobjects))
+            page.Contents = pdf.make_stream(content)
+        pdf.save(path)
+    return path
+
+
+def test_page_wide_layers_mark_page_masked(tmp_path: Path):
+    """Text in a page-wide stencil or soft mask is missing from the extracted
+    image, so the page is read from a render; a stamp-sized stencil is not."""
+    source = _layered_pdf(tmp_path / "layered.pdf")
+
+    extraction = PDFImageExtractor().extract(source, tmp_path / "images")
+
+    assert extraction.masked_pages == {1, 3}
 
 
 def _phone_jpeg_header(path: Path, width: int, height: int, **save) -> None:

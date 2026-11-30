@@ -24,6 +24,7 @@ remap = ChunkedOCRMixin._map_crop_only_ocr_to_original_image
 
 def _result(**overrides) -> dict:
     base = {
+        "standalone": False,
         "crop_applied": True,
         "geometry_applied": False,
         "crop_offset_px": (10, 20),
@@ -105,6 +106,17 @@ class TestCropOnlyRemap:
         assert result["ocr_raw"]["boxes"] == original_boxes
         assert (result["ocr_img_w"], result["ocr_img_h"]) == (80, 160)
 
+    def test_standalone_crop_keeps_processed_frame(self):
+        """A standalone page draws the cropped image at the page size and maps
+        the text by the cropped image's size, so the boxes must stay in it."""
+        result = _result(standalone=True)
+        original_boxes = [list(map(list, box)) for box in result["ocr_raw"]["boxes"]]
+
+        remap(result)
+
+        assert result["ocr_raw"]["boxes"] == original_boxes
+        assert (result["ocr_img_w"], result["ocr_img_h"]) == (80, 160)
+
     def test_a_page_without_a_crop_is_left_alone(self):
         result = _result(crop_applied=False)
         original_boxes = [list(map(list, box)) for box in result["ocr_raw"]["boxes"]]
@@ -151,7 +163,7 @@ def test_fresh_render_keeps_its_coordinates(tmp_path: Path, monkeypatch):
     )
     box = [[100, 100], [300, 100], [300, 150], [100, 150]]
     reply = {"boxes": [box], "txts": ["abc"], "scores": [0.9]}
-    result = _result(page_num=1, success=True, temp_out_path=str(processed))
+    result = _result(page_num=1, success=True, temp_ocr_path=str(processed))
 
     ProfessionalPDFOCR(OCRConfig())._ocr_chunk_result(
         result,

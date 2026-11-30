@@ -6,7 +6,6 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-import cv2
 import numpy as np
 import pikepdf
 from PIL import Image
@@ -182,6 +181,7 @@ def load_image_with_exif_rotation(
     ``reduced_megapixels`` when that is set. OpenCV only decodes files whose
     size Pillow has read but cannot decode.
     """
+    import cv2
     from PIL import ImageOps
 
     try:

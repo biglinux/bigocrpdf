@@ -209,6 +209,31 @@ class TestConfigManager:
         assert backups[0].read_text(encoding="utf-8") == raw_config
         assert json.loads(config_path.read_text(encoding="utf-8"))["version"] == 1
 
+    def test_undecodable_config_backed_up_verbatim(self, tmp_path: Path):
+        config_path = tmp_path / "settings.json"
+        raw_config = b'{"version": 1, "ocr": {"quality": "\xff"}}'
+        config_path.write_bytes(raw_config)
+
+        manager = ConfigManager(config_path=str(config_path))
+
+        assert manager.get("ocr.quality") == DEFAULT_CONFIG["ocr"]["quality"]
+        assert (tmp_path / "settings.json.corrupt").read_bytes() == raw_config
+        assert json.loads(config_path.read_text(encoding="utf-8")) == DEFAULT_CONFIG
+
+    def test_undecodable_legacy_file_skipped(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+        (tmp_path / "lang").write_bytes(b"\xff\xfe")
+        (tmp_path / "quality").write_text("best", encoding="utf-8")
+        monkeypatch.setattr(
+            config_manager_module,
+            "LEGACY_PATHS",
+            {"lang": str(tmp_path / "lang"), "quality": str(tmp_path / "quality")},
+        )
+
+        manager = ConfigManager(config_path=str(tmp_path / "settings.json"))
+
+        assert manager.get("ocr.language") is None
+        assert manager.get("ocr.quality") == "best"
+
     def test_malformed_config_backup_never_overwrites_existing_backup(self, tmp_path: Path):
         config_path = tmp_path / "settings.json"
         config_path.write_text('{"version":', encoding="utf-8")
@@ -262,7 +287,7 @@ class TestConfigManager:
         def fail_backup(*_args: object, **_kwargs: object) -> None:
             raise OSError("simulated backup failure")
 
-        monkeypatch.setattr(config_manager_module, "write_text_file_atomically", fail_backup)
+        monkeypatch.setattr(config_manager_module, "write_file_atomically", fail_backup)
 
         manager = ConfigManager(config_path=str(config_path))
 

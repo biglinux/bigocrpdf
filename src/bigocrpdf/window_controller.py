@@ -225,10 +225,14 @@ class WindowController:
     def _add_clipboard_image_as_pdf(self, image_file: str) -> bool:
         try:
             pdf_path = images_to_pdf([image_file])
-            return self.settings._add_generated_file(pdf_path, image_file)
         except (OSError, RuntimeError, ValueError) as error:
             logger.error("Failed to convert pasted image to PDF: %s", error)
-            return False
+            added = False
+        else:
+            added = self.settings._add_generated_file(pdf_path, image_file)
+        if not added:
+            self.ui.show_toast(_("Error adding files"))
+        return added
 
     def _on_clipboard_texture_ready(
         self, clipboard: Gdk.Clipboard, result: Gio.AsyncResult
@@ -262,13 +266,17 @@ class WindowController:
 
         try:
             pdf_path = images_to_pdf([tmp_path])
-            if self.settings._add_generated_file(pdf_path, tmp_path):
-                self.ui.update_file_info()
-                self.ui.show_toast(_("Image from clipboard added"))
+            added = self.settings._add_generated_file(pdf_path, tmp_path)
         except (OSError, RuntimeError, ValueError) as error:
             logger.error("Failed to convert clipboard image to PDF: %s", error)
+            added = False
         finally:
             remove_file(tmp_path)
+        if added:
+            self.ui.update_file_info()
+            self.ui.show_toast(_("Image from clipboard added"))
+        else:
+            self.ui.show_toast(_("Error adding files"))
 
     def setup_global_drag_drop(self) -> None:
         """Set up global drag and drop for the entire window."""

@@ -808,13 +808,13 @@ msgstr "處理執行緒錯誤：{0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "使用者在處理檔案 {0} 時取消了處理。"
+msgid "Out of memory processing {0}"
+msgstr "處理 {0} 時記憶體不足"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "處理 {0} 時記憶體不足"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "使用者在處理檔案 {0} 時取消了處理。"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

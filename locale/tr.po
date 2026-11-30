@@ -823,13 +823,13 @@ msgstr "İşlem iş parçacığı hatası: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "{0} dosyası işlenirken işlem kullanıcı tarafından iptal edildi."
+msgid "Out of memory processing {0}"
+msgstr "{0} işlenirken bellek tükendi"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "{0} işlenirken bellek tükendi"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "{0} dosyası işlenirken işlem kullanıcı tarafından iptal edildi."
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

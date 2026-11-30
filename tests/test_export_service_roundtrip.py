@@ -7,14 +7,22 @@ landed on the right glyphs, the property tests/test_text_layer_placement
 establishes. Here that layer is built by the real renderer and then exported.
 """
 
+import re
 import shutil
 import subprocess
 import zipfile
 from pathlib import Path
 
+import pikepdf
 import pytest
+from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.export_service import save_odf_file, save_text_file
+from bigocrpdf.utils.tsv_odf_converter import (
+    convert_pdf_to_markdown,
+    convert_pdf_to_odf,
+    convert_pdf_to_text,
+)
 from tests.positional_oracle import (
     TruthWord,
     by_token,
@@ -228,6 +236,95 @@ class TestOdtDocumentStructure:
 
         for fragment in ("CLAUSULA PRIMEIRA", "prazo de vigencia", "anexo do instrumento"):
             assert fragment in text
+
+
+def _text_pdf(path: Path, page_texts: list[str], rotations: list[int] | None = None) -> Path:
+    """One Letter page per entry, its text near the top; an empty entry is a blank page."""
+    document = canvas.Canvas(str(path), pagesize=PAGE)
+    for text in page_texts:
+        if text:
+            document.drawString(100, 700, text)
+        document.showPage()
+    document.save()
+    if rotations:
+        with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+            for page, rotation in zip(pdf.pages, rotations, strict=True):
+                page.Rotate = rotation
+            pdf.save(path)
+    return path
+
+
+def _odt_part(odt_path: Path, member: str) -> str:
+    with zipfile.ZipFile(odt_path) as archive:
+        return archive.read(member).decode("utf-8")
+
+
+class TestBlankPagesKeepTheirPlace:
+    """A page without words still counts: the pages after it keep their numbers."""
+
+    @pytest.fixture
+    def pdf_with_blank_middle(self, tmp_path: Path) -> Path:
+        return _text_pdf(tmp_path / "blank-middle.pdf", ["FIRSTWORDS", "", "THIRDWORDS"])
+
+    def test_txt_labels_source_page_numbers(self, pdf_with_blank_middle: Path):
+        text = convert_pdf_to_text(str(pdf_with_blank_middle))
+
+        assert text.index("--- Page 2 ---") < text.index("--- Page 3 ---")
+        assert text.index("--- Page 3 ---") < text.index("THIRDWORDS")
+
+    def test_markdown_breaks_every_page(self, pdf_with_blank_middle: Path):
+        markdown = convert_pdf_to_markdown(str(pdf_with_blank_middle))
+        with_front_matter = convert_pdf_to_markdown(
+            str(pdf_with_blank_middle), include_front_matter=True
+        )
+
+        assert markdown.splitlines().count("---") == 2
+        assert "pages: 3" in with_front_matter.splitlines()
+
+    def test_wordless_pdf_exports_no_text(self, tmp_path: Path):
+        pdf = _text_pdf(tmp_path / "blank.pdf", ["", ""])
+
+        assert convert_pdf_to_text(str(pdf)) == ""
+        assert convert_pdf_to_markdown(str(pdf)) == ""
+
+
+class TestRotatedPagesKeepTheirText:
+    """pdftotext places words in the displayed page, so /Rotate 90 is landscape."""
+
+    @staticmethod
+    def _page_sizes_cm(styles_xml: str) -> list[tuple[float, float]]:
+        return [
+            (float(width), float(height))
+            for width, height in re.findall(
+                r'fo:page-width="([\d.]+)cm" fo:page-height="([\d.]+)cm"', styles_xml
+            )
+        ]
+
+    def test_fixed_frames_stay_on_page(self, tmp_path: Path):
+        pdf = _text_pdf(tmp_path / "rotated.pdf", ["ROTATEDWORDS"], rotations=[90])
+        odt = tmp_path / "rotated.odt"
+
+        convert_pdf_to_odf(str(pdf), str(odt), include_images=True)
+
+        # Letter turned a quarter: 11 x 8.5 inches.
+        ((width_cm, height_cm),) = self._page_sizes_cm(_odt_part(odt, "styles.xml"))
+        assert (width_cm, height_cm) == (27.94, 21.59)
+        content = _odt_part(odt, "content.xml")
+        frame_x = [float(x) for x in re.findall(r'svg:x="([\d.]+)cm"', content)]
+        frame_y = [float(y) for y in re.findall(r'svg:y="([\d.]+)cm"', content)]
+        assert frame_x
+        assert all(x < width_cm for x in frame_x)
+        assert all(y < height_cm for y in frame_y)
+
+    def test_reflowable_pages_sized_individually(self, tmp_path: Path):
+        pdf = _text_pdf(tmp_path / "mixed.pdf", ["PORTRAITWORDS", "LANDSCAPEWORDS"], [0, 90])
+        odt = tmp_path / "mixed.odt"
+
+        convert_pdf_to_odf(str(pdf), str(odt))
+
+        sizes = self._page_sizes_cm(_odt_part(odt, "styles.xml"))
+        assert sorted(sizes) == [(21.59, 27.94), (27.94, 21.59)]
+        assert 'style:master-page-name="SourceMaster2"' in _odt_part(odt, "content.xml")
 
 
 @pytest.mark.slow

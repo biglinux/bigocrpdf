@@ -358,3 +358,198 @@ def test_deleted_page_leaves_later_photo_alone(tmp_path: Path) -> None:
     merged = _post_process(tmp_path, config, [False, True, False], {2: "jbig2"})
 
     assert _filters(merged) == [{"/Im0": "/CCITTFaxDecode"}, {"/Im0": "/DCTDecode"}]
+
+
+def _typed_pdf(path: Path, words: list[str]) -> None:
+    """Write a PDF with one page of visible Helvetica text per word."""
+    with pikepdf.Pdf.new() as pdf:
+        for word in words:
+            page = pdf.add_blank_page(page_size=(200, 200))
+            page.Resources = pikepdf.Dictionary(
+                Font=pikepdf.Dictionary(
+                    F1=pikepdf.Dictionary(
+                        Type=pikepdf.Name.Font,
+                        Subtype=pikepdf.Name.Type1,
+                        BaseFont=pikepdf.Name.Helvetica,
+                    )
+                )
+            )
+            page.Contents = pdf.make_stream(f"BT /F1 12 Tf 20 100 Td ({word}) Tj ET".encode())
+        pdf.save(path)
+
+
+def _page_text(path: Path, page: int) -> str:
+    import subprocess
+
+    result = subprocess.run(
+        ["pdftotext", "-f", str(page), "-l", str(page), str(path), "-"],
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+        timeout=10,
+    )
+    return result.stdout
+
+
+@pytest.mark.parametrize("image_format", ["original", "jpeg"])
+def test_page_left_blank_keeps_original(tmp_path: Path, image_format: str) -> None:
+    """A page the text layer leaves blank (typed, failed) comes from the original."""
+    original = tmp_path / "in.pdf"
+    layer = tmp_path / "text.pdf"
+    _typed_pdf(original, ["SCANWORD", "NATIVEWORD"])
+    _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}, {}])
+    config = OCRConfig()
+    config.image_export_format = image_format
+    merged = tmp_path / "merged.pdf"
+
+    unmerged = ProfessionalPDFOCR(config)._merge_text_layer_pdf(
+        original, layer, merged, [True, False]
+    )
+
+    assert unmerged == {}
+    assert "SCANWORD" not in _page_text(merged, 1)
+    assert "NATIVEWORD" in _page_text(merged, 2)
+    with pikepdf.open(merged) as result:
+        assert list(result.pages[0].Resources.XObject.keys()) == ["/Page"]
+
+
+def test_merged_file_text_holds_each_page_once(tmp_path: Path) -> None:
+    """The scanned page's text layer is already in the OCR text; only typed pages are added."""
+    merged = tmp_path / "merged.pdf"
+    _typed_pdf(merged, ["ZEBRAQUOTA", "NATIVEWORD"])
+    backend: Any = ProfessionalPDFOCR(OCRConfig())
+    backend._ocr_native_text_page_images = MagicMock()
+    stats = ProcessingStats(full_text="ZEBRAQUOTA\n\n")
+
+    backend._process_native_text_pages(merged, {2}, stats, None)
+
+    assert stats.full_text.count("ZEBRAQUOTA") == 1
+    assert stats.full_text.count("NATIVEWORD") == 1
+
+
+def _add_large_pages(pdf: pikepdf.Pdf) -> None:
+    """Add three pages of 600 KB each, so a 1 MB limit splits them one per part."""
+    import os
+
+    for _ in range(3):
+        page = pdf.add_blank_page(page_size=(200, 200))
+        noise = pdf.make_stream(
+            os.urandom(600 * 1024),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=1,
+            Height=1,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+        )
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+
+
+def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
+    """Each part of a PDF/A output split by size keeps the claim, intents, layout and info."""
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        _add_large_pages(pdf)
+        pdf.docinfo["/Title"] = "Survey"
+        pdf.save(merged)
+    config = OCRConfig()
+    config.convert_to_pdfa = True
+    config.page_layout = "two_page"
+    config.max_file_size_mb = 1
+    output = tmp_path / "out.pdf"
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(merged, output, ProcessingStats(), None)
+
+    assert len(parts) == 3
+    for part in parts:
+        with pikepdf.open(part) as result:
+            assert result.open_metadata()["pdfaid:part"] == "2"
+            assert "/OutputIntents" in result.Root
+            assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
+            assert str(result.docinfo["/Title"]) == "Survey"
+
+
+def test_split_parts_keep_document_settings(tmp_path: Path) -> None:
+    """Parts keep the catalog entries not bound to pages, in whatever form the source has them."""
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        _add_large_pages(pdf)
+        notes = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.OCG, Name="Notes"))
+        pdf.Root.OCProperties = pikepdf.Dictionary(
+            OCGs=pikepdf.Array([notes]),
+            D=pikepdf.Dictionary(OFF=pikepdf.Array([notes])),
+        )
+        pdf.Root.Lang = pikepdf.String("pt-BR")
+        pdf.Root.ViewerPreferences = pikepdf.Dictionary(DisplayDocTitle=True)
+        # A string where the specification asks for a name: kept as the source has it.
+        pdf.Root.PageLayout = pikepdf.String("TwoColumnLeft")
+        pdf.Root.PageLabels = pikepdf.Dictionary(
+            Nums=pikepdf.Array([0, pikepdf.Dictionary(S=pikepdf.Name.r)])
+        )
+        pdf.save(merged)
+    config = OCRConfig()
+    config.max_file_size_mb = 1
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(
+        merged, tmp_path / "out.pdf", ProcessingStats(), None
+    )
+
+    assert len(parts) == 3
+    for part in parts:
+        with pikepdf.open(part) as result:
+            optional_content = result.Root.OCProperties
+            assert optional_content.D.OFF[0].objgen == optional_content.OCGs[0].objgen
+            assert str(optional_content.OCGs[0].Name) == "Notes"
+            assert str(result.Root.Lang) == "pt-BR"
+            assert result.Root.ViewerPreferences.DisplayDocTitle
+            assert str(result.Root.PageLayout) == "TwoColumnLeft"
+            # Labels count from the source's first page, not the part's.
+            assert "/PageLabels" not in result.Root
+
+
+@pytest.mark.parametrize(("rotate", "keeps_link"), [(0, True), (90, False)])
+def test_standalone_page_keeps_document_references(
+    tmp_path: Path, rotate: int, keeps_link: bool
+) -> None:
+    """A page redrawn from its processed image stays the page bookmarks point at.
+
+    Its links stay where the redrawn page keeps their frame; the old drawing goes.
+    """
+    original = tmp_path / "in.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 200))
+        page.Rotate = rotate
+        page.Contents = pdf.make_stream(b"% ORIGINALDRAWING")
+        link = pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name.Link,
+            Rect=pikepdf.Array([0, 0, 50, 50]),
+            A=pikepdf.Dictionary(S=pikepdf.Name.URI, URI=pikepdf.String("https://example.org")),
+        )
+        page.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(link)]))
+        with pdf.open_outline() as outline:
+            outline.root.append(pikepdf.OutlineItem("Chapter", 0))
+        pdf.docinfo["/Title"] = "Survey"
+        pdf.save(original)
+    layer = tmp_path / "text.pdf"
+    _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}])
+    merged = tmp_path / "merged.pdf"
+
+    unmerged = ProfessionalPDFOCR(OCRConfig())._merge_text_layer_pdf(
+        original, layer, merged, [True]
+    )
+
+    assert unmerged == {}
+    with pikepdf.open(merged) as result:
+        page = result.pages[0]
+        assert list(page.Resources.XObject.keys()) == ["/Page"]
+        assert page.obj.get("/Rotate", 0) == 0
+        assert result.Root.Outlines.First.Dest[0].objgen == page.objgen
+        assert str(result.docinfo["/Title"]) == "Survey"
+        assert ("/Annots" in page.obj) is keeps_link
+        drawings = [
+            obj
+            for obj in result.objects
+            if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") != pikepdf.Name.Image
+        ]
+        assert not any(b"ORIGINALDRAWING" in drawing.read_bytes() for drawing in drawings)

@@ -46,10 +46,15 @@ from bigocrpdf.services.ocr.pipeline_mixed_content_pages import (
     omitted_pages,
 )
 from bigocrpdf.services.ocr.ppocr_native import Worker
+from bigocrpdf.services.ocr.rotation import (
+    PageRotation,
+    apply_editor_changes,
+    apply_editor_modifications,
+)
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
-from bigocrpdf.utils.temp_manager import staging_directory
+from bigocrpdf.utils.temp_manager import reserve_output_pdf, staging_directory
 
 
 def record_image_failure(
@@ -65,6 +70,12 @@ def record_image_failure(
         )
     earlier = stats.failed_pages.get(page_num)
     stats.failed_pages[page_num] = f"{earlier}; {cause}" if earlier else str(cause)
+
+
+def _apply_page_modifications(pdf: pikepdf.Pdf, page_modifications: list[dict] | None) -> None:
+    """Apply the editor's rotations and removals to every page of ``pdf``."""
+    rotations = [PageRotation(page_number=n) for n in range(1, len(pdf.pages) + 1)]
+    apply_editor_changes(pdf, apply_editor_modifications(rotations, page_modifications))
 
 
 def _prefer_native_text(
@@ -112,7 +123,7 @@ def _record_skipped_page(stats: ProcessingStats, page_num: int) -> None:
     regions leaves a user whose earlier OCR was poor unable to tell that
     nothing was done, or that ``replace_existing_ocr`` would redo it.
     """
-    stats.warnings.append(
+    stats.output_notes.append(
         _(
             "Page {page} already has an OCR text layer and was left unchanged. "
             "Enable 'replace existing OCR' to process it again."
@@ -188,9 +199,38 @@ class MixedContentMixin(OCRJobHost):
         progress_callback: Callable[[int, int, str], None] | None = None,
     ) -> ProcessingStats:
         """Process mixed content PDF (text + images)."""
+        start_time = time.time()
+        assembled_pdf = reserve_output_pdf(output_pdf.parent, "processing")
+        try:
+            stats = self._assemble_mixed_content_pdf(input_pdf, assembled_pdf, progress_callback)
+            split_parts = self._finalize_output(assembled_pdf, output_pdf, stats, progress_callback)
+        finally:
+            assembled_pdf.unlink(missing_ok=True)
+        stats.split_output_files = [str(part) for part in split_parts]
+
+        self._calculate_final_stats(stats, start_time)
+        # Set after the shared step, which divides an accumulated *sum* by the
+        # region count. This pipeline never accumulated that sum, so every
+        # mixed-content document reported a confidence of exactly zero; the
+        # value here is already a mean and must not be divided again.
+        stats.average_confidence = average_confidence(stats)
+
+        if progress_callback:
+            progress_callback(100, 100, _("Done!"))
+
+        logger.info(f"Mixed content processing complete in {stats.processing_time_seconds:.1f}s")
+        logger.info(f"Pages: {stats.pages_processed}, Text regions: {stats.total_text_regions}")
+        return stats
+
+    def _assemble_mixed_content_pdf(
+        self,
+        input_pdf: Path,
+        assembled_pdf: Path,
+        progress_callback: Callable[[int, int, str], None] | None,
+    ) -> ProcessingStats:
+        """Write the OCR'd PDF the output is finalized from, with the editor's changes."""
         import shutil
 
-        start_time = time.time()
         stats = ProcessingStats()
 
         if progress_callback:
@@ -199,14 +239,17 @@ class MixedContentMixin(OCRJobHost):
         image_positions = extract_image_positions(input_pdf)
         pdfimages_map, masked_pages = parse_pdfimages_list(input_pdf)
 
+        page_modifications = self.config.page_modifications
         if not image_positions and not pdfimages_map:
             logger.info("No images found in PDF. Copying original.")
             with pikepdf.open(input_pdf) as source_pdf:
                 stats.pages_total = len(source_pdf.pages)
-            stats.pages_processed = stats.pages_total
-            shutil.copy2(input_pdf, output_pdf)
-            stats.warnings.append("No images found to OCR in mixed content PDF")
-            self._calculate_final_stats(stats, start_time)
+                if page_modifications:
+                    _apply_page_modifications(source_pdf, page_modifications)
+                    source_pdf.save(assembled_pdf)
+                stats.pages_processed = len(source_pdf.pages)
+            if not page_modifications:
+                shutil.copy2(input_pdf, assembled_pdf)
             return stats
 
         missed_pages = set(pdfimages_map.keys()) - set(image_positions.keys())
@@ -230,8 +273,9 @@ class MixedContentMixin(OCRJobHost):
             f"{len(render_candidates)} page(s) to render"
         )
 
+        excluded_pages = omitted_pages(page_modifications)
         all_image_pages = set(image_positions.keys()) | set(pdfimages_map.keys())
-        text_only_pages = set(range(1, total_pages + 1)) - all_image_pages
+        text_only_pages = set(range(1, total_pages + 1)) - all_image_pages - excluded_pages
         if text_only_pages:
             native_text = self._extract_native_text(input_pdf, text_only_pages)
             logger.info(f"Extracted native text for {len(text_only_pages)} text-only page(s)")
@@ -255,7 +299,6 @@ class MixedContentMixin(OCRJobHost):
                     1,
                 )
                 with pikepdf.open(input_pdf, allow_overwriting_input=True) as pdf:
-                    excluded_pages = omitted_pages(self.config.page_modifications)
                     self._run_mixed_ocr_pass(
                         input_pdf,
                         pdf,
@@ -272,42 +315,19 @@ class MixedContentMixin(OCRJobHost):
                     )
                     self._raise_if_cancelled()
 
-                    if excluded_pages:
-                        for idx in sorted(excluded_pages, reverse=True):
-                            if 0 < idx <= len(pdf.pages):
-                                del pdf.pages[idx - 1]
-                                logger.info(f"Removed excluded page {idx} from output")
+                    _apply_page_modifications(pdf, page_modifications)
 
                     if progress_callback:
                         progress_callback(90, 100, _("Saving PDF..."))
-                    positioned_pages = {
-                        page_num
-                        for page_num in image_positions
-                        if page_num not in render_candidates
-                    }
-                    render_pages = render_candidates - excluded_pages
-                    stats.pages_processed = (
-                        len(positioned_pages)
-                        + len(render_pages)
-                        - len(excluded_pages & all_image_pages)
-                    )
-                    pdf.save(output_pdf)
+                    stats.pages_processed = len(pdf.pages)
+                    pdf.save(assembled_pdf)
             finally:
                 ocr_worker.close()
 
-        self._post_process_mixed(output_pdf, stats, native_text, ocr_texts, progress_callback)
-        self._calculate_final_stats(stats, start_time)
-        # Set after the shared step, which divides an accumulated *sum* by the
-        # region count. This pipeline never accumulated that sum, so every
-        # mixed-content document reported a confidence of exactly zero; the
-        # value here is already a mean and must not be divided again.
-        stats.average_confidence = average_confidence(stats)
-
-        if progress_callback:
-            progress_callback(100, 100, _("Done!"))
-
-        logger.info(f"Mixed content processing complete in {stats.processing_time_seconds:.1f}s")
-        logger.info(f"Pages: {stats.pages_processed}, Text regions: {stats.total_text_regions}")
+        parts = [native_text.strip()] if native_text.strip() else []
+        if ocr_texts:
+            parts.append("\n".join(ocr_texts))
+        stats.full_text = "\n\n".join(parts)
         return stats
 
     def _ocr_image_pages(
@@ -594,26 +614,6 @@ class MixedContentMixin(OCRJobHost):
         if formatted:
             ocr_texts.append(formatted)
         logger.info(f"Page {page_num}: rendered OCR — {len(ocr_results)} text regions")
-
-    def _post_process_mixed(
-        self,
-        output_pdf: Path,
-        stats: ProcessingStats,
-        native_text: str,
-        ocr_texts: list[str],
-        progress_callback: Callable[[int, int, str], None] | None,
-    ) -> None:
-        """Split output if needed and combine text results."""
-        split_parts = self._split_if_over_limit(output_pdf, progress_callback)
-        if split_parts:
-            stats.split_output_files = [str(p) for p in split_parts]
-
-        parts = []
-        if native_text and native_text.strip():
-            parts.append(native_text.strip())
-        if ocr_texts:
-            parts.append("\n".join(ocr_texts))
-        stats.full_text = "\n\n".join(parts)
 
     @staticmethod
     def _extract_native_text(input_pdf: Path, pages: set[int] | None = None) -> str:

@@ -842,15 +842,15 @@ msgstr "Błąd wątku przetwarzania: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Out of memory processing {0}"
+msgstr "Brak pamięci podczas przetwarzania {0}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 "Przetwarzanie zostało anulowane przez użytkownika podczas przetwarzania "
 "pliku: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Brak pamięci podczas przetwarzania {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

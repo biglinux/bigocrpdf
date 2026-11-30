@@ -85,6 +85,7 @@ class TestProcessorThreadSafety:
         proc.settings.destination_folder = "/tmp"  # nosec B108
         proc.settings.save_in_same_folder = False
         proc.settings.file_modifications = {"a.pdf": {"pages": [{"rotation": 90}]}}
+        proc.settings.original_file_paths = {"b.pdf": "/photos/b.jpg"}
         checkpoint = MagicMock()
         proc._checkpoint_manager = checkpoint
 
@@ -101,6 +102,7 @@ class TestProcessorThreadSafety:
                 "save_in_same_folder": False,
             },
             {"a.pdf": {"pages": [{"rotation": 90}]}},
+            {"b.pdf": "/photos/b.jpg"},
         )
 
     def test_active_worker_rejects_overlapping_processing_run(self):

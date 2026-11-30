@@ -25,6 +25,7 @@ from bigocrpdf.services.ocr.ocr_document_io import (
     _read_split_family,
     load_ocr_document_json,
     ocr_document_json_path,
+    publish_ocr_pdfs,
 )
 from bigocrpdf.services.ocr.ppocr_native import find_worker
 
@@ -199,6 +200,85 @@ def test_cli_split_records_each_part_family_inside_the_pdf(
         )
     assert not output.exists()
     assert list(tmp_path.glob("*.json")) == []
+
+
+_FAMILY_NS = "http://bigocrpdf.biglinux.com.br/ns/ocr/1.0/"
+_RDF_NS = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+_PDFA_EXTENSION_NS = "http://www.aiim.org/pdfa/ns/extension/"
+_PDFA_SCHEMA_NS = "http://www.aiim.org/pdfa/ns/schema#"
+_PDFA_PROPERTY_NS = "http://www.aiim.org/pdfa/ns/property#"
+# A PDF/A packet another tool wrote, its own extension schema already declared.
+_EARLIER_EXTENSION_XMP = f"""<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="{_RDF_NS}">
+<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"
+ xmlns:earlier="http://example.org/ns/earlier/">
+<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>
+<earlier:note>kept</earlier:note></rdf:Description>
+<rdf:Description rdf:about="" xmlns:pdfaExtension="{_PDFA_EXTENSION_NS}"
+ xmlns:pdfaSchema="{_PDFA_SCHEMA_NS}" xmlns:pdfaProperty="{_PDFA_PROPERTY_NS}">
+<pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource">
+<pdfaSchema:schema>Earlier tool</pdfaSchema:schema>
+<pdfaSchema:namespaceURI>http://example.org/ns/earlier/</pdfaSchema:namespaceURI>
+<pdfaSchema:prefix>earlier</pdfaSchema:prefix>
+<pdfaSchema:property><rdf:Seq><rdf:li rdf:parseType="Resource">
+<pdfaProperty:name>note</pdfaProperty:name>
+<pdfaProperty:valueType>Text</pdfaProperty:valueType>
+<pdfaProperty:category>internal</pdfaProperty:category>
+<pdfaProperty:description>A note</pdfaProperty:description>
+</rdf:li></rdf:Seq></pdfaSchema:property>
+</rdf:li></rdf:Bag></pdfaExtension:schemas></rdf:Description>
+</rdf:RDF></x:xmpmeta>
+<?xpacket end="w"?>""".encode()
+
+
+def _declared_extension_properties(xmp: bytes) -> list[dict[str, set[str]]]:
+    """Per pdfaExtension:schemas property, each declared namespace and its property names."""
+    from xml.etree import ElementTree
+
+    containers = []
+    for schemas in ElementTree.fromstring(xmp).iter(f"{{{_PDFA_EXTENSION_NS}}}schemas"):
+        declared: dict[str, set[str]] = {}
+        for uri in schemas.iter(f"{{{_PDFA_SCHEMA_NS}}}namespaceURI"):
+            entry = next(li for li in schemas.iter(f"{{{_RDF_NS}}}li") if uri in list(li))
+            names = entry.iter(f"{{{_PDFA_PROPERTY_NS}}}name")
+            declared[(uri.text or "").strip()] = {(name.text or "").strip() for name in names}
+        containers.append(declared)
+    return containers
+
+
+@pytest.mark.parametrize("earlier_schemas", [False, True], ids=["fresh", "earlier-schemas"])
+def test_pdfa_split_parts_declare_their_family_schema(
+    tmp_path: Path, earlier_schemas: bool
+) -> None:
+    """ISO 19005-2, 6.6.2.3: a PDF/A file describes the schema of each private XMP property."""
+    publications = []
+    for index in (1, 2):
+        staged = tmp_path / f"staged-{index}.pdf"
+        with pikepdf.Pdf.new() as pdf:
+            pdf.add_blank_page()
+            if earlier_schemas:
+                pdf.Root.Metadata = pdf.make_stream(
+                    _EARLIER_EXTENSION_XMP, Type=pikepdf.Name.Metadata, Subtype=pikepdf.Name.XML
+                )
+            else:
+                with pdf.open_metadata() as meta:
+                    meta["pdfaid:part"] = "2"
+                    meta["pdfaid:conformance"] = "B"
+            pdf.save(staged)
+        publications.append((staged, tmp_path / f"out-{index:02d}.pdf"))
+
+    parts = publish_ocr_pdfs(publications, overwrite=False, family_root=tmp_path / "out.pdf")
+
+    expected = {_FAMILY_NS: {"splitFamilyRoot", "splitPartIndex", "splitPartCount"}}
+    if earlier_schemas:
+        expected["http://example.org/ns/earlier/"] = {"note"}
+    for index, part in enumerate(parts, start=1):
+        with pikepdf.open(part) as pdf:
+            xmp = pdf.Root.Metadata.read_bytes()
+        assert _declared_extension_properties(xmp) == [expected]
+        family = _read_split_family(part)
+        assert family is not None
+        assert (family.part_index, family.part_count) == (index, 2)
 
 
 def test_load_dewarp_image_closes_pillow_image(monkeypatch, tmp_path: Path) -> None:

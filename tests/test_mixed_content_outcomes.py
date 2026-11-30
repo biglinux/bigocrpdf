@@ -8,16 +8,33 @@ import numpy as np
 import pikepdf
 import pytest
 
+from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.backend_embedded_image_pipeline import (
     BackendEmbeddedImagePipelineMixin,
 )
-from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
-from bigocrpdf.services.ocr.pdf_image_analysis import ImagePosition, PdfImageInfo
+from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
+from bigocrpdf.services.ocr.pdf_assembly import create_text_layer_commands
+from bigocrpdf.services.ocr.pdf_image_analysis import (
+    ImagePosition,
+    PdfImageInfo,
+    extract_image_positions,
+    parse_pdfimages_list,
+)
 from bigocrpdf.services.ocr.pipeline_mixed_content import (
     MixedContentMixin,
 )
 from bigocrpdf.services.ocr.pipeline_mixed_content_pages import _mixed_render_candidates
 from bigocrpdf.services.ocr.ppocr_native import ReadError
+from bigocrpdf.services.ocr.rotation import extract_page_rotations
+from tests.positional_oracle import by_token, extract_words, requires_pdftotext
+
+
+def _mixed_engine(config: OCRConfig, **steps) -> ProfessionalPDFOCR:
+    """An OCR job whose named steps are replaced."""
+    engine = ProfessionalPDFOCR(config)
+    for name, step in steps.items():
+        setattr(engine, name, step)
+    return engine
 
 
 def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
@@ -29,10 +46,7 @@ def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
         pdf.add_blank_page()
         pdf.add_blank_page()
         pdf.save(source)
-    engine = SimpleNamespace(
-        config=OCRConfig(),
-        _calculate_final_stats=lambda _stats, _start: None,
-    )
+    engine = _mixed_engine(OCRConfig())
 
     with (
         patch(
@@ -44,11 +58,7 @@ def test_text_only_mixed_pdf_reports_copied_pages_as_processed(
             return_value=({}, set()),
         ),
     ):
-        stats = MixedContentMixin._process_mixed_content_pdf(
-            engine,
-            source,
-            output,
-        )
+        stats = engine._process_mixed_content_pdf(source, output)
 
     assert stats.pages_total == 2
     assert stats.pages_processed == 2
@@ -70,13 +80,10 @@ def test_mixed_content_records_reported_tier(
         close=MagicMock(),
         gpu_fallback={},
     )
-    engine = SimpleNamespace(
-        config=OCRConfig(),
+    engine = _mixed_engine(
+        OCRConfig(),
         _start_ocr_worker=MagicMock(return_value=worker),
         _run_mixed_ocr_pass=MagicMock(),
-        _raise_if_cancelled=MagicMock(),
-        _post_process_mixed=MagicMock(),
-        _calculate_final_stats=MagicMock(),
     )
 
     with (
@@ -93,7 +100,7 @@ def test_mixed_content_records_reported_tier(
             return_value=set(),
         ),
     ):
-        stats = MixedContentMixin._process_mixed_content_pdf(engine, source, output)
+        stats = engine._process_mixed_content_pdf(source, output)
 
     runtime = stats.ocr_document.diagnostics["ocr_runtime"]
     assert (runtime["kernel_tier"], runtime["ocr_threads"]) == (2, 7)
@@ -213,6 +220,31 @@ def test_cancel_during_an_image_stops_the_page() -> None:
         )
 
 
+@requires_pdftotext
+def test_image_text_lands_on_scaled_page(tmp_path: Path) -> None:
+    """A page whose content ends under a scale still gets its image text in place."""
+    word = OCRResult("ZEBRAQUOTA", [[0, 0], [200, 0], [200, 40], [0, 40]], 1.0)
+    commands = create_text_layer_commands([word], 100, 500, 40, 1, 1)
+
+    class Engine(BackendEmbeddedImagePipelineMixin):
+        def _ocr_page_embedded_images(self, *_args) -> list[str]:
+            return [command for command in commands if command not in ("q", "Q")]
+
+    output = tmp_path / "scaled.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Contents = pdf.make_stream(b"0.5 0 0 0.5 0 0 cm")
+        Engine()._ocr_native_text_page_image_overlays(
+            pdf, {1: [object()]}, None, ProcessingStats(), None
+        )
+        pdf.save(output)
+
+    placed = by_token(extract_words(output))["ZEBRAQUOTA"]
+    # The image was placed at x 100 and 200 points wide, in default user space.
+    assert placed.x0 == pytest.approx(100, abs=2)
+    assert placed.x1 == pytest.approx(300, abs=2)
+
+
 def test_oversized_embedded_jpeg_is_skipped() -> None:
     import io
 
@@ -292,3 +324,175 @@ def test_fax_image_keeps_photos_as_extracted(tmp_path: Path) -> None:
     assert [path.name for path in extracted] == ["img-000.jpg", "img-001.png"]
     with Image.open(extracted[1]) as page:
         assert page.size == (800, 1000)
+
+
+def test_small_text_label_reaches_ocr(tmp_path: Path) -> None:
+    """A label image that compresses to a few kilobytes is read like any other."""
+    from PIL import Image, ImageDraw
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    label = Image.new("L", (420, 60), 255)
+    ImageDraw.Draw(label).text((10, 20), "ZEBRAQUOTA 4821", fill=0)
+    source = tmp_path / "label.pdf"
+    document = canvas.Canvas(str(source), pagesize=(612, 792))
+    document.drawString(72, 740, "Typed heading")
+    document.drawImage(ImageReader(label), 72, 500, width=420, height=60)
+    document.save()
+
+    class Engine(MixedContentMixin):
+        config = OCRConfig()
+        _ocr_image_in_page = MagicMock(return_value=["ZEBRAQUOTA 4821"])
+
+        def _raise_if_cancelled(self) -> None:
+            pass
+
+    image_positions = extract_image_positions(source)
+    pdfimages_map, masked_pages = parse_pdfimages_list(source)
+    images_dir = tmp_path / "images"
+    images_dir.mkdir()
+    ocr_texts: list[str] = []
+    with pikepdf.open(source) as pdf:
+        render_candidates = _mixed_render_candidates(
+            pdf, image_positions, pdfimages_map, masked_pages, OCRConfig().max_image_megapixels
+        )
+        Engine()._run_mixed_ocr_pass(
+            source,
+            pdf,
+            images_dir,
+            str(tmp_path),
+            image_positions,
+            pdfimages_map,
+            render_candidates,
+            set(),
+            ProcessingStats(),
+            ocr_texts,
+            None,
+            None,
+        )
+
+    read_path, read_position = Engine._ocr_image_in_page.call_args.args[:2]
+    assert read_path.stat().st_size < 5000
+    assert (read_position.width, read_position.height) == pytest.approx((420, 60))
+    assert ocr_texts == ["ZEBRAQUOTA 4821"]
+
+
+def _run_mixed_pipeline(
+    source: Path,
+    output: Path,
+    image_positions: dict,
+    page_modifications: list[dict],
+    **settings,
+) -> ProcessingStats:
+    """The mixed-content pipeline with its OCR pass left out."""
+    worker = SimpleNamespace(
+        threads=1, wait_ready=MagicMock(return_value=0), close=MagicMock(), gpu_fallback={}
+    )
+    engine = _mixed_engine(
+        OCRConfig(page_modifications=page_modifications, **settings),
+        _start_ocr_worker=MagicMock(return_value=worker),
+        _run_mixed_ocr_pass=MagicMock(),
+        _extract_native_text=MagicMock(return_value=""),
+    )
+    with (
+        patch(
+            "bigocrpdf.services.ocr.pipeline_mixed_content.extract_image_positions",
+            return_value=image_positions,
+        ),
+        patch(
+            "bigocrpdf.services.ocr.pipeline_mixed_content.parse_pdfimages_list",
+            return_value=({}, set()),
+        ),
+        patch(
+            "bigocrpdf.services.ocr.pipeline_mixed_content._mixed_render_candidates",
+            return_value=set(),
+        ),
+    ):
+        return engine._process_mixed_content_pdf(source, output)
+
+
+def _blank_pdf(path: Path, pages: int, inherited_rotation: int = 0) -> Path:
+    with pikepdf.Pdf.new() as pdf:
+        for _ in range(pages):
+            pdf.add_blank_page()
+        if inherited_rotation:
+            pdf.Root.Pages.Rotate = inherited_rotation
+        pdf.save(path)
+    return path
+
+
+def _image_on(page_num: int) -> dict:
+    return {page_num: [ImagePosition("/Im0", page_num, 0, 0, 612, 792)]}
+
+
+@pytest.mark.parametrize("image_positions", [_image_on(1), {}], ids=["image", "text-only"])
+def test_editor_rotation_adds_to_inherited(tmp_path: Path, image_positions: dict) -> None:
+    source = _blank_pdf(tmp_path / "source.pdf", 2, inherited_rotation=90)
+    output = tmp_path / "output.pdf"
+
+    _run_mixed_pipeline(source, output, image_positions, [{"page_number": 1, "rotation": 90}])
+
+    rotations = [page.original_pdf_rotation for page in extract_page_rotations(output)]
+    assert rotations == [180, 90]
+
+
+@pytest.mark.parametrize("image_positions", [_image_on(1), {}], ids=["image", "text-only"])
+def test_removed_page_leaves_output_count(tmp_path: Path, image_positions: dict) -> None:
+    source = _blank_pdf(tmp_path / "source.pdf", 3)
+    output = tmp_path / "output.pdf"
+
+    stats = _run_mixed_pipeline(
+        source, output, image_positions, [{"page_number": 1, "deleted": True}]
+    )
+
+    with pikepdf.open(output) as result:
+        assert len(result.pages) == 2
+    assert (stats.pages_total, stats.pages_processed) == (3, 2)
+
+
+def test_text_pages_count_as_processed(tmp_path: Path) -> None:
+    source = _blank_pdf(tmp_path / "source.pdf", 3)
+
+    stats = _run_mixed_pipeline(source, tmp_path / "output.pdf", _image_on(1), [])
+
+    assert stats.pages_processed == 3
+
+
+@pytest.mark.parametrize("image_positions", [_image_on(1), {}], ids=["image", "text-only"])
+def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> None:
+    """PDF/A, page layout and the size limit apply to a mixed-content output too."""
+    source = tmp_path / "source.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        for _page in range(3):
+            page = pdf.add_blank_page()
+            # 600 KB of noise each, so a 1 MB limit puts every page in its own part.
+            noise = pdf.make_stream(
+                np.random.default_rng(0).bytes(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        pdf.save(source)
+    output = tmp_path / "output.pdf"
+
+    stats = _run_mixed_pipeline(
+        source,
+        output,
+        image_positions,
+        [],
+        convert_to_pdfa=True,
+        page_layout="two_page",
+        max_file_size_mb=1,
+    )
+
+    assert stats.split_output_files
+    assert not output.exists()
+    for part in stats.split_output_files:
+        with pikepdf.open(part) as result:
+            assert result.open_metadata()["pdfaid:part"] == "2"
+            assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
+    assert list(tmp_path.glob(".bigocr_processing_*")) == []

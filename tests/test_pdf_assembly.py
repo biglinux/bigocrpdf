@@ -1,5 +1,6 @@
 """Tests for PDF text escaping and assembly utilities."""
 
+import re
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
@@ -132,6 +133,46 @@ def test_invisible_text_filter_preserves_mixed_render_mode_q_group() -> None:
     assert removed == 0
 
 
+_HIDDEN_TEXT = [([], "BT"), ([3], "Tr"), (["old"], "Tj"), ([], "ET")]
+
+
+@pytest.mark.parametrize(
+    "marks",
+    [
+        [(["inline image"], "INLINE IMAGE")],
+        [([0, 0, 10, 10], "re"), ([], "f")],
+        [(["/Sh0"], "sh")],
+        [([], "BT"), ([0], "Tr"), (["shown"], "'"), ([], "ET")],
+        [([], "BT"), ([0], "Tr"), ([0, 0, "shown"], '"'), ([], "ET")],
+    ],
+    ids=["inline-image", "vector-fill", "shading", "quote", "double-quote"],
+)
+def test_strip_keeps_group_with_visible_marks(marks: list) -> None:
+    operations = [([], "q"), *_HIDDEN_TEXT, *marks, ([], "Q")]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert filtered == operations
+    assert removed == 0
+
+
+def test_strip_keeps_render_mode_for_later_text() -> None:
+    # Text render mode outlives the text object that set it (ISO 32000-1, 9.3.1).
+    operations = [*_HIDDEN_TEXT, ([], "BT"), (["later"], "Tj"), ([], "ET")]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert removed == 1
+    render_mode = 0
+    shown = []
+    for operands, operator in filtered:
+        if str(operator) == "Tr":
+            render_mode = int(operands[0])
+        elif str(operator) == "Tj":
+            shown.append((operands[0], render_mode))
+    assert shown == [("later", 3)]
+
+
 def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Path) -> None:
     pdf_path = tmp_path / "reportlab_text_layer.pdf"
     pdf_canvas = reportlab_canvas.Canvas(
@@ -154,6 +195,30 @@ def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Pa
         assert b"3 Tr" in contents
         assert b" gs" not in contents
         assert "/ExtGState" not in page.Resources
+
+
+def test_raw_layer_draws_render_mode_3() -> None:
+    # PDF/A-2 lets a font stay unembedded only when its text is drawn in render mode 3.
+    lines = [
+        OCRResult("first", [[10, 10], [150, 10], [150, 30], [10, 30]], 1.0),
+        OCRResult("second", [[10, 60], [150, 60], [150, 80], [10, 80]], 1.0),
+    ]
+    commands = create_text_layer_commands(
+        lines, img_x=0, img_y=0, img_height=100, scale_x=1, scale_y=1
+    )
+    pdf = pikepdf.Pdf.new()
+    page = pdf.add_blank_page()
+    page.Contents = pdf.make_stream("\n".join(commands).encode("latin-1"))
+
+    render_mode = 0
+    shown = 0
+    for operands, operator in pikepdf.parse_content_stream(page):
+        if str(operator) == "Tr":
+            render_mode = int(operands[0])
+        elif str(operator) in {"Tj", "TJ"}:
+            assert render_mode == 3
+            shown += 1
+    assert shown == 2
 
 
 def test_appended_text_layer_extracts_unicode_with_pdftotext(tmp_path: Path) -> None:
@@ -439,6 +504,85 @@ def test_unmerged_page_is_reported(tmp_path: Path, standalone: list[bool] | None
     assert list(unmerged) == [2]
     with pikepdf.open(tmp_path / "out.pdf") as merged:
         assert len(merged.pages) == 2
+
+
+def _text_layer_pdf(path: Path, text: str | None) -> Path:
+    """One 612x792 page as the pipeline's text layer draws it; None leaves it blank."""
+    pdf = reportlab_canvas.Canvas(str(path), pagesize=(612, 792))
+    if text is not None:
+        line = OCRResult(text=text, box=[[40, 40], [560, 40], [560, 70], [40, 70]], confidence=0.99)
+        TextLayerRenderer(OCRConfig()).render(pdf, [line], (612, 792))
+    pdf.showPage()
+    pdf.save()
+    return path
+
+
+def _pdftotext(path: Path, *options: str) -> str:
+    return subprocess.run(
+        ["pdftotext", *options, str(path), "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+    ).stdout
+
+
+@pytest.mark.parametrize("standalone", (None, [False]))
+def test_blank_layer_page_keeps_earlier_ocr(tmp_path: Path, standalone: list[bool] | None) -> None:
+    """A page the text layer leaves blank (failed, excluded, typed) keeps its earlier OCR text."""
+    original = _text_layer_pdf(tmp_path / "original.pdf", "EARLIEROCR")
+    layer = _text_layer_pdf(tmp_path / "layer.pdf", None)
+    out = tmp_path / "out.pdf"
+
+    if standalone is None:
+        unmerged = pdf_assembly.overlay_text_on_original(original, layer, out)
+    else:
+        unmerged = pdf_assembly.smart_merge_pdfs(original, layer, out, standalone)
+
+    assert unmerged == {}
+    assert "EARLIEROCR" in _pdftotext(out)
+
+
+def test_text_layer_state_stays_out_of_page_content(tmp_path: Path) -> None:
+    """The page's own T* keeps the default leading of zero under a merged text layer."""
+    original = tmp_path / "original.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Resources = pikepdf.Dictionary(
+            Font=pikepdf.Dictionary(
+                F9=pikepdf.Dictionary(
+                    Type=pikepdf.Name.Font,
+                    Subtype=pikepdf.Name.Type1,
+                    BaseFont=pikepdf.Name.Helvetica,
+                )
+            )
+        )
+        page.Contents = pdf.make_stream(
+            b"BT /F9 12 Tf 100 500 Td (FIRSTWORD) Tj T* (SECONDWORD) Tj ET"
+        )
+        pdf.save(original)
+    layer = _text_layer_pdf(tmp_path / "layer.pdf", "LAYERWORD")
+    out = tmp_path / "out.pdf"
+
+    assert pdf_assembly.overlay_text_on_original(original, layer, out) == {}
+
+    words = re.findall(r'yMin="([\d.]+)"[^>]*>(\w+)</word>', _pdftotext(out, "-bbox"))
+    baseline = {word: float(y_min) for y_min, word in words}
+    assert baseline["FIRSTWORD"] == baseline["SECONDWORD"]
+
+
+def test_named_render_mode_counts_as_visible() -> None:
+    operations = [
+        ([], "q"),
+        ([], "BT"),
+        ([pikepdf.Name("/Foo")], "Tr"),
+        (["shown"], "Tj"),
+        ([], "ET"),
+        ([], "Q"),
+    ]
+
+    assert _filter_invisible_text_ops(operations) == (operations, 0)
+    assert _scan_page_text_ops(operations) == (True, False)
 
 
 class TestConvertToPdfa:

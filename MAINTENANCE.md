@@ -106,7 +106,10 @@ a tool writes are read only when they are regular files, never links.
   retiring superseded parts safe: a numbered file name is not proof of
   membership, and a user's own `contract-02.pdf` must never be retired.
 - Positioned ODT keeps editable text at page coordinates; reflowable ODT keeps
-  paragraphs, tables, and columns; empty pages remain present.
+  paragraphs, tables, and columns. TXT, Markdown, and ODT keep every page,
+  empty ones included, so page labels and breaks follow the PDF. ODT pages take
+  each page's displayed size, after `/Rotate`, because `pdftotext` places words
+  in that box.
 - Scanned pages go through OCR in chunks. With more than one preprocessing
   worker, the next chunk is extracted and queued for preprocessing while the
   current one is read; the chunks take two directories in turn, and a chunk's

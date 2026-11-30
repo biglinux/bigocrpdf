@@ -801,12 +801,12 @@ msgstr ""
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
+msgid "Out of memory processing {0}"
 msgstr ""
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
+msgid "Processing cancelled by user during file: {0}"
 msgstr ""
 
 #: src/bigocrpdf/services/processor.py
@@ -1324,6 +1324,12 @@ msgstr[1] ""
 msgid "Error merging images"
 msgstr ""
 
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/window_controller.py
+msgid "Error adding files"
+msgstr ""
+
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
 msgstr ""
@@ -1372,10 +1378,6 @@ msgstr ""
 #: src/bigocrpdf/ui/file_selection_manager.py
 #: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
 msgid "PDFs and Images"
-msgstr ""
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
 msgstr ""
 
 #: src/bigocrpdf/ui/file_selection_manager.py
@@ -3091,6 +3093,11 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
 msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py

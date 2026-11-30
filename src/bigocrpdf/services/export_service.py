@@ -1,5 +1,6 @@
 """Export of OCR results to TXT and ODF files."""
 
+import csv
 import os
 import subprocess
 from pathlib import Path
@@ -44,7 +45,7 @@ def save_text_file(
             if structured.strip():
                 text_to_save = structured
                 used_structured_text = True
-        except (OSError, subprocess.SubprocessError, ValueError):
+        except (csv.Error, OSError, subprocess.SubprocessError, ValueError):
             logger.warning("Structured text extraction failed, using raw text", exc_info=True)
 
     # Detect and split book spreads if OCR data is available

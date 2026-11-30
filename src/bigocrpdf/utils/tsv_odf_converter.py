@@ -410,7 +410,8 @@ def convert_pdf_to_odf(
     create_odf(
         all_elements,
         odf_path,
-        page_size_cm=page_geometries[0][2:] if page_geometries else None,
+        page_sizes_cm=[(width_cm, height_cm) for _w, _h, width_cm, height_cm in page_geometries]
+        or None,
         body_font_size_pt=_body_font_size_from_words(pages_words),
         cancel_event=cancel_event,
     )
@@ -447,7 +448,11 @@ def _page_size_cm(width_pt: float, height_pt: float) -> tuple[float, float]:
 
 
 def _pdf_page_geometries(pdf_path: str) -> list[tuple[float, float, float, float]]:
-    """Read every PDF page ratio without invoking an office suite."""
+    """Read every page's displayed size, the box pdftotext -tsv reports words in.
+
+    A quarter-turn /Rotate swaps the media box's sides on screen, so a
+    landscape scan stored as a rotated portrait page keeps its words on the page.
+    """
     import pikepdf
 
     try:
@@ -459,6 +464,8 @@ def _pdf_page_geometries(pdf_path: str) -> list[tuple[float, float, float, float
                 height = abs(float(media_box[3]) - float(media_box[1]))
                 if width <= 0 or height <= 0:
                     return []
+                if page.rotation % 180 == 90:
+                    width, height = height, width
                 sizes.append((width, height, *_page_size_cm(width, height)))
             return sizes
     except (OSError, ValueError, pikepdf.PdfError):
@@ -547,7 +554,7 @@ def _append_doc_element_lines(
 def convert_pdf_to_text(pdf_path: str) -> str:
     """Convert an OCR'd PDF to structured plain text."""
     pages_words = parse_tsv_pages(pdf_path)
-    if not pages_words:
+    if not any(pages_words.values()):
         return ""
 
     all_elements: list[list[DocElement]] = []
@@ -806,9 +813,9 @@ def convert_pdf_to_markdown(
     pages_words = parse_tsv_pages(pdf_path)
     if cancel_event is not None and cancel_event.is_set():
         raise ExportCancelled
-    if not pages_words:
+    if not any(pages_words.values()):
         if include_front_matter:
-            return "\n".join(_build_front_matter(pdf_path, 0)) + "\n"
+            return "\n".join(_build_front_matter(pdf_path, len(pages_words))) + "\n"
         return ""
 
     all_elements: list[list[DocElement]] = []

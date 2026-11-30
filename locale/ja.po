@@ -823,13 +823,13 @@ msgstr "処理スレッドエラー: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr "ユーザーによってファイルの処理がキャンセルされました: {0}"
+msgid "Out of memory processing {0}"
+msgstr "{0} の処理中にメモリが不足しました"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "{0} の処理中にメモリが不足しました"
+msgid "Processing cancelled by user during file: {0}"
+msgstr "ユーザーによってファイルの処理がキャンセルされました: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."

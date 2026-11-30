@@ -43,10 +43,10 @@ def _processor(target: Path, *, overwrite: bool = False) -> OcrProcessor:
 def _run_with_engine(
     processor: OcrProcessor,
     engine_process,
-) -> tuple[bool, str, list, str]:
+) -> tuple[bool, str, list, list[str]]:
     engine = MagicMock()
     engine.process.side_effect = engine_process
-    with patch("bigocrpdf.services.processor.ProfessionalPDFOCR", return_value=engine):
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
         return processor._process_single_file(__file__, 0)
 
 
@@ -81,11 +81,35 @@ def test_output_takes_adjacent_source_mode(tmp_path: Path, same_folder: bool) ->
         return ProcessingStats(pages_total=1, pages_processed=1, full_text="text")
 
     engine.process.side_effect = succeed
-    with patch("bigocrpdf.services.processor.ProfessionalPDFOCR", return_value=engine):
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
         success, _text, _boxes, _output = processor._process_single_file(str(source), 0)
 
     assert success is True
     assert (target.stat().st_mode & 0o777 == 0o604) is same_folder
+
+
+@pytest.mark.parametrize("overwrite", (True, False))
+def test_split_output_of_a_read_only_source_is_published(tmp_path: Path, overwrite: bool) -> None:
+    from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
+
+    source = tmp_path / "doc.pdf"
+    _write_pdf(source)
+    source.chmod(0o444)
+    stage = tmp_path / ".stage"
+    stage.mkdir()
+    staged = [stage / "doc-ocr-01.pdf", stage / "doc-ocr-02.pdf"]
+    for part in staged:
+        _write_pdf(part)
+
+    published = publish_ocr_pdfs(
+        [(part, tmp_path / part.name) for part in staged],
+        overwrite=overwrite,
+        family_root=tmp_path / "doc-ocr.pdf",
+        source=source,
+    )
+
+    assert published == [tmp_path / part.name for part in staged]
+    assert [part.stat().st_mode & 0o777 for part in published] == [0o444, 0o444]
 
 
 def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
@@ -96,11 +120,11 @@ def test_zero_processed_pages_leaves_no_output(tmp_path: Path) -> None:
         staged.write_bytes(b"not a valid result")
         return ProcessingStats(pages_processed=0)
 
-    success, output, _boxes, primary_output = _run_with_engine(processor, no_pages)
+    success, output, _boxes, outputs = _run_with_engine(processor, no_pages)
 
     assert success is False
     assert output == ""
-    assert primary_output == ""
+    assert outputs == []
     assert not target.exists()
 
 
@@ -127,12 +151,12 @@ def test_success_publishes_complete_output(tmp_path: Path) -> None:
         _write_pdf(staged)
         return ProcessingStats(pages_total=1, pages_processed=1, full_text="text")
 
-    success, text, _boxes, primary_output = _run_with_engine(processor, succeed)
+    success, text, _boxes, outputs = _run_with_engine(processor, succeed)
 
     assert success is True
     assert text == "text"
     assert _pdf_page_count(target) == 1
-    assert primary_output == str(target)
+    assert outputs == [str(target)]
     assert processor.settings.processed_files == [str(target)]
     assert processor.get_total_pages() == 1
 
@@ -147,13 +171,14 @@ def test_unread_pages_publish_with_a_warning(tmp_path: Path) -> None:
             pages_total=3, pages_processed=3, failed_pages={2: "image stream is corrupt"}
         )
 
-    success, _text, _boxes, primary_output = _run_with_engine(processor, partly_read)
+    success, _text, _boxes, outputs = _run_with_engine(processor, partly_read)
 
     assert success is True
     assert _pdf_page_count(target) == 3
     assert processor.get_output_notes() == {
-        primary_output: "Page 2 could not be read: image stream is corrupt"
+        str(target): "Page 2 could not be read: image stream is corrupt"
     }
+    assert outputs == [str(target)]
 
 
 def test_split_parts_warn_their_own_pages(tmp_path: Path) -> None:
@@ -257,7 +282,7 @@ def test_success_publishes_the_pdf_and_nothing_beside_it(tmp_path: Path) -> None
             ocr_document=document,
         )
 
-    success, _text, _boxes, _primary_output = _run_with_engine(processor, succeed)
+    success, _text, _boxes, _outputs = _run_with_engine(processor, succeed)
 
     assert success is True
     assert [entry.name for entry in tmp_path.iterdir()] == ["out.pdf"]
@@ -281,7 +306,7 @@ def test_a_json_left_beside_the_destination_is_neither_read_nor_touched(
         _write_pdf(staged)
         return ProcessingStats(pages_processed=1)
 
-    success, _text, _boxes, _primary_output = _run_with_engine(processor, succeed)
+    success, _text, _boxes, _outputs = _run_with_engine(processor, succeed)
 
     assert success is True
     assert _pdf_page_count(target) == 1
@@ -298,7 +323,7 @@ def test_collision_preserves_existing_output_and_uses_suffix(tmp_path: Path) -> 
         _write_pdf(staged)
         return ProcessingStats(pages_processed=1)
 
-    success, _text, _boxes, _primary_output = _run_with_engine(processor, succeed)
+    success, _text, _boxes, _outputs = _run_with_engine(processor, succeed)
 
     suffixed = tmp_path / "out-1.pdf"
     assert success is True
@@ -316,7 +341,7 @@ def test_overwrite_replaces_existing_output_atomically(tmp_path: Path) -> None:
         _write_pdf(staged)
         return ProcessingStats(pages_processed=1)
 
-    success, _text, _boxes, _primary_output = _run_with_engine(processor, succeed)
+    success, _text, _boxes, _outputs = _run_with_engine(processor, succeed)
 
     assert success is True
     assert _pdf_page_count(target) == 1
@@ -337,16 +362,14 @@ def test_split_outputs_publish_as_one_complete_set(tmp_path: Path) -> None:
             split_output_files=[str(first), str(second)],
         )
 
-    success, _text, _boxes, primary_output = _run_with_engine(processor, succeed)
+    success, _text, _boxes, outputs = _run_with_engine(processor, succeed)
 
+    parts = [str(tmp_path / "out-part-1.pdf"), str(tmp_path / "out-part-2.pdf")]
     assert success is True
     assert _pdf_page_count(tmp_path / "out-part-1.pdf") == 1
     assert _pdf_page_count(tmp_path / "out-part-2.pdf") == 2
-    assert processor.settings.processed_files == [
-        str(tmp_path / "out-part-1.pdf"),
-        str(tmp_path / "out-part-2.pdf"),
-    ]
-    assert primary_output == str(tmp_path / "out-part-1.pdf")
+    assert processor.settings.processed_files == parts
+    assert outputs == parts
 
 
 def test_overwrite_split_retires_the_prior_single_output(
@@ -367,7 +390,7 @@ def test_overwrite_split_retires_the_prior_single_output(
             split_output_files=[str(first), str(second)],
         )
 
-    success, _text, _boxes, _primary_output = _run_with_engine(processor, succeed)
+    success, _text, _boxes, _outputs = _run_with_engine(processor, succeed)
 
     assert success is True
     assert not target.exists()
@@ -394,7 +417,7 @@ def test_overwrite_single_retires_the_prior_split_parts(
             split_output_files=[str(first), str(second)],
         )
 
-    split_success, _text, _boxes, _primary_output = _run_with_engine(
+    split_success, _text, _boxes, _outputs = _run_with_engine(
         processor,
         split,
     )
@@ -405,7 +428,7 @@ def test_overwrite_single_retires_the_prior_split_parts(
         _write_pdf(staged)
         return ProcessingStats(pages_total=1, pages_processed=1)
 
-    success, _text, _boxes, _primary_output = _run_with_engine(processor, succeed)
+    success, _text, _boxes, _outputs = _run_with_engine(processor, succeed)
 
     assert success is True
     assert target.exists()
@@ -427,7 +450,7 @@ def test_overwrite_does_not_retire_an_unrelated_numbered_collision(
         return ProcessingStats(pages_total=1, pages_processed=1)
 
     collision_processor = _processor(target)
-    collision_success, _text, _boxes, _primary_output = _run_with_engine(
+    collision_success, _text, _boxes, _outputs = _run_with_engine(
         collision_processor,
         succeed,
     )
@@ -436,7 +459,7 @@ def test_overwrite_does_not_retire_an_unrelated_numbered_collision(
     old_pdf = unrelated_pdf.read_bytes()
 
     overwrite_processor = _processor(target, overwrite=True)
-    success, _text, _boxes, _primary_output = _run_with_engine(
+    success, _text, _boxes, _outputs = _run_with_engine(
         overwrite_processor,
         succeed,
     )
@@ -453,7 +476,7 @@ def test_success_marks_checkpoint_without_ui_callback(tmp_path: Path) -> None:
 
     processor._record_file_processing_result(
         "input.pdf",
-        str(tmp_path / "out.pdf"),
+        [str(tmp_path / "out.pdf")],
         True,
         "text",
         [],
@@ -487,7 +510,7 @@ def test_split_uses_first_part_as_primary_and_counts_one_input(
 
     engine = MagicMock()
     engine.process.side_effect = succeed
-    with patch("bigocrpdf.services.processor.ProfessionalPDFOCR", return_value=engine):
+    with patch("bigocrpdf.services.ocr.backend.ProfessionalPDFOCR", return_value=engine):
         should_continue = processor._process_file_with_checkpoint(
             __file__,
             0,
@@ -499,7 +522,7 @@ def test_split_uses_first_part_as_primary_and_counts_one_input(
     assert should_continue is True
     assert processor.settings.processed_files == [first_output, second_output]
     checkpoint.mark_file_completed.assert_called_once_with(__file__, first_output)
-    callback.assert_called_once_with(__file__, first_output, "", [])
+    callback.assert_called_once_with(__file__, [first_output, second_output], "", [])
     assert processor._record_processing_history.call_args.args[1] == first_output
     assert processor.get_completed_input_count() == 1
     assert processor.get_successful_input_count() == 1
@@ -563,3 +586,90 @@ def test_overwriting_a_relative_output_keeps_the_published_file(
 
     assert published == [tmp_path / "out.pdf"]
     assert _pdf_page_count(tmp_path / "out.pdf") == 1
+
+
+@pytest.mark.parametrize(
+    ("engine_error", "callback_error", "succeeded", "cause"),
+    (
+        (MemoryError(), None, 0, "Out of memory processing a.pdf"),
+        (None, RuntimeError("viewer broke"), 0, "viewer broke"),
+        (None, [None, None, RuntimeError("viewer broke")], 2, "viewer broke"),
+    ),
+    ids=["engine", "callback", "last-file-callback"],
+)
+def test_stopped_run_reports_unfinished_inputs(
+    tmp_path: Path, engine_error, callback_error, succeeded: int, cause: str
+) -> None:
+    """An error that escapes a file ends the run as finished, with every
+    input it did not finish named as failed, and leaves the checkpoint
+    open for a resume."""
+    processor = _processor(tmp_path / "out.pdf")
+    processor.settings.selected_files = ["a.pdf", "b.pdf", "c.pdf"]
+    processor._checkpoint_manager = MagicMock()
+    processor._is_processing = processor._processing_started = True
+    processor._total_files_at_start = 3
+    processor._process_single_file = MagicMock(
+        side_effect=engine_error, return_value=(True, "", [], [str(tmp_path / "out.pdf")])
+    )
+    processor.on_file_complete = MagicMock(side_effect=callback_error)
+    processor.on_all_complete = MagicMock()
+
+    with patch("bigocrpdf.services.processor._", side_effect=lambda text: text):
+        processor._process_all_files()
+
+    unfinished = ["a.pdf", "b.pdf", "c.pdf"][succeeded:]
+    processor.on_all_complete.assert_called_once_with()
+    assert processor.get_progress() == 1.0
+    assert processor.get_completed_input_count() == 3
+    assert processor.get_successful_input_count() == succeeded
+    assert processor.get_failures() == [
+        (name, f"Processing thread error: {cause}") for name in unfinished
+    ]
+    processor._checkpoint_manager.complete_session.assert_not_called()
+
+
+def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
+    from bigocrpdf.utils.checkpoint_manager import CheckpointManager
+
+    photo = tmp_path / "photos" / "receipt.jpg"
+    photo.parent.mkdir()
+    photo.touch()
+    generated = tmp_path / "tmp" / "bigocr_receipt_2cijwx63.pdf"
+    generated.parent.mkdir()
+    _write_pdf(generated)
+
+    def queue_settings(**queue) -> SimpleNamespace:
+        return SimpleNamespace(
+            dpi=300,
+            destination_folder="",
+            save_in_same_folder=True,
+            use_original_filename=False,
+            get_pdf_suffix=lambda: "ocr",
+            **queue,
+        )
+
+    interrupted = queue_settings(
+        selected_files=[str(generated)],
+        file_modifications={},
+        original_file_paths={str(generated): str(photo)},
+    )
+    CheckpointManager(tmp_path / "state").start_session(
+        interrupted.selected_files,
+        {"dpi": 300, "destination_folder": "", "save_in_same_folder": True},
+        interrupted.file_modifications,
+        interrupted.original_file_paths,
+    )
+    restarted = queue_settings(selected_files=[], file_modifications={}, original_file_paths={})
+    processor = OcrProcessor(
+        restarted,  # type: ignore[arg-type]
+        checkpoint_manager=CheckpointManager(tmp_path / "state"),
+    )
+
+    with patch("bigocrpdf.services.processor.track_file") as track_file:
+        assert processor.resume_previous_session() is True
+
+    assert restarted.original_file_paths == {str(generated): str(photo)}
+    track_file.assert_called_once_with(str(generated))
+    assert processor._get_output_file_path(str(generated), 0) == str(
+        photo.parent / "receipt-ocr.pdf"
+    )

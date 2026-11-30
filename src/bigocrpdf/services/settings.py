@@ -261,10 +261,17 @@ class OcrSettings:
             workers=self.parallel_workers,
         )
 
-    def _load_persisted_settings(self, attributes=None) -> None:
-        for attribute in attributes or _PERSISTED_SETTINGS:
-            key, default = _PERSISTED_SETTINGS[attribute]
-            setattr(self, attribute, self._config.get(key, deepcopy(default)))
+    def _load_persisted_settings(self) -> None:
+        for attribute, (key, default) in _PERSISTED_SETTINGS.items():
+            value = self._config.get(key)
+            # Types compare exactly because bool is an int; a float setting accepts an int.
+            if type(value) is not type(default) and not (
+                type(default) is float and type(value) is int
+            ):
+                if value is not None:
+                    logger.warning(f"Ignoring setting {key}: {type(value).__name__} value")
+                value = deepcopy(default)
+            setattr(self, attribute, value)
 
     def add_files(self, file_paths: list[str]) -> int:
         """Add files to the selected files list

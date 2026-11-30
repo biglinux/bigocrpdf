@@ -49,9 +49,52 @@ _HASH_CHUNK_BYTES = 1024 * 1024
 # and every tool that preserves metadata; a custom prefix needs its URI
 # spelled out, or pikepdf writes an element with no namespace at all.
 _XMP_NS = "http://bigocrpdf.biglinux.com.br/ns/ocr/1.0/"
+_XMP_PREFIX = "bigocr"
 _XMP_FAMILY_ROOT = f"{{{_XMP_NS}}}splitFamilyRoot"
 _XMP_PART_INDEX = f"{{{_XMP_NS}}}splitPartIndex"
 _XMP_PART_COUNT = f"{{{_XMP_NS}}}splitPartCount"
+
+# PDF/A admits a property outside the predefined schemas only when the XMP
+# describes its schema too (ISO 19005-2, 6.6.2.3).
+_RDF_NS = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+_PDFA_EXTENSION_NS = "http://www.aiim.org/pdfa/ns/extension/"
+_PDFA_SCHEMA_NS = "http://www.aiim.org/pdfa/ns/schema#"
+_PDFA_PROPERTY_NS = "http://www.aiim.org/pdfa/ns/property#"
+_SPLIT_FAMILY_SCHEMA = f"""\
+<rdf:Description rdf:about="" xmlns:rdf="{_RDF_NS}" xmlns:pdfaExtension="{_PDFA_EXTENSION_NS}">
+ <pdfaExtension:schemas>
+  <rdf:Bag>
+   <rdf:li rdf:parseType="Resource" xmlns:rdf="{_RDF_NS}"
+    xmlns:pdfaSchema="{_PDFA_SCHEMA_NS}" xmlns:pdfaProperty="{_PDFA_PROPERTY_NS}">
+    <pdfaSchema:schema>BigOCRPDF split output family</pdfaSchema:schema>
+    <pdfaSchema:namespaceURI>{_XMP_NS}</pdfaSchema:namespaceURI>
+    <pdfaSchema:prefix>{_XMP_PREFIX}</pdfaSchema:prefix>
+    <pdfaSchema:property>
+     <rdf:Seq>
+      <rdf:li rdf:parseType="Resource">
+       <pdfaProperty:name>splitFamilyRoot</pdfaProperty:name>
+       <pdfaProperty:valueType>Text</pdfaProperty:valueType>
+       <pdfaProperty:category>internal</pdfaProperty:category>
+       <pdfaProperty:description>File name of the output this PDF is a part of</pdfaProperty:description>
+      </rdf:li>
+      <rdf:li rdf:parseType="Resource">
+       <pdfaProperty:name>splitPartIndex</pdfaProperty:name>
+       <pdfaProperty:valueType>Integer</pdfaProperty:valueType>
+       <pdfaProperty:category>internal</pdfaProperty:category>
+       <pdfaProperty:description>Position of this part, from 1</pdfaProperty:description>
+      </rdf:li>
+      <rdf:li rdf:parseType="Resource">
+       <pdfaProperty:name>splitPartCount</pdfaProperty:name>
+       <pdfaProperty:valueType>Integer</pdfaProperty:valueType>
+       <pdfaProperty:category>internal</pdfaProperty:category>
+       <pdfaProperty:description>Number of parts in the family</pdfaProperty:description>
+      </rdf:li>
+     </rdf:Seq>
+    </pdfaSchema:property>
+   </rdf:li>
+  </rdf:Bag>
+ </pdfaExtension:schemas>
+</rdf:Description>"""
 
 
 @dataclass(frozen=True)
@@ -180,8 +223,6 @@ def publish_ocr_pdfs(
     source_mode = _mode_of_regular_file_in(source, directory) if source is not None else None
     for index, (staged_pdf, _requested) in enumerate(items):
         _validated_pdf_page_count(staged_pdf)
-        if source_mode is not None:
-            os.chmod(staged_pdf, source_mode)
         if canonical_family_root is not None and len(items) > 1:
             _write_split_family(
                 staged_pdf,
@@ -191,6 +232,9 @@ def publish_ocr_pdfs(
                     part_count=len(items),
                 ),
             )
+        # Last: the source's mode can forbid the rewrite above.
+        if source_mode is not None:
+            os.chmod(staged_pdf, source_mode)
 
     if overwrite:
         published = [
@@ -249,12 +293,18 @@ def _retire_stale_family_parts(family_root: Path, active: set[Path]) -> None:
 def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
     """Record which split family part this PDF is, inside the PDF."""
     import pikepdf
+    from pikepdf.models.metadata import PdfMetadata
 
+    # The prefix the extension schema declares; pikepdf would invent one per element.
+    PdfMetadata.register_xml_namespace(_XMP_NS, _XMP_PREFIX)
     with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
         with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
             meta[_XMP_FAMILY_ROOT] = family.family_root
             meta[_XMP_PART_INDEX] = str(family.part_index)
             meta[_XMP_PART_COUNT] = str(family.part_count)
+            claims_pdfa = "pdfaid:part" in meta
+        if claims_pdfa:
+            pdf.Root.Metadata.write(_with_split_family_schema(pdf.Root.Metadata.read_bytes()))
         pdf.save(
             pdf_path,
             object_stream_mode=pikepdf.ObjectStreamMode.preserve,
@@ -262,6 +312,36 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
             compress_streams=True,
             force_version="1.7",
         )
+
+
+def _with_split_family_schema(xmp: bytes) -> bytes:
+    """Return *xmp* with the split family schema among its PDF/A extension schemas."""
+    from xml.dom import minidom
+
+    document = minidom.parseString(xmp)
+    declared = {
+        (uri.firstChild.nodeValue or "").strip()
+        for uri in document.getElementsByTagNameNS(_PDFA_SCHEMA_NS, "namespaceURI")
+        if uri.firstChild is not None
+    }
+    if _XMP_NS in declared:
+        return xmp
+    template = minidom.parseString(_SPLIT_FAMILY_SCHEMA)
+    [description] = template.getElementsByTagNameNS(_RDF_NS, "Description")
+    bags = [
+        bag
+        for schemas in document.getElementsByTagNameNS(_PDFA_EXTENSION_NS, "schemas")
+        for bag in schemas.getElementsByTagNameNS(_RDF_NS, "Bag")
+    ]
+    if bags:
+        # XMP allows one pdfaExtension:schemas property: join its bag.
+        entry = description.getElementsByTagNameNS(_RDF_NS, "li")[0]
+        bags[0].appendChild(document.importNode(entry, True))
+    else:
+        rdf = document.getElementsByTagNameNS(_RDF_NS, "RDF")[0]
+        rdf.appendChild(document.importNode(description, True))
+    # The packet keeps its xpacket instructions and gets no XML declaration.
+    return "\n".join(node.toxml() for node in document.childNodes).encode()
 
 
 def _mode_of_regular_file_in(path: Path, directory: Path) -> int | None:

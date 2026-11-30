@@ -839,14 +839,14 @@ msgstr "Erro na thread de processamento: {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Processing cancelled by user during file: {0}"
-msgstr ""
-"Processamento cancelado pelo usuário durante o processamento do arquivo: {0}"
+msgid "Out of memory processing {0}"
+msgstr "Memória insuficiente ao processar {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Out of memory processing {0}"
-msgstr "Memória insuficiente ao processar {0}"
+msgid "Processing cancelled by user during file: {0}"
+msgstr ""
+"Processamento cancelado pelo usuário durante o processamento do arquivo: {0}"
 
 #: src/bigocrpdf/services/processor.py
 msgid "No page could be processed."
@@ -3224,6 +3224,11 @@ msgid ""
 msgstr ""
 "Suas configurações não foram salvas e serão perdidas quando o aplicativo for "
 "fechado: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Não foi possível determinar o espaço livre: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

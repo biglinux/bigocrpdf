@@ -53,18 +53,29 @@ def get_free_space(path: str | Path) -> int:
         return 0
 
 
+def _nearest_existing_folder(path: str | Path) -> Path:
+    """Return *path*, or the nearest parent that exists, where a missing folder will be made."""
+    folder = Path(path)
+    while not folder.exists():
+        folder = folder.parent
+    return folder
+
+
 def check_disk_space(path: str | Path, needed_bytes: int) -> tuple[bool, str]:
-    """Check whether *path* has at least *needed_bytes* free.
+    """Check whether the folder *path*, or its nearest existing parent, has at
+    least *needed_bytes* free.
 
     Returns:
-        (ok, message); *ok* is False when space is insufficient.
+        (ok, message); *ok* is False when space is insufficient or cannot be measured.
     """
-    free = get_free_space(path)
-    if free == 0:
-        return False, f"Cannot determine free space on {path}"
-    if free < needed_bytes:
-        from bigocrpdf.utils.i18n import _
+    from bigocrpdf.utils.i18n import _, describe_error
 
+    try:
+        stats = os.statvfs(_nearest_existing_folder(path))
+    except OSError as error:
+        return False, _("Cannot determine free space: {error}").format(error=describe_error(error))
+    free = stats.f_bavail * stats.f_frsize
+    if free < needed_bytes:
         needed_mb = needed_bytes / (1024 * 1024)
         free_mb = free / (1024 * 1024)
         return False, _(
@@ -75,13 +86,11 @@ def check_disk_space(path: str | Path, needed_bytes: int) -> tuple[bool, str]:
 
 def check_writable(path: str | Path) -> tuple[bool, str]:
     """Check whether *path* (or its nearest existing parent) is writable."""
-    p = Path(path)
-    while not p.exists():
-        p = p.parent
-    if not os.access(str(p), os.W_OK):
+    folder = _nearest_existing_folder(path)
+    if not os.access(folder, os.W_OK):
         from bigocrpdf.utils.i18n import _
 
-        return False, _("No write permission for folder: {path}").format(path=str(p))
+        return False, _("No write permission for folder: {path}").format(path=str(folder))
     return True, ""
 
 
@@ -151,6 +160,17 @@ def mkdtemp(
     path = tempfile.mkdtemp(suffix=suffix, prefix=prefix, dir=str(base))
     _tracked_dirs.add(path)
     return path
+
+
+def reserve_output_pdf(output_dir: Path, role: str) -> Path:
+    """Reserve a private, unpredictable PDF path on the output filesystem."""
+    descriptor, path = tempfile.mkstemp(
+        prefix=f".bigocr_{role}_",
+        suffix=".pdf",
+        dir=output_dir,
+    )
+    os.close(descriptor)
+    return Path(path)
 
 
 class _HeldDirectory(tempfile.TemporaryDirectory):

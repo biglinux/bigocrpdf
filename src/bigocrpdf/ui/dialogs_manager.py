@@ -96,8 +96,12 @@ class DialogsManager:
                 else:
                     self._show_toast(_("Error merging images"))
             elif response == "separate":
-                for image_path in image_files:
+                queued = [
                     self._convert_and_queue_images([image_path], image_path)
+                    for image_path in image_files
+                ]
+                if not all(queued):
+                    self._show_toast(_("Error adding files"))
 
             if on_complete is not None:
                 on_complete()
