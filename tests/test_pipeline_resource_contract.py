@@ -148,18 +148,24 @@ class TestConstrainedTier:
             encoding="utf-8",
             env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
         )
-        worker_pid = int(parent.stdout.readline())
-        worker = os.pidfd_open(worker_pid)
         try:
+            started, _, _ = select.select([parent.stdout], [], [], 60)
+            assert started, "the pool parent named no worker within 60 s"
+            worker_pid = int(parent.stdout.readline())
+            worker = os.pidfd_open(worker_pid)
+            try:
+                parent.kill()
+                parent.wait(timeout=10)
+                exited, _, _ = select.select([worker], [], [], 10)
+                if not exited:
+                    signal.pidfd_send_signal(worker, signal.SIGKILL)
+                assert exited, f"pool worker {worker_pid} outlived its killed parent"
+            finally:
+                os.close(worker)
+        finally:
             parent.kill()
             parent.wait(timeout=10)
             parent.stdout.close()
-            exited, _, _ = select.select([worker], [], [], 10)
-            if not exited:
-                signal.pidfd_send_signal(worker, signal.SIGKILL)
-            assert exited, f"pool worker {worker_pid} outlived its killed parent"
-        finally:
-            os.close(worker)
 
     def test_garbage_is_collected_after_every_page(self, tmp_path: Path):
         """gc_after_page is the tier's main lever against peak memory.

@@ -401,19 +401,24 @@ def convert_pdf_to_odf(
     odf_path: str,
     include_images: bool = False,
     cancel_event: "threading.Event | None" = None,
+    *,
+    overwrite: bool = True,
 ) -> str:
-    """Convert a PDF to a fixed-layout or reflowable structured ODF document."""
+    """Convert a PDF to a fixed-layout or reflowable structured ODF document
+    and return the path it took; ``overwrite`` False publishes at the first
+    free ``-N`` name."""
     pages_words = parse_tsv_pages(pdf_path)
     page_geometries = _pdf_page_geometries(pdf_path)
     if include_images:
         if not page_geometries:
             raise ValueError(f"Could not read PDF page geometry for positioned ODT: {pdf_path}")
-        return create_positioned_text_odf(pages_words, odf_path, page_geometries, cancel_event)
+        return create_positioned_text_odf(
+            pages_words, odf_path, page_geometries, cancel_event, overwrite=overwrite
+        )
 
     if not pages_words and not page_geometries:
         logger.warning("No text found in PDF: %s", pdf_path)
-        create_odf([], odf_path, cancel_event=cancel_event)
-        return odf_path
+        return create_odf([], odf_path, cancel_event=cancel_event, overwrite=overwrite)
 
     all_elements: list[list[DocElement]] = []
     page_numbers = range(1, len(page_geometries) + 1) if page_geometries else sorted(pages_words)
@@ -423,15 +428,15 @@ def convert_pdf_to_odf(
 
     all_elements = fix_cross_page_breaks(all_elements)
 
-    create_odf(
+    return create_odf(
         all_elements,
         odf_path,
         page_sizes_cm=[(width_cm, height_cm) for _w, _h, width_cm, height_cm in page_geometries]
         or None,
         body_font_size_pt=_body_font_size_from_words(pages_words),
         cancel_event=cancel_event,
+        overwrite=overwrite,
     )
-    return odf_path
 
 
 def _body_font_size_from_words(pages_words: dict[int, list[Word]]) -> float:

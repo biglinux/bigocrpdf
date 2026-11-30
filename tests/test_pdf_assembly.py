@@ -103,6 +103,47 @@ def test_text_scanner_tracks_render_mode_changes_within_one_block() -> None:
     assert _scan_page_text_ops(operations) == (True, True)
 
 
+@pytest.mark.parametrize(
+    ("operations", "expected"),
+    [
+        # Set in one text object, render mode 3 still holds in the next.
+        (
+            [
+                ([], "BT"),
+                ([3], "Tr"),
+                (["old"], "Tj"),
+                ([], "ET"),
+                ([], "BT"),
+                (["also old"], "Tj"),
+                ([], "ET"),
+            ],
+            (False, True),
+        ),
+        # Set outside any text object.
+        ([([3], "Tr"), ([], "BT"), (["old"], "Tj"), ([], "ET")], (False, True)),
+        # Q restores the render mode q saved.
+        (
+            [
+                ([], "q"),
+                ([], "BT"),
+                ([3], "Tr"),
+                (["old"], "Tj"),
+                ([], "ET"),
+                ([], "Q"),
+                ([], "BT"),
+                (["typed"], "Tj"),
+                ([], "ET"),
+            ],
+            (True, True),
+        ),
+    ],
+)
+def test_text_scanner_follows_render_mode_across_objects(operations, expected) -> None:
+    """Render mode is graphics state (ISO 32000-1, 9.3.1): it outlives the
+    text object that sets it, and q/Q save and restore it."""
+    assert _scan_page_text_ops(operations) == expected
+
+
 def test_invisible_text_filter_preserves_mixed_render_mode_block() -> None:
     operations = [
         ([], "BT"),
@@ -162,8 +203,18 @@ def test_strip_keeps_group_with_visible_marks(marks: list) -> None:
 
 
 def test_strip_keeps_render_mode_for_later_text() -> None:
-    # Text render mode outlives the text object that set it (ISO 32000-1, 9.3.1).
-    operations = [*_HIDDEN_TEXT, ([], "BT"), (["later"], "Tj"), ([], "ET")]
+    # Text render mode outlives the text object that set it (ISO 32000-1, 9.3.1):
+    # text that a kept group draws beside its marks stays invisible.
+    operations = [
+        *_HIDDEN_TEXT,
+        ([], "q"),
+        ([0, 0, 10, 10], "re"),
+        ([], "f"),
+        ([], "BT"),
+        (["later"], "Tj"),
+        ([], "ET"),
+        ([], "Q"),
+    ]
 
     filtered, removed = _filter_invisible_text_ops(operations)
 
@@ -176,6 +227,26 @@ def test_strip_keeps_render_mode_for_later_text() -> None:
         elif str(operator) == "Tj":
             shown.append((operands[0], render_mode))
     assert shown == [("later", 3)]
+
+
+def test_strip_removes_text_an_earlier_object_left_invisible() -> None:
+    """An OCR layer may set render mode 3 once and draw its lines in later
+    text objects; text drawn after it is set back to 0 is the page's own."""
+    operations = [
+        *_HIDDEN_TEXT,
+        ([], "BT"),
+        (["also old"], "Tj"),
+        ([], "ET"),
+        ([0], "Tr"),
+        ([], "BT"),
+        (["typed"], "Tj"),
+        ([], "ET"),
+    ]
+
+    filtered, removed = _filter_invisible_text_ops(operations)
+
+    assert removed == 2
+    assert [operands[0] for operands, operator in filtered if str(operator) == "Tj"] == ["typed"]
 
 
 def test_reportlab_text_layer_uses_render_mode_without_alpha_states(tmp_path: Path) -> None:
@@ -357,6 +428,28 @@ def test_stripped_quote_keeps_its_spacing() -> None:
     before_kept = operators[: operators.index(([], "BT"))]
     assert ([5], "Tw") in before_kept
     assert ([2], "Tc") in before_kept
+
+
+def test_stripped_td_keeps_its_leading() -> None:
+    """tx ty TD sets the leading to -ty, as -ty TL would, for a later T*."""
+    pdf = pikepdf.Pdf.new()
+    page = pdf.add_blank_page(page_size=(200, 100))
+    page.Resources = pikepdf.Dictionary(
+        Font=pikepdf.Dictionary(
+            F1=pikepdf.Dictionary(
+                Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+            )
+        )
+    )
+    page.Contents = pdf.make_stream(
+        b"BT /F1 12 Tf 3 Tr 0 -24 TD (old) ' ET BT 0 Tr 10 50 Td (kept) Tj T* (next) Tj ET"
+    )
+
+    assert strip_invisible_text(page, pdf) == 1
+
+    operators = [(list(operands), str(op)) for operands, op in pikepdf.parse_content_stream(page)]
+    before_kept = operators[: operators.index(([], "BT"))]
+    assert ([24], "TL") in before_kept
 
 
 def test_appended_actual_text_layer_is_detected_and_stripped(tmp_path: Path) -> None:
@@ -639,6 +732,50 @@ def test_named_render_mode_counts_as_visible() -> None:
     assert _scan_page_text_ops(operations) == (True, False)
 
 
+def _save_with_empty_xmp_keyword(path: Path, *, claims_pdfa: bool) -> None:
+    """A PDF whose XMP holds an empty rdf:li in pdf:Keywords, which makes
+    pikepdf raise TypeError when it syncs the document info to the XMP."""
+    claim = b"<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>"
+    xmp = (
+        b'<x:xmpmeta xmlns:x="adobe:ns:meta/">'
+        b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        b'<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"'
+        b' xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">'
+        + (claim if claims_pdfa else b"")
+        + b"<pdf:Keywords><rdf:Seq><rdf:li/></rdf:Seq></pdf:Keywords>"
+        b"</rdf:Description></rdf:RDF></x:xmpmeta>"
+    )
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.Root.Metadata = pdf.make_stream(xmp)
+        pdf.save(path)
+
+
+def test_claim_removed_past_empty_xmp_keyword(tmp_path: Path) -> None:
+    source = tmp_path / "claims.pdf"
+    _save_with_empty_xmp_keyword(source, claims_pdfa=True)
+
+    with pikepdf.open(source) as pdf:
+        assert pdf_assembly.remove_pdfa_claim(pdf) is True
+        assert "pdfaid:part" not in pdf.open_metadata()
+
+
+def test_split_part_recorded_past_empty_xmp_keyword(tmp_path: Path) -> None:
+    from bigocrpdf.services.ocr.ocr_document_io import (
+        _read_split_family,
+        _SplitFamily,
+        _write_split_family,
+    )
+
+    part = tmp_path / "out-part-1.pdf"
+    _save_with_empty_xmp_keyword(part, claims_pdfa=False)
+    family = _SplitFamily(family_root="out.pdf", part_index=1, part_count=2)
+
+    _write_split_family(part, family)
+
+    assert _read_split_family(part) == family
+
+
 class TestConvertToPdfa:
     """PDF/A is a promise to the person; a regular PDF says why it is one."""
 
@@ -655,24 +792,13 @@ class TestConvertToPdfa:
             assert result.open_metadata()["pdfaid:part"] == "2"
             assert "/OutputIntents" in result.Root
 
+    @pytest.mark.filterwarnings("ignore:Merging elements")
     def test_empty_xmp_keyword_gives_a_reason(self, tmp_path: Path):
-        # An empty rdf:li in pdf:Keywords makes pikepdf's metadata commit raise TypeError.
         source = tmp_path / "in.pdf"
         target = tmp_path / "out.pdf"
-        xmp = (
-            b'<x:xmpmeta xmlns:x="adobe:ns:meta/">'
-            b'<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-            b'<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/">'
-            b"<pdf:Keywords><rdf:Seq><rdf:li/></rdf:Seq></pdf:Keywords>"
-            b"</rdf:Description></rdf:RDF></x:xmpmeta>"
-        )
-        with pikepdf.new() as pdf:
-            pdf.add_blank_page()
-            pdf.Root.Metadata = pdf.make_stream(xmp)
-            pdf.save(source)
+        _save_with_empty_xmp_keyword(source, claims_pdfa=False)
 
-        with pytest.warns(UserWarning):
-            reason = pdf_assembly.convert_to_pdfa(source, target)
+        reason = pdf_assembly.convert_to_pdfa(source, target)
 
         assert reason
         assert not target.exists()
@@ -705,6 +831,7 @@ class TestConvertToPdfa:
             ("unembedded_font_in_form", "it uses fonts that are not embedded"),
             ("cmyk_fill", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_image", "it uses CMYK colors without a CMYK color profile"),
+            ("cmyk_inline_image", "it uses CMYK colors without a CMYK color profile"),
             ("cmyk_intent", "its color output intent is not RGB"),
             ("attachment", "it contains embedded files"),
             ("javascript", "it contains JavaScript"),
@@ -746,6 +873,7 @@ class TestConvertToPdfa:
             "invisible_unembedded_font",
             "rgb_intent",
             "gray_image",
+            "gray_inline_image",
             "pdfa_claim",
         ],
     )
@@ -823,6 +951,13 @@ def _pdfa_case(tmp_path: Path, build: str) -> Path:
         space = pikepdf.Name.DeviceCMYK if build == "cmyk_image" else pikepdf.Name.DeviceGray
         resources.XObject = pikepdf.Dictionary(Im0=_image(pdf, space))
         content = b"q 10 0 0 10 0 0 cm /Im0 Do Q"
+    elif build in ("cmyk_inline_image", "gray_inline_image"):
+        space, samples = (
+            (b"/CMYK", b"\0\0\0\xff") if build == "cmyk_inline_image" else (b"/G", b"\0")
+        )
+        content = (
+            b"q 10 0 0 10 0 0 cm BI /W 1 /H 1 /BPC 8 /CS " + space + b" ID " + samples + b" EI Q"
+        )
     elif build in ("cmyk_intent", "rgb_intent"):
         components = 4 if build == "cmyk_intent" else 3
         profile = pdf.make_stream(b"icc profile", N=components)

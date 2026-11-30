@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from bigocrpdf.utils.durable_writes import numbered_path, write_text_atomically
+from bigocrpdf.utils.durable_writes import write_text_atomically
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
@@ -43,7 +43,8 @@ def save_text_file(
         Path to the saved txt file
 
     Raises:
-        OSError: the text file could not be written.
+        OSError: the text file could not be written, or the PDF's text could
+            not be read and there is no ``extracted_text`` to write instead.
     """
     # Try structured export using pdftotext TSV pipeline
     text_to_save = extracted_text
@@ -57,6 +58,9 @@ def save_text_file(
                 text_to_save = structured
                 used_structured_text = True
         except (csv.Error, OSError, subprocess.SubprocessError, ValueError):
+            if not extracted_text:
+                # Nothing to fall back on: an empty copy would pass for a blank document.
+                raise
             logger.warning("Structured text extraction failed, using raw text", exc_info=True)
 
     # Detect and split book spreads if OCR data is available
@@ -100,17 +104,14 @@ def save_odf_file(output_file: str, include_images: bool = True, *, overwrite: b
         OSError: the document could not be read or the ODF file written.
         subprocess.SubprocessError: pdftotext did not finish.
     """
-    odf_dir = os.path.dirname(output_file)
     base_name = os.path.splitext(os.path.basename(output_file))[0]
-    requested = Path(odf_dir, f"{base_name}.odt")
-    counter = 0
-    while not overwrite and os.path.lexists(numbered_path(requested, counter)):
-        counter += 1
-    odf_path = str(numbered_path(requested, counter))
+    requested = os.path.join(os.path.dirname(output_file), f"{base_name}.odt")
 
     from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_odf
 
-    convert_pdf_to_odf(output_file, odf_path, include_images=include_images)
+    odf_path = convert_pdf_to_odf(
+        output_file, requested, include_images=include_images, overwrite=overwrite
+    )
 
     logger.info(f"Saved ODF file to: {odf_path}")
     return odf_path

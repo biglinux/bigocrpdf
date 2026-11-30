@@ -39,6 +39,7 @@ def _invalid_command_line(arguments: list[str], capsys) -> str:
         (["delete", "-o", "out.pdf", "--pages", " , "], "--pages names no page"),
         (["reorder", "-o", "out.pdf", "--order", "1,,2"], "Invalid page order '1,,2'"),
         (["reorder", "-o", "out.pdf", "--order", "0,1"], "Invalid page order '0,1'"),
+        (["reorder", "-o", "out.pdf", "--order", "1\x1b]0;x\x07"], r"'1\x1b]0;x\x07'"),
         (["extract", "-o", "out.pdf", "--pages", "2-x"], "Invalid page specification '2-x'"),
         (["rotate", "-o", "out.pdf", "--angle", "90", "--pages", "0"], "'0'"),
         (["insert", "-o", "out.pdf", "--from", "{source}", "--at", "-1"], "--at must be"),
@@ -578,6 +579,24 @@ def test_output_replacing_a_document_refused(tmp_path: Path, capsys, command: li
     assert "would replace" in capsys.readouterr().err
     assert source.read_bytes() == original
     assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    ("name", "command"),
+    [("scan.txt", "export-txt"), ("scan.md", "export-md"), ("scan.odt", "export-odf")],
+)
+def test_default_export_replacing_input_refused(
+    tmp_path: Path, capsys, name: str, command: str
+) -> None:
+    source = _three_page_pdf(tmp_path / name)
+    original = source.read_bytes()
+
+    with patch("bigocrpdf.cli.logging.basicConfig"):
+        status = main([command, str(source)])
+
+    assert status == 1
+    assert "would replace" in capsys.readouterr().err
+    assert source.read_bytes() == original
 
 
 def test_edit_refuses_an_image(tmp_path: Path, capsys) -> None:

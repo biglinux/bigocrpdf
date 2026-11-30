@@ -1210,12 +1210,12 @@ msgstr ""
 "ページの回転は 90、180、270 度のいずれかです（{angle} は使用できません）"
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No rotation needed"
-msgstr "回転は不要です"
-
-#: src/bigocrpdf/services/pdf_operations.py
 msgid "No pages to rotate"
 msgstr "回転するページがありません"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "回転は不要です"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format

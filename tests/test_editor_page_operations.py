@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pikepdf
 import pytest
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, features
 
 from bigocrpdf.services.ocr.config import OcrDocument, OcrPage
 from bigocrpdf.services.ocr.ocr_document_io import (
@@ -529,6 +529,7 @@ def test_every_frame_of_a_multipage_tiff_becomes_a_page(tmp_path: Path) -> None:
         assert _page_image(saved, 1).getpixel((10, 10)) == (0, 0, 0)
 
 
+@pytest.mark.skipif(not features.check("avif"), reason="Pillow is built without AVIF")
 def test_avif_page_is_counted_and_saved(tmp_path: Path) -> None:
     from bigocrpdf.ui.pdf_editor.thumbnail_renderer import ThumbnailRenderer
 

@@ -184,16 +184,28 @@ def test_jpeg_with_damaged_exif_shows_as_stored(tmp_path: Path) -> None:
         assert [float(value) for value in pdf.pages[0].MediaBox] == [0, 0, 19.2, 9.6]
 
 
-def test_jpeg_over_budget_keeps_its_data_on_a_reduced_page(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize(
+    ("dpi", "points"),
+    [
+        # No stated resolution: a point a pixel of the photo as decoded, at
+        # libjpeg's 1/4 scale, the largest within 1000 pixels: 25x20.
+        (None, [0, 0, 25, 20]),
+        # A stated one sizes the whole photo the page draws.
+        ((72, 72), [0, 0, 100, 80]),
+        ((300, 300), [0, 0, 24, 19.2]),
+    ],
+)
+def test_jpeg_over_budget_keeps_its_data(tmp_path, monkeypatch, dpi, points) -> None:
     # A model of a 200 MP phone photo against the 128 MP page budget.
     monkeypatch.setattr(image_pages, "MAX_PAGE_PIXELS", 1_000)
     photo = tmp_path / "phone.jpg"
-    _quadrant_photo(photo, (100, 80))
+    stated = {"dpi": dpi} if dpi else {}
+    # The comment is metadata the page leaves out.
+    Image.new("RGB", (100, 80), (220, 30, 30)).save(photo, "JPEG", comment=b"phone", **stated)
     output = images_to_pdf([str(photo)])
 
     with pikepdf.open(output) as pdf:
-        # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
-        assert list(pdf.pages[0].MediaBox) == [0, 0, 25, 20]
+        assert [float(value) for value in pdf.pages[0].MediaBox] == pytest.approx(points)
         assert _holds_jpeg_without_metadata(_page_xobject(pdf), photo)
 
 
@@ -258,6 +270,19 @@ def test_transparent_16_bit_gray_sample_shows_white(tmp_path: Path) -> None:
         assert list(page.tobytes()) == [0, 255, 255]
 
 
+@pytest.mark.parametrize(("mode", "ink", "key"), [("RGB", (200, 10, 10), (0, 0, 0)), ("L", 200, 0)])
+def test_color_key_shows_white(tmp_path: Path, mode: str, ink, key) -> None:
+    scan = tmp_path / "keyed.png"
+    stored = Image.new(mode, (2, 1), key)
+    stored.putpixel((0, 0), ink)
+    stored.save(scan, transparency=key)
+
+    with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
+        assert page.mode == mode
+        assert page.getpixel((0, 0)) == ink
+        assert page.getpixel((1, 0)) == Image.new(mode, (1, 1), "white").getpixel((0, 0))
+
+
 @pytest.mark.parametrize("name", ["overlay.png", "overlay.tiff"])
 def test_transparency_lies_on_white(tmp_path: Path, name: str) -> None:
     overlay = tmp_path / name
@@ -266,6 +291,19 @@ def test_transparency_lies_on_white(tmp_path: Path, name: str) -> None:
     with ImageFile(str(overlay)) as image, image.page(0, 1e6) as page:
         assert page.mode == "RGB"
         assert page.getextrema() == ((255, 255), (255, 255), (255, 255))
+
+
+def test_turned_tiff_page_takes_its_resolution_turned(tmp_path: Path) -> None:
+    """Stored 60x30 at 200 dpi across and 400 down, shown turned: the page is
+    30 px at 400 dpi across (5.4 pt) and 60 px at 200 dpi down (21.6 pt)."""
+    scan = tmp_path / "turned.tiff"
+    Image.new("L", (60, 30), 255).save(scan, tiffinfo={0x0112: 6}, dpi=(200, 400))
+
+    with ImageFile(str(scan)) as image:
+        [path] = image.write_pdf_pages(str(tmp_path), 1)
+
+    with pikepdf.open(path) as pdf:
+        assert [float(value) for value in pdf.pages[0].mediabox] == pytest.approx([0, 0, 5.4, 21.6])
 
 
 @pytest.mark.parametrize("compression", [None, "tiff_lzw"])
@@ -277,6 +315,7 @@ def test_turned_tiff_page_is_turned_once(tmp_path: Path, compression: str | None
 
     with ImageFile(str(scan)) as image, image.page(0, 1e6) as page:
         # Orientation 6 shows the stored left edge at the top.
+        assert image.first_page_size() == (30, 60)
         assert page.size == (30, 60)
         assert page.getpixel((15, 5)) == 0
         assert page.getpixel((15, 55)) == 255
@@ -608,3 +647,17 @@ def test_page_takes_the_size_its_resolution_gives(tmp_path: Path, name, options,
         box = [float(value) for value in pdf.pages[0].MediaBox]
 
     assert (box[2] - box[0], box[3] - box[1]) == points
+
+
+def test_decoder_imports_from_a_virtual_environment(monkeypatch, tmp_path: Path) -> None:
+    """The sandbox runs the base interpreter, which searches only its own
+    site-packages: a virtual environment's reach it through the import path."""
+    import site
+
+    venv = tmp_path / "venv"
+    packages = venv / "lib" / f"python{sys.version_info[0]}.{sys.version_info[1]}" / "site-packages"
+    packages.mkdir(parents=True)
+    monkeypatch.setattr(site, "PREFIXES", [str(venv)])
+    monkeypatch.setattr(sys, "path", [*sys.path, str(packages)])
+
+    assert str(packages) in decoding_process._import_path()

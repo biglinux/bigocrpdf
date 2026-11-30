@@ -1257,12 +1257,12 @@ msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
 msgstr "ניתן לסובב עמודים ב-90, 180 או 270 מעלות, לא ב-{angle}"
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No rotation needed"
-msgstr "אין צורך בסיבוב"
-
-#: src/bigocrpdf/services/pdf_operations.py
 msgid "No pages to rotate"
 msgstr "אין עמודים לסיבוב"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "אין צורך בסיבוב"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format

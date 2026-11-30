@@ -820,6 +820,34 @@ def test_resumed_image_keeps_original_output(tmp_path: Path) -> None:
     assert processor._get_output_file_path(str(generated)) == str(photo.parent / "receipt-ocr.pdf")
 
 
+def test_suffix_too_long_for_a_name_is_cut(tmp_path: Path) -> None:
+    """A suffix that leaves no byte of NAME_MAX for the file's own name is cut,
+    so the name keeps part of the input's: naming never loops."""
+    settings = SimpleNamespace(
+        destination_folder=str(tmp_path),
+        save_in_same_folder=False,
+        use_original_filename=False,
+        get_pdf_suffix=lambda: "s" * 300,
+        overwrite_existing=False,
+        separate_txt_folder=False,
+        txt_folder="",
+        _snapshot_ocr_config=OCRConfig,
+        original_file_paths={},
+        selected_files=[],
+        processed_files=[],
+        dpi=300,
+        file_modifications={},
+    )
+    processor = OcrProcessor(settings, checkpoint_manager=MagicMock())  # type: ignore[arg-type]
+    processor._setup_processing()
+
+    name = Path(processor._get_output_file_path(str(tmp_path / "invoice.pdf"))).name
+
+    assert name.startswith("invoice-sss")
+    assert name.endswith(".pdf")
+    assert len(name.encode()) <= 255 - len("-9999-999")
+
+
 def test_outputs_are_numbered_only_when_two_inputs_of_a_run_share_a_name(
     tmp_path: Path,
 ) -> None:

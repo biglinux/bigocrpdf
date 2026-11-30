@@ -1190,7 +1190,11 @@ class ScreenCaptureService:
         ``DIRECT_IMAGE_HARD_MAX_MEGAPIXELS``; a JPEG over ``max_pixels``
         decodes reduced, any other image over it is refused."""
         try:
-            with ImageFile(f"/proc/self/fd/{snapshot.fileno()}", name=image_path) as image:
+            with ImageFile(
+                f"/proc/self/fd/{snapshot.fileno()}",
+                name=image_path,
+                cancel_event=request.cancel_event,
+            ) as image:
                 if image.page_count() > 1:
                     raise ImageInputError(_("Animated or multi-page images are not supported."))
                 request.raise_if_cancelled()
@@ -1204,6 +1208,9 @@ class ScreenCaptureService:
                         return np.array(page, dtype=np.uint8)
                     with page.convert("RGB") as rgb:
                         return np.array(rgb, dtype=np.uint8)
+        except InterruptedError as e:
+            # The decode ended because the request was cancelled.
+            raise ImageOcrCancelled from e
         except ImageTooLargeError as e:
             raise ImageInputError(_("Image dimensions exceed the configured safety limit.")) from e
         except UnreadableImageError as e:

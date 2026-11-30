@@ -574,6 +574,7 @@ def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> Non
                 ColorSpace=pikepdf.Name.DeviceGray,
             )
             page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+            page.Contents = pdf.make_stream(b"q 10 0 0 10 0 0 cm /Im0 Do Q")
         pdf.save(source)
     output = tmp_path / "output.pdf"
 
@@ -587,10 +588,11 @@ def test_mixed_output_is_finalized(tmp_path: Path, image_positions: dict) -> Non
         max_file_size_mb=1,
     )
 
-    assert stats.split_output_files
+    assert len(stats.split_output_files) == 3
     assert not output.exists()
     for part in stats.split_output_files:
         with pikepdf.open(part) as result:
+            assert len(result.pages) == 1
             assert result.open_metadata()["pdfaid:part"] == "2"
             assert result.Root.PageLayout == pikepdf.Name.TwoColumnLeft
     assert list(tmp_path.glob(".bigocr_processing_*")) == []
@@ -658,6 +660,7 @@ def test_split_copy_drops_pdfa_claim(tmp_path: Path) -> None:
                 ColorSpace=pikepdf.Name.DeviceGray,
             )
             page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+            page.Contents = pdf.make_stream(b"q 10 0 0 10 0 0 cm /Im0 Do Q")
         with pdf.open_metadata() as meta:
             meta["pdfaid:part"] = "2"
             meta["pdfaid:conformance"] = "A"
@@ -666,9 +669,10 @@ def test_split_copy_drops_pdfa_claim(tmp_path: Path) -> None:
 
     stats = _run_mixed_pipeline(source, output, {}, [], convert_to_pdfa=False, max_file_size_mb=1)
 
-    assert stats.split_output_files
+    assert len(stats.split_output_files) == 2
     for part in stats.split_output_files:
         with pikepdf.open(part) as result:
+            assert len(result.pages) == 1
             assert "pdfaid:part" not in result.open_metadata()
 
 
@@ -1093,7 +1097,7 @@ def test_visible_text_page_keeps_inherited_attributes(tmp_path: Path) -> None:
         del page.obj["/Resources"]
         page.Contents = pdf.make_stream(
             b"q 300 0 0 200 0 0 cm /Im0 Do Q "
-            b"BT /F1 9 Tf 3 Tr 10 10 Td (OLDLAYER) Tj ET BT /F1 9 Tf 10 50 Td (TYPEDWORD) Tj ET"
+            b"BT /F1 9 Tf 3 Tr 10 10 Td (OLDLAYER) Tj ET BT /F1 9 Tf 0 Tr 10 50 Td (TYPEDWORD) Tj ET"
         )
         own_keys = sorted(page.obj.keys())
         visible = tmp_path / "visible.pdf"
@@ -1418,6 +1422,22 @@ def test_shared_figure_kept_under_kept_layer(tmp_path: Path, keeper: int) -> Non
     assert drawn[keeper - 1] == (stored, 160)
     assert reader_figure[1] == 156
     assert set(stats.failed_pages) == {keeper}
+
+
+def test_image_text_recorded_at_the_page_size_shown() -> None:
+    """A 72-unit page whose /UserUnit is 2 is 2 inches: 600 pixels at 300 dpi,
+    and a word across half its image spans 300 of them."""
+    from bigocrpdf.services.ocr.backend_embedded_image_pipeline import _record_image_text
+
+    frame = DisplayFrame(0, pikepdf.Matrix(), 72, 72, user_unit=2)
+    word = OCRResult("ZEBRAQUOTA", [[0, 0], [50, 0], [50, 10], [0, 10]], 0.9)
+    stats = ProcessingStats()
+
+    _record_image_text(stats, 1, [word], pikepdf.Rectangle(0, 0, 72, 72), (100, 100), frame, 300)
+
+    [page] = stats.ocr_document.pages
+    assert (page.width_px, page.height_px) == (600, 600)
+    assert page.text_results[0].box[1] == pytest.approx([300, 0])
 
 
 def test_image_box_measured_from_page_top() -> None:

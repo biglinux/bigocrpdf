@@ -152,6 +152,40 @@ def test_link_follows_upside_down_page(tmp_path: Path) -> None:
 
 
 @requires_pdftoppm
+@pytest.mark.parametrize("trimmed", [False, True])
+def test_link_follows_page_read_other_way_up(tmp_path: Path, trimmed: bool) -> None:
+    """The worker turned the page 90 degrees, then the reading turned 270
+    won: the page draws the stored image upside down, 270 degrees in all."""
+    original = tmp_path / "in.pdf"
+    _original(original, _scan())
+    page_info = {"rotation": 0, "mediabox": [0, 0, WIDTH, HEIGHT]}
+    stored = cv2.rotate(_scan(), cv2.ROTATE_90_CLOCKWISE)
+    trim = (
+        {
+            "crop_applied": True,
+            "crop_offset_px": (15, 10),
+            "crop_original_size_px": (HEIGHT, WIDTH),
+        }
+        if trimmed
+        else {}
+    )
+    if trimmed:
+        stored = stored[10:190, 15:285]
+
+    merged = _redraw(
+        tmp_path,
+        original,
+        stored,
+        page_info,
+        orientation_angle=270,
+        image_upside_down=True,
+        **trim,
+    )
+
+    assert _ink_under_link(merged, tmp_path) < 32
+
+
+@requires_pdftoppm
 def test_link_follows_trimmed_page(tmp_path: Path) -> None:
     """A border trim over 5% stretches the rest of the scan across the page."""
     original = tmp_path / "in.pdf"
@@ -275,11 +309,13 @@ def test_annotation_with_bad_coordinates_is_dropped(tmp_path: Path) -> None:
 @pytest.mark.skipif(
     shutil.which("pdftotext") is None, reason="poppler's pdftotext is not installed"
 )
+@pytest.mark.parametrize("orientation", [0, 90])
 @pytest.mark.parametrize("image_inset", [0, 40])
-def test_overlay_text_off_origin_page(tmp_path: Path, image_inset: int) -> None:
+def test_overlay_text_off_origin_page(tmp_path: Path, image_inset: int, orientation: int) -> None:
     """Text laid over a page whose MediaBox starts away from (0, 0) lands on
-    the word it reads, for a scan filling the page and one drawn inside it.
-    The oracle is pdftotext's box for the word, from the page's top-left."""
+    the word it reads, for a scan filling the page and one drawn inside it,
+    also when the worker read the scan turned a quarter. The oracle is
+    pdftotext's box for the word, from the page's top-left."""
     x0, y0 = 100, 200
     original = tmp_path / "original.pdf"
     _original(original, _scan(), mediabox=(x0, y0, x0 + WIDTH, y0 + HEIGHT))
@@ -293,16 +329,22 @@ def test_overlay_text_off_origin_page(tmp_path: Path, image_inset: int) -> None:
             pdf.save(original)
     scale = 0.5 if image_inset else 1.0
     image_rect = (x0 + image_inset, y0 + image_inset, WIDTH * scale, HEIGHT * scale)
-    # BLOCK spans x 20..60 and y 20..40 pixels from the scan's top-left.
+    # BLOCK spans x 20..60 and y 20..40 pixels from the scan's top-left. Read
+    # turned a quarter clockwise, the scan is 300x200 and a word 240..280 by
+    # 20..40 of it; the page then shows it turned that way (/Rotate 90).
     box = [[20, 20], [60, 20], [60, 40], [20, 40]]
+    proc_size = (WIDTH, HEIGHT)
+    if orientation:
+        box = [[240, 20], [280, 20], [280, 40], [240, 40]]
+        proc_size = (HEIGHT, WIDTH)
     result = {
         "page_num": 1,
         "success": True,
         "standalone": False,
         "temp_out_path": None,
-        "proc_w": WIDTH,
-        "proc_h": HEIGHT,
-        "orientation_angle": 0,
+        "proc_w": proc_size[0],
+        "proc_h": proc_size[1],
+        "orientation_angle": orientation,
         "image_prerotated": False,
         "original_pdf_rotation": 0,
         "geometry_applied": False,
@@ -335,12 +377,15 @@ def test_overlay_text_off_origin_page(tmp_path: Path, image_inset: int) -> None:
     )
     assert word, shown
     left, top, right, bottom = (float(value) for value in word.groups())
-    # The block's place on the page, from its top-left corner, in points.
-    inset_top = HEIGHT - HEIGHT * scale - image_inset
+    # The word's place on the page as shown, from its top-left corner, in
+    # points. Turned, the shown page's left edge is the MediaBox's bottom and
+    # its top the MediaBox's left: the image starts the inset from both.
+    inset_top = image_inset if orientation else HEIGHT - HEIGHT * scale - image_inset
+    (left_px, top_px), (right_px, bottom_px) = box[0], box[2]
     expected = (
-        image_inset + 20 * scale,
-        inset_top + 20 * scale,
-        image_inset + 60 * scale,
-        inset_top + 40 * scale,
+        image_inset + left_px * scale,
+        inset_top + top_px * scale,
+        image_inset + right_px * scale,
+        inset_top + bottom_px * scale,
     )
     assert (left, top, right, bottom) == pytest.approx(expected, abs=4 * scale + 2)

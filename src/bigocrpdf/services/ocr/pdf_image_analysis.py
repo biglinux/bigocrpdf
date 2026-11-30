@@ -10,6 +10,7 @@ from typing import NamedTuple
 import pikepdf
 
 from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
+from bigocrpdf.services.ocr.rotation import page_user_unit
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import open_pdf, run_confined
 
@@ -61,17 +62,12 @@ def inspect_pdf_resource_metrics(
             raise ValueError(f"PDF has {total_pages} pages; configured limit is {max_pages}")
 
         for page_num, page in enumerate(pdf.pages, 1):
-            mediabox = page.mediabox
             try:
-                user_unit = float(page.get("/UserUnit", 1))
-                width_pts = abs(float(mediabox[2]) - float(mediabox[0])) * user_unit
-                height_pts = abs(float(mediabox[3]) - float(mediabox[1])) * user_unit
+                width_pts, height_pts = page_size_points(page)
             except (TypeError, ValueError, OverflowError) as exc:
                 raise ValueError(f"Page {page_num} has invalid dimensions") from exc
             if (
-                not math.isfinite(user_unit)
-                or user_unit <= 0
-                or not math.isfinite(width_pts)
+                not math.isfinite(width_pts)
                 or not math.isfinite(height_pts)
                 or width_pts <= 0
                 or height_pts <= 0
@@ -217,7 +213,7 @@ FULL_PAGE_COVERAGE = 0.9
 # pdfimages -list types that draw through another image: an explicit mask, a
 # soft mask or a stencil (/ImageMask) painting the fill color. An 8-bit soft
 # mask counts too: a mixed-raster scan can hold its text in one.
-_LAYER_IMAGE_TYPES = frozenset({"mask", "smask", "stencil"})
+LAYER_IMAGE_TYPES = frozenset({"mask", "smask", "stencil"})
 
 
 class ListedImage(NamedTuple):
@@ -233,6 +229,7 @@ class ListedImage(NamedTuple):
     x_ppi: float
     y_ppi: float
     object_number: int | None  # None for an inline image
+    object_generation: int = 0
 
     def page_coverage(self, page_dim: tuple[float, float]) -> tuple[float, float] | None:
         """Fraction of the page width and height this image occupies.
@@ -278,6 +275,7 @@ def parse_pdfimages_line(line: str) -> ListedImage | None:
             x_ppi=float(parts[-4]),
             y_ppi=float(parts[-3]),
             object_number=int(parts[10]) if parts[10].isdigit() else None,
+            object_generation=int(parts[11]) if parts[10].isdigit() else 0,
         )
     except ValueError:
         return None
@@ -301,9 +299,7 @@ def list_pdf_images(pdf_path: Path, page_range: tuple[int, int] | None = None) -
 
 def page_size_points(page: pikepdf.Page) -> tuple[float, float]:
     """The page's MediaBox width and height in points, /UserUnit applied."""
-    user_unit = float(page.get("/UserUnit", 1))
-    if not math.isfinite(user_unit) or user_unit <= 0:
-        raise ValueError("PDF page has an invalid UserUnit")
+    user_unit = page_user_unit(page)
     return (
         abs(float(page.mediabox[2]) - float(page.mediabox[0])) * user_unit,
         abs(float(page.mediabox[3]) - float(page.mediabox[1])) * user_unit,
@@ -323,7 +319,7 @@ def layered_pages(
     return {
         image.page
         for image in images
-        if image.kind in _LAYER_IMAGE_TYPES and image.covers_page(page_sizes.get(image.page))
+        if image.kind in LAYER_IMAGE_TYPES and image.covers_page(page_sizes.get(image.page))
     }
 
 

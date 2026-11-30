@@ -11,6 +11,7 @@ from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypeGuard
 
 import pikepdf
 from PIL import Image
@@ -703,9 +704,6 @@ def rotate_pages(
             message=_("Pages turn by 90, 180 or 270 degrees, not {angle}").format(angle=angle),
         )
 
-    if angle == 0:
-        return OperationResult(success=True, message=_("No rotation needed"), pages_affected=0)
-
     try:
         with open_pdf(pdf_path) as pdf:
             total = len(pdf.pages)
@@ -715,6 +713,10 @@ def rotate_pages(
 
             if not pages_to_rotate:
                 return OperationResult(success=False, message=_("No pages to rotate"))
+            if angle == 0:
+                return OperationResult(
+                    success=True, message=_("No rotation needed"), pages_affected=0
+                )
 
             for p in pages_to_rotate:
                 page = pdf.pages[p - 1]
@@ -766,16 +768,14 @@ def compress_pdf(
         original_size = os.path.getsize(pdf_path)
         with open_pdf(pdf_path) as pdf, PdfImageDecoder() as decoder:
             images_compressed = 0
-            seen_objgen: set = set()
-
-            for page in pdf.pages:
-                images_compressed += _compress_page_images(
-                    page,
-                    decoder,
-                    image_quality,
-                    image_dpi,
-                    seen_objgen,
-                )
+            for image, shown_dpi in _compressible_images(pdf).values():
+                try:
+                    images_compressed += _compress_xobject_image(
+                        decoder, image, shown_dpi, image_quality, image_dpi
+                    )
+                # TypeError is a /Width or /Height that is not an integer.
+                except (pikepdf.PikepdfError, OSError, TypeError, ValueError) as e:
+                    logger.debug("Skipping image %s: %s", image.objgen, e)
 
             pdf.remove_unreferenced_resources()
 
@@ -823,57 +823,36 @@ def compress_pdf(
         return _fail(e, pdf_path)
 
 
-def _compress_page_images(
-    page: pikepdf.Page,
-    decoder: PdfImageDecoder,
-    quality: int,
-    target_dpi: int,
-    seen_objgen: set | None = None,
-) -> int:
-    """Compress images in a single page.
-
-    Args:
-        seen_objgen: Set of (objgen) tuples already processed. Shared across pages
-                     to avoid re-processing the same XObject stream reference.
-
-    Returns:
-        Number of images compressed.
-    """
-    if seen_objgen is None:
-        seen_objgen = set()
-
-    count = 0
-
-    try:
-        resources = page.get("/Resources", {})
-        xobjects = resources.get("/XObject", {})
-    except (AttributeError, TypeError):
-        return 0
-
-    for key in list(xobjects.keys()):
+def _compressible_images(pdf: pikepdf.Pdf) -> dict[tuple[int, int], tuple[pikepdf.Stream, float]]:
+    """Each image XObject a JPEG can replace, once however many pages list it,
+    with the lowest resolution a page shows it at, which it keeps."""
+    images: dict[tuple[int, int], tuple[pikepdf.Stream, float]] = {}
+    for page in pdf.pages:
         try:
-            obj = xobjects[key]
-            if not _should_compress_xobject(obj, seen_objgen):
-                continue
-            if _compress_xobject_image(page, decoder, obj, quality, target_dpi):
-                count += 1
-
-        # TypeError is a /Width or /Height that is not an integer.
-        except (pikepdf.PikepdfError, OSError, TypeError, ValueError) as e:
-            logger.debug("Skipping image %s: %s", key, e)
+            xobjects = page.get("/Resources", {}).get("/XObject", {})
+            entries = list(xobjects.values())
+        except (pikepdf.PikepdfError, OSError, AttributeError, TypeError):
             continue
+        for image in entries:
+            try:
+                if not _should_compress_xobject(image):
+                    continue
+                shown_dpi = _page_image_dpi(page, int(image.Width), int(image.Height))
+            # TypeError is a /Width or /Height that is not an integer.
+            except (pikepdf.PikepdfError, OSError, AttributeError, TypeError, ValueError) as e:
+                logger.debug("Skipping an image: %s", e)
+                continue
+            if image.objgen in images:
+                shown_dpi = min(shown_dpi, images[image.objgen][1])
+            images[image.objgen] = (image, shown_dpi)
+    return images
 
-    return count
 
-
-def _should_compress_xobject(obj, seen_objgen: set) -> bool:
+def _should_compress_xobject(obj: object) -> TypeGuard[pikepdf.Stream]:
     if not isinstance(obj, pikepdf.Stream):
         return False
     if obj.get("/Subtype") != pikepdf.Name.Image:
         return False
-    if obj.objgen in seen_objgen:
-        return False
-    seen_objgen.add(obj.objgen)
     # A JPEG cannot carry a mask or a /Decode array, nor a stencil mask's meaning,
     # and a bilevel JBIG2 or CCITT image decodes to no mode a JPEG holds.
     if obj.get("/Filter") in (pikepdf.Name.JBIG2Decode, pikepdf.Name.CCITTFaxDecode):
@@ -882,9 +861,9 @@ def _should_compress_xobject(obj, seen_objgen: set) -> bool:
 
 
 def _compress_xobject_image(
-    page: pikepdf.Page,
     decoder: PdfImageDecoder,
-    obj,
+    obj: pikepdf.Stream,
+    shown_dpi: float,
     quality: int,
     target_dpi: int,
 ) -> bool:
@@ -897,7 +876,7 @@ def _compress_xobject_image(
         return False
 
     original_size = _xobject_raw_size(obj, width, height)
-    pil_img = _downsample_image_for_dpi(pil_img, width, height, page, target_dpi)
+    pil_img = _downsample_image_for_dpi(pil_img, width, height, shown_dpi, target_dpi)
     jpeg_data = _encode_pdf_image_as_jpeg(pil_img, quality)
     if len(jpeg_data) >= original_size * 0.90:
         return False
@@ -914,9 +893,8 @@ def _xobject_raw_size(obj, width: int, height: int) -> int:
 
 
 def _downsample_image_for_dpi(
-    pil_img: Image.Image, width: int, height: int, page: pikepdf.Page, target_dpi: int
+    pil_img: Image.Image, width: int, height: int, current_dpi: float, target_dpi: int
 ) -> Image.Image:
-    current_dpi = _page_image_dpi(page, width, height)
     if current_dpi <= target_dpi * 1.2:
         return pil_img
     scale = target_dpi / current_dpi

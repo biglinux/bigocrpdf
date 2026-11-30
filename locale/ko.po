@@ -1197,12 +1197,12 @@ msgstr ""
 "니다"
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No rotation needed"
-msgstr "회전할 필요가 없습니다"
-
-#: src/bigocrpdf/services/pdf_operations.py
 msgid "No pages to rotate"
 msgstr "회전할 페이지가 없습니다"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "회전할 필요가 없습니다"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format

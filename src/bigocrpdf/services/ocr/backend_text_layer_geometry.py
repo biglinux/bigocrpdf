@@ -220,18 +220,22 @@ def redrawn_page_map(
     image_rect = None if page_rendered else page_info.get("image_rect")
     left, bottom, width, height = image_rect or (x0, y0, x1 - x0, y1 - y0)
     display_turn = result["original_pdf_rotation"] if result["image_prerotated"] else 0
+    upside_down = result.get("image_upside_down", False)
+    # The stored image keeps the worker's turn; the reading that won the other
+    # way up counts the 180 degrees the page draws it with.
+    stored_turn = (result["orientation_angle"] + (180 if upside_down else 0)) % 360
     page_width, page_height = page_size
 
     def redrawn(x: float, y: float) -> tuple[float, float]:
         s, t = (x - left) / width, (bottom + height - y) / height
         s, t = _turn_unit_square(s, t, display_turn)
-        s, t = _turn_unit_square(s, t, result["orientation_angle"])
+        s, t = _turn_unit_square(s, t, stored_turn)
         if result.get("crop_applied"):
             offset_x, offset_y = result["crop_offset_px"]
             full_width, full_height = result["crop_original_size_px"]
             s = (s * full_width - offset_x) / result["proc_w"]
             t = (t * full_height - offset_y) / result["proc_h"]
-        if result.get("image_upside_down"):
+        if upside_down:
             s, t = _turn_unit_square(s, t, 180)
         return s * page_width, (1 - t) * page_height
 

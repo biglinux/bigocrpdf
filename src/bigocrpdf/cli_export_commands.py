@@ -2,10 +2,18 @@
 
 import argparse
 import logging
+from pathlib import Path
 
 from bigocrpdf.cli_terminal import terminal_safe
 from bigocrpdf.utils.durable_writes import write_text_atomically
 from bigocrpdf.utils.i18n import _
+
+EXPORT_SUFFIXES = {"export-odf": ".odt", "export-txt": ".txt", "export-md": ".md"}
+
+
+def export_destination(args: argparse.Namespace) -> Path:
+    """The file an export writes: ``--output``, else the input with the format's suffix."""
+    return args.output or args.input.with_suffix(EXPORT_SUFFIXES[args.command])
 
 
 def _structured_document(args: argparse.Namespace, logger: logging.Logger):
@@ -37,10 +45,7 @@ def _cmd_export_odf(args: argparse.Namespace, logger: logging.Logger) -> int:
     )
     from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_odf
 
-    if args.output:
-        odf_path = str(args.output)
-    else:
-        odf_path = str(args.input.with_suffix(".odt"))
+    odf_path = str(export_destination(args))
 
     logger.info(f"Converting {args.input} → {odf_path}")
     preserve_text_layout = bool(getattr(args, "preserve_text_layout", False))
@@ -62,10 +67,7 @@ def _cmd_export_txt(args: argparse.Namespace, logger: logging.Logger) -> int:
     )
     from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_text
 
-    if args.output:
-        txt_path = str(args.output)
-    else:
-        txt_path = str(args.input.with_suffix(".txt"))
+    txt_path = str(export_destination(args))
 
     logger.info(f"Converting {args.input} → {txt_path}")
     document = _structured_document(args, logger)
@@ -85,10 +87,7 @@ def _cmd_export_md(args: argparse.Namespace, logger: logging.Logger) -> int:
     )
     from bigocrpdf.utils.tsv_odf_converter import convert_pdf_to_markdown
 
-    if args.output:
-        md_path = str(args.output)
-    else:
-        md_path = str(args.input.with_suffix(".md"))
+    md_path = str(export_destination(args))
 
     logger.info(f"Converting {args.input} → {md_path}")
     document = _structured_document(args, logger)

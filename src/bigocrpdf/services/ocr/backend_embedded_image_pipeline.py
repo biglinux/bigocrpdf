@@ -402,7 +402,7 @@ def _record_image_text(
     Several images on one page are one page of OCR: duplicate page_index
     entries would break the structured OCR output and every per-page metric.
     """
-    px = dpi / 72
+    px = dpi / 72 * frame.user_unit
     scale_x = rect.width / image_size[0] * px
     scale_y = rect.height / image_size[1] * px
     left, top = rect.llx * px, (frame.height - rect.ury) * px

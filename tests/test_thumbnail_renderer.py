@@ -552,6 +552,39 @@ def test_the_list_item_holding_a_page_is_named_after_it_even_after_a_swap() -> N
     assert second.names[-1] == first.names[-1]
 
 
+def test_turning_an_unloaded_thumbnail_renders_nothing(monkeypatch) -> None:
+    """Rotating every page of a long document renders only the pages in view:
+    one off screen shows its turned state when it is next loaded."""
+    from bigocrpdf.ui.pdf_editor.page_model import PageState
+
+    renderer = MagicMock()
+    monkeypatch.setattr(
+        "bigocrpdf.ui.pdf_editor.page_thumbnail.get_thumbnail_renderer", lambda: renderer
+    )
+    thumbnail = PageThumbnail(PageState(page_number=1), pdf_path="", size=40)
+
+    thumbnail.rotate_thumbnail_in_place(90)
+    thumbnail.flip_thumbnail_in_place(horizontal=True)
+
+    renderer.render_page_thumbnail_async.assert_not_called()
+
+
+def test_turning_a_thumbnail_that_failed_renders_it_again(monkeypatch) -> None:
+    """A page whose render failed and stopped retrying stays blank until it changes."""
+    from bigocrpdf.ui.pdf_editor.page_model import PageState
+
+    renderer = MagicMock()
+    monkeypatch.setattr(
+        "bigocrpdf.ui.pdf_editor.page_thumbnail.get_thumbnail_renderer", lambda: renderer
+    )
+    thumbnail = PageThumbnail(PageState(page_number=1), pdf_path="", size=40)
+    thumbnail._thumbnail_retry_count = 2
+
+    thumbnail.rotate_thumbnail_in_place(90)
+
+    renderer.render_page_thumbnail_async.assert_called_once()
+
+
 def test_menu_key_on_a_focused_page_opens_its_menu() -> None:
     """Focus sits on the page's list item, so the grid listens for the menu keys."""
     page = MagicMock(spec=PageThumbnail)
@@ -596,3 +629,24 @@ def test_cancelled_render_never_hangs_on_a_lingering_sandbox() -> None:
     except FileNotFoundError:
         state = "gone"
     assert state in ("gone", "Z")
+
+
+@pytest.mark.parametrize("moved", [[0], [0, 1]])
+def test_pages_a_drag_shifts_are_numbered_again(monkeypatch, moved: list[int]) -> None:
+    """Dragging the first pages to the end moves every page; each shows its new place."""
+    from bigocrpdf.ui.pdf_editor.page_model import PDFDocument
+
+    monkeypatch.setattr(
+        "bigocrpdf.ui.pdf_editor.page_thumbnail.get_thumbnail_renderer", lambda: MagicMock()
+    )
+    document = PDFDocument(path="", total_pages=4)
+    grid = PageGrid(document)
+    grid._selected_indices = set(moved)
+
+    if len(moved) == 1:
+        assert grid._move_single_page(moved[0], 4)
+    else:
+        assert grid._move_selected_pages(4)
+
+    labels = [thumbnail._page_label.get_text() for thumbnail in grid._thumbnails]
+    assert labels == ["1", "2", "3", "4"]

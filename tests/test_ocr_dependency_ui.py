@@ -667,10 +667,16 @@ def test_image_processing_removes_owned_input_after_async_callback() -> None:
 
 
 def test_unreadable_settings_are_reported_when_an_image_is_opened() -> None:
+    """The results kept on screen keep their Copy."""
+    from gi.repository import Gtk
+
+    kept = Gtk.TextBuffer()
+    kept.set_text("earlier result")
     window = SimpleNamespace(
         _require_ocr_available=MagicMock(return_value=True),
         _stack=MagicMock(),
         _copy_button=MagicMock(),
+        _text_buffer=kept,
         _screen_capture_service=MagicMock(),
         _settings=SimpleNamespace(
             load_settings=MagicMock(side_effect=OSError("Could not refresh settings from disk")),
@@ -678,11 +684,15 @@ def test_unreadable_settings_are_reported_when_an_image_is_opened() -> None:
         _show_error=MagicMock(),
     )
     _bind_image_lifecycle(window)
+    window._stable_page_name = "results"
+    window._sync_copy_button_state = MethodType(ImageOcrWindow._sync_copy_button_state, window)
 
     assert not ImageOcrWindow._start_processing(window, "/tmp/scan.png")
 
     window._screen_capture_service.process_image_file.assert_not_called()
     assert "Could not refresh settings" in window._show_error.call_args.args[1]
+    window._stack.set_visible_child_name.assert_called_with("results")
+    window._copy_button.set_sensitive.assert_called_with(True)
 
 
 def test_latest_image_processing_request_owns_the_visible_result() -> None:
@@ -966,6 +976,9 @@ class _Window:
 
     def destroy(self) -> None:
         self._open_windows.remove(self)
+
+    def close(self) -> None:
+        self.destroy()
 
 
 class _EditorWindow(_Window):
@@ -1643,3 +1656,60 @@ def test_image_window_is_titled_after_its_image() -> None:
     assert ImageOcrWindow._start_processing(window, "/photos/receipt.png")
 
     window.set_title.assert_called_once_with("Big Image OCR - receipt.png")
+
+
+def test_quit_asks_about_an_apply_still_merging() -> None:
+    """The merged PDF an Apply writes reaches the queue only once delivered,
+    which a quit cancels: the edits are lost unless the quit asks."""
+    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+
+    editor = _writing_editor()
+    editor._quit_when_written = False
+    editor._document.mark_modified()
+    editor._set_saving = MagicMock()
+    open_windows: list[Any] = [editor]
+    app = SimpleNamespace(get_windows=lambda: list(open_windows))
+
+    with (
+        patch("bigocrpdf.ui.pdf_editor.page_operations.write_changes_to_pdf"),
+        patch("bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker", MagicMock()),
+    ):
+        editor._apply_merged(editor._document)
+
+    assert isinstance(editor, PDFEditorWindow)
+    assert BigOcrPdfApp._editors_losing_edits(app) == [editor]  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("written", [True, False])
+def test_quit_waits_for_a_text_save(tmp_path: Any, written: bool) -> None:
+    """A text file the person chose to save lands before the window that
+    saves it closes; one that fails keeps that window open with its error."""
+    from bigocrpdf.ui.file_save_controller import FileSaveController
+
+    open_windows: list[Any] = []
+    _Window(open_windows, "main")
+    viewer = _Window(open_windows, "text viewer")
+    pending = []
+    toast = MagicMock()
+    controller = FileSaveController(cast(Any, viewer), toast)
+    controller._show_error_dialog = MagicMock()
+    with patch(
+        "bigocrpdf.ui.file_save_controller.run_in_worker",
+        lambda work, done: pending.append(lambda: done(work())),
+    ):
+        target = tmp_path / "text.txt" if written else tmp_path / "missing" / "dir" / "text.txt"
+        if not written:
+            (tmp_path / "missing").write_text("a file where a folder must be")
+        controller._write_text_to_file(str(target), "words", overwrite=False)
+
+    app, _alert = _quit(open_windows)
+
+    app.quit.assert_not_called()
+    assert open_windows == [viewer]
+    pending.pop()()
+    if written:
+        assert target.read_text(encoding="utf-8") == "words"
+        assert open_windows == []
+    else:
+        controller._show_error_dialog.assert_called_once()
+        assert open_windows == [viewer]

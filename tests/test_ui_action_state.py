@@ -718,7 +718,9 @@ def test_failed_reset_leaves_banner_alone():
 def test_full_width_header_uses_system_decoration_layout():
     header = MagicMock()
     toolbar = MagicMock()
-    controller = SimpleNamespace(window=SimpleNamespace(), settings_banner=Adw.Banner())
+    controller = SimpleNamespace(
+        window=SimpleNamespace(), settings_banner=Adw.Banner(), _retry_settings_save=MagicMock()
+    )
 
     with (
         patch("bigocrpdf.ui.window_ui.Adw.HeaderBar", return_value=header),
@@ -770,7 +772,9 @@ def test_conclusion_back_icon_is_decorative():
     header = MagicMock()
     toolbar = MagicMock()
     back_box = MagicMock()
-    controller = SimpleNamespace(window=SimpleNamespace(), settings_banner=Adw.Banner())
+    controller = SimpleNamespace(
+        window=SimpleNamespace(), settings_banner=Adw.Banner(), _retry_settings_save=MagicMock()
+    )
 
     with (
         patch("bigocrpdf.ui.window_ui.Adw.HeaderBar", return_value=header),

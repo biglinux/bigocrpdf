@@ -327,7 +327,8 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
     # The prefix the extension schema declares; pikepdf would invent one per element.
     PdfMetadata.register_xml_namespace(_XMP_NS, _XMP_PREFIX)
     with open_pdf(pdf_path, allow_overwriting_input=True) as pdf:
-        with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+        # The family keys map to no document info field; see remove_pdfa_claim.
+        with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
             meta[_XMP_FAMILY_ROOT] = family.family_root
             meta[_XMP_PART_INDEX] = str(family.part_index)
             meta[_XMP_PART_COUNT] = str(family.part_count)

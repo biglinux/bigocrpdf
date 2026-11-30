@@ -181,6 +181,18 @@ def test_rotate_duplicate_page_only_once(tmp_path: Path) -> None:
         assert int(pdf.pages[0].get("/Rotate", 0)) == 90
 
 
+@pytest.mark.parametrize("angle", [0, 90])
+def test_rotate_refuses_pages_outside(tmp_path: Path, angle: int) -> None:
+    source = tmp_path / "source.pdf"
+    output = tmp_path / "rotated.pdf"
+    _create_test_pdf(str(source), 3)
+
+    result = rotate_pages(source, output, [2, 8], angle)
+
+    assert result.success is False
+    assert not output.exists()
+
+
 def test_insert_empty_source_page_list_inserts_nothing(tmp_path: Path) -> None:
     target = tmp_path / "target.pdf"
     source = tmp_path / "source.pdf"
@@ -659,6 +671,27 @@ def test_compress_reaches_every_page_of_a_shared_image(tmp_path: Path) -> None:
         filters = {page.Resources.XObject.Im0.Filter for page in pdf.pages}
     assert filters == {pikepdf.Name.DCTDecode}
     assert (tmp_path / "out.pdf").stat().st_size < (tmp_path / "in.pdf").stat().st_size
+
+
+def test_compress_keeps_a_shared_image_sharp_on_every_page(tmp_path: Path) -> None:
+    """A 200 px image shown 1/6 inch wide on one page and 2 inches on the
+    next: 150 dpi on the second needs all 200 px, which the first page's
+    1200 dpi would shrink."""
+    with pikepdf.Pdf.new() as pdf:
+        image = _rgb_image(pdf, _grained_ramp(3), pikepdf.Name.DeviceRGB)
+        for side in (12, 144):
+            page = pdf.add_blank_page(page_size=(side, side))
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+            page.Contents = pdf.make_stream(f"q {side} 0 0 {side} 0 0 cm /Im0 Do Q".encode())
+        pdf.save(tmp_path / "in.pdf")
+
+    result = pdf_operations.compress_pdf(tmp_path / "in.pdf", tmp_path / "out.pdf", image_dpi=150)
+
+    assert result.pages_affected == 1
+    with pikepdf.open(tmp_path / "out.pdf") as pdf:
+        compressed = pdf.pages[1].Resources.XObject.Im0
+        assert compressed.Filter == pikepdf.Name.DCTDecode
+        assert (compressed.Width, compressed.Height) == (200, 200)
 
 
 def test_compress_keeps_the_color_profile(tmp_path: Path) -> None:

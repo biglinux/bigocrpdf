@@ -315,6 +315,7 @@ class PageGrid(Gtk.ScrolledWindow):
 
         self._thumbnails.pop(source_pos)
         self._thumbnails.insert(final_target, thumb)
+        self._renumber(min(source_pos, final_target), max(source_pos, final_target))
 
         # Remap selection indices
         new_selected: set[int] = set()
@@ -339,6 +340,11 @@ class PageGrid(Gtk.ScrolledWindow):
             self._last_selected_index = final_target
 
         self.emit("selection-changed")
+
+    def _renumber(self, first: int, last: int) -> None:
+        """Show the place of each page from ``first`` to ``last``, which a move shifted."""
+        for thumbnail in self._thumbnails[first : last + 1]:
+            thumbnail.update_from_state()
 
     def swap_pages_in_grid(self, swaps: list[tuple[int, int]]) -> None:
         """Swap thumbnail content between FlowBoxChild wrappers.
@@ -414,6 +420,9 @@ class PageGrid(Gtk.ScrolledWindow):
         self._flowbox.set_visible(True)
 
         count = len(moving)
+        self._renumber(
+            min(source_indices[0], insert_at), max(source_indices[-1], insert_at + count - 1)
+        )
         self._selected_indices = set(range(insert_at, insert_at + count))
         self._last_selected_index = insert_at
 

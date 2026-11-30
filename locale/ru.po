@@ -87,7 +87,7 @@ msgid_plural ""
 "Changes in these editors are not saved:\n"
 "{editors}"
 msgstr[0] ""
-"Изменения в этом редакторе не сохранены:\n"
+"Несохранённые изменения:\n"
 "{editors}"
 msgstr[1] ""
 "Изменения в этих редакторах не сохранены:\n"
@@ -1000,8 +1000,8 @@ msgid_plural ""
 "Pages {pages} already have an OCR text layer and were left unchanged. Enable "
 "'Replace Existing OCR' to read them again."
 msgstr[0] ""
-"На странице {pages} уже есть текстовый слой OCR, поэтому она оставлена без "
-"изменений. Включите «Заменить существующий OCR», чтобы распознать её заново."
+"Текстовый слой OCR уже есть (стр. {pages}), изменений не внесено. Включите "
+"«Заменить существующий OCR», чтобы распознать заново."
 msgstr[1] ""
 "На страницах {pages} уже есть текстовый слой OCR, поэтому они оставлены без "
 "изменений. Включите «Заменить существующий OCR», чтобы распознать их заново."
@@ -1266,12 +1266,12 @@ msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
 msgstr "Страницы поворачиваются на 90, 180 или 270 градусов, а не на {angle}"
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No rotation needed"
-msgstr "Поворот не требуется"
-
-#: src/bigocrpdf/services/pdf_operations.py
 msgid "No pages to rotate"
 msgstr "Нет страниц для поворота"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Поворот не требуется"
 
 #: src/bigocrpdf/services/pdf_operations.py
 #, python-brace-format
@@ -1870,7 +1870,7 @@ msgstr "Вставлено несколько изображений"
 #, python-brace-format
 msgid "You pasted {count} image. How would you like to add it?"
 msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Вы вставили {count} изображение. Как его добавить?"
+msgstr[0] "Вы вставили {count} изображение. Как добавить?"
 msgstr[1] "Вы вставили {count} изображения. Как их добавить?"
 msgstr[2] "Вы вставили {count} изображений. Как их добавить?"
 
@@ -1882,7 +1882,7 @@ msgstr "Несколько изображений перетащено"
 #, python-brace-format
 msgid "You dropped {count} image. How would you like to add it?"
 msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Вы перетащили {count} изображение. Как его добавить?"
+msgstr[0] "Вы перетащили {count} изображение. Как добавить?"
 msgstr[1] "Вы перетащили {count} изображения. Как их добавить?"
 msgstr[2] "Вы перетащили {count} изображений. Как их добавить?"
 
@@ -1894,7 +1894,7 @@ msgstr "Выбрано несколько изображений"
 #, python-brace-format
 msgid "You selected {count} image. How would you like to add it?"
 msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Вы выбрали {count} изображение. Как его добавить?"
+msgstr[0] "Вы выбрали {count} изображение. Как добавить?"
 msgstr[1] "Вы выбрали {count} изображения. Как их добавить?"
 msgstr[2] "Вы выбрали {count} изображений. Как их добавить?"
 
@@ -1916,7 +1916,7 @@ msgstr "Объединить в один PDF"
 #, python-brace-format
 msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
-msgstr[0] "Не удалось прочитать изображение {files}"
+msgstr[0] "Не удалось прочитать: {files}"
 msgstr[1] "Не удалось прочитать изображения {files}"
 msgstr[2] "Не удалось прочитать изображения {files}"
 

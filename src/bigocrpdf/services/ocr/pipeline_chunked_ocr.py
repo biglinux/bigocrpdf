@@ -250,6 +250,9 @@ class ChunkedOCRMixin(OCRJobHost):
         if not rendered_ocr:
             return ocr_path, None
         _record_ocr_image_size(result, rendered_ocr)
+        # The render shows the page as displayed: a turn the worker found on
+        # the image it read instead does not apply to it.
+        result["orientation_angle"] = 0
         return rendered_ocr, rendered_ocr
 
     def _retry_chunk_ocr_if_needed(
@@ -696,15 +699,17 @@ class ChunkedOCRMixin(OCRJobHost):
             rendered = page_num in extraction.rendered_pages
 
             masked = page_num in masked_pages
-
-            # DjVu-like pages with FG/BG/mask layer separation:
-            # - If user wants image modifications (geometry or format change)
-            #   or the page turned upright for OCR, render the composited page
-            #   via pdftoppm and process normally.
-            # - Otherwise, skip geometry to preserve the original composite
-            #   via overlay mode.
-            use_rendered_source = masked and (
-                format_changed or geometry_enabled or self.config.enable_orientation_detection
+            # A DjVu-like page (FG/BG/mask layers), or one drawing more than its
+            # image, loses what its image lacks when drawn anew from that image.
+            # When the page may be drawn anew (a geometry or format change, the
+            # vintage look, a turn upright), it is read from a render of the
+            # whole page; otherwise geometry is skipped and the page kept as an
+            # overlay.
+            use_rendered_source = (masked or page_num in extraction.composite_pages) and (
+                format_changed
+                or geometry_enabled
+                or self.config.enable_vintage_look
+                or self.config.enable_orientation_detection
             )
             # A page read from a render because its image is too large keeps
             # that image, uncorrected, beside the OCR text, unless the user

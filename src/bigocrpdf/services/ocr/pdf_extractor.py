@@ -11,6 +11,7 @@ import pikepdf
 from bigocrpdf.constants import PDF_TOOL_TIMEOUT_SECS
 from bigocrpdf.services.ocr.pdf_image_analysis import (
     FULL_PAGE_COVERAGE,
+    LAYER_IMAGE_TYPES,
     ImagePosition,
     ListedImage,
     _get_page_xobjects,
@@ -74,18 +75,21 @@ def _page_text_state(page: pikepdf.Page) -> tuple[bool, bool]:
 TEXT_SHOW_OPERATORS = frozenset({"Tj", "TJ", "'", '"'})
 # A form drawing forms this deep is malformed or built to exhaust the reader.
 _MAX_FORM_DEPTH = 16
+_PATH_PAINTING_OPERATORS = frozenset({"S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "sh"})
 
 
 @dataclass
 class _PageTextScanState:
     has_visible_text: bool = False
+    paints_paths: bool = False
     has_invisible_ocr_text: bool = False
     text_shows: int = 0
     fonts: set[str] = field(default_factory=set)
     graphics_state_is_invisible: bool = False
+    render_mode_is_invisible: bool = False
     in_text: bool = False
-    text_block_is_invisible: bool = False
-    invisible_stack: list[bool] = field(default_factory=list)
+    # What q saved of the two: Q restores them.
+    invisible_stack: list[tuple[bool, bool]] = field(default_factory=list)
 
 
 def _scan_page_text_ops(ops: list[Any]) -> tuple[bool, bool]:
@@ -154,11 +158,13 @@ def _update_page_text_scan_state(
     op: str,
 ) -> None:
     if op == "q":
-        state.invisible_stack.append(state.graphics_state_is_invisible)
+        state.invisible_stack.append(
+            (state.graphics_state_is_invisible, state.render_mode_is_invisible)
+        )
         return
     if op == "Q":
-        state.graphics_state_is_invisible = (
-            state.invisible_stack.pop() if state.invisible_stack else False
+        state.graphics_state_is_invisible, state.render_mode_is_invisible = (
+            state.invisible_stack.pop() if state.invisible_stack else (False, False)
         )
         return
     if op == "gs" and is_ocr_invisible_graphics_state(operands):
@@ -167,18 +173,15 @@ def _update_page_text_scan_state(
     if op == "Tf" and operands:
         state.fonts.add(str(operands[0]))
         return
-    if op == "BT":
-        state.in_text = True
-        state.text_block_is_invisible = state.graphics_state_is_invisible
+    if op in ("BT", "ET"):
+        state.in_text = op == "BT"
         return
-    if op == "ET":
-        state.in_text = False
-        state.text_block_is_invisible = False
+    if op == "Tr" and operands:
+        # Render mode is graphics state: it outlives the text object that sets it.
+        state.render_mode_is_invisible = is_invisible_render_mode(operands)
         return
-    if op == "Tr" and state.in_text and operands:
-        state.text_block_is_invisible = (
-            state.graphics_state_is_invisible or is_invisible_render_mode(operands)
-        )
+    if op in _PATH_PAINTING_OPERATORS:
+        state.paints_paths = True
         return
     if op in TEXT_SHOW_OPERATORS and state.in_text:
         _record_page_text_operator(state)
@@ -186,7 +189,7 @@ def _update_page_text_scan_state(
 
 def _record_page_text_operator(state: _PageTextScanState) -> None:
     state.text_shows += 1
-    if state.text_block_is_invisible:
+    if state.graphics_state_is_invisible or state.render_mode_is_invisible:
         state.has_invisible_ocr_text = True
     else:
         state.has_visible_text = True
@@ -277,39 +280,41 @@ class _PageFacts(NamedTuple):
 
     dimensions: dict[int, tuple[float, float]]
     text_rich_pages: set[int]
-    # Object numbers of the JPEGs drawn through a /Decode, which pdfimages
-    # writes as stored (jpeg_decode_map).
-    decoded_jpegs: set[int]
+    # Pages that draw visible text or paths, or whose content does not parse:
+    # what a page drawn anew from one of its images would lose.
+    drawing_pages: set[int]
+    # Object numbers and generations of the JPEGs drawn through a /Decode,
+    # which pdfimages writes as stored (jpeg_decode_map).
+    decoded_jpegs: set[tuple[int, int]]
 
 
 def _page_facts(
-    pdf_path: Path, start_page: int, end_page: int, image_objects: set[int]
+    pdf_path: Path, start_page: int, end_page: int, image_objects: set[tuple[int, int]]
 ) -> _PageFacts:
     """Page sizes, text-rich pages, and which of ``image_objects`` (those
     pdfimages lists, forms included) are JPEGs drawn through a /Decode."""
-    facts = _PageFacts({}, set(), set())
+    facts = _PageFacts({}, set(), set(), set())
     with open_pdf(pdf_path) as pdf:
-        for number in image_objects:
-            image = pdf.get_object((number, 0))
+        for object_id in image_objects:
+            image = pdf.get_object(object_id)
             if isinstance(image, pikepdf.Stream) and jpeg_decode_map(image):
-                facts.decoded_jpegs.add(number)
+                facts.decoded_jpegs.add(object_id)
         for page_num, page in enumerate(pdf.pages, 1):
             if not start_page <= page_num <= end_page:
                 continue
             if hasattr(page, "mediabox") and page.mediabox:
                 facts.dimensions[page_num] = page_size_points(page)
-            if _page_has_substantial_vector_text(page):
+            try:
+                state = _scan_page_text(page)
+            except pikepdf.PdfError:
+                facts.drawing_pages.add(page_num)
+                continue
+            if state.has_visible_text or state.paints_paths:
+                facts.drawing_pages.add(page_num)
+            # Text shown at least 20 times in two fonts or more.
+            if state.text_shows >= 20 and len(state.fonts) >= 2:
                 facts.text_rich_pages.add(page_num)
     return facts
-
-
-def _page_has_substantial_vector_text(page: pikepdf.Page) -> bool:
-    """Whether the page shows text at least 20 times in two fonts or more."""
-    try:
-        state = _scan_page_text(page)
-    except pikepdf.PdfError:
-        return False
-    return state.text_shows >= 20 and len(state.fonts) >= 2
 
 
 def _append_fallback_or_skip_text_page(
@@ -449,6 +454,9 @@ class Extraction:
     oversized_pages: set[int] = field(default_factory=set)
     # With image masks (DjVu-like foreground/background layers).
     masked_pages: set[int] = field(default_factory=set)
+    # Drawing more than one image, a layer, visible text or paths: a page drawn
+    # anew from its image alone would lose the rest. A rendered page is not one.
+    composite_pages: set[int] = field(default_factory=set)
     # Pages no image could be had for, with the cause.
     unreadable_pages: dict[int, str] = field(default_factory=dict)
 
@@ -526,12 +534,12 @@ class PDFImageExtractor:
         _skip = skip_pages or set()
         fallback_pages: list[int] = []
         image_objects = {
-            image.object_number
+            (image.object_number, image.object_generation)
             for images in image_mapping.values()
             for image in images
             if image.object_number is not None
         }
-        page_dimensions, text_rich_pages, decoded_jpegs = _page_facts(
+        page_dimensions, text_rich_pages, drawing_pages, decoded_jpegs = _page_facts(
             pdf_path, start_page, end_page, image_objects
         )
 
@@ -563,6 +571,11 @@ class PDFImageExtractor:
             )
 
         extraction.masked_pages = layered_pages(listed, page_dimensions) & image_mapping.keys()
+        extraction.composite_pages = (
+            {page for page, images in image_mapping.items() if len(images) > 1}
+            | {image.page for image in listed if image.kind in LAYER_IMAGE_TYPES}
+            | drawing_pages
+        ) & (image_mapping.keys() - extraction.rendered_pages)
         return extraction
 
     def _run_pdfimages_extract(
@@ -598,7 +611,7 @@ class PDFImageExtractor:
         fallback_pages: list[int],
         extraction: Extraction,
         *,
-        decoded_jpegs: set[int],
+        decoded_jpegs: set[tuple[int, int]],
     ) -> None:
         img_entries = image_mapping.get(current_page, [])
         if not img_entries:
@@ -629,7 +642,7 @@ class PDFImageExtractor:
             return
 
         valid_img_path, best_image = image_choice
-        if best_image.object_number in decoded_jpegs:
+        if (best_image.object_number, best_image.object_generation) in decoded_jpegs:
             fallback_pages.append(current_page)
             logger.info(
                 f"Page {current_page}: its JPEG is drawn through a /Decode, "

@@ -61,9 +61,12 @@ def detect_orientation(img: np.ndarray, config: "OCRConfig") -> int:
 def _hough_orientation_vote(gray: np.ndarray) -> tuple[int, np.ndarray | None]:
     # Text lines still vote clearly at this size, where Canny and Hough on a
     # full-resolution scan cost several times more.
-    scale = _HOUGH_MAX_SIDE / max(gray.shape)
+    height, width = gray.shape
+    scale = _HOUGH_MAX_SIDE / max(height, width)
     if scale < 1:
-        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        # A side of a very narrow strip would round to no pixel, which OpenCV refuses.
+        size = (max(1, round(width * scale)), max(1, round(height * scale)))
+        gray = cv2.resize(gray, size, interpolation=cv2.INTER_AREA)
     edges = cv2.Canny(gray, 50, 150)
     lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=100, minLineLength=50, maxLineGap=10)
     if lines is None or len(lines) <= 20:

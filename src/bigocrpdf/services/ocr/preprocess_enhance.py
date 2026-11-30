@@ -362,7 +362,8 @@ def _normalize_background(channel: np.ndarray, h: int, w: int) -> np.ndarray:
     scale = min(1.0, _BG_ESTIMATION_MAX_SIZE / max(h, w))
 
     if scale < 1.0:
-        small_h, small_w = int(h * scale), int(w * scale)
+        # A side of a very narrow strip would truncate to no pixel, which OpenCV refuses.
+        small_h, small_w = max(1, int(h * scale)), max(1, int(w * scale))
         l_small = cv2.resize(channel, (small_w, small_h), interpolation=cv2.INTER_AREA)
     else:
         l_small = channel

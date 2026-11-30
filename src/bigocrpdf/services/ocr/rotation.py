@@ -47,6 +47,15 @@ class PageRotation:
         return (self.original_pdf_rotation + self.editor_rotation) % 360
 
 
+def page_user_unit(page: pikepdf.Page) -> float:
+    """The size of the page's unit in points, its /UserUnit; ValueError when
+    that is not a positive number."""
+    user_unit = float(page.get("/UserUnit", 1))
+    if not math.isfinite(user_unit) or user_unit <= 0:
+        raise ValueError(f"PDF page has an invalid UserUnit: {user_unit}")
+    return user_unit
+
+
 def inherited_rotation(page: pikepdf.Page) -> int:
     """The page's /Rotate, its own or its nearest ancestor's; 0 when none is
     set or the value is no number, as PDF readers show it.
@@ -95,9 +104,7 @@ def extract_page_rotations(pdf_path: Path) -> list[PageRotation]:
             mediabox = None
             if hasattr(page, "mediabox") and page.mediabox:
                 mediabox = [float(x) for x in page.mediabox]
-            user_unit = float(page.get("/UserUnit", 1))
-            if not math.isfinite(user_unit) or user_unit <= 0:
-                raise ValueError(f"Page {page_num} has an invalid PDF UserUnit")
+            user_unit = page_user_unit(page)
 
             rotations.append(
                 PageRotation(

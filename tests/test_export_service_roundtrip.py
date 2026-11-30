@@ -112,6 +112,21 @@ class TestSaveTextFile:
         assert result is not None
         assert "texto bruto" in Path(result).read_text(encoding="utf-8")
 
+    def test_failing_extraction_without_fallback_is_refused(
+        self, searchable_pdf: Path, monkeypatch
+    ):
+        """A split part has no text of its own to fall back on: an empty copy
+        would pass for a blank document."""
+        monkeypatch.setattr(
+            "bigocrpdf.utils.tsv_odf_converter.convert_pdf_to_text",
+            lambda *args, **kwargs: (_ for _ in ()).throw(OSError("pdftotext missing")),
+        )
+
+        with pytest.raises(OSError, match="pdftotext missing"):
+            save_text_file(str(searchable_pdf), extracted_text="")
+
+        assert not searchable_pdf.with_suffix(".txt").exists()
+
 
 class TestSaveOdfFile:
     """The reflowable and fixed-layout ODT paths."""

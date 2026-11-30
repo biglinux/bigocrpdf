@@ -321,7 +321,9 @@ def _import_path() -> list[str]:
     root = os.path.dirname(os.path.dirname(bigocrpdf.__file__))
     found = [root]
     found += [p for p in sys.path if os.path.basename(p) in ("site-packages", "dist-packages")]
-    own = set(site.getsitepackages())
+    # The sandbox runs the base interpreter (``confined`` resolves the
+    # executable), so a virtual environment's site-packages are not its own.
+    own = set(site.getsitepackages([sys.base_prefix, sys.base_exec_prefix]))
     return [p for p in dict.fromkeys(found) if p not in own and os.path.isdir(p)]
 
 

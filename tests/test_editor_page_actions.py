@@ -149,10 +149,13 @@ def test_add_files_without_pages_does_not_record_snapshot() -> None:
     assert document.total_pages == 1
 
 
-def test_external_drop_refused_while_a_worker_holds_the_document() -> None:
+@pytest.mark.parametrize("lock", ["_saving", "_quit_when_written", "_close_prepared"])
+def test_external_drop_refused_while_editing_is_locked(lock: str) -> None:
+    """A worker holds the document, or the editor is closing: files dropped
+    then would be added to edits the close discards."""
     document = PDFDocument(path="source.pdf", total_pages=1)
     owner = _owner(document)
-    owner._saving = True
+    setattr(owner, lock, True)
     owner._add_files_to_document = MethodType(EditorPageActionsMixin._add_files_to_document, owner)
 
     with patch(

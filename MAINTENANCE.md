@@ -244,7 +244,9 @@ Ubuntu 26.04, so it carries the same floor. `tests/test_api_floor.py` reads the
 installed introspection data and fails when the code uses a GTK or libadwaita
 class, function, constructor, method, property or enumeration member
 introduced after `_MIN_GTK_VERSION` or `_MIN_ADW_VERSION` in
-`bigocrpdf/__init__.py`.
+`bigocrpdf/__init__.py`. It needs `Gtk-4.0.gir` and `Adw-1.gir` in
+`/usr/share/gir-1.0` and skips without them, so a release run must show it
+passed.
 
 pikepdf is the exception: the code needs 10.14 (its exception hierarchy under
 `PikepdfError`, `Page.rotation`, image masks applied by `as_pil_image`), and

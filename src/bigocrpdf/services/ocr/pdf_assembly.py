@@ -30,7 +30,7 @@ from bigocrpdf.services.ocr.renderer import (
     snap_baselines,
     text_lines,
 )
-from bigocrpdf.services.ocr.rotation import inherited_rotation
+from bigocrpdf.services.ocr.rotation import inherited_rotation, page_user_unit
 from bigocrpdf.utils import pdf_utils
 from bigocrpdf.utils.i18n import _, describe_error
 from bigocrpdf.utils.pdf_utils import open_pdf
@@ -219,6 +219,8 @@ class DisplayFrame(NamedTuple):
     """Takes the frame's coordinates to the page's user space."""
     width: float
     height: float
+    user_unit: float = 1.0
+    """Points in one unit of the frame, the page's /UserUnit."""
 
 
 def page_display_frame(page: pikepdf.Page) -> DisplayFrame:
@@ -227,13 +229,14 @@ def page_display_frame(page: pikepdf.Page) -> DisplayFrame:
     x0, y0, x1, y1 = (float(value) for value in page.mediabox)
     width, height = x1 - x0, y1 - y0
     rotation = round(inherited_rotation(page) / 90) * 90 % 360
+    unit = page_user_unit(page)
     if rotation == 90:
-        return DisplayFrame(rotation, pikepdf.Matrix(0, 1, -1, 0, x1, y0), height, width)
+        return DisplayFrame(rotation, pikepdf.Matrix(0, 1, -1, 0, x1, y0), height, width, unit)
     if rotation == 180:
-        return DisplayFrame(rotation, pikepdf.Matrix(-1, 0, 0, -1, x1, y1), width, height)
+        return DisplayFrame(rotation, pikepdf.Matrix(-1, 0, 0, -1, x1, y1), width, height, unit)
     if rotation == 270:
-        return DisplayFrame(rotation, pikepdf.Matrix(0, -1, 1, 0, x0, y1), height, width)
-    return DisplayFrame(rotation, pikepdf.Matrix(1, 0, 0, 1, x0, y0), width, height)
+        return DisplayFrame(rotation, pikepdf.Matrix(0, -1, 1, 0, x0, y1), height, width, unit)
+    return DisplayFrame(rotation, pikepdf.Matrix(1, 0, 0, 1, x0, y0), width, height, unit)
 
 
 def in_display_frame(frame: DisplayFrame, text_commands: list[str]) -> list[str]:
@@ -279,12 +282,18 @@ _TEXT_OBJECT_OPERATORS = frozenset(
 )
 
 
-def _is_invisible_text_group(group: list[Any], invisible_forms: frozenset[str]) -> bool:
-    """Whether a q/Q group or BT/ET block draws invisible text and nothing else;
-    drawing one of ``invisible_forms`` counts as invisible text."""
+# Whether the text drawn next is invisible: by render mode 3, and by the OCR
+# layer's graphics state.
+_TextState = tuple[bool, bool]
+
+
+def _is_invisible_text_group(
+    group: list[Any], invisible_forms: frozenset[str], state: _TextState = (False, False)
+) -> bool:
+    """Whether a q/Q group or BT/ET block draws invisible text and nothing else,
+    starting in ``state``; drawing one of ``invisible_forms`` counts as invisible text."""
     has_invisible_text = False
-    render_mode_is_invisible = False
-    graphics_state_is_invisible = False
+    render_mode_is_invisible, graphics_state_is_invisible = state
     saved_states: list[tuple[bool, bool]] = []
 
     for operands, operator in group:
@@ -307,6 +316,19 @@ def _is_invisible_text_group(group: list[Any], invisible_forms: frozenset[str]) 
             return False
 
     return has_invisible_text
+
+
+def _text_state_after(ops: list[Any], state: _TextState) -> _TextState:
+    """The text state ``state`` becomes through ``ops``, which hold no q or Q:
+    a render mode or graphics state outlives the text object that sets it."""
+    render_mode_is_invisible, graphics_state_is_invisible = state
+    for operands, operator in ops:
+        op = str(operator)
+        if op == "Tr" and operands:
+            render_mode_is_invisible = is_invisible_render_mode(operands)
+        elif op == "gs":
+            graphics_state_is_invisible = is_ocr_invisible_graphics_state(operands)
+    return render_mode_is_invisible, graphics_state_is_invisible
 
 
 def _collect_bt_block(ops: list[Any], start: int) -> tuple[list[Any], int]:
@@ -335,6 +357,9 @@ def _state_left_by_text_block(block: list[Any]) -> list[Any]:
             # aw ac string " sets the word and character spacing it draws with.
             kept.append(([operands[0]], pikepdf.Operator("Tw")))
             kept.append(([operands[1]], pikepdf.Operator("Tc")))
+        elif op == "TD" and len(operands) == 2:
+            # tx ty TD also sets the leading a later T* moves by.
+            kept.append(([-operands[1]], pikepdf.Operator("TL")))
         elif op not in _TEXT_OBJECT_OPERATORS:
             kept.append((operands, operator))
     return kept
@@ -482,9 +507,11 @@ def _filter_invisible_text_ops(
     scope: _StripScope | None = None,
     *,
     text_objects: bool = True,
+    state: _TextState = (False, False),
 ) -> tuple[list[Any], int]:
-    """``ops`` without their invisible text groups, as deep as q/Q nests them,
-    and the count removed; the forms they draw are stripped into ``scope``.
+    """``ops``, drawn in ``state``, without their invisible text groups, as
+    deep as q/Q nests them, and the count removed; the forms they draw are
+    stripped into ``scope``.
 
     A text object goes only where ``text_objects`` says one is an OCR layer's,
     at the top of a drawing: beside the marks of a group that also paints, it
@@ -502,7 +529,7 @@ def _filter_invisible_text_ops(
 
         if op == "q":
             group, i = _collect_q_group(ops, i)
-            if _is_invisible_text_group(group, scope.invisible_forms):
+            if _is_invisible_text_group(group, scope.invisible_forms, state):
                 removed += 1
                 continue
             closed = len(group) > 1 and str(group[-1][1]) == "Q"
@@ -510,13 +537,16 @@ def _filter_invisible_text_ops(
                 group[1:-1] if closed else group[1:],
                 scope,
                 text_objects=False,
+                state=state,
             )
             filtered.extend([group[0], *inner, *group[-1:]] if closed else [group[0], *inner])
             removed += inner_removed
 
         elif op == "BT":
             group, i = _collect_bt_block(ops, i)
-            if text_objects and _is_invisible_text_group(group, scope.invisible_forms):
+            invisible = _is_invisible_text_group(group, scope.invisible_forms, state)
+            state = _text_state_after(group, state)
+            if text_objects and invisible:
                 removed += 1
                 filtered.extend(_state_left_by_text_block(group))
                 continue
@@ -525,6 +555,8 @@ def _filter_invisible_text_ops(
         else:
             if op == "Do":
                 scope.strip_form(operands)
+            elif op in ("Tr", "gs"):
+                state = _text_state_after([ops[i]], state)
             filtered.append(ops[i])
             i += 1
 
@@ -623,10 +655,13 @@ def merge_single_page(
     # it leaves (font, leading, matrix) from reaching that content. Its page
     # starts at (0, 0), the original's at its MediaBox's lower-left corner.
     x0, y0 = float(orig_page.mediabox[0]), float(orig_page.mediabox[1])
-    origin = f"1 0 0 1 {x0:g} {y0:g} cm\n" if (x0, y0) != (0, 0) else ""
+    opening = [([], pikepdf.Operator("q"))]
+    if (x0, y0) != (0, 0):
+        # pikepdf writes PDF numbers: a Python float format can write an exponent.
+        opening.append(([1, 0, 0, 1, x0, y0], pikepdf.Operator("cm")))
     orig_page["/Contents"] = pikepdf.Array(
         [
-            pikepdf.Stream(original_pdf, f"q\n{origin}".encode()),
+            pikepdf.Stream(original_pdf, pikepdf.unparse_content_stream(opening) + b"\n"),
             *text_streams,
             pikepdf.Stream(original_pdf, b"\nQ\n"),
             *orig_streams,
@@ -815,7 +850,8 @@ def merge_text_layer(
 
 
 _EMBEDDED_FONT_PROGRAMS = ("/FontFile", "/FontFile2", "/FontFile3")
-_PDFA_CONTENT_OPERATORS = "q Q Tr Tf Tj TJ ' \" k K cs CS"
+# BI ID EI select inline images, which the parser hands over whole.
+_PDFA_CONTENT_OPERATORS = "q Q Tr Tf Tj TJ ' \" k K cs CS BI ID EI"
 # Text in this render mode is never drawn, so PDF/A-2 lets its font stay out of the file.
 _INVISIBLE_TEXT_MODE = 3
 
@@ -878,6 +914,9 @@ def _content_obstacle(
                 mode, font = saved.pop()
         elif name in ("k", "K"):
             return not_cmyk
+        elif name == "INLINE IMAGE":
+            if _is_device_cmyk(operands[0].obj.get("/ColorSpace")):
+                return not_cmyk
         elif not operands:
             # Every other filtered operator takes an operand; a text show
             # without one draws nothing.
@@ -983,7 +1022,9 @@ def remove_pdfa_claim(pdf: pikepdf.Pdf) -> bool:
     """
     if not pdf.open_metadata().get("pdfaid:part"):
         return False
-    with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+    # No claim key maps to the document info, and syncing it raises on XMP that
+    # holds an empty list item.
+    with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
         for key in _PDFA_CLAIM_KEYS:
             if key in meta:
                 del meta[key]

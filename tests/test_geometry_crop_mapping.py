@@ -205,6 +205,8 @@ def test_masked_page_read_from_render_only_without_geometry(
         "geometry_applied": geometry_applied,
         "rendered_source": rendered_source,
         "_render_page_size": (612.0, 792.0),
+        # The worker found its image sideways; a render read instead is not.
+        "orientation_angle": 90,
     }
 
     path = ChunkedOCRMixin._chunk_ocr_path(
@@ -213,3 +215,4 @@ def test_masked_page_read_from_render_only_without_geometry(
 
     assert path == ((render, render) if rendered else ("processed.ppm", None))
     assert len(renders) == int(rendered)
+    assert result["orientation_angle"] == (0 if rendered else 90)

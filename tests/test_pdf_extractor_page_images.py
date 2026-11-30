@@ -222,11 +222,29 @@ def _layered_pdf(path: Path) -> Path:
     return path
 
 
+def _renumber_generation(path: Path, generation: int) -> None:
+    """Give the file's image object ``generation``, as an incremental update
+    leaves an object it replaced; offsets stay, the edits keep each length."""
+    with pikepdf.open(path) as pdf:
+        [number] = [obj.objgen[0] for obj in pdf.objects if obj.get("/Subtype") == "/Image"]
+    data = path.read_bytes()
+    data = data.replace(f"\n{number} 0 obj".encode(), f"\n{number} {generation} obj".encode())
+    data = data.replace(f" {number} 0 R".encode(), f" {number} {generation} R".encode())
+    xref = data.rindex(b"\nxref\n")
+    lines = data[xref:].split(b"\n")
+    # "xref", "0 N", then one 20-byte entry per object from 0.
+    entry = lines[3 + number]
+    lines[3 + number] = entry[:11] + f"{generation:05d}".encode() + entry[16:]
+    path.write_bytes(data[:xref] + b"\n".join(lines))
+
+
+@pytest.mark.parametrize("generation", [0, 1])
 @pytest.mark.parametrize("in_form", [False, True])
-def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool):
+def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool, generation: int):
     """pdfimages writes a JPEG as stored, so a page drawing it through a
     /Decode of [1 0], itself or from inside a form, is read from a render,
-    which shows 255 - 30."""
+    which shows 255 - 30; also when an update left the image a later
+    generation."""
     source = tmp_path / "negative.pdf"
     buffer = io.BytesIO()
     Image.new("L", (612, 792), 30).save(buffer, "JPEG")
@@ -257,7 +275,13 @@ def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool):
             drawing = b"/Fm0 Do"
         page.Resources = resources
         page.Contents = pdf.make_stream(drawing)
-        pdf.save(source)
+        pdf.save(
+            source,
+            object_stream_mode=pikepdf.ObjectStreamMode.disable,
+            compress_streams=False,
+        )
+    if generation:
+        _renumber_generation(source, generation)
 
     extraction = PDFImageExtractor().extract(source, tmp_path / "images")
 
@@ -276,6 +300,75 @@ def test_page_wide_layers_mark_page_masked(tmp_path: Path):
     extraction = PDFImageExtractor().extract(source, tmp_path / "images")
 
     assert extraction.masked_pages == {1, 3}
+
+
+def test_pages_drawing_more_than_their_image_are_composite(tmp_path: Path):
+    """A second image, visible text or a painted path beside the page's image
+    would be lost from a page drawn anew from that image; a lone scan is not,
+    nor a page already read from a render of the whole page."""
+    import zlib
+
+    import pikepdf
+
+    def gray(pdf, size):
+        return pikepdf.Stream(
+            pdf,
+            zlib.compress(bytes(size * size)),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=size,
+            Height=size,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+            Filter=pikepdf.Name.FlateDecode,
+        )
+
+    source = tmp_path / "composite.pdf"
+    scan = b"q 612 0 0 792 0 0 cm /Bg Do Q "
+    with pikepdf.new() as pdf:
+        font = pikepdf.Dictionary(
+            Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica
+        )
+        stamp = b"q 60 0 0 60 500 40 cm /St Do Q"
+        for drawing in (
+            scan,
+            scan + stamp,
+            scan + b"BT /F1 12 Tf 72 40 Td (Typed note) Tj ET",
+            scan + b"0 0 1 rg 72 40 120 30 re f",
+            # Covering half the page, the scan is read from a render.
+            b"q 306 0 0 396 0 0 cm /Bg Do Q " + stamp,
+        ):
+            page = pdf.add_blank_page(page_size=(612, 792))
+            page.Resources = pikepdf.Dictionary(
+                XObject=pikepdf.Dictionary(Bg=gray(pdf, 64), St=gray(pdf, 8)),
+                Font=pikepdf.Dictionary(F1=font),
+            )
+            page.Contents = pdf.make_stream(drawing)
+        # A second content stream that does not decode: what it draws is unknown.
+        page = pdf.add_blank_page(page_size=(612, 792))
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Bg=gray(pdf, 64)))
+        page.Contents = pikepdf.Array(
+            [
+                pdf.make_stream(scan),
+                pdf.make_stream(b"not deflated", Filter=pikepdf.Name.FlateDecode),
+            ]
+        )
+        pdf.save(source)
+
+    extraction = PDFImageExtractor().extract(source, tmp_path / "images")
+
+    assert 5 in extraction.rendered_pages
+    assert extraction.composite_pages == {2, 3, 4, 6}
+
+
+def test_any_layer_makes_a_page_composite(tmp_path: Path):
+    """A stamp-sized stencil leaves the page readable from its image, but a
+    page drawn anew from that image would lose it."""
+    source = _layered_pdf(tmp_path / "layered.pdf")
+
+    extraction = PDFImageExtractor().extract(source, tmp_path / "images")
+
+    assert extraction.composite_pages == {1, 2, 3}
 
 
 def _phone_jpeg_header(path: Path, width: int, height: int, **save) -> None:

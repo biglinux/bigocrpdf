@@ -1,7 +1,9 @@
 """Text Layer Rendering Mixin for ProfessionalPDFOCR."""
 
+import subprocess
 from pathlib import Path
 
+import pikepdf
 from reportlab.pdfgen import canvas
 
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
@@ -106,6 +108,10 @@ class BackendTextLayerMixin(OCRJobHost):
             image_offset = None
             if image_rect:
                 ix, iy, iw, ih = image_rect
+                # The rectangle is in user space; the page size and the OCR
+                # image are in the frame pdf_rotation turns back to it.
+                if pdf_rotation in (90, 270):
+                    iw, ih = ih, iw
                 if abs(iw - pdf_width) > 2 or abs(ih - pdf_height) > 2:
                     overlay_page_size = (iw, ih)
                     image_offset = (ix, iy)
@@ -195,14 +201,20 @@ class BackendTextLayerMixin(OCRJobHost):
             }
             return ocr_lines, None
 
-        with open_pdf(input_pdf) as source:
-            native_spans = visible_native_text_spans(
-                input_pdf,
-                source.pages[page_num - 1],
-                page_num,
-                ocr_img_size,
-                source_rect_pts=image_rect,
-            )
+        try:
+            with open_pdf(input_pdf) as source:
+                native_spans = visible_native_text_spans(
+                    input_pdf,
+                    source.pages[page_num - 1],
+                    page_num,
+                    ocr_img_size,
+                    source_rect_pts=image_rect,
+                )
+        except (pikepdf.PikepdfError, OSError, subprocess.SubprocessError, ValueError):
+            # Reading the native layer is an improvement, never a requirement.
+            logger.debug(f"Page {page_num}: native text comparison unavailable", exc_info=True)
+            diagnostics["auto_verified"] = {"status": "unavailable"}
+            return ocr_lines, None
         verified_page = verify_ocr_lines_with_native_spans(ocr_lines, native_spans)
         diagnostics["auto_verified"] = {
             "status": "checked",

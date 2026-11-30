@@ -103,3 +103,31 @@ def test_auto_verified_reads_visible_text(tmp_path: Path, visible: bool, kept: s
     )
 
     assert [line.text for line in lines] == [kept]
+
+
+def test_auto_verified_keeps_reading_when_scratch_fails(tmp_path: Path, monkeypatch):
+    """The page's own text is read from a scratch copy without the old layer:
+    a copy that cannot be written leaves the reading unchecked, not the page failed."""
+    from bigocrpdf.services.ocr import native_text_verification
+
+    source = tmp_path / "scan.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(200, 100))
+        page.Contents = pdf.make_stream(b"BT /F1 12 Tf 3 Tr 20 70 Td (ZEBRAQU0TA) Tj ET")
+        pdf.save(source)
+
+    def disk_full(_page, _path):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(native_text_verification, "_save_visible_text_page", disk_full)
+    reading = OCRResult("ZEBRAQUOTA", [[20, 20], [92, 20], [92, 32], [20, 32]], 0.9)
+    engine = backend.ProfessionalPDFOCR(OCRConfig(pdf_mode="auto_verified"))
+    diagnostics: dict[str, object] = {}
+
+    lines, quality = engine._auto_verify_ocr_lines(
+        build_ocr_lines_from_results([reading]), source, 1, (200, 100), None, False, 0, diagnostics
+    )
+
+    assert [line.text for line in lines] == ["ZEBRAQUOTA"]
+    assert quality is None
+    assert diagnostics["auto_verified"] == {"status": "unavailable"}

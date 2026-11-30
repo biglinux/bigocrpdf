@@ -152,9 +152,10 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
         if request["action"] == "count":
             image.seek(0)
             width, height = image.size
-            # A PNG without an eXIf chunk before its pixels would decode them to look for one.
-            header_exif = image.format != "PNG" or "exif" in image.info
-            if header_exif and _orientation(image) in (5, 6, 7, 8):
+            # Pillow gives a TIFF's size as shown already. A PNG without an
+            # eXIf chunk before its pixels would decode them to look for one.
+            stored_size = image.format != "TIFF" and (image.format != "PNG" or "exif" in image.info)
+            if stored_size and _orientation(image) in (5, 6, 7, 8):
                 width, height = height, width
             _write_frame({"pages": pages, "size": [width, height]})
             return
@@ -167,6 +168,8 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
         for index in range(first, stop):
             image.seek(index)
             _limit_cpu()
+            # Read before loading: Pillow turns a TIFF as it loads it and drops its orientation.
+            dpi = _upright_dpi(image)
             if image.format == "JPEG":
                 page, scale = _jpeg_page(payload, max_pixels, fit)
             elif image.width * image.height > max_pixels:
@@ -174,9 +177,7 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
             else:
                 page, scale = _page(image, fit), 1
             with page:
-                _write_image(
-                    page, scale=scale, lossy=_lossy(image, payload), dpi=_upright_dpi(image)
-                )
+                _write_image(page, scale=scale, lossy=_lossy(image, payload), dpi=dpi)
 
 
 def _upright_dpi(image: Image.Image) -> list[float] | None:
@@ -251,7 +252,7 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
         _write_frame({"stored": None})
         return
     try:
-        image, _scale = open_jpeg_within(BytesIO(payload), max_pixels, max_pixels)
+        image, scale = open_jpeg_within(BytesIO(payload), max_pixels, max_pixels)
     except ValueError as error:
         raise _TooLarge(str(error)) from error
     with image:
@@ -261,6 +262,8 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
         "mode": mode,
         "size": stored_size,
         "page": (height, width) if orientation in (6, 8) else (width, height),
+        # The page's pixels are the photo's decoded at 1/scale.
+        "scale": scale,
         "orientation": orientation,
         "adobe": adobe,
         "dpi": _upright_dpi(image),
@@ -361,7 +364,7 @@ def as_page_mode(image: Image.Image) -> Image.Image:
     """A new image of ``image`` in mode 1, L or RGB, as a page shows it: wide
     samples scaled to 8 bits and transparency laid on white. Every reader of
     decoded pixels brings them to a page mode this way."""
-    if image.mode in ("1", "L", "RGB"):
+    if image.mode in ("1", "L", "RGB") and not image.has_transparency_data:
         return image.copy()
     if image.mode.startswith("I;16") or image.mode in ("I", "F"):
         page = _scaled(image, _full_scale(image))
@@ -378,7 +381,7 @@ def as_page_mode(image: Image.Image) -> Image.Image:
                 page.paste(255, mask=keyed)
         return page
     if image.has_transparency_data:
-        gray = image.mode in ("LA", "La")
+        gray = image.mode in ("1", "L", "LA", "La")
         mode = "L" if gray else "RGB"
         page = Image.new(mode, image.size, "white")
         with (

@@ -191,8 +191,10 @@ def held_temp_file(prefix: str, suffix: str) -> Generator[str]:
             fcntl.flock(fd, fcntl.LOCK_EX)
         yield path
     finally:
-        Path(path).unlink(missing_ok=True)
-        os.close(fd)
+        try:
+            Path(path).unlink(missing_ok=True)
+        finally:
+            os.close(fd)
 
 
 def _staging_owner_gone(entry: os.DirEntry[str], pid: int) -> bool:
