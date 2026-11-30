@@ -2,7 +2,6 @@
 
 import math
 import os
-import subprocess
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,7 +10,7 @@ import pikepdf
 from PIL import Image
 
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined
+from bigocrpdf.utils.pdf_utils import run_confined
 
 # Filters PIL decodes from a header that states the size, or that decode to
 # the declared size.
@@ -315,12 +314,8 @@ def parse_pdfimages_list(
         entries (DjVu-like FG/BG layers).
     """
     try:
-        result = subprocess.run(
-            confined(["pdfimages", "-list", os.path.abspath(pdf_path)], read=[pdf_path]),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=60,
+        result = run_confined(
+            ["pdfimages", "-list", os.path.abspath(pdf_path)], read=[pdf_path], timeout=60
         )
         if result.returncode != 0:
             return {}, set()

@@ -6,14 +6,12 @@ and image extraction/embedding from source PDFs.
 
 from __future__ import annotations
 
-import os
-import tempfile
 import threading
 from pathlib import Path
 from typing import Any
 
-from bigocrpdf.utils.durable_writes import publish_file_atomically
-from bigocrpdf.utils.logger import logger  # noqa: I001
+from bigocrpdf.utils.durable_writes import write_file_atomically
+from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.tsv_parser import DocElement
 
 
@@ -271,18 +269,7 @@ def create_odf(
         raise ExportCancelled()
 
     target = Path(output_path)
-    descriptor, temp_name = tempfile.mkstemp(
-        prefix=f".{target.name}.",
-        suffix=target.suffix or ".odt",
-        dir=target.parent,
-    )
-    os.close(descriptor)
-    temp_path = Path(temp_name)
-    try:
-        doc.save(str(temp_path))
-        publish_file_atomically(temp_path, target, overwrite=True)
-    finally:
-        temp_path.unlink(missing_ok=True)
+    write_file_atomically(target, lambda staged: doc.save(str(staged)))
     logger.info("Saved ODF: %s", target)
 
 
@@ -590,16 +577,7 @@ def create_positioned_text_odf(
         doc.text.addElement(P(stylename=page_break_styles[page_index]))
 
     target = Path(output_path)
-    descriptor, temp_name = tempfile.mkstemp(
-        prefix=f".{target.name}.", suffix=target.suffix or ".odt", dir=target.parent
-    )
-    os.close(descriptor)
-    temp_path = Path(temp_name)
-    try:
-        doc.save(str(temp_path))
-        publish_file_atomically(temp_path, target, overwrite=True)
-    finally:
-        temp_path.unlink(missing_ok=True)
+    write_file_atomically(target, lambda staged: doc.save(str(staged)))
     logger.info("Saved positioned-text ODF: %s", target)
     return str(target)
 

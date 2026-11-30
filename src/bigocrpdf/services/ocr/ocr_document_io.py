@@ -18,7 +18,8 @@ import json
 import os
 import re
 import stat
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -146,8 +147,11 @@ def publish_ocr_pdfs(
     *,
     overwrite: bool,
     family_root: Path | None = None,
+    source: Path | None = None,
 ) -> list[Path]:
     """Publish staged OCR PDFs to their requested paths and return the paths used.
+
+    Outputs in the folder of *source*, the document OCR read, take its access mode.
 
     Each publication is ``(staged_pdf, requested_pdf)``, staged in the
     destination directory. More than one publication is a split output family:
@@ -173,8 +177,11 @@ def publish_ocr_pdfs(
         if canonical_family_root.parent != directory:
             raise ValueError("OCR output family must use the publication directory")
 
+    source_mode = _mode_of_regular_file_in(source, directory) if source is not None else None
     for index, (staged_pdf, _requested) in enumerate(items):
         _validated_pdf_page_count(staged_pdf)
+        if source_mode is not None:
+            os.chmod(staged_pdf, source_mode)
         if canonical_family_root is not None and len(items) > 1:
             _write_split_family(
                 staged_pdf,
@@ -209,7 +216,7 @@ def publish_ocr_pdfs(
             # Another writer took one of these names: take this batch's parts
             # back and try the next suffix.
             for staged, target in installed:
-                os.rename(target, staged)
+                os.rename(target, staged)  # noqa: TID251  # takes back a part this batch published
             counter += 1
             continue
         return targets
@@ -255,6 +262,18 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
             compress_streams=True,
             force_version="1.7",
         )
+
+
+def _mode_of_regular_file_in(path: Path, directory: Path) -> int | None:
+    """The access mode of *path* when it is a regular file directly in *directory*."""
+    try:
+        path_stat = os.lstat(path)
+        in_directory = Path(path).parent.resolve(strict=True) == directory
+    except OSError:
+        return None
+    if not in_directory or not stat.S_ISREG(path_stat.st_mode):
+        return None
+    return stat.S_IMODE(path_stat.st_mode) & 0o777
 
 
 def _read_split_family(pdf_path: Path) -> _SplitFamily | None:
@@ -304,18 +323,12 @@ def _is_split_family_part(pdf_path: Path, family_root: Path, part_index: int) ->
     )
 
 
-def load_ocr_document_json(
-    json_path: str | Path,
-    pdf_path: str | Path,
-    *,
-    allow_unverified_legacy: bool = False,
-) -> OcrDocument | None:
-    """Load structured OCR from *json_path*, if it still describes *pdf_path*.
+def _read_sidecar_payload(sidecar_path: Path) -> dict | None:
+    """The JSON object in *sidecar_path*, or ``None`` when the file is absent.
 
-    Returns ``None`` when the file is absent or describes a different PDF, and
-    raises ``ValueError`` when it is present but not readable as our contract.
+    Raises ``ValueError`` for a link, a non-regular file or anything that is
+    not a JSON object.
     """
-    sidecar_path = Path(json_path)
     flags = (
         os.O_RDONLY
         | getattr(os, "O_NOFOLLOW", 0)
@@ -341,42 +354,70 @@ def load_ocr_document_json(
             os.close(descriptor)
     if not isinstance(payload, dict):
         raise ValueError(f"Invalid OCR JSON {sidecar_path}: payload must be an object")
+    return payload
+
+
+def _sidecar_describes_pdf(payload: dict, sidecar_path: Path, pdf_path: Path) -> bool:
+    """Whether a current-version *payload* holds a document for *pdf_path*.
+
+    ``False`` when it fingerprints another PDF or records OCR as unavailable;
+    ``ValueError`` when its PDF metadata or state is malformed.
+    """
+    pdf_payload = payload.get("pdf")
+    if not isinstance(pdf_payload, dict):
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing PDF metadata")
+    expected_hash = pdf_payload.get("sha256")
+    expected_size = pdf_payload.get("size_bytes")
+    if (
+        not isinstance(expected_hash, str)
+        or len(expected_hash) != 64
+        or any(character not in "0123456789abcdef" for character in expected_hash)
+    ):
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF fingerprint")
+    if type(expected_size) is not int or expected_size < 0:
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF size")
+    try:
+        current_hash, current_size = _pdf_fingerprint(pdf_path)
+    except OSError:
+        return False
+    if current_size != expected_size or not hmac.compare_digest(expected_hash, current_hash):
+        return False
+    state = payload.get("state")
+    if state == "unavailable":
+        reason = payload.get("reason")
+        if not isinstance(reason, str) or not reason:
+            raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing unavailable reason")
+        return False
+    if state != "document":
+        raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid state")
+    return True
+
+
+def load_ocr_document_json(
+    json_path: str | Path,
+    pdf_path: str | Path,
+    *,
+    allow_unverified_legacy: bool = False,
+) -> OcrDocument | None:
+    """Load structured OCR from *json_path*, if it still describes *pdf_path*.
+
+    Returns ``None`` when the file is absent or describes a different PDF, and
+    raises ``ValueError`` when it is present but not readable as our contract.
+    """
+    sidecar_path = Path(json_path)
+    payload = _read_sidecar_payload(sidecar_path)
+    if payload is None:
+        return None
     version = payload.get("version")
     if type(version) is not int or version not in {
         _LEGACY_JSON_VERSION,
         OCR_JSON_VERSION,
     }:
         raise ValueError(f"Unsupported OCR JSON version: {version!r}")
-    if version == OCR_JSON_VERSION:
-        pdf_payload = payload.get("pdf")
-        if not isinstance(pdf_payload, dict):
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing PDF metadata")
-        expected_hash = pdf_payload.get("sha256")
-        expected_size = pdf_payload.get("size_bytes")
-        if (
-            not isinstance(expected_hash, str)
-            or len(expected_hash) != 64
-            or any(character not in "0123456789abcdef" for character in expected_hash)
-        ):
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF fingerprint")
-        if type(expected_size) is not int or expected_size < 0:
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid PDF size")
-        try:
-            current_hash, current_size = _pdf_fingerprint(Path(pdf_path))
-            if current_size != expected_size:
-                return None
-        except OSError:
-            return None
-        if not hmac.compare_digest(expected_hash, current_hash):
-            return None
-        state = payload.get("state")
-        if state == "unavailable":
-            reason = payload.get("reason")
-            if not isinstance(reason, str) or not reason:
-                raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing unavailable reason")
-            return None
-        if state != "document":
-            raise ValueError(f"Invalid OCR JSON {sidecar_path}: invalid state")
+    if version == OCR_JSON_VERSION and not _sidecar_describes_pdf(
+        payload, sidecar_path, Path(pdf_path)
+    ):
+        return None
     if "document" not in payload:
         raise ValueError(f"Invalid OCR JSON {sidecar_path}: missing document payload")
     document_payload = payload["document"]
@@ -401,19 +442,7 @@ def _document_covers_pages(document: OcrDocument, page_count: int) -> bool:
 def _validated_pdf_page_count(path: Path) -> int:
     import pikepdf
 
-    path_stat = path.lstat()
-    if not stat.S_ISREG(path_stat.st_mode):
-        raise ValueError(f"Staged OCR output is not a regular PDF: {path}")
-    expected_identity = (path_stat.st_dev, path_stat.st_ino)
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
-    descriptor = os.open(path, flags)
-    try:
-        opened_stat = os.fstat(descriptor)
-        if (
-            not stat.S_ISREG(opened_stat.st_mode)
-            or (opened_stat.st_dev, opened_stat.st_ino) != expected_identity
-        ):
-            raise OSError(f"Staged OCR output changed before validation: {path}")
+    with _unchanging_regular_file(path, description="Staged OCR output") as descriptor:
         with os.fdopen(os.dup(descriptor), "rb") as stream:
             try:
                 with pikepdf.open(stream) as pdf:
@@ -422,69 +451,56 @@ def _validated_pdf_page_count(path: Path) -> int:
                 raise ValueError(f"Invalid staged OCR PDF {path}: {error}") from error
         if page_count <= 0:
             raise ValueError(f"Staged OCR PDF has no pages: {path}")
-        final_stat = os.fstat(descriptor)
-        if (
-            final_stat.st_dev,
-            final_stat.st_ino,
-            final_stat.st_size,
-            final_stat.st_mtime_ns,
-            final_stat.st_ctime_ns,
-        ) != (
-            opened_stat.st_dev,
-            opened_stat.st_ino,
-            opened_stat.st_size,
-            opened_stat.st_mtime_ns,
-            opened_stat.st_ctime_ns,
-        ):
-            raise OSError(f"Staged OCR output changed while validating: {path}")
-    finally:
-        os.close(descriptor)
     return page_count
 
 
 def _pdf_fingerprint(path: Path) -> tuple[str, int]:
-    return _regular_file_fingerprint(path, description="OCR PDF")
+    """SHA-256 and size of the OCR PDF, read as one unchanging file."""
+    with _unchanging_regular_file(path, description="OCR PDF") as descriptor:
+        digest = hashlib.sha256()
+        while chunk := os.read(descriptor, _HASH_CHUNK_BYTES):
+            digest.update(chunk)
+        size = os.fstat(descriptor).st_size
+    return digest.hexdigest(), size
 
 
-def _regular_file_fingerprint(
-    path: Path,
-    *,
-    description: str,
-) -> tuple[str, int]:
+@contextmanager
+def _unchanging_regular_file(path: Path, *, description: str) -> Generator[int]:
+    """Descriptor of *path*, a regular file opened without following a final link.
+
+    Raises ``ValueError`` for anything but a regular file, and ``OSError`` when
+    the file is replaced before it opens or changes while the caller reads it.
+    """
     path_stat = path.lstat()
     if not stat.S_ISREG(path_stat.st_mode):
         raise ValueError(f"{description} is not a regular file: {path}")
-    expected_identity = (path_stat.st_dev, path_stat.st_ino)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
     descriptor = os.open(path, flags)
-    digest = hashlib.sha256()
     try:
         opened_stat = os.fstat(descriptor)
-        if (
-            not stat.S_ISREG(opened_stat.st_mode)
-            or (opened_stat.st_dev, opened_stat.st_ino) != expected_identity
+        if not stat.S_ISREG(opened_stat.st_mode) or _file_identity(opened_stat) != _file_identity(
+            path_stat
         ):
-            raise OSError(f"{description} changed before fingerprinting: {path}")
-        while chunk := os.read(descriptor, _HASH_CHUNK_BYTES):
-            digest.update(chunk)
-        final_stat = os.fstat(descriptor)
-        if (
-            final_stat.st_dev,
-            final_stat.st_ino,
-            final_stat.st_size,
-            final_stat.st_mtime_ns,
-            final_stat.st_ctime_ns,
-        ) != (
-            opened_stat.st_dev,
-            opened_stat.st_ino,
-            opened_stat.st_size,
-            opened_stat.st_mtime_ns,
-            opened_stat.st_ctime_ns,
-        ):
-            raise OSError(f"{description} changed while fingerprinting: {path}")
+            raise OSError(f"{description} changed before it was read: {path}")
+        yield descriptor
+        if _file_state(os.fstat(descriptor)) != _file_state(opened_stat):
+            raise OSError(f"{description} changed while it was read: {path}")
     finally:
         os.close(descriptor)
-    return digest.hexdigest(), opened_stat.st_size
+
+
+def _file_identity(file_stat: os.stat_result) -> tuple[int, int]:
+    return file_stat.st_dev, file_stat.st_ino
+
+
+def _file_state(file_stat: os.stat_result) -> tuple[int, ...]:
+    return (
+        file_stat.st_dev,
+        file_stat.st_ino,
+        file_stat.st_size,
+        file_stat.st_mtime_ns,
+        file_stat.st_ctime_ns,
+    )
 
 
 def _document_to_dict(document: OcrDocument) -> dict[str, Any]:

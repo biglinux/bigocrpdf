@@ -66,9 +66,11 @@ class EditorHelpController:
 
     @staticmethod
     def _append_help_header(content: Gtk.Box) -> None:
-        from bigocrpdf.config import APP_ICON_NAME
+        from bigocrpdf.config import EDITOR_APP_ICON_NAME
 
-        icon = Gtk.Image(icon_name=APP_ICON_NAME, accessible_role=Gtk.AccessibleRole.PRESENTATION)
+        icon = Gtk.Image(
+            icon_name=EDITOR_APP_ICON_NAME, accessible_role=Gtk.AccessibleRole.PRESENTATION
+        )
         icon.set_pixel_size(48)
         icon.set_margin_bottom(12)
         icon.set_halign(Gtk.Align.CENTER)

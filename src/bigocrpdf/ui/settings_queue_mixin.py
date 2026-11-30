@@ -25,7 +25,7 @@ from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.durable_writes import copy_file_atomically
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined, is_regular_file
+from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 
 if TYPE_CHECKING:
     from bigocrpdf.window import BigOcrPdfWindow
@@ -37,13 +37,11 @@ def _run_pdf_info_command(command: list[str], timeout: int) -> str:
     try:
         environment = os.environ.copy()
         environment["LC_ALL"] = "C"
-        result = subprocess.run(
-            confined([*command[:-1], pdf_path], read=[pdf_path]),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
+        result = run_confined(
+            [*command[:-1], pdf_path],
+            read=[pdf_path],
             timeout=timeout,
+            check=False,
             env=environment,
         )
     except (OSError, subprocess.SubprocessError) as error:
@@ -196,6 +194,7 @@ class SettingsQueueMixin:
         self.file_list_box.set_margin_top(3)
         self.file_list_box.set_margin_bottom(6)
         self.file_list_box.connect("row-activated", self._on_list_row_activated)
+        self._listen_for_item_menu_keys(self.file_list_box)
         set_a11y_label(self.file_list_box, _("File queue"))
 
         self.placeholder = Adw.StatusPage()
@@ -236,6 +235,7 @@ class SettingsQueueMixin:
         self._file_grid_box.set_valign(Gtk.Align.START)
         self._file_grid_box.set_activate_on_single_click(True)
         self._file_grid_box.connect("child-activated", self._on_grid_child_activated)
+        self._listen_for_item_menu_keys(self._file_grid_box)
         set_a11y_label(self._file_grid_box, _("File queue"))
 
         grid_scroll.set_child(self._file_grid_box)
@@ -442,34 +442,7 @@ class SettingsQueueMixin:
 
         box.append(btn_box)
 
-        box.set_cursor(Gdk.Cursor.new_from_name("pointer", None))
-
-        # Right-click context menu
-        right_click = Gtk.GestureClick()
-        right_click.set_button(3)
-        right_click.connect(
-            "released",
-            lambda g, _n, _x, _y, b=box, i=idx: self._show_item_popover(b, i),
-        )
-        box.add_controller(right_click)
-
-        # Drag-to-reorder
-        drag = Gtk.DragSource()
-        drag.set_actions(Gdk.DragAction.MOVE)
-        drag.connect(
-            "prepare",
-            lambda src, x, y, i=idx: Gdk.ContentProvider.new_for_value(
-                GObject.Value(GObject.TYPE_STRING, str(i))
-            ),
-        )
-        box.add_controller(drag)
-
-        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
-        drop.connect(
-            "drop",
-            lambda _tgt, val, _x, _y, ti=idx: self._on_reorder_drop(int(val), ti),
-        )
-        box.add_controller(drop)
+        self._attach_queue_item_controllers(box, idx)
 
         # Load thumbnail asynchronously
         self._load_grid_thumbnail(file_path, image)
@@ -580,6 +553,65 @@ class SettingsQueueMixin:
 
         renderer.render_page_thumbnail_async(file_path, 0, _on_loaded, self._GRID_THUMB_SIZE)
 
+    def _attach_queue_item_controllers(self, widget: Gtk.Widget, idx: int) -> None:
+        """The pointer, context menu and drag-to-reorder of a queued file, in the grid and the list alike."""
+        widget.set_cursor(Gdk.Cursor.new_from_name("pointer", None))
+
+        right_click = Gtk.GestureClick()
+        right_click.set_button(3)
+        right_click.connect(
+            "released",
+            lambda _gesture, _n, _x, _y: self._show_item_popover(widget, idx),
+        )
+        widget.add_controller(right_click)
+
+        # A touch screen has no right button: a long press opens the same menu.
+        long_press = Gtk.GestureLongPress()
+        long_press.set_touch_only(True)
+        long_press.connect("pressed", lambda _gesture, _x, _y: self._show_item_popover(widget, idx))
+        widget.add_controller(long_press)
+
+        drag = Gtk.DragSource()
+        drag.set_actions(Gdk.DragAction.MOVE)
+        drag.connect(
+            "prepare",
+            lambda _source, _x, _y: Gdk.ContentProvider.new_for_value(
+                GObject.Value(GObject.TYPE_STRING, str(idx))
+            ),
+        )
+        widget.add_controller(drag)
+
+        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
+        drop.connect(
+            "drop",
+            lambda _target, value, _x, _y: self._on_reorder_drop(int(value), idx),
+        )
+        widget.add_controller(drop)
+
+    def _listen_for_item_menu_keys(self, container: Gtk.ListBox | Gtk.FlowBox) -> None:
+        """Open the focused file's menu with the Menu key or Shift+F10, as a right click does."""
+        controller = Gtk.EventControllerKey()
+        controller.connect("key-pressed", self._on_item_menu_key, container)
+        container.add_controller(controller)
+
+    def _on_item_menu_key(
+        self,
+        _controller: Gtk.EventControllerKey,
+        keyval: int,
+        _keycode: int,
+        state: Gdk.ModifierType,
+        container: Gtk.ListBox | Gtk.FlowBox,
+    ) -> bool:
+        shift_f10 = keyval == Gdk.KEY_F10 and bool(state & Gdk.ModifierType.SHIFT_MASK)
+        if keyval != Gdk.KEY_Menu and not shift_f10:
+            return False
+        item = container.get_focus_child()
+        if not isinstance(item, Gtk.ListBoxRow | Gtk.FlowBoxChild):
+            return False
+        anchor = item.get_child() if isinstance(item, Gtk.FlowBoxChild) else item
+        self._show_item_popover(anchor or item, item.get_index())
+        return True
+
     def _create_file_row(self, file_path: str, idx: int) -> None:
         """Create a row for a single file in the list."""
         row = Adw.ActionRow()
@@ -616,34 +648,7 @@ class SettingsQueueMixin:
         remove_button.connect("clicked", lambda _b, i=idx: self._remove_single_file(i))
         row.add_prefix(remove_button)
 
-        row.set_cursor(Gdk.Cursor.new_from_name("pointer", None))
-
-        # Right-click context menu
-        right_click = Gtk.GestureClick()
-        right_click.set_button(3)
-        right_click.connect(
-            "released",
-            lambda g, _n, _x, _y, r=row, i=idx: self._show_item_popover(r, i),
-        )
-        row.add_controller(right_click)
-
-        # Drag-to-reorder
-        drag = Gtk.DragSource()
-        drag.set_actions(Gdk.DragAction.MOVE)
-        drag.connect(
-            "prepare",
-            lambda src, x, y, i=idx: Gdk.ContentProvider.new_for_value(
-                GObject.Value(GObject.TYPE_STRING, str(i))
-            ),
-        )
-        row.add_controller(drag)
-
-        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
-        drop.connect(
-            "drop",
-            lambda _tgt, val, _x, _y, ti=idx: self._on_reorder_drop(int(val), ti),
-        )
-        row.add_controller(drop)
+        self._attach_queue_item_controllers(row, idx)
 
         self.file_list_box.append(row)
         self._load_queue_metadata(
@@ -1102,15 +1107,13 @@ class SettingsQueueMixin:
             prefix = os.path.join(tmpdir, "img")
             source = os.path.abspath(pdf_path)
             try:
-                subprocess.run(
-                    confined(
-                        ["pdfimages", "-all", "-f", page, "-l", page, source, prefix],
-                        read=[source],
-                        write=[tmpdir],
-                    ),
-                    check=True,
+                run_confined(
+                    ["pdfimages", "-all", "-f", page, "-l", page, source, prefix],
+                    read=[source],
+                    write=[tmpdir],
                     timeout=30,
-                    capture_output=True,
+                    check=True,
+                    text=False,
                 )
             except (OSError, subprocess.SubprocessError) as error:
                 logger.error("pdfimages extraction failed: %s", error)

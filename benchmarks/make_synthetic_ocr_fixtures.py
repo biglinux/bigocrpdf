@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import subprocess
 import sys
 import tempfile
@@ -32,6 +31,7 @@ from benchmarks.degradations import (
 )
 from benchmarks.prepare_benchmark_datasets import (
     _publish_staged_rows,
+    file_sha256,
     save_deterministic_image_pdf,
     write_manifest,
 )
@@ -135,7 +135,7 @@ def load_font(
     last: ImageFont.FreeTypeFont | ImageFont.ImageFont | None = None
     for family in _FONT_FAMILIES.get(language, ()) + _FALLBACK_FAMILIES:
         try:
-            result = subprocess.run(
+            result = subprocess.run(  # noqa: TID251  # benchmark tool over fixed datasets
                 ["fc-match", "--format=%{file}", family],
                 check=True,
                 capture_output=True,
@@ -178,7 +178,7 @@ def draw_sample(sample_id: str, language: str, text: str, out_path: Path) -> dic
     font_path = Path(str(getattr(font, "path", "")))
     return {
         "font_path": str(font_path) if font_path.is_file() else None,
-        "font_sha256": _sha256(font_path) if font_path.is_file() else None,
+        "font_sha256": file_sha256(font_path) if font_path.is_file() else None,
     }
 
 
@@ -197,14 +197,6 @@ def _missing_font_characters(
             if not character.isspace() and bytes(cast(Any, font.getmask(character))) == missing_mask
         }
     )
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        while chunk := source.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def generate_rows(out_dir: Path) -> list[dict[str, object]]:

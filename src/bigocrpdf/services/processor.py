@@ -358,6 +358,7 @@ class OcrProcessor:
                 staged_output,
                 requested_output_path,
                 stats,
+                Path(file_path),
             )
         if output_files and stats.failed_pages:
             logger.warning(
@@ -394,6 +395,7 @@ class OcrProcessor:
         staged_output: Path,
         requested_output: Path,
         stats: ProcessingStats,
+        source: Path,
     ) -> list[str]:
         if not success:
             return []
@@ -407,6 +409,7 @@ class OcrProcessor:
                 ],
                 overwrite=overwrite,
                 family_root=requested_output,
+                source=source,
             )
             stats.split_output_files = [str(part) for part in published_parts]
             return stats.split_output_files
@@ -415,6 +418,7 @@ class OcrProcessor:
             [(staged_output, requested_output)],
             overwrite=overwrite,
             family_root=requested_output,
+            source=source,
         )[0]
         return [str(published_output)]
 

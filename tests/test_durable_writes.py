@@ -15,6 +15,7 @@ from bigocrpdf.utils import durable_writes
 from bigocrpdf.utils.durable_writes import (
     copy_file_atomically,
     publish_file_exclusively,
+    write_file_atomically,
     write_text_atomically,
     write_text_file_atomically,
 )
@@ -134,6 +135,23 @@ def test_publication_preserves_regular_source_access_mode(
 
     assert target.read_text(encoding="utf-8") == "new payload"
     assert stat.S_IMODE(target.stat().st_mode) == source_mode
+
+
+@pytest.mark.parametrize("existing_mode", (0o644, 0o640, 0o664))
+def test_rewritten_document_keeps_replaced_mode(tmp_path: Path, existing_mode: int) -> None:
+    pdf_target = tmp_path / "scan.pdf"
+    text_target = tmp_path / "scan.txt"
+    for target in (pdf_target, text_target):
+        target.write_text("old payload", encoding="utf-8")
+        target.chmod(existing_mode)
+
+    write_file_atomically(pdf_target, lambda staged: staged.write_bytes(b"%PDF-1.7"))
+    write_text_atomically(text_target, "new payload")
+
+    assert pdf_target.read_bytes() == b"%PDF-1.7"
+    assert text_target.read_text(encoding="utf-8") == "new payload"
+    for target in (pdf_target, text_target):
+        assert stat.S_IMODE(target.stat().st_mode) == existing_mode
 
 
 def test_valid_posix_filename_with_backslash_completes_transaction(

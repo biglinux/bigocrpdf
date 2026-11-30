@@ -19,6 +19,7 @@ from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.screen_capture import ImageOcrOutcome, ImageOcrStatus
 from bigocrpdf.ui.header_bar import HeaderBar
 from bigocrpdf.ui.image_ocr_window import ImageOcrWindow
+from bigocrpdf.ui.widgets import OcrUnavailableNotice
 from bigocrpdf.window import BigOcrPdfWindow
 
 _OCR_AVAILABLE = OcrDependencyState(is_available=True)
@@ -491,11 +492,7 @@ def test_image_application_uses_window_scoped_clipboard_shortcuts() -> None:
 def test_unavailable_dialog_contains_probe_cause_and_recovery_action(
     window_type: type,
 ) -> None:
-    window = SimpleNamespace(
-        ocr_dependency=_OCR_UNAVAILABLE,
-        _ocr_unavailable_dialog=None,
-        _on_ocr_unavailable_response=MagicMock(),
-    )
+    window = SimpleNamespace(_ocr_unavailable_notice=OcrUnavailableNotice(_OCR_UNAVAILABLE))
 
     with (
         patch("bigocrpdf.ui.widgets._", side_effect=lambda text: text),

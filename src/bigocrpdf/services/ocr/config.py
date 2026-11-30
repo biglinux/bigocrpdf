@@ -218,8 +218,6 @@ class OCRBoxData:
     height: float  # Height in points (estimated font size)
     confidence: float = 0.0
     page_num: int = 0
-    is_bold: bool = False
-    is_underlined: bool = False
 
 
 @dataclass

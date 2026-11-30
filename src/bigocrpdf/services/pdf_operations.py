@@ -4,10 +4,9 @@ info. No GTK dependency: the CLI and the GUI both call it.
 
 import io
 import logging
-import math
 import os
-import stat
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -18,7 +17,7 @@ from bigocrpdf.constants import MIN_IMAGE_DIMENSION_PX
 from bigocrpdf.services.ocr.config import DEFAULT_MAX_IMAGE_MEGAPIXELS
 from bigocrpdf.services.ocr.ocr_document_io import publish_ocr_pdfs
 from bigocrpdf.services.ocr.pdf_image_analysis import open_pdf_image
-from bigocrpdf.utils.durable_writes import publish_file_atomically
+from bigocrpdf.utils.durable_writes import write_file_atomically
 from bigocrpdf.utils.i18n import _
 
 logger = logging.getLogger(__name__)
@@ -91,39 +90,7 @@ class OperationResult:
 
 def _save_pdf_atomically(pdf: pikepdf.Pdf, output_path: Path, **save_options) -> None:
     """Save a PDF beside its destination and publish it only when complete."""
-    output_mode = None
-    try:
-        output_stat = output_path.lstat()
-    except FileNotFoundError:
-        pass
-    else:
-        if stat.S_ISREG(output_stat.st_mode):
-            output_mode = stat.S_IMODE(output_stat.st_mode)
-
-    descriptor, staged_name = tempfile.mkstemp(
-        prefix=f".{output_path.name}.",
-        suffix=".tmp",
-        dir=output_path.parent,
-    )
-    staged_path = Path(staged_name)
-    try:
-        if output_mode is not None:
-            os.fchmod(descriptor, output_mode)
-        os.close(descriptor)
-        descriptor = -1
-        pdf.save(str(staged_path), **save_options)
-        publish_file_atomically(
-            staged_path,
-            output_path,
-            overwrite=True,
-        )
-    finally:
-        if descriptor >= 0:
-            os.close(descriptor)
-        try:
-            staged_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+    write_file_atomically(output_path, lambda staged: pdf.save(str(staged), **save_options))
 
 
 def _save_and_close_pdf_atomically(pdf: pikepdf.Pdf, output_path: Path) -> None:
@@ -200,52 +167,47 @@ def split_by_pages(
     Returns:
         SplitResult with list of created files.
     """
-    pdf_path = Path(pdf_path)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
     if pages_per_file < 1:
         raise ValueError("pages_per_file must be >= 1")
 
-    if not prefix:
-        prefix = pdf_path.stem
+    def page_groups(src: pikepdf.Pdf) -> list[list[int]]:
+        total = len(src.pages)
+        return [
+            list(range(start, min(start + pages_per_file, total)))
+            for start in range(0, total, pages_per_file)
+        ]
 
-    result = SplitResult()
+    return _split_into_parts(Path(pdf_path), Path(output_dir), prefix, page_groups)
 
-    with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
-        staging_dir = Path(staging)
-        publications: list[tuple[Path, Path]] = []
-        with pikepdf.open(pdf_path) as src:
-            total = len(src.pages)
-            result.total_pages = total
-            parts = math.ceil(total / pages_per_file)
 
-            for part_idx in range(parts):
-                start = part_idx * pages_per_file
-                end = min(start + pages_per_file, total)
+def page_groups_within_size(pdf: pikepdf.Pdf, max_bytes: int) -> list[list[int]]:
+    """Consecutive page indices grouped so each group's estimated size stays within *max_bytes*.
 
-                dst = pikepdf.Pdf.new()
-                for page_num in range(start, end):
-                    dst.pages.append(src.pages[page_num])
+    Each page is measured saved on its own, so fonts and images that pages share
+    count once per page: the estimate runs high, and parts come out smaller than
+    the limit rather than larger. A page over the limit by itself is a group alone.
+    """
+    page_sizes: list[int] = []
+    for page in pdf.pages:
+        single = pikepdf.Pdf.new()
+        single.pages.append(page)
+        buffer = io.BytesIO()
+        single.save(buffer)
+        page_sizes.append(buffer.tell())
+        single.close()
 
-                out_name = f"{prefix}_part{part_idx + 1:03d}.pdf"
-                staged_path = staging_dir / out_name
-                out_path = output_dir / out_name
-                _save_split_part(dst, staged_path)
-                publications.append((staged_path, out_path))
-                logger.info(
-                    "Prepared split part %d/%d: pages %d-%d → %s",
-                    part_idx + 1,
-                    parts,
-                    start + 1,
-                    end,
-                    out_name,
-                )
-        published = publish_ocr_pdfs(publications, overwrite=False)
-        result.output_files = [str(path) for path in published]
-        result.parts = len(published)
-
-    return result
+    groups: list[list[int]] = []
+    current: list[int] = []
+    current_size = 0
+    for index, size in enumerate(page_sizes):
+        if current and current_size + size > max_bytes:
+            groups.append(current)
+            current, current_size = [], 0
+        current.append(index)
+        current_size += size
+    if current:
+        groups.append(current)
+    return groups
 
 
 def split_by_size(
@@ -257,9 +219,6 @@ def split_by_size(
 ) -> SplitResult:
     """Split a PDF so each output file is at most *max_size_mb* megabytes.
 
-    Uses a greedy approach: adds pages one at a time and flushes to a new
-    part whenever the accumulated size exceeds the threshold.
-
     Args:
         pdf_path: Path to the source PDF.
         output_dir: Directory for output files.
@@ -269,81 +228,51 @@ def split_by_size(
     Returns:
         SplitResult with created files.
     """
-    pdf_path = Path(pdf_path)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
     if max_size_mb <= 0:
         raise ValueError("max_size_mb must be > 0")
 
     max_bytes = int(max_size_mb * 1024 * 1024)
+    return _split_into_parts(
+        Path(pdf_path),
+        Path(output_dir),
+        prefix,
+        lambda src: page_groups_within_size(src, max_bytes),
+    )
 
-    if not prefix:
-        prefix = pdf_path.stem
 
+def _split_into_parts(
+    pdf_path: Path,
+    output_dir: Path,
+    prefix: str,
+    page_groups: Callable[[pikepdf.Pdf], list[list[int]]],
+) -> SplitResult:
+    """Publish one numbered PDF per page group, all of them or none."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    prefix = prefix or pdf_path.stem
     result = SplitResult()
 
     with tempfile.TemporaryDirectory(prefix=".bigocr_split_", dir=output_dir) as staging:
         staging_dir = Path(staging)
         publications: list[tuple[Path, Path]] = []
         with pikepdf.open(pdf_path) as src:
-            total = len(src.pages)
-            result.total_pages = total
-
-            part_pages: list[int] = []
-            part_idx = 0
-
-            def _flush(pages: list[int]) -> None:
-                nonlocal part_idx
-                if not pages:
-                    return
-                part_idx += 1
+            result.total_pages = len(src.pages)
+            for part_idx, pages in enumerate(page_groups(src), start=1):
                 dst = pikepdf.Pdf.new()
-                for pn in pages:
-                    dst.pages.append(src.pages[pn])
+                for page_num in pages:
+                    dst.pages.append(src.pages[page_num])
 
                 out_name = f"{prefix}_part{part_idx:03d}.pdf"
                 staged_path = staging_dir / out_name
-                out_path = output_dir / out_name
                 _save_split_part(dst, staged_path)
-
-                actual_mb = staged_path.stat().st_size / (1024 * 1024)
-                publications.append((staged_path, out_path))
+                publications.append((staged_path, output_dir / out_name))
                 logger.info(
-                    "Split part %d: %d pages, %.2f MB → %s",
+                    "Split part %d: pages %d-%d, %.2f MB → %s",
                     part_idx,
-                    len(pages),
-                    actual_mb,
+                    pages[0] + 1,
+                    pages[-1] + 1,
+                    staged_path.stat().st_size / (1024 * 1024),
                     out_name,
                 )
-
-            # Pre-compute per-page size estimates (O(n) total)
-            page_sizes: list[int] = []
-            for i in range(total):
-                single = pikepdf.Pdf.new()
-                single.pages.append(src.pages[i])
-                buf = io.BytesIO()
-                single.save(buf)
-                page_sizes.append(buf.tell())
-                single.close()
-
-            for page_num in range(total):
-                part_pages.append(page_num)
-
-                # Estimate size by summing per-page sizes (O(n) total).
-                # Individual page sizes overestimate the combined PDF
-                # (shared fonts/images counted per page), so splits are
-                # conservative: safe, but may produce slightly more parts.
-                est_size = sum(page_sizes[pn] for pn in part_pages)
-
-                # If we exceed the limit and have more than one page,
-                # flush all pages EXCEPT the last one.
-                if est_size > max_bytes and len(part_pages) > 1:
-                    _flush(part_pages[:-1])
-                    part_pages = [page_num]
-
-            # Flush remaining pages
-            _flush(part_pages)
         published = publish_ocr_pdfs(publications, overwrite=False)
         result.output_files = [str(path) for path in published]
         result.parts = len(published)

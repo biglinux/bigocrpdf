@@ -1,5 +1,6 @@
 """Page export actions for PDF page thumbnails."""
 
+import glob
 import os
 import threading
 from collections.abc import Callable
@@ -12,13 +13,29 @@ from gi.repository import Gio, GLib, Gtk
 
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined, is_regular_file
+from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 
 if TYPE_CHECKING:
     from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
     from bigocrpdf.ui.pdf_editor.page_thumbnail import PageThumbnail
 
 _PAGE_IMAGE_DPI = 300
+
+
+def _page_tool_outputs(
+    tool_args: list[str], source: str, page_num: int, prefix: str, tmpdir: str
+) -> list[str]:
+    """Run a Poppler tool over one page of *source*, writing under *prefix* in
+    *tmpdir*, and list the regular files it wrote."""
+    run_confined(
+        [*tool_args, "-f", str(page_num), "-l", str(page_num), source, prefix],
+        read=[source],
+        write=[tmpdir],
+        timeout=30,
+        check=True,
+        text=False,
+    )
+    return sorted(path for path in glob.glob(f"{prefix}-*") if is_regular_file(path))
 
 
 class PageThumbnailExporter:
@@ -67,20 +84,14 @@ class PageThumbnailExporter:
 
     @staticmethod
     def _count_page_images(source: str, page_num: int) -> int:
-        import subprocess
 
         try:
             source = os.path.abspath(source)
-            result = subprocess.run(
-                confined(
-                    ["pdfimages", "-list", "-f", str(page_num), "-l", str(page_num), source],
-                    read=[source],
-                ),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                check=False,
+            result = run_confined(
+                ["pdfimages", "-list", "-f", str(page_num), "-l", str(page_num), source],
+                read=[source],
                 timeout=10,
+                check=False,
             )
         except Exception:
             return 0
@@ -92,36 +103,14 @@ class PageThumbnailExporter:
         page_num: int,
         tmpdir: str,
     ) -> tuple[str | None, str]:
-        import glob
-        import subprocess
-
         prefix = os.path.join(os.path.abspath(tmpdir), "img")
         source = os.path.abspath(source)
         try:
-            subprocess.run(
-                confined(
-                    [
-                        "pdfimages",
-                        "-all",
-                        "-f",
-                        str(page_num),
-                        "-l",
-                        str(page_num),
-                        source,
-                        prefix,
-                    ],
-                    read=[source],
-                    write=[tmpdir],
-                ),
-                check=True,
-                timeout=30,
-                capture_output=True,
-            )
+            files = _page_tool_outputs(["pdfimages", "-all"], source, page_num, prefix, tmpdir)
         except Exception as e:
             logger.error(f"pdfimages failed: {e}")
             return None, ".png"
 
-        files = sorted(f for f in glob.glob(f"{prefix}-*") if is_regular_file(f))
         if not files:
             return None, ".png"
 
@@ -132,7 +121,6 @@ class PageThumbnailExporter:
 
     @staticmethod
     def _render_page_image(source: str, page_num: int, tmpdir: str) -> str | None:
-        import glob
         import subprocess
 
         from bigocrpdf.services.ocr.config import DEFAULT_MAX_RENDER_MEGAPIXELS
@@ -146,32 +134,13 @@ class PageThumbnailExporter:
             dpi = select_pdf_page_render_dpi(
                 source, page_num, _PAGE_IMAGE_DPI, DEFAULT_MAX_RENDER_MEGAPIXELS
             )
-            subprocess.run(
-                confined(
-                    [
-                        "pdftoppm",
-                        "-png",
-                        "-r",
-                        str(dpi),
-                        "-f",
-                        str(page_num),
-                        "-l",
-                        str(page_num),
-                        source,
-                        prefix,
-                    ],
-                    read=[source],
-                    write=[tmpdir],
-                ),
-                check=True,
-                timeout=30,
-                capture_output=True,
+            files = _page_tool_outputs(
+                ["pdftoppm", "-png", "-r", str(dpi)], source, page_num, prefix, tmpdir
             )
         except (OSError, ValueError, subprocess.SubprocessError) as e:
             logger.error(f"pdftoppm failed: {e}")
             return None
 
-        files = sorted(f for f in glob.glob(f"{prefix}-*") if is_regular_file(f))
         return files[0] if files else None
 
     def _open_save_image_dialog(self, default_name: str, extracted: str, tmpdir: str) -> None:

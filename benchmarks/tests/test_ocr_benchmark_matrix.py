@@ -112,15 +112,15 @@ def test_load_manifest_hashes_and_parses_one_file_snapshot(
     original_manifest = manifest_path.read_bytes()
     original_sha256 = hashlib.sha256(original_manifest).hexdigest()
     replacement = original_manifest.replace(b'"original"', b'"replaced"')
-    real_sha256_file = ocr_benchmark._sha256_file
+    real_file_sha256 = ocr_benchmark.file_sha256
 
     def replace_manifest_after_hash(path: Path) -> str:
-        digest = real_sha256_file(path)
+        digest = real_file_sha256(path)
         if path == manifest_path:
             manifest_path.write_bytes(replacement)
         return digest
 
-    monkeypatch.setattr(ocr_benchmark, "_sha256_file", replace_manifest_after_hash)
+    monkeypatch.setattr(ocr_benchmark, "file_sha256", replace_manifest_after_hash)
 
     with load_manifest(manifest_path, None) as rows:
         assert rows[0]["id"] == "original"

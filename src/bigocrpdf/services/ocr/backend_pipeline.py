@@ -34,6 +34,7 @@ from bigocrpdf.services.ocr.rotation import (
     apply_final_rotation_to_pdf,
     extract_page_rotations,
 )
+from bigocrpdf.services.pdf_operations import page_groups_within_size
 from bigocrpdf.utils.i18n import _, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import staging_directory
@@ -362,88 +363,42 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             # Move instead of copy: an instant rename on the same filesystem
             shutil.move(str(merged_pdf), str(output_pdf))
 
-        # Split by file size if limit is configured
+        return self._split_if_over_limit(output_pdf, progress_callback)
+
+    def _split_if_over_limit(
+        self,
+        output_pdf: Path,
+        progress_callback: Callable[[int, int, str], None] | None,
+    ) -> list[Path]:
+        """Split *output_pdf* into numbered parts when it exceeds the configured size limit."""
         max_mb = self.config.max_file_size_mb
-        if max_mb > 0:
-            file_size_mb = output_pdf.stat().st_size / (1024 * 1024)
-            if file_size_mb > max_mb:
-                if progress_callback:
-                    progress_callback(92, 100, _("Splitting PDF by size limit..."))
-                return self._split_pdf_by_size(output_pdf, max_mb)
+        if max_mb <= 0 or output_pdf.stat().st_size <= max_mb * 1024 * 1024:
+            return []
+        if progress_callback:
+            progress_callback(92, 100, _("Splitting PDF by size limit..."))
 
-        return []
-
-    def _split_pdf_by_size(self, output_pdf: Path, max_mb: int) -> list[Path]:
-        """Split a PDF into numbered parts under the configured size limit."""
-        import io
-
-        max_bytes = max_mb * 1024 * 1024
-
+        parts: list[Path] = []
         with pikepdf.open(output_pdf) as source_pdf:
-            total_pages = len(source_pdf.pages)
-
-            if total_pages <= 1:
+            if len(source_pdf.pages) <= 1:
                 logger.info(
                     f"PDF has only 1 page ({output_pdf.stat().st_size / 1024 / 1024:.1f} MB), "
                     f"cannot split further"
                 )
                 return []
 
-            stem = output_pdf.stem
-            suffix = output_pdf.suffix
-            parent = output_pdf.parent
-            parts: list[Path] = []
-            current_pages: list[int] = []
-
-            # Pre-compute per-page size estimates (O(n) total)
-            page_sizes: list[int] = []
-            for i in range(total_pages):
-                single = pikepdf.new()
-                single.pages.append(source_pdf.pages[i])
-                buf = io.BytesIO()
-                single.save(buf)
-                page_sizes.append(buf.tell())
-                single.close()
-
-            for page_idx in range(total_pages):
-                current_pages.append(page_idx)
-
-                # Estimate size from pre-computed per-page sizes
-                est_size = sum(page_sizes[idx] for idx in current_pages)
-
-                if est_size > max_bytes and len(current_pages) > 1:
-                    # Remove the page that pushed us over the limit
-                    current_pages.pop()
-
-                    part_num = len(parts) + 1
-                    part_path = parent / f"{stem}-{part_num:02d}{suffix}"
-                    part_pdf = pikepdf.new()
-                    for idx in current_pages:
-                        part_pdf.pages.append(source_pdf.pages[idx])
-                    part_pdf.save(str(part_path))
-                    part_pdf.close()
-                    parts.append(part_path)
-
-                    logger.info(
-                        f"Split part {part_num}: {len(current_pages)} pages, "
-                        f"{part_path.stat().st_size / 1024 / 1024:.1f} MB"
-                    )
-
-                    # Start new part with the page that didn't fit
-                    current_pages = [page_idx]
-
-            if current_pages:
-                part_num = len(parts) + 1
-                part_path = parent / f"{stem}-{part_num:02d}{suffix}"
+            groups = page_groups_within_size(source_pdf, max_mb * 1024 * 1024)
+            for part_num, pages in enumerate(groups, start=1):
+                part_path = output_pdf.with_name(
+                    f"{output_pdf.stem}-{part_num:02d}{output_pdf.suffix}"
+                )
                 part_pdf = pikepdf.new()
-                for idx in current_pages:
+                for idx in pages:
                     part_pdf.pages.append(source_pdf.pages[idx])
                 part_pdf.save(str(part_path))
                 part_pdf.close()
                 parts.append(part_path)
-
                 logger.info(
-                    f"Split part {part_num}: {len(current_pages)} pages, "
+                    f"Split part {part_num}: {len(pages)} pages, "
                     f"{part_path.stat().st_size / 1024 / 1024:.1f} MB"
                 )
 

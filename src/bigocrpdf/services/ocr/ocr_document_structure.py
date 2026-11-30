@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from bigocrpdf.services.ocr.config import OcrLine, OCRResult, OcrWord
 
-_WORD_GAP_PX = 6.0
+WORD_GAP_PX = 6.0
 
 
 def build_ocr_lines_from_results(text_results: list[OCRResult]) -> list[OcrLine]:
@@ -12,13 +14,13 @@ def build_ocr_lines_from_results(text_results: list[OCRResult]) -> list[OcrLine]
     lines: list[OcrLine] = []
     sorted_results = sorted(
         enumerate(text_results),
-        key=lambda indexed_result: _ocr_result_sort_key(*indexed_result),
+        key=lambda indexed_result: ocr_result_sort_key(*indexed_result),
     )
     for reading_order, (_index, result) in enumerate(sorted_results):
         text = result.text.strip()
         if not text:
             continue
-        bbox = _ocr_result_bbox(result)
+        bbox = ocr_result_bbox(result)
         words = _ocr_words_from_result(result, bbox)
         lines.append(
             OcrLine(
@@ -32,14 +34,16 @@ def build_ocr_lines_from_results(text_results: list[OCRResult]) -> list[OcrLine]
     return lines
 
 
-def _ocr_result_sort_key(original_index: int, result: OCRResult) -> tuple[float, float, int]:
-    bbox = _ocr_result_bbox(result)
+def ocr_result_sort_key(original_index: int, result: OCRResult) -> tuple[float, float, int]:
+    """Reading order of an OCR region: top, then left, then the order the engine gave."""
+    bbox = ocr_result_bbox(result)
     if not bbox:
         return (0.0, 0.0, original_index)
     return (bbox[1], bbox[0], original_index)
 
 
-def _ocr_result_bbox(result: OCRResult) -> list[float]:
+def ocr_result_bbox(result: OCRResult) -> list[float]:
+    """``[left, top, right, bottom]`` around the region's polygon, or empty without one."""
     if not result.box:
         return []
     points = [(float(point[0]), float(point[1])) for point in result.box if len(point) >= 2]
@@ -50,6 +54,25 @@ def _ocr_result_bbox(result: OCRResult) -> list[float]:
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
+def spread_by_characters(
+    texts: Sequence[str], gaps_after: Sequence[float], left: float, width: float
+) -> list[tuple[float, float]]:
+    """Left edge and width of each text laid across *width* in proportion to its characters.
+
+    The engine reports one box per line; each word gets the share its characters
+    take, after the gaps between words. The last gap is not used.
+    """
+    available_width = max(width - sum(gaps_after[:-1]), float(len(texts)))
+    total_chars = max(sum(len(text) for text in texts), 1)
+    cursor = left
+    spans: list[tuple[float, float]] = []
+    for text, gap_after in zip(texts, gaps_after, strict=True):
+        text_width = max(1.0, available_width * len(text) / total_chars)
+        spans.append((cursor, text_width))
+        cursor += text_width + gap_after
+    return spans
+
+
 def _ocr_words_from_result(result: OCRResult, bbox: list[float]) -> list[OcrWord]:
     tokens = result.text.strip().split()
     if not tokens:
@@ -58,20 +81,8 @@ def _ocr_words_from_result(result: OCRResult, bbox: list[float]) -> list[OcrWord
         return [OcrWord(token, [], result.confidence) for token in tokens]
 
     left, top, right, bottom = bbox
-    width = max(right - left, float(len(tokens)))
-    total_gap = _WORD_GAP_PX * max(len(tokens) - 1, 0)
-    available_width = max(width - total_gap, float(len(tokens)))
-    total_chars = max(sum(len(token) for token in tokens), 1)
-    cursor = left
-    words: list[OcrWord] = []
-    for token in tokens:
-        token_width = max(1.0, available_width * len(token) / total_chars)
-        words.append(
-            OcrWord(
-                text=token,
-                bbox=[cursor, top, cursor + token_width, bottom],
-                confidence=result.confidence,
-            )
-        )
-        cursor += token_width + _WORD_GAP_PX
-    return words
+    spans = spread_by_characters(tokens, [WORD_GAP_PX] * len(tokens), left, right - left)
+    return [
+        OcrWord(text=token, bbox=[x, top, x + width, bottom], confidence=result.confidence)
+        for token, (x, width) in zip(tokens, spans, strict=True)
+    ]

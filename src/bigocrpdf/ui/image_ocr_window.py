@@ -24,10 +24,10 @@ from bigocrpdf.services.screen_capture import (
 )
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.ui.widgets import (
+    OcrUnavailableNotice,
     failure_details,
     get_default_clipboard,
     offers_copied_files,
-    present_ocr_unavailable_dialog,
     read_copied_files,
 )
 from bigocrpdf.utils.a11y import set_a11y_label
@@ -98,7 +98,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
         self.set_icon_name("bigocrimage")
 
         self.ocr_dependency = ocr_dependency
-        self._ocr_unavailable_dialog: Adw.AlertDialog | None = None
+        self._ocr_unavailable_notice = OcrUnavailableNotice(ocr_dependency)
 
         self._settings = OcrSettings()
         self._screen_capture_service = ScreenCaptureService()
@@ -1100,22 +1100,7 @@ class ImageOcrWindow(Adw.ApplicationWindow):
 
     def show_ocr_unavailable_dialog(self) -> bool:
         """Explain why OCR is blocked and the action required to recover."""
-        if self.ocr_dependency.is_available or self._ocr_unavailable_dialog is not None:
-            return False
-
-        self._ocr_unavailable_dialog = present_ocr_unavailable_dialog(
-            self,
-            self.ocr_dependency.error,
-            self._on_ocr_unavailable_response,
-        )
-        return False
-
-    def _on_ocr_unavailable_response(
-        self,
-        _dialog: Adw.AlertDialog,
-        _response: str,
-    ) -> None:
-        self._ocr_unavailable_dialog = None
+        return self._ocr_unavailable_notice.present(self)
 
     def open_image(self, file_path: str) -> None:
         """Open and process an image file.

@@ -20,10 +20,22 @@ from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
 if TYPE_CHECKING:
+    from bigocrpdf import OcrDependencyState
     from bigocrpdf.window import BigOcrPdfWindow
 
 _ILLUSTRATIONS_DIR = os.path.join(os.path.dirname(__file__), "..", "resources", "illustrations")
 _css_provider: Gtk.CssProvider | None = None
+
+
+def window_buttons_on_left() -> bool:
+    """Whether the desktop puts the close button on the left of the title bar."""
+    settings = Gtk.Settings.get_default()
+    if settings is None:
+        return False
+
+    layout = settings.get_property("gtk-decoration-layout") or ""
+    left, separator, _right = layout.partition(":")
+    return bool(separator and "close" in left.split(","))
 
 
 def get_default_clipboard() -> Gdk.Clipboard | None:
@@ -183,26 +195,40 @@ def failure_details(details: str) -> Gtk.Widget:
     return box
 
 
-def present_ocr_unavailable_dialog(
-    parent: Gtk.Widget,
-    reason: str,
-    response_callback: Callable[[Adw.AlertDialog, str], None],
-) -> Adw.AlertDialog:
-    """Present the shared actionable error for an unavailable OCR engine.
+class OcrUnavailableNotice:
+    """The unavailable-engine dialog of one window, presented once at a time."""
 
-    The cause names the engine's model folder, so it is shown for copying.
-    """
-    body = _("Install the {package} package, then restart the application.").format(package=WORKER)
-    dialog = Adw.AlertDialog(heading=_("OCR is unavailable"), body=body)
-    dialog.set_extra_child(
-        failure_details(reason.strip() or _("The OCR engine could not be loaded."))
-    )
-    dialog.add_response("close", _("Close"))
-    dialog.set_default_response("close")
-    dialog.set_close_response("close")
-    dialog.connect("response", response_callback)
-    dialog.present(parent)
-    return dialog
+    def __init__(self, dependency: "OcrDependencyState") -> None:
+        self._dependency = dependency
+        self._dialog: Adw.AlertDialog | None = None
+
+    def present(self, parent: Gtk.Widget) -> bool:
+        """Explain why OCR is blocked and how to recover.
+
+        Returns False, so it also serves as a one-shot ``GLib.idle_add`` callback.
+        The cause names the engine's model folder, so it is shown for copying.
+        """
+        if self._dependency.is_available or self._dialog is not None:
+            return False
+        body = _("Install the {package} package, then restart the application.").format(
+            package=WORKER
+        )
+        dialog = Adw.AlertDialog(heading=_("OCR is unavailable"), body=body)
+        dialog.set_extra_child(
+            failure_details(
+                self._dependency.error.strip() or _("The OCR engine could not be loaded.")
+            )
+        )
+        dialog.add_response("close", _("Close"))
+        dialog.set_default_response("close")
+        dialog.set_close_response("close")
+        dialog.connect("response", self._on_response)
+        dialog.present(parent)
+        self._dialog = dialog
+        return False
+
+    def _on_response(self, _dialog: Adw.AlertDialog, _response: str) -> None:
+        self._dialog = None
 
 
 def launch_file(window: "BigOcrPdfWindow", path: str, *, in_folder: bool = False) -> None:

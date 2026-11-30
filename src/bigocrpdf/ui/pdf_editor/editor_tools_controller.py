@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import locale
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,6 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
+from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
@@ -44,13 +46,7 @@ class EditorToolsController:
         quality_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         quality_box.set_halign(Gtk.Align.CENTER)
 
-        quality_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        quality_row.set_halign(Gtk.Align.CENTER)
-        quality_label = Gtk.Label(label=_("Image Quality:"))
-        quality_spin = Gtk.SpinButton.new_with_range(10, 95, 5)
-        quality_spin.set_value(60)
-        quality_row.append(quality_label)
-        quality_row.append(quality_spin)
+        quality_row, quality_spin = _labeled_spin(_("Image Quality:"), 10, 95, 5, 60)
         quality_box.append(quality_row)
 
         quality_hint = Gtk.Label(
@@ -63,13 +59,7 @@ class EditorToolsController:
         dpi_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         dpi_box.set_halign(Gtk.Align.CENTER)
 
-        dpi_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        dpi_row.set_halign(Gtk.Align.CENTER)
-        dpi_label = Gtk.Label(label=_("Image Resolution (DPI):"))
-        dpi_spin = Gtk.SpinButton.new_with_range(72, 600, 10)
-        dpi_spin.set_value(150)
-        dpi_row.append(dpi_label)
-        dpi_row.append(dpi_spin)
+        dpi_row, dpi_spin = _labeled_spin(_("Image Resolution (DPI):"), 72, 600, 10, 150)
         dpi_box.append(dpi_row)
 
         dpi_hint = Gtk.Label(
@@ -231,67 +221,45 @@ class EditorToolsController:
 
     def split_pages(self, _action, _param) -> None:
         """Show split-by-pages dialog."""
-        if not self._owner._document:
-            return
-
-        dialog = Adw.AlertDialog()
-        dialog.set_heading(_("Split by Page Count"))
-        dialog.set_body(_("Split the document into parts with a fixed number of pages each."))
-
-        spin_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        spin_box.set_halign(Gtk.Align.CENTER)
-        spin_label = Gtk.Label(label=_("Pages per file:"))
-        spin = Gtk.SpinButton.new_with_range(1, 9999, 1)
-        spin.set_value(5)
-        spin_box.append(spin_label)
-        spin_box.append(spin)
-        dialog.set_extra_child(spin_box)
-
-        dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("split", _("Split"))
-        dialog.set_response_appearance("split", Adw.ResponseAppearance.SUGGESTED)
-
-        dialog.connect(
-            "response",
-            lambda d, r: self._do_split_by_pages(int(spin.get_value())) if r == "split" else None,
+        self._ask_split_value(
+            _("Split by Page Count"),
+            _("Split the document into parts with a fixed number of pages each."),
+            _labeled_spin(_("Pages per file:"), 1, 9999, 1, 5),
+            lambda spin: self._pick_output_dir_and_split("pages", int(spin.get_value())),
         )
-        dialog.present(self._owner)
-
-    def _do_split_by_pages(self, pages_per_file: int) -> None:
-        """Execute split by page count."""
-        self._pick_output_dir_and_split("pages", pages_per_file)
 
     def split_size(self, _action, _param) -> None:
         """Show split-by-size dialog."""
+        self._ask_split_value(
+            _("Split by File Size"),
+            _("Split the document so each part is at most the specified size."),
+            _labeled_spin(_("Max size (MB):"), 1, 500, 1, 10),
+            lambda spin: self._pick_output_dir_and_split("size", float(spin.get_value())),
+        )
+
+    def _ask_split_value(
+        self,
+        heading: str,
+        body: str,
+        labeled_spin: tuple[Gtk.Box, Gtk.SpinButton],
+        on_split: Callable[[Gtk.SpinButton], None],
+    ) -> None:
         if not self._owner._document:
             return
 
-        dialog = Adw.AlertDialog()
-        dialog.set_heading(_("Split by File Size"))
-        dialog.set_body(_("Split the document so each part is at most the specified size."))
-
-        spin_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        spin_box.set_halign(Gtk.Align.CENTER)
-        spin_label = Gtk.Label(label=_("Max size (MB):"))
-        spin = Gtk.SpinButton.new_with_range(1, 500, 1)
-        spin.set_value(10)
-        spin_box.append(spin_label)
-        spin_box.append(spin)
-        dialog.set_extra_child(spin_box)
-
+        row, spin = labeled_spin
+        dialog = Adw.AlertDialog(heading=heading, body=body)
+        dialog.set_extra_child(row)
         dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("split", _("Split"))
         dialog.set_response_appearance("split", Adw.ResponseAppearance.SUGGESTED)
 
-        dialog.connect(
-            "response",
-            lambda d, r: self._do_split_by_size(float(spin.get_value())) if r == "split" else None,
-        )
-        dialog.present(self._owner)
+        def on_response(_dialog: Adw.AlertDialog, response: str) -> None:
+            if response == "split":
+                on_split(spin)
 
-    def _do_split_by_size(self, max_mb: float) -> None:
-        """Execute split by file size."""
-        self._pick_output_dir_and_split("size", max_mb)
+        dialog.connect("response", on_response)
+        dialog.present(self._owner)
 
     def _pick_output_dir_and_split(self, mode: str, value: float) -> None:
         """Let user pick an output directory, then run the split."""
@@ -375,3 +343,17 @@ class EditorToolsController:
         self._owner._page_grid.refresh()
         self._owner._update_status_bar()
         logger.info("Reversed page order")
+
+
+def _labeled_spin(
+    label: str, lower: float, upper: float, step: float, value: float
+) -> tuple[Gtk.Box, Gtk.SpinButton]:
+    """A centered row of *label* and a spin button that screen readers announce by it."""
+    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    row.set_halign(Gtk.Align.CENTER)
+    spin = Gtk.SpinButton.new_with_range(lower, upper, step)
+    spin.set_value(value)
+    set_a11y_label(spin, label)
+    row.append(Gtk.Label(label=label))
+    row.append(spin)
+    return row, spin

@@ -687,51 +687,71 @@ class ScreenCaptureService:
                     on_response,
                 )
 
-            deadline = time.monotonic() + 60
-            while not response_event.wait(0.1):
-                request.raise_if_cancelled()
-                if time.monotonic() >= deadline:
-                    logger.warning("XDG Portal screenshot request timed out")
-                    request.close_portal()
-                    return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            request.raise_if_cancelled()
-            response = response_payload.get("response")
-            if response == 1:
-                return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
-            if response != 0:
+            if not self._wait_for_portal_response(response_event, request):
                 return PortalCaptureResult(PortalCaptureStatus.FAILED)
-
-            results = response_payload.get("results")
-            if not isinstance(results, dict):
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            uri_value = results.get("uri")
-            if uri_value is None:
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            uri = uri_value.unpack() if hasattr(uri_value, "unpack") else uri_value
-            if not isinstance(uri, str):
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            parsed = urlparse(uri)
-            if parsed.scheme != "file" or parsed.hostname not in (None, "", "localhost"):
-                return PortalCaptureResult(PortalCaptureStatus.FAILED)
-            return PortalCaptureResult(
-                PortalCaptureStatus.SUCCESS,
-                unquote(parsed.path),
-            )
+            return self._portal_response_result(response_payload)
         except ImageOcrCancelled:
             return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
-        except Exception as e:
-            if request.is_cancelled:
-                return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
-            if self._is_portal_unavailable_error(e):
-                logger.debug(f"XDG Portal screenshot service unavailable: {e}")
-                return PortalCaptureResult(PortalCaptureStatus.UNAVAILABLE)
-            logger.warning(f"XDG Portal screenshot request failed: {e}")
-            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        except Exception as e:  # noqa: BLE001  # any portal failure falls back to the CLI tools
+            return self._portal_error_result(e, request)
         finally:
             if connection is not None and subscription_id:
                 connection.signal_unsubscribe(subscription_id)
             if active_handle:
                 request.unbind_portal(active_handle)
+
+    def _portal_error_result(
+        self, error: Exception, request: ImageOcrRequest
+    ) -> PortalCaptureResult:
+        """The capture result a failed portal exchange stands for."""
+        if request.is_cancelled:
+            return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
+        if self._is_portal_unavailable_error(error):
+            logger.debug(f"XDG Portal screenshot service unavailable: {error}")
+            return PortalCaptureResult(PortalCaptureStatus.UNAVAILABLE)
+        logger.warning(f"XDG Portal screenshot request failed: {error}")
+        return PortalCaptureResult(PortalCaptureStatus.FAILED)
+
+    @staticmethod
+    def _wait_for_portal_response(
+        response_event: threading.Event, request: ImageOcrRequest
+    ) -> bool:
+        """Wait up to 60 s for the portal's Response signal; closes the request on timeout.
+
+        Raises ImageOcrCancelled when the request is cancelled while waiting.
+        """
+        deadline = time.monotonic() + 60
+        while not response_event.wait(0.1):
+            request.raise_if_cancelled()
+            if time.monotonic() >= deadline:
+                logger.warning("XDG Portal screenshot request timed out")
+                request.close_portal()
+                return False
+        request.raise_if_cancelled()
+        return True
+
+    @staticmethod
+    def _portal_response_result(response_payload: dict[str, object]) -> PortalCaptureResult:
+        """The capture result a portal Response carries: a local file URI on success."""
+        response = response_payload.get("response")
+        if response == 1:
+            return PortalCaptureResult(PortalCaptureStatus.CANCELLED)
+        if response != 0:
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+
+        results = response_payload.get("results")
+        if not isinstance(results, dict):
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        uri_value = results.get("uri")
+        if uri_value is None:
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        uri = uri_value.unpack() if hasattr(uri_value, "unpack") else uri_value
+        if not isinstance(uri, str):
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        parsed = urlparse(uri)
+        if parsed.scheme != "file" or parsed.hostname not in (None, "", "localhost"):
+            return PortalCaptureResult(PortalCaptureStatus.FAILED)
+        return PortalCaptureResult(PortalCaptureStatus.SUCCESS, unquote(parsed.path))
 
     def _capture_with_cli_tools(
         self,
@@ -846,6 +866,26 @@ class ScreenCaptureService:
         fd = os.open(temp_path, flags)
         os.close(fd)
 
+    def _run_capture_tool(
+        self, cmd: list[str], request: ImageOcrRequest
+    ) -> tuple[int, bytes, bytes] | None:
+        """Exit status, stdout and stderr of a screenshot tool, or None when it timed out.
+
+        The request can cancel the tool while it runs; a tool past its timeout is
+        killed and reaped.
+        """
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        request.bind_process(proc)
+        try:
+            stdout, stderr = self._communicate_process(proc, request, timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            return None
+        finally:
+            request.unbind_process(proc)
+        return proc.returncode, stdout, stderr
+
     def _run_flameshot(
         self,
         cmd: list[str],
@@ -861,24 +901,17 @@ class ScreenCaptureService:
         Returns:
             Explicit result based on exit status and emitted PNG bytes.
         """
-        request = request or ImageOcrRequest()
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        request.bind_process(proc)
-        try:
-            stdout, stderr = self._communicate_process(proc, request, timeout=60)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.communicate()
+        finished = self._run_capture_tool(cmd, request or ImageOcrRequest())
+        if finished is None:
             return CliCaptureStatus.FAILED
-        finally:
-            request.unbind_process(proc)
-        if proc.returncode == 0 and stdout:
+        returncode, stdout, stderr = finished
+        if returncode == 0 and stdout:
             with open(temp_path, "wb") as f:
                 f.write(stdout)
             return CliCaptureStatus.SUCCESS
-        if proc.returncode in {0, 2}:
+        if returncode in {0, 2}:
             return CliCaptureStatus.CANCELLED
-        logger.debug(f"Flameshot exited with code {proc.returncode}: {stderr.decode().strip()}")
+        logger.debug(f"Flameshot exited with code {returncode}: {stderr.decode().strip()}")
         return CliCaptureStatus.FAILED
 
     def _run_standard_tool(
@@ -895,29 +928,20 @@ class ScreenCaptureService:
         Returns:
             Explicit result based on availability, exit status, and output.
         """
-        request = request or ImageOcrRequest()
         tool_name = cmd[0]
         if shutil.which(tool_name) is None:
             return CliCaptureStatus.UNAVAILABLE
 
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        request.bind_process(proc)
-        try:
-            _stdout, stderr = self._communicate_process(proc, request, timeout=60)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.communicate()
+        finished = self._run_capture_tool(cmd, request or ImageOcrRequest())
+        if finished is None:
             return CliCaptureStatus.FAILED
-        finally:
-            request.unbind_process(proc)
+        returncode, _stdout, stderr = finished
         # Spectacle has been observed to crash on exit after writing a complete PNG,
         # so the bytes on disk decide the outcome before the exit status does.
         if os.path.getsize(temp_path) > 0:
             return CliCaptureStatus.SUCCESS
-        if proc.returncode != 0:
-            logger.debug(
-                f"{tool_name} exited with code {proc.returncode}: {stderr.decode().strip()}"
-            )
+        if returncode != 0:
+            logger.debug(f"{tool_name} exited with code {returncode}: {stderr.decode().strip()}")
             return CliCaptureStatus.FAILED
         return CliCaptureStatus.CANCELLED
 

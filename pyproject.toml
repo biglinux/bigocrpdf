@@ -81,6 +81,18 @@ src = ["src"]
 select = ["E", "F", "W", "I", "B", "C4", "UP"]
 ignore = ["E501", "E402"]  # E402: Module level import not at top (needed for gi.require_version)
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.replace".msg = "Publish files through bigocrpdf.utils.durable_writes, which keeps a replaced file's mode."
+"os.rename".msg = "Publish files through bigocrpdf.utils.durable_writes, which keeps a replaced file's mode."
+"subprocess.run".msg = "Run Poppler tools through bigocrpdf.utils.pdf_utils.run_confined; any other program needs its reason on the line."
+"subprocess.check_output".msg = "Run Poppler tools through bigocrpdf.utils.pdf_utils.run_confined; any other program needs its reason on the line."
+"subprocess.call".msg = "Run Poppler tools through bigocrpdf.utils.pdf_utils.run_confined; any other program needs its reason on the line."
+
+[tool.ruff.lint.per-file-ignores]
+# Tests run fixed fixtures through the tools and wrap the raw calls to inject faults.
+"tests/**" = ["TID251"]
+"benchmarks/tests/**" = ["TID251"]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

@@ -11,7 +11,7 @@ import pytest
 
 from bigocrpdf.services.ocr.config import OCRResult
 from bigocrpdf.services.ocr.ocr_document_structure import (
-    _WORD_GAP_PX,
+    WORD_GAP_PX,
     build_ocr_lines_from_results,
 )
 
@@ -95,7 +95,7 @@ class TestWordPartition:
         (line,) = build_ocr_lines_from_results([_region("um dois tres", left=0.0, right=300.0)])
 
         widths = sum(word.bbox[2] - word.bbox[0] for word in line.words)
-        gaps = _WORD_GAP_PX * (len(line.words) - 1)
+        gaps = WORD_GAP_PX * (len(line.words) - 1)
         assert widths + gaps == pytest.approx(300.0, rel=1e-6)
 
     def test_width_is_proportional_to_character_count(self):

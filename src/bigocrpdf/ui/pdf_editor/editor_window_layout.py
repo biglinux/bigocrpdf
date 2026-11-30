@@ -10,6 +10,7 @@ from gi.repository import Adw, Gio, GObject, Gtk, Pango
 
 from bigocrpdf.ui.pdf_editor.editor_window_host import EditorWindowHost
 from bigocrpdf.ui.pdf_editor.page_grid import PageGrid
+from bigocrpdf.ui.widgets import window_buttons_on_left
 from bigocrpdf.utils.a11y import set_a11y_label
 from bigocrpdf.utils.config_manager import get_config_manager
 from bigocrpdf.utils.i18n import _
@@ -36,7 +37,7 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         self._split_view.set_sidebar_width_fraction(0.3)
         self._split_view.set_enable_hide_gesture(True)
         self._split_view.set_enable_show_gesture(True)
-        buttons_left = self._window_buttons_on_left()
+        buttons_left = window_buttons_on_left()
         self._split_view.set_sidebar(self._create_sidebar(buttons_left))
         self._split_view.set_content(self._create_content_area(buttons_left))
         self.set_content(self._split_view)
@@ -56,13 +57,13 @@ class EditorWindowLayoutMixin(EditorWindowHost):
         return sidebar_toolbar
 
     def _create_sidebar_header(self, buttons_left: bool) -> Adw.HeaderBar:
-        from bigocrpdf.config import APP_ICON_NAME
+        from bigocrpdf.config import EDITOR_APP_ICON_NAME
 
         sidebar_header = Adw.HeaderBar()
         sidebar_header.add_css_class("sidebar")
         sidebar_header.set_show_title(True)
         sidebar_header.set_decoration_layout("close,maximize,minimize:menu" if buttons_left else "")
-        app_icon = Gtk.Image.new_from_icon_name(APP_ICON_NAME)
+        app_icon = Gtk.Image.new_from_icon_name(EDITOR_APP_ICON_NAME)
         app_icon.set_pixel_size(20)
         title_label = Gtk.Label(label=_("Edit PDF"))
         title_label.add_css_class("heading")

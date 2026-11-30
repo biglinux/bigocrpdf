@@ -1,5 +1,7 @@
+import contextlib
 import math
 import os
+import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,7 +28,7 @@ from bigocrpdf.services.ocr.pdf_validation import classify_text_layer
 from bigocrpdf.services.ocr.resource_manager import select_render_dpi_for_page
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import confined, is_regular_file, open_jpeg_within
+from bigocrpdf.utils.pdf_utils import is_regular_file, open_jpeg_within, run_confined
 
 __all__ = [
     "ImagePosition",
@@ -97,7 +99,7 @@ def _update_page_text_scan_state(
             state.invisible_stack.pop() if state.invisible_stack else False
         )
         return
-    if op == "gs" and _is_ocr_invisible_graphics_state(operands):
+    if op == "gs" and is_ocr_invisible_graphics_state(operands):
         state.graphics_state_is_invisible = True
         return
     if op == "BT":
@@ -122,24 +124,32 @@ def _record_page_text_operator(state: _PageTextScanState) -> None:
         state.has_visible_text = True
 
 
-def _is_ocr_invisible_graphics_state(operands: list) -> bool:
-    return bool(operands) and str(operands[0]) == "/GSOcrInvisible"
+# The graphics state our text layer sets; another producer's OCR layer uses text render mode 3.
+OCR_INVISIBLE_GRAPHICS_STATE = "/GSOcrInvisible"
+_INVISIBLE_TEXT_MARK = re.compile(
+    rb"\b3\s+Tr\b|" + re.escape(OCR_INVISIBLE_GRAPHICS_STATE.encode())
+)
+
+
+def is_ocr_invisible_graphics_state(operands: list) -> bool:
+    return bool(operands) and str(operands[0]) == OCR_INVISIBLE_GRAPHICS_STATE
+
+
+def may_hold_invisible_text(raw_content: bytes) -> bool:
+    """Whether a raw content stream may draw invisible text: a quick filter before parsing it."""
+    return _INVISIBLE_TEXT_MARK.search(raw_content) is not None
 
 
 def _page_text_state_from_raw(page: pikepdf.Page) -> tuple[bool, bool]:
-    import re
-
     has_visible_text = False
     has_invisible_ocr_text = False
     for raw in _page_raw_content_streams(page):
         text = raw.decode("latin-1", errors="ignore")
-        has_invisible_ocr_text = has_invisible_ocr_text or bool(
-            re.search(r"\b3\s+Tr\b", text) or "/GSOcrInvisible" in text
-        )
+        has_invisible_ocr_text = has_invisible_ocr_text or may_hold_invisible_text(raw)
         for match in re.finditer(r"BT\b(.*?)ET\b", text, re.DOTALL):
             block = match.group(1)
             if re.search(r"\bTj\b|\bTJ\b", block) and not re.search(r"\b3\s+Tr\b", block):
-                has_visible_text = has_visible_text or "/GSOcrInvisible" not in text
+                has_visible_text = has_visible_text or OCR_INVISIBLE_GRAPHICS_STATE not in text
     return has_visible_text, has_invisible_ocr_text
 
 
@@ -168,12 +178,11 @@ def _bounded_page_range(
     return max(1, start_page), min(total_pages, end_page)
 
 
-def _clean_pdfimages_output(output_dir: Path) -> None:
+def clear_extraction_dir(output_dir: Path) -> None:
+    """Remove the files an extraction left in *output_dir*; a file already gone is fine."""
     for file_path in output_dir.glob("*"):
-        try:
+        with contextlib.suppress(OSError):
             file_path.unlink()
-        except OSError:
-            pass
 
 
 def _cleanup_pdfimages_objects(output_dir: Path) -> None:
@@ -350,13 +359,11 @@ def has_native_text(pdf_path: Path) -> bool:
 def extract_native_text_for_quality(pdf_path: Path) -> str:
     """Extract native PDF text for trust classification."""
     try:
-        result = subprocess.run(
-            confined(["pdftotext", "-layout", os.path.abspath(pdf_path), "-"], read=[pdf_path]),
-            check=False,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
+        result = run_confined(
+            ["pdftotext", "-layout", os.path.abspath(pdf_path), "-"],
+            read=[pdf_path],
             timeout=60,
+            check=False,
         )
     except (FileNotFoundError, subprocess.SubprocessError, OSError) as exc:
         logger.warning(f"Could not extract native text for quality check: {exc}")
@@ -488,7 +495,7 @@ class PDFImageExtractor:
         image_mapping, masked_pages = self._get_image_mapping(pdf_path, page_range)
         extraction = Extraction([None] * num_pages_to_process, masked_pages=masked_pages)
 
-        _clean_pdfimages_output(output_dir)
+        clear_extraction_dir(output_dir)
         self._run_pdfimages_extract(pdf_path, output_dir, start_page, end_page, page_range)
         _skip = skip_pages or set()
         fallback_pages: list[int] = []
@@ -540,14 +547,8 @@ class PDFImageExtractor:
         cmd.extend(["-all", os.path.abspath(pdf_path), str(output_dir / "obj")])
 
         try:
-            subprocess.run(
-                confined(cmd, read=[pdf_path], write=[output_dir]),
-                check=True,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=PDF_TOOL_TIMEOUT_SECS,
+            run_confined(
+                cmd, read=[pdf_path], write=[output_dir], timeout=PDF_TOOL_TIMEOUT_SECS, check=True
             )
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
             logger.error(f"pdfimages failed: {e.stderr}")
@@ -701,14 +702,12 @@ class PDFImageExtractor:
                 prefix,
             ]
             try:
-                subprocess.run(
-                    confined(cmd, read=[pdf_path], write=[output_dir]),
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
+                run_confined(
+                    cmd,
+                    read=[pdf_path],
+                    write=[output_dir],
                     timeout=PDF_TOOL_TIMEOUT_SECS,
+                    check=True,
                 )
             except subprocess.TimeoutExpired:
                 logger.error(f"pdftoppm fallback timed out for page {page_num}")
@@ -764,14 +763,7 @@ class PDFImageExtractor:
             cmd.extend(["-f", str(page_range[0]), "-l", str(page_range[1])])
         cmd.append(os.path.abspath(pdf_path))
         try:
-            result = subprocess.run(
-                confined(cmd, read=[pdf_path]),
-                check=True,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=PDF_TOOL_TIMEOUT_SECS,
-            )
+            result = run_confined(cmd, read=[pdf_path], timeout=PDF_TOOL_TIMEOUT_SECS, check=True)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             return {}, set()
 

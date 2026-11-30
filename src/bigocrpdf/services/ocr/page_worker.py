@@ -268,7 +268,7 @@ def save_jpeg2000(img: np.ndarray, output_path: str, quality: int = 85) -> None:
         try:
             _write_cv_image(fallback_path, img)
             # Preserve the expected path so downstream code remains format-agnostic.
-            os.replace(fallback_path, output_path)
+            os.replace(fallback_path, output_path)  # noqa: TID251  # inside the worker scratch dir
         finally:
             Path(fallback_path).unlink(missing_ok=True)
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="24" height="24" viewBox="0 0 24 24">
+ <defs><path id="s" d="M6.0 2.5H15.5L19.5 6.5V20.0C19.5 20.82845 18.82845 21.5 18.0 21.5H6.0C5.17155 21.5 4.5 20.82845 4.5 20.0V4.0C4.5 3.17155 5.17155 2.5 6.0 2.5Z"/><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8e6e3"/></linearGradient><path id="g0" d="M15.5 2.5V5.5C15.5 6.05 15.95 6.5 16.5 6.5H19.5Z"/>
+ <g id="sc"><path d="M3.2 8.2L8.4 0.4M6.8 8.2L1.6 0.4" stroke-linecap="round"/><circle cx="2.5" cy="9.4" r="1.65"/><circle cx="7.5" cy="9.4" r="1.65"/></g></defs>
+ <use xlink:href="#s" transform="translate(0 -.5)" fill="none" stroke="#000" stroke-opacity=".12" stroke-width=".5"/>
+ <use xlink:href="#s" transform="translate(0 .5)" fill="none" stroke="#000" stroke-opacity=".12" stroke-width=".5"/>
+ <use xlink:href="#s" transform="translate(0 .5)" fill="#9a9996"/>
+ <use xlink:href="#s" fill="url(#f)"/>
+ <use xlink:href="#g0" fill="#c0bfbc"/>
+ <path d="M6.4 6.6H16.4C16.84 6.6 17.2 6.96 17.2 7.4V11.0C17.2 11.44 16.84 11.8 16.4 11.8H6.4C5.96 11.8 5.6 11.44 5.6 11.0V7.4C5.6 6.96 5.96 6.6 6.4 6.6Z" fill="#e01b24"/>
+ <text x="11.4" y="10.8" font-family="Noto Sans" font-weight="700" font-size="5.2" text-anchor="middle" fill="#8b131a" opacity=".3" transform="translate(0 .4)">PDF</text>
+ <text x="11.4" y="10.8" font-family="Noto Sans" font-weight="700" font-size="5.2" text-anchor="middle" fill="#ffffff">PDF</text>
+ <rect x="6.5" y="14" width="5" height="1.1" rx=".55" fill="#c0bfbc"/>
+ <rect x="6.5" y="16.3" width="3.8" height="1.1" rx=".55" fill="#c0bfbc"/>
+ <g transform="translate(11.6 12.5) scale(0.86)">
+  <g fill="none" stroke="#ffffff" stroke-width="3.1"><use xlink:href="#sc"/></g>
+  <g fill="none" stroke="#5e5c64" stroke-width="1.35"><use xlink:href="#sc"/></g>
+  <path d="M3.2 8.2L8.4 0.4M6.8 8.2L1.6 0.4" stroke="#c0bfbc" stroke-width=".55" stroke-linecap="round" transform="translate(.15 -.1)"/>
+  <circle cx="2.5" cy="9.4" r="1.65" fill="none" stroke="#e01b24" stroke-width="1.35"/>
+  <circle cx="7.5" cy="9.4" r="1.65" fill="none" stroke="#e01b24" stroke-width="1.35"/>
+  <circle cx="5" cy="4.6" r=".55" fill="#3d3846"/>
+ </g>
+</svg>
