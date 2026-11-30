@@ -8,15 +8,18 @@ OCR worker here is a stand-in that reads the title only from an upright page.
 
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
+import pikepdf
 import pytest
 from reportlab.pdfgen import canvas
 
-from bigocrpdf.services.ocr import preprocess_orientation
+from bigocrpdf.services.ocr import pipeline_chunked_ocr, preprocess_orientation
 from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
+from bigocrpdf.services.ocr.pdf_assembly import merge_text_layer
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import ChunkedOCRMixin
 from tests.positional_oracle import by_token, extract_words, requires_pdftotext
 
@@ -130,6 +133,95 @@ def test_turned_image_matches_text_layer(tmp_path: Path) -> None:
     center_x, center_y = title.center
     assert 20 <= center_x <= 140
     assert 20 <= center_y <= 60
+
+
+def _overlay_result(tmp_path: Path, image: np.ndarray, orientation_angle: int, **crop) -> dict:
+    """A masked page the worker read from a render and turned: it keeps its composite."""
+    result = _worker_result(tmp_path, image, orientation_angle) | {
+        "standalone": False,
+        "rendered_source": True,
+        "temp_out_path": None,
+        "image_prerotated": False,
+    }
+    return result | crop
+
+
+@requires_pdftotext
+@pytest.mark.parametrize(
+    ("guessed", "pool_image"),
+    [(90, _upright_page()), (270, cv2.rotate(_upright_page(), cv2.ROTATE_180))],
+)
+def test_sideways_overlay_text_lands_on_glyphs(
+    tmp_path: Path, guessed: int, pool_image: np.ndarray
+) -> None:
+    result = _overlay_result(tmp_path, pool_image, guessed)
+    reader = _TitleReader()
+    ChunkedOCRMixin()._ocr_chunk_result(result, reader, [], scratch_dir=tmp_path)
+
+    assert reader.reads == 2
+    assert result["orientation_angle"] == 90
+    assert "image_upside_down" not in result
+    backend = ProfessionalPDFOCR(OCRConfig(font_path=None))
+    layer_path = tmp_path / "layer.pdf"
+    layer = canvas.Canvas(str(layer_path))
+    # The page is stored landscape, its text running up the page.
+    page_info = {"rotation": 0, "mediabox": [0, 0, HEIGHT, WIDTH]}
+    work_item = {"img_path": "bg.png", "use_rendered_source": True}
+    _, plan = backend._process_page_result(
+        layer, result, work_item, [page_info], 1, ProcessingStats()
+    )
+    layer.save()
+    source_path, merged_path = tmp_path / "source.pdf", tmp_path / "merged.pdf"
+    with pikepdf.new() as source:
+        source.add_blank_page(page_size=(HEIGHT, WIDTH))
+        source.save(source_path)
+    merge_text_layer(source_path, layer_path, merged_path, [plan])
+
+    # The stored page keeps its content and is shown turned upright, where
+    # the title sits at x 20-140, y 20-60, as the upright page draws it.
+    with pikepdf.open(merged_path) as merged:
+        assert int(merged.pages[0].obj.get("/Rotate", 0)) == 90
+    title = by_token(extract_words(merged_path))["UPRIGHTTITLE"]
+    center_x, center_y = title.center
+    assert 20 <= center_x <= 140
+    assert 20 <= center_y <= 60
+
+
+def test_flipped_overlay_reading_keeps_crop_frame(tmp_path: Path) -> None:
+    """The crop of a page read the other way up sits at the opposite corner."""
+    full = np.full((HEIGHT + 40, WIDTH + 30, 3), 255, dtype=np.uint8)
+    full[40:80, 30:150] = 0
+    pool_image = cv2.rotate(full, cv2.ROTATE_180)[20 : 20 + HEIGHT, 10 : 10 + WIDTH]
+    result = _overlay_result(
+        tmp_path,
+        pool_image,
+        270,
+        crop_applied=True,
+        crop_offset_px=(10, 20),
+        crop_original_size_px=(WIDTH + 30, HEIGHT + 40),
+    )
+
+    ChunkedOCRMixin()._ocr_chunk_result(result, _TitleReader(), [], scratch_dir=tmp_path)
+
+    assert result["orientation_angle"] == 90
+    assert result["ocr_raw"]["boxes"] == [[[30, 40], [149, 40], [149, 79], [30, 79]]]
+    assert (result["ocr_img_w"], result["ocr_img_h"]) == (WIDTH + 30, HEIGHT + 40)
+
+
+def test_turned_render_read_once(tmp_path: Path, monkeypatch) -> None:
+    """The fresh render of a masked page would hand OCR the page sideways again."""
+    renders = []
+    monkeypatch.setattr(
+        pipeline_chunked_ocr, "render_page_for_ocr", lambda *args: renders.append(args)
+    )
+    result = _overlay_result(tmp_path, _upright_page(), 90)
+
+    path = ChunkedOCRMixin._chunk_ocr_path(
+        SimpleNamespace(config=OCRConfig()), result, 1, tmp_path / "in.pdf", {1}, tmp_path
+    )
+
+    assert path == (result["temp_ocr_path"], None)
+    assert renders == []
 
 
 def test_large_scan_analysed_bounded(monkeypatch) -> None:

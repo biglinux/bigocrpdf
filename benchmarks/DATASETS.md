@@ -12,6 +12,13 @@ it drew rather than repeating it, so the two cannot drift apart.
 Degraded variants share their clean sample's ground truth: a degradation moves
 pixels and leaves the text alone.
 
+Every tier also draws a full A4 page and photographs it with known geometry
+(`GEOMETRY_CASES` in `benchmarks/degradations.py`): a pinhole camera pose per
+case, whose page corners the manifest records. The cases reach the corrections
+the one-line samples cannot: photo borders and the photographed aspect, the
+document contour, and the deskew's angular perspective with and without its
+refinement. A change to any of them is gated on these rows.
+
 ```sh
 python3 benchmarks/make_synthetic_ocr_fixtures.py --out data/benchmarks --tier gate
 ```

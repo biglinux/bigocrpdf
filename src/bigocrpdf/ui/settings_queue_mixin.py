@@ -94,7 +94,7 @@ def _pdf_image_metadata(file_path: str) -> tuple[int, Counter[str], list[dict]]:
                 "color": parts[5],
                 "components": parts[6],
                 "enc": enc,
-                "size": parts[14],
+                "size": parts[-2],
             }
         )
 
@@ -402,6 +402,7 @@ class SettingsQueueMixin:
         for idx, file_path in enumerate(self.window.settings.selected_files):
             tile = self._create_grid_tile(file_path, idx)
             grid.append(tile)
+            self._name_grid_tile(tile, file_path, [])
 
     _GRID_THUMB_SIZE = 180
 
@@ -547,6 +548,15 @@ class SettingsQueueMixin:
             label.add_css_class("warning")
         label.set_label(" · ".join(parts))
         label.set_visible(bool(parts))
+        self._name_grid_tile(box, file_path, parts)
+
+    def _name_grid_tile(self, tile: Gtk.Widget, file_path: str, metadata: list[str]) -> None:
+        """Name the grid item after its file and ``metadata``: unnamed, a
+        screen reader reads every child, buttons included."""
+        item = tile.get_parent()
+        if isinstance(item, Gtk.FlowBoxChild):
+            name = ", ".join([self._display_name(file_path), *metadata])
+            item.update_property([Gtk.AccessibleProperty.LABEL], [name])
 
     @staticmethod
     def _format_queue_metadata(pages: int, size: int | None) -> list[str]:
@@ -593,15 +603,16 @@ class SettingsQueueMixin:
         drag.connect(
             "prepare",
             lambda _source, _x, _y: Gdk.ContentProvider.new_for_value(
-                GObject.Value(GObject.TYPE_STRING, str(idx))
+                GObject.Value(GObject.TYPE_INT, idx)
             ),
         )
         widget.add_controller(drag)
 
-        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_STRING), Gdk.DragAction.MOVE)
+        # An int has no text form, so text dragged from another program is refused.
+        drop = Gtk.DropTarget.new(cast(type, GObject.TYPE_INT), Gdk.DragAction.MOVE)
         drop.connect(
             "drop",
-            lambda _target, value, _x, _y: self._on_reorder_drop(int(value), idx),
+            lambda _target, value, _x, _y: self._on_reorder_drop(value, idx),
         )
         widget.add_controller(drop)
 
@@ -1226,8 +1237,15 @@ class SettingsQueueMixin:
             file_paths.append(file_path)
 
         return self.window.ui.dialogs_manager.queue_files(
-            file_paths, "dropped", lambda _queued: self.refresh_queue_status()
+            file_paths, "dropped", self._report_dropped
         )
+
+    def _report_dropped(self, queued: int) -> None:
+        """Announce the queue count when dropped files joined it, else only repaint."""
+        if queued:
+            self.window.ui.update_file_info()
+        else:
+            self.refresh_queue_status()
 
     def _remove_single_file(self, idx: int) -> None:
         """Remove a single file from the list."""
@@ -1248,17 +1266,6 @@ class SettingsQueueMixin:
                 file_count,
             ).format(count=file_count)
         )
-
-    def _remove_all_files(self) -> None:
-        """Remove all files from the queue."""
-        if not self.window.settings.selected_files:
-            return
-
-        logger.info("Removing all %s files from queue", len(self.window.settings.selected_files))
-        if not self.window.settings._clear_files():
-            return
-        self.refresh_queue_status()
-        self.window.announce_status(_("All files removed from queue"))
 
     def _show_pdf_options_dialog(self) -> None:
         """Show PDF output options dialog."""

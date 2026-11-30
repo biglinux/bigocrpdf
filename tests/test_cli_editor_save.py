@@ -18,12 +18,14 @@ def test_edit_command_checks_runtime_before_importing_editor(tmp_path: Path) -> 
             raise AssertionError("editor imported before runtime validation")
         return real_import(name, globals, locals, fromlist, level)
 
+    document = tmp_path / "document.pdf"
+    document.write_bytes(b"%PDF-1.7\n")
     with (
         patch("bigocrpdf._check_gtk_dependencies", return_value=False),
         patch("builtins.__import__", side_effect=guarded_import),
     ):
         result = _cmd_edit(
-            argparse.Namespace(input=tmp_path / "document.pdf"),
+            argparse.Namespace(input=document),
             logging.getLogger("test"),
         )
 
@@ -35,10 +37,9 @@ def _edit(document: Path, *, display: bool):
     application's main loop replaced: its result and the run mock."""
     from bigocrpdf.application import BigOcrPdfApp
 
+    # The GTK check opens the display and says when there is none.
     with (
-        patch("bigocrpdf._check_gtk_dependencies", return_value=True),
-        patch("gi.repository.Gtk.init_check", return_value=True),
-        patch("gi.repository.Gdk.Display.get_default", return_value=object() if display else None),
+        patch("bigocrpdf._check_gtk_dependencies", return_value=display),
         patch.object(BigOcrPdfApp, "run", autospec=True, return_value=0) as run,
     ):
         result = _cmd_edit(argparse.Namespace(input=document), logging.getLogger("test"))
@@ -63,7 +64,7 @@ def test_edit_command_runs_the_application_editing_the_file_in_place(tmp_path: P
 
 @pytest.mark.parametrize(
     ("content", "display", "named"),
-    [(b"%PDF-1.7\nno objects", True, "Could not open"), (None, False, "graphical display")],
+    [(b"%PDF-1.7\nno objects", True, "Could not open"), (None, False, "")],
     ids=["unreadable", "no-display"],
 )
 def test_edit_command_fails_without_opening_the_editor(

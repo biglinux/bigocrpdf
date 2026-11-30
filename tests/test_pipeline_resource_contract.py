@@ -12,6 +12,11 @@ configuration the pipeline commits to, not what the OCR returns.
 """
 
 import gc
+import os
+import select
+import signal
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -28,6 +33,20 @@ from bigocrpdf.services.ocr.resource_manager import (
 )
 
 A4 = [0, 0, 595, 842]
+
+_POOL_PARENT = """
+import logging, multiprocessing, os, time
+from concurrent.futures import ProcessPoolExecutor
+from bigocrpdf.services.ocr.page_worker import worker_init
+pool = ProcessPoolExecutor(
+    max_workers=1,
+    mp_context=multiprocessing.get_context("forkserver"),
+    initializer=worker_init,
+    initargs=(logging.WARNING, os.getpid()),
+)
+print(pool.submit(os.getpid).result(), flush=True)
+time.sleep(60)
+"""
 
 
 def _mixin() -> ChunkedOCRMixin:
@@ -117,9 +136,30 @@ class TestConstrainedTier:
             max_workers=1,
             mp_context=multiprocessing.get_context("forkserver"),
             initializer=page_worker.worker_init,
-            initargs=(logging.DEBUG,),
+            initargs=(logging.DEBUG, os.getpid()),
         ) as pool:
             assert pool.submit(logging.getLogger().getEffectiveLevel).result() == logging.DEBUG
+
+    def test_workers_exit_with_killed_parent(self):
+        """A parent killed without cleanup must not leave its workers idle forever."""
+        parent = subprocess.Popen(
+            [sys.executable, "-c", _POOL_PARENT],
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONPATH": str(Path(__file__).parents[1] / "src")},
+        )
+        worker_pid = int(parent.stdout.readline())
+        worker = os.pidfd_open(worker_pid)
+        try:
+            parent.kill()
+            parent.wait(timeout=10)
+            parent.stdout.close()
+            exited, _, _ = select.select([worker], [], [], 10)
+            if not exited:
+                signal.pidfd_send_signal(worker, signal.SIGKILL)
+            assert exited, f"pool worker {worker_pid} outlived its killed parent"
+        finally:
+            os.close(worker)
 
     def test_garbage_is_collected_after_every_page(self, tmp_path: Path):
         """gc_after_page is the tier's main lever against peak memory.

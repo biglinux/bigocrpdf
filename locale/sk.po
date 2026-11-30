@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Slovak\n"
@@ -27,6 +27,35 @@ msgstr ""
 "Modul OCR {worker} nie je nainštalovaný alebo v {path} chýbajú jeho súbory "
 "modelu."
 
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "Vyžaduje sa knižnica GTK {required} alebo novšia (nájdená {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr ""
+"Vyžaduje sa knižnica libadwaita {required} alebo novšia (nájdená {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Chyba: nepodporované grafické prostredie:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Chyba: nie je k dispozícii žiadny grafický displej"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Chyba: chýbajúce závislosti: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr "Nainštalujte GTK {gtk} alebo novšiu a libadwaita {adw} alebo novšiu"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
 msgid "Print version information and exit"
@@ -45,6 +74,48 @@ msgstr "Povoliť režim ladenia"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Povoliť podrobné výstupy"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Ukončiť a zahodiť zmeny?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"Zmeny v tomto editore nie sú uložené:\n"
+"{editors}"
+msgstr[1] ""
+"Zmeny v týchto editoroch nie sú uložené:\n"
+"{editors}"
+msgstr[2] ""
+"Zmeny v týchto editoroch nie sú uložené:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "Zrušiť"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Zahodiť a ukončiť"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (stále sa pridávajú súbory)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -69,14 +140,6 @@ msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "Kombinovaný súbor PDF ({count} súbor)"
 msgstr[1] "Kombinovaný súbor PDF ({count} súbory)"
 msgstr[2] "Kombinovaný súbor PDF ({count} súborov)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "Pridaný {count} súbor z príkazového riadku"
-msgstr[1] "Pridané {count} súbory z príkazového riadku"
-msgstr[2] "Pridaných {count} súborov z príkazového riadku"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -114,6 +177,16 @@ msgstr ""
 msgid "Close"
 msgstr "Zavrieť"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Pridávanie strán…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "Nepodarilo sa otvoriť {name}: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Súbor"
@@ -131,7 +204,6 @@ msgstr "Vložiť zo schránky"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Ukončiť"
 
@@ -163,7 +235,6 @@ msgstr "Klávesové skratky"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Pomoc"
 
@@ -195,6 +266,153 @@ msgstr "Vývojári"
 msgid "Powered by"
 msgstr "Použité technológie"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Chyba: {path} sa nenašiel"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Chyba: {path} nie je súbor"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Chyba: výstup by nahradil {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Chyba: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr ""
+"Chyba: {path} nie je PDF; obrázky otvárajte príkazom 'bigocrpdf --edit'"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "Nepodarilo sa otvoriť súbor PDF alebo súbor nemá žiadne stránky."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+"{json} neopisuje {pdf}; namiesto toho sa exportuje z textovej vrstvy PDF"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Uložené: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "Zlyhalo po {seconds:.1f} s: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"--sidecar-json vyžaduje jediné výstupné PDF; obmedzenie veľkosti vytvorilo "
+"{count} časť a štruktúrované OCR tomuto rozdeleniu nezodpovedá"
+msgstr[1] ""
+"--sidecar-json vyžaduje jediné výstupné PDF; obmedzenie veľkosti vytvorilo "
+"{count} časti a štruktúrované OCR tomuto rozdeleniu nezodpovedá"
+msgstr[2] ""
+"--sidecar-json vyžaduje jediné výstupné PDF; obmedzenie veľkosti vytvorilo "
+"{count} častí a štruktúrované OCR tomuto rozdeleniu nezodpovedá"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"--sidecar-json nič nevytvoril: štruktúrované OCR nepokrýva všetky strany "
+"výstupu"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "--sidecar-json sa nezapísal: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Neplatné určenie strán '{part}'. Použite čísla a rozsahy, napríklad '1-5' "
+"alebo '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Neplatné určenie rozsahu '{part}'. Použite čísla a rozsahy, napríklad '1-5' "
+"alebo '1,3,7'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+"Neplatné poradie strán '{order}'. Vypíšte čísla strán, napríklad '3,1,2'."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "Hodnota {option} musí byť aspoň {minimum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "Hodnota {option} musí byť v rozsahu {minimum} až {maximum}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} neurčuje žiadnu stranu"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "--save-preprocessed funguje len s --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "--sidecar-json nemožno kombinovať s --dewarp-only"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "Hodnota --size musí byť konečné číslo väčšie ako 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix je začiatok názvu súboru a nesmie obsahovať '/'"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"--preserve-text-layout číta textovú vrstvu PDF, preto ho nemožno kombinovať "
+"s --from-json"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - komplexná sada nástrojov pre PDF."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Podrobné logovanie (DEBUG)"
@@ -216,9 +434,12 @@ msgid "Output PDF file"
 msgstr "Výstupný PDF súbor"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
 msgstr ""
-"Stránky na spracovanie (napr. '7', '3-10', '1,3,7'). Predvolené: všetky."
+"Strany na spracovanie (napr. '7', '3-10', '1,3,7'); do výstupu sa zapíšu len "
+"tieto strany. Predvolené: všetky."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -241,8 +462,17 @@ msgid "Process all pages as image-only (for editor-merged files)."
 msgstr "Spracovať všetky stránky ako obrázky (pre súbory zlúčené v editore)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "Režim spracovania textu PDF (predvolené: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Ako sa spracujú strany, ktoré už obsahujú text: 'auto' ponechá dôveryhodný "
+"text a zvyšok rozpozná; 'auto_verified' rozpozná každú stranu a pri každom "
+"riadku, ktorý rozpoznanie potvrdí, prevezme existujúci text; 'ocr' rozpozná "
+"každú stranu ako obrázok. 'geometric' je iný názov pre 'auto'. Predvolené: "
+"auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -313,8 +543,10 @@ msgid "Remove dark borders"
 msgstr "Odstrániť tmavé okraje"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Povoliť retro vzhľad (sépia/ČB)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr "Zapne retro vzhľad: mierne zmäkčený alebo čiernobiely s --vintage-bw."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -343,8 +575,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Formát obrázkov vo výstupnom PDF. Predvolené: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Kvalita obrázkov pre JPEG/WebP (1-95, predvolené: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "Kvalita obrázkov JPEG (1-95, predvolené: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -531,6 +763,68 @@ msgstr "Otvoriť interaktívny grafický editor"
 msgid "PDF file to edit"
 msgstr "PDF súbor na úpravu"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} strana"
+msgstr[1] "{count} strany"
+msgstr[2] "{count} strán"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "Rozdelené na {count} časť (spolu {pages})"
+msgstr[1] "Rozdelené na {count} časti (spolu {pages})"
+msgstr[2] "Rozdelené na {count} častí (spolu {pages})"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Súbor:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Strany:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Veľkosť:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} bajtov)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Verzia:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Šifrované:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Áno"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Nie"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Názov:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Autor:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Tvorca:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr ""
@@ -565,7 +859,6 @@ msgid "Some files were not processed"
 msgstr "Niektoré súbory neboli spracované"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Uložené {ok}; {n} zlyhalo"
@@ -597,12 +890,21 @@ msgid "Please select a destination folder"
 msgstr "Vyberte cieľový priečinok"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "Nepodarilo sa spustiť spracovanie OCR."
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr ""
+"Predchádzajúce spracovanie sa ešte zastavuje. Skúste to znova o chvíľu."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "OCR možno spustiť, keď sa obrázky prevedú na PDF"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Spúšťanie…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "Nepodarilo sa spustiť spracovanie OCR."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -680,6 +982,30 @@ msgstr[0] "Stranu {pages} sa nepodarilo prečítať: {cause}"
 msgstr[1] "Strany {pages} sa nepodarilo prečítať: {cause}"
 msgstr[2] "Strany {pages} sa nepodarilo prečítať: {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"Strana {pages} už má textovú vrstvu OCR, a preto zostala bez zmeny. Ak ju "
+"chcete rozpoznať znova, zapnite „Nahradiť existujúce OCR“."
+msgstr[1] ""
+"Strany {pages} už majú textovú vrstvu OCR, a preto zostali bez zmeny. Ak ich "
+"chcete rozpoznať znova, zapnite „Nahradiť existujúce OCR“."
+msgstr[2] ""
+"Strany {pages} už majú textovú vrstvu OCR, a preto zostali bez zmeny. Ak ich "
+"chcete rozpoznať znova, zapnite „Nahradiť existujúce OCR“."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Nepodporovaný alebo poškodený súbor s obrázkom."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -716,6 +1042,14 @@ msgstr[1] "{count} stránky prekódované pomocou JBIG2"
 msgstr[2] "{count} stránok prekódovaných pomocou JBIG2"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} strana prekódovaná do CCITT G4"
+msgstr[1] "{count} strany prekódované do CCITT G4"
+msgstr[2] "{count} strán prekódovaných do CCITT G4"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "Konverzia na PDF/A..."
 
@@ -725,17 +1059,43 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "Uložené ako bežný PDF, nie PDF/A: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Ponechané bez zmeny, s vlastným vyhlásením PDF/A; neprevedené na PDF/A: "
+"{reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Rozdeľovanie PDF podľa limitu veľkosti..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Nepodporovaný alebo poškodený súbor s obrázkom."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "nepodarilo sa pridať textovú vrstvu"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "používa farby CMYK bez farebného profilu CMYK"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "používa nevložené písma"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "obsahuje JavaScript"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "obsahuje vložené súbory"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "je zašifrovaný"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "jeho výstupný farebný zámer (OutputIntent) nie je RGB"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -756,21 +1116,13 @@ msgid "image {number} of {count}: {cause}"
 msgstr "obrázok {number} z {count}: {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"Strana {page} už obsahuje textovú vrstvu OCR a zostala nezmenená. Ak ju "
-"chcete spracovať znova, zapnite „Nahradiť existujúce OCR“."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Extrahovanie obrázkov..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "Analyzovanie štruktúry PDF..."
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr ""
+"Nenašli sa žiadne obrázky na rozpoznanie; súbor si ponecháva vlastný text."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -791,6 +1143,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Súbor sa nenašiel. Bol presunutý alebo vymazaný?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "Súbor {name} sa nenašiel. Nebol presunutý alebo odstránený?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Nemáte oprávnenie čítať {name}."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Do tohto priečinka nie je možné zapisovať. Vyberte iné umiestnenie."
 
@@ -804,12 +1166,148 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF súbor sa zdá byť poškodený alebo neplatný: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Strany mimo dokumentu ({total} strana): {pages}"
+msgstr[1] "Strany mimo dokumentu ({total} strany): {pages}"
+msgstr[2] "Strany mimo dokumentu ({total} strán): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Žiadne rozsahy strán na rozdelenie"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Rozsahy mimo dokumentu ({total} strana): {ranges}"
+msgstr[1] "Rozsahy mimo dokumentu ({total} strany): {ranges}"
+msgstr[2] "Rozsahy mimo dokumentu ({total} strán): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Rozsahy zadané viackrát: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Neboli zadané žiadne vstupné súbory."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Neboli zadané žiadne čitateľné vstupné súbory."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "Zlúčený {count} súbor, spolu {pages}"
+msgstr[1] "Zlúčené {count} súbory, spolu {pages}"
+msgstr[2] "Zlúčených {count} súborov, spolu {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Žiadne strany na extrahovanie"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "Extrahovaná {count} strana"
+msgstr[1] "Extrahované {count} strany"
+msgstr[2] "Extrahovaných {count} strán"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Žiadne strany na odstránenie"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Nemožno odstrániť všetky strany dokumentu"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "Odstránená {count} strana, zostáva: {remaining}"
+msgstr[1] "Odstránené {count} strany, zostáva: {remaining}"
+msgstr[2] "Odstránených {count} strán, zostáva: {remaining}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Žiadne strany na vloženie"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"Pozícia {position} je mimo dokumentu (1 až {last} alebo 0 na pridanie na "
+"koniec)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "Vložená {count} strana na pozíciu {position}"
+msgstr[1] "Vložené {count} strany na pozíciu {position}"
+msgstr[2] "Vložených {count} strán na pozíciu {position}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Strany sa otáčajú o 90, 180 alebo 270 stupňov, nie o {angle}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Otočenie nie je potrebné"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Žiadne strany na otočenie"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "Otočená {count} strana o {angle}°"
+msgstr[1] "Otočené {count} strany o {angle}°"
+msgstr[2] "Otočených {count} strán o {angle}°"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr "Súbor je už kompaktný ({size:.2f} MB): uložená nezmenená kópia"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr ""
+"Komprimované: {before:.2f} MB → {after:.2f} MB (o {percent:.1f} % menej)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "chýbajú {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "opakujú sa {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"Poradie musí obsahovať {total} stranu dokumentu práve raz: {problems}"
+msgstr[1] "Poradie musí obsahovať každú z {total} strán práve raz: {problems}"
+msgstr[2] "Poradie musí obsahovať každú z {total} strán práve raz: {problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "Zmenené poradie {count} strany"
+msgstr[1] "Zmenené poradie {count} strán"
+msgstr[2] "Zmenené poradie {count} strán"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -844,10 +1342,15 @@ msgstr "Nedostatok pamäte pri spracovaní {0}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "Uložené ako {path}, ale spracovanie sa zastavilo: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "Spracovanie bolo používateľom zrušené počas spracovania súboru: {0}"
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Nepodarilo sa spracovať žiadnu stranu."
 
@@ -858,11 +1361,6 @@ msgstr "Chyba pri spracovaní {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Chyba: Súbor nenájdený alebo neplatný: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "Spracované {filename}: Stránky: {pages} · Slová: {words}"
 
@@ -870,11 +1368,6 @@ msgstr "Spracované {filename}: Stránky: {pages} · Slová: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "Nemožno určiť výstupný adresár pre {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "Chyba pri vytváraní výstupnej cesty pre {0}: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -926,25 +1419,25 @@ msgid "Image file is too large to process safely."
 msgstr "Súbor s obrázkom je príliš veľký na bezpečné spracovanie."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Nie je k dispozícii žiadny podporovaný dekodér obrázkov."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "Rozmery obrázka prekračujú nastavený bezpečnostný limit."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Nepodporovaný formát obrázka."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Animované alebo viacstranové obrázky nie sú podporované."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "Rozmery obrázka prekračujú nastavený bezpečnostný limit."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Súbor s obrázkom sa počas čítania zmenil. Skúste to znova."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Poskytnutá prázdna cesta k súboru"
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Nejde o existujúci bežný súbor: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -967,15 +1460,6 @@ msgid "No valid files were found to add"
 msgstr "Neboli nájdené žiadne platné súbory na pridanie."
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Poskytnutá prázdna cesta k súboru"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "Súbor neexistuje: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Súbor je už v zozname: {0}"
@@ -984,24 +1468,6 @@ msgstr "Súbor je už v zozname: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Pridávanie platného súboru: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "Uložený {count} vybraný súbor"
-msgstr[1] "Uložené {count} vybrané súbory"
-msgstr[2] "Uložených {count} vybraných súborov"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Chyba pri ukladaní vybraných súborov: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Chyba pri načítaní vybraných súborov: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1100,15 +1566,17 @@ msgid "Remote locations are not supported"
 msgstr "Diaľkové lokality nie sú podporované."
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "Zrušiť"
+msgid "File Already Exists"
+msgstr "Súbor už existuje"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "Súbor '{0}' už existuje. Čo by ste chceli urobiť?"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Prepísať"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1179,8 +1647,19 @@ msgstr "Exportovanie vybraných súborov…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "Zrušené — uložené {ok} z {total}"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "Zrušené: uložené {ok} z {total} súboru"
+msgstr[1] "Zrušené: uložené {ok} z {total} súborov"
+msgstr[2] "Zrušené: uložené {ok} z {total} súborov"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "Uložené: {ok}; {n} súbor sa nepodarilo uložiť"
+msgstr[1] "Uložené: {ok}; {n} súbory sa nepodarilo uložiť"
+msgstr[2] "Uložené: {ok}; {n} súborov sa nepodarilo uložiť"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1263,16 +1742,7 @@ msgstr "Výstupné súbory"
 msgid "Selected: {count}"
 msgstr "Vybrané: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} strana"
-msgstr[1] "{count} strany"
-msgstr[2] "{count} strán"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "Otvoriť spracovaný súbor"
 
@@ -1331,11 +1801,11 @@ msgstr "Opraviť orientáciu strany"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Detekuje a opravuje prevrátené alebo otočené strany a automaticky ich otáča "
-"do správnej orientácie."
+"Rozpozná strany otočené na bok a narovná ich; na určenie smeru prečíta každú "
+"v oboch polohách."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1378,6 +1848,47 @@ msgstr ""
 "dokumenty. Každá opravuje konkrétny problém."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Viacero vložených obrázkov"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Vložili ste {count} obrázok. Ako ho chcete pridať?"
+msgstr[1] "Vložili ste {count} obrázky. Ako ich chcete pridať?"
+msgstr[2] "Vložili ste {count} obrázkov. Ako ich chcete pridať?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Bolo sem presunutých viacero obrázkov"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Presunuli ste sem {count} obrázok. Ako ho chcete pridať?"
+msgstr[1] "Presunuli ste sem {count} obrázky. Ako ich chcete pridať?"
+msgstr[2] "Presunuli ste sem {count} obrázkov. Ako ich chcete pridať?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Vybraných viacero obrázkov"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Vybrali ste {count} obrázok. Ako ho chcete pridať?"
+msgstr[1] "Vybrali ste {count} obrázky. Ako ich chcete pridať?"
+msgstr[2] "Vybrali ste {count} obrázkov. Ako ich chcete pridať?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Chyba pri pridávaní súborov"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Vytvoriť samostatné PDF súbory"
 
@@ -1387,15 +1898,29 @@ msgstr "Zlúčiť do jedného PDF"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "{count} obrázok bol zlúčený do jedného PDF"
-msgstr[1] "{count} obrázky boli zlúčené do jedného PDF"
-msgstr[2] "{count} obrázkov bolo zlúčených do jedného PDF"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Obrázok {files} nemožno prečítať"
+msgstr[1] "Obrázky {files} nemožno prečítať"
+msgstr[2] "Obrázky {files} nemožno prečítať"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Chyba pri zlúčení obrázkov"
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Ak chcete pridať {files}, vráťte sa do frontu"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} a {count} ďalší"
+msgstr[1] "{names} a {count} ďalšie"
+msgstr[2] "{names} a {count} ďalších"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Už vo fronte: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1409,23 +1934,6 @@ msgstr "Extrakcia textu"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Uloženie zlyhalo"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "Súbor už existuje"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "Súbor '{0}' už existuje. Čo by ste chceli urobiť?"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Prepísať"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Automatické premenovanie"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1448,24 +1956,8 @@ msgid "PDFs and Images"
 msgstr "PDF a obrázky"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Chyba pri pridávaní súborov"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Neboli vybrané žiadne platné súbory."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Vybraných viacero obrázkov"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Vybrali ste {count} obrázok. Ako ho chcete pridať?"
-msgstr[1] "Vybrali ste {count} obrázky. Ako ich chcete pridať?"
-msgstr[2] "Vybrali ste {count} obrázkov. Ako ich chcete pridať?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1478,6 +1970,23 @@ msgstr "Chyba pri výbere cieľového priečinka"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Vybraný cieľový priečinok"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "História spracovania"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Obnoviť nastavenia"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Klávesové skratky"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "O aplikácii"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1511,21 +2020,6 @@ msgstr "Zobrazenie zoznamom (kliknite pre mriežku)"
 msgid "Menu"
 msgstr "Menu"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Obnoviť nastavenia"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Klávesové skratky"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "O aplikácii"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Vymazať frontu súborov?"
@@ -1543,6 +2037,10 @@ msgid "Grid view (click for list)"
 msgstr "Zobrazenie mriežkou (kliknite pre zoznam)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Prevod obrázkov…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "Spustite spracovanie OCR"
 
@@ -1553,11 +2051,25 @@ msgstr ""
 "OCR nie je k dispozícii. Nainštalujte požadovaný motor a reštartujte "
 "aplikáciu."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Zatiaľ neboli spracované žiadne súbory"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "Tu sa zobrazí každý súbor spracovaný pomocou OCR."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "V schránke sa nenašiel žiadny obrázok."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Vložené obrázky môžu mať najviac {limit} Mpx; namiesto toho súbor otvorte"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Obrázok zo schránky sa nepodarilo načítať"
 
@@ -1630,6 +2142,14 @@ msgid "Open an image file"
 msgstr "Otvorte súbor s obrázkom"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Obrázok nemožno prečítať. Skúste to znova."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Obrázok nemožno prečítať"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "Otvoriť obrázok na OCR"
 
@@ -1647,7 +2167,8 @@ msgstr "Nepodarilo sa otvoriť vybraný obrázok"
 msgid "Could not copy text to the clipboard"
 msgstr "Nepodarilo sa skopírovať text do schránky"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Skopírované do schránky"
 
@@ -1781,8 +2302,9 @@ msgid "Select all pages"
 msgstr "Vybrať všetky strany"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Uložiť a zavrieť"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Uložiť"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1823,8 +2345,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Pretiahnite externé súbory do editora na pridanie"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Použite menu na komprimáciu alebo rozdelenie dokumentov"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Na kompresiu alebo rozdelenie dokumentov použite bočný panel"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1838,6 +2360,17 @@ msgstr "Zobraziť pri otvorení editora"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Nepodarilo sa pridať súbor {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "V schránke nie je obrázok ani PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Vložený obrázok nemožno prečítať: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1955,22 +2488,22 @@ msgstr "Nepodarilo sa pripraviť dokument na rozdelenie."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Rozdelenie zlyhalo: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Výsledné súbory: {parts} · Stránky: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Rozdelenie zlyhalo: {}"
+msgid "Splitting…"
+msgstr "Rozdeľovanie…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF editor - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "Nepodarilo sa otvoriť súbor PDF alebo súbor nemá žiadne stránky."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -2013,6 +2546,15 @@ msgstr ""
 "existujú a či je na disku voľné miesto, a potom uložte znova."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Súbor nemožno zapísať: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Zatváranie…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Ukladá sa…"
 
@@ -2029,6 +2571,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Uložené: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "Ak chcete uložiť PDF, zahrňte aspoň jednu stranu."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2178,10 +2724,6 @@ msgid "Save changes and go back"
 msgstr "Uložiť zmeny a vrátiť sa späť"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Aktuálny súbor"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Stav dokumentu"
 
@@ -2284,27 +2826,12 @@ msgid "Include this page in the final document"
 msgstr "Zahrňte túto stránku do konečného dokumentu"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Zahrnúť stránku {} do výsledného dokumentu"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Otočte túto stránku doľava."
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Otočiť stránku {} doľava"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Otočte túto stránku doprava"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Otočiť stránku {} doprava"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2319,17 +2846,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Zrkadliť túto stranu (vodorovne/zvisle)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Zrkadliť stranu {}"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Uložiť stranu ako obrázok"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Uložiť stranu ako PDF"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, strana {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Zahrnúť stránku {} do výsledného dokumentu"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Otočiť stránku {} doľava"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Otočiť stránku {} doprava"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Zrkadliť stranu {}"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2354,10 +2901,6 @@ msgstr "Vyberte priečinok v tomto počítači, do ktorého sa strana uloží."
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "Možnosti výstupu PDF"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Uložiť"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2385,11 +2928,12 @@ msgstr "Upozornenie"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Ak chcete nahradiť pôvodné súbory, povoľte aj možnosť „Prepisovať existujúce "
-"súbory“ nižšie a uložte ich do rovnakého priečinka"
+"Ak vo výstupnom priečinku existuje súbor s rovnakým názvom, k novému názvu "
+"sa pridá -1; ak ho chcete nahradiť, zapnite aj nižšie „Prepisovať existujúce "
+"súbory“"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2780,18 +3324,6 @@ msgstr "Nepodarilo sa otvoriť editor PDF."
 msgid "Changes saved"
 msgstr "Zmeny boli uložené"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Bolo sem presunutých viacero obrázkov"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Presunuli ste sem {count} obrázok. Ako ho chcete pridať?"
-msgstr[1] "Presunuli ste sem {count} obrázky. Ako ich chcete pridať?"
-msgstr[2] "Presunuli ste sem {count} obrázkov. Ako ich chcete pridať?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
@@ -2799,10 +3331,6 @@ msgid_plural "{count} files in queue"
 msgstr[0] "{count} súbor vo fronte"
 msgstr[1] "{count} súbory vo fronte"
 msgstr[2] "{count} súborov vo fronte"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Všetky súbory boli odstránené z fronty"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2830,11 +3358,6 @@ msgid "Settings restored to defaults"
 msgstr "Nastavenia obnovené na predvolené hodnoty"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "{active} z {total} zapnutých"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Ponechať originál"
 
@@ -2861,6 +3384,11 @@ msgstr "Maximálna (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Čiernobiela"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "{active} z {total} zapnutých"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2937,11 +3465,6 @@ msgstr "Priebeh OCR spracovania"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "Príprava spracovania..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -3047,12 +3570,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr ""
-"Spracovanie OCR bolo dokončené pre tento súbor, ale extrahovaný text nebol "
-"nájdený."
+msgid "No Text Found"
+msgstr "Nenašiel sa žiadny text"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "OCR tohto súboru sa skončilo, ale nenašiel sa v ňom žiadny text."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3205,11 +3728,6 @@ msgstr "Modul OCR sa nepodarilo načítať."
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "Nepodarilo sa otvoriť {name}: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "Súbor CSS sa nenašiel: {0}"
 
@@ -3225,6 +3743,10 @@ msgstr "Vlastné CSS štýly boli načítané."
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Hlavné zobrazenie"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Prevod obrázkov na PDF"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3243,6 +3765,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Nemožno zistiť voľné miesto: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3253,6 +3780,10 @@ msgstr ""
 #, python-brace-format
 msgid "No write permission for folder: {path}"
 msgstr "Chýba oprávnenie na zápis do priečinka: {path}"
+
+#: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Súbory v schránke nemožno prečítať"
 
 #: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
@@ -3267,20 +3798,13 @@ msgstr[1] "Zo schránky boli pridané {count} súbory"
 msgstr[2] "Zo schránky bolo pridaných {count} súborov"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Viacero vložených obrázkov"
+msgid "Image from clipboard added"
+msgstr "Obrázok zo schránky bol pridaný"
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Vložili ste {count} obrázok. Ako ho chcete pridať?"
-msgstr[1] "Vložili ste {count} obrázky. Ako ich chcete pridať?"
-msgstr[2] "Vložili ste {count} obrázkov. Ako ich chcete pridať?"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "Obrázok zo schránky bol pridaný"
+msgid "Pasted image {time}"
+msgstr "Vložený obrázok {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

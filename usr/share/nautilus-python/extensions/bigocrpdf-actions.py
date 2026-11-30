@@ -83,7 +83,7 @@ class BigOcrPdfExtension(GObject.GObject, Nautilus.MenuProvider):
             item_edit = Nautilus.MenuItem(
                 name="BigOcrPdf::edit_pdf",
                 label=_("Edit pages"),
-                icon="bigocrpdf",
+                icon="bigocrpdf-editor",
             )
             item_edit.connect("activate", self._on_edit_pdf, paths)
             items.append(item_edit)
@@ -102,7 +102,7 @@ class BigOcrPdfExtension(GObject.GObject, Nautilus.MenuProvider):
                 item_create = Nautilus.MenuItem(
                     name="BigOcrPdf::create_pdf",
                     label=_("Create PDF"),
-                    icon="bigocrpdf",
+                    icon="bigocrpdf-editor",
                 )
                 item_create.connect("activate", self._on_create_pdf, paths)
                 items.append(item_create)

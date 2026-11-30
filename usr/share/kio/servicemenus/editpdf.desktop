@@ -38,5 +38,5 @@ Name[uk]=Редагувати сторінки
 Name[zh]=编辑页面
 Name[zh_CN]=编辑页面
 Name[zh_TW]=編輯頁面
-Icon=bigocrpdf
+Icon=bigocrpdf-editor
 Exec=bigocrpdf --edit %F

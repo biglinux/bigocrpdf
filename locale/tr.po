@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-23 15:26-0300\n"
+"POT-Creation-Date: 2026-11-27 20:12-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Turkish\n"
@@ -25,6 +25,37 @@ msgid ""
 "from {path}."
 msgstr ""
 "{worker} OCR motoru yüklü değil veya model dosyaları {path} konumunda eksik."
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "GTK {required} or newer is required (found {found})"
+msgstr "GTK {required} veya daha yeni bir sürüm gerekli (bulunan: {found})"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "libadwaita {required} or newer is required (found {found})"
+msgstr ""
+"libadwaita {required} veya daha yeni bir sürüm gerekli (bulunan: {found})"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: Unsupported graphical runtime:"
+msgstr "Hata: desteklenmeyen grafik çalışma ortamı:"
+
+#: src/bigocrpdf/__init__.py
+msgid "Error: no graphical display is available"
+msgstr "Hata: kullanılabilir grafik ekran yok"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Error: Missing dependencies: {error}"
+msgstr "Hata: eksik bağımlılıklar: {error}"
+
+#: src/bigocrpdf/__init__.py
+#, python-brace-format
+msgid "Please install GTK {gtk} or newer and libadwaita {adw} or newer"
+msgstr ""
+"Lütfen GTK {gtk} veya daha yeni bir sürümünü ve libadwaita {adw} veya daha "
+"yeni bir sürümünü kurun"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/cli_parser.py
 #: src/bigocrpdf/config.py src/bigocrpdf/image_application.py
@@ -44,6 +75,42 @@ msgstr "Hata ayıklama modunu etkinleştir"
 #: src/bigocrpdf/image_application.py
 msgid "Enable verbose output"
 msgstr "Ayrıntılı çıktıyı etkinleştir"
+
+#: src/bigocrpdf/application.py
+msgid "Quit and Discard Changes?"
+msgstr "Kaydetmeden çıkılsın mı?"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid ""
+"Changes in this editor are not saved:\n"
+"{editors}"
+msgid_plural ""
+"Changes in these editors are not saved:\n"
+"{editors}"
+msgstr[0] ""
+"Kaydedilmemiş değişiklikler var:\n"
+"{editors}"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/conclusion_export_mixin.py
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#: src/bigocrpdf/ui/pdf_options_controller.py
+#: src/bigocrpdf/ui/session_recovery_controller.py
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#: src/bigocrpdf/ui/terminal_page.py
+msgid "Cancel"
+msgstr "İptal et"
+
+#: src/bigocrpdf/application.py
+msgid "Discard and Quit"
+msgstr "Kaydetmeden çık"
+
+#: src/bigocrpdf/application.py
+#, python-brace-format
+msgid "{title} (still adding files)"
+msgstr "{title} (dosyalar hâlâ ekleniyor)"
 
 #: src/bigocrpdf/application.py
 msgid "Application started successfully"
@@ -66,12 +133,6 @@ msgstr "PDF Düzenleyici - Birleştirilmiş PDF"
 msgid "Combined PDF ({count} file)"
 msgid_plural "Combined PDF ({count} files)"
 msgstr[0] "Birleştirilmiş PDF ({count} dosya)"
-
-#: src/bigocrpdf/application.py
-#, python-brace-format
-msgid "Added {count} file from command line"
-msgid_plural "Added {count} files from command line"
-msgstr[0] "Komut satırından {count} dosya eklendi"
 
 #: src/bigocrpdf/application.py
 #, python-brace-format
@@ -107,6 +168,16 @@ msgstr ""
 msgid "Close"
 msgstr "Kapat"
 
+#: src/bigocrpdf/application.py
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+msgid "Adding pages…"
+msgstr "Sayfalar ekleniyor…"
+
+#: src/bigocrpdf/application.py src/bigocrpdf/ui/widgets.py
+#, python-brace-format
+msgid "Could not open {name}: {error}"
+msgstr "{name} açılamadı: {error}"
+
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/image_ocr_window.py
 msgid "File"
 msgstr "Dosya"
@@ -124,7 +195,6 @@ msgstr "Panodan yapıştır"
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/image_ocr_window.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Quit"
 msgstr "Çıkış yap"
 
@@ -156,7 +226,6 @@ msgstr "Klavye kısayolları"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/ui/header_bar.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
 msgid "Help"
 msgstr "Yardım"
 
@@ -188,6 +257,147 @@ msgstr "Geliştiriciler"
 msgid "Powered by"
 msgstr "Destekleyen teknolojiler"
 
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} not found"
+msgstr "Hata: {path} bulunamadı"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Hata: {path} bir dosya değil"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Hata: çıktı, {path} dosyasının üzerine yazacak"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Error: {message}"
+msgstr "Hata: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr "Hata: {path} bir PDF değil; görüntüleri 'bigocrpdf --edit' ile açın"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "PDF dosyası açılamadı veya dosyada sayfa yok."
+
+#: src/bigocrpdf/cli_export_commands.py
+#, python-brace-format
+msgid ""
+"{json} does not describe {pdf}; exporting from the PDF text layer instead"
+msgstr ""
+"{json}, {pdf} dosyasını tanımlamıyor; bunun yerine PDF metin katmanından "
+"dışa aktarılıyor"
+
+#: src/bigocrpdf/cli_export_commands.py src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Saved: {path}"
+msgstr "Kaydedildi: {path}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "Failed after {seconds:.1f}s: {error}"
+msgstr "{seconds:.1f} sn sonra başarısız oldu: {error}"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid ""
+"--sidecar-json needs one output PDF; the size limit produced {count} part "
+"and structured OCR does not map onto it"
+msgid_plural ""
+"--sidecar-json needs one output PDF; the size limit produced {count} parts "
+"and structured OCR does not map onto them"
+msgstr[0] ""
+"--sidecar-json tek bir çıktı PDF'si gerektirir; boyut sınırı {count} parça "
+"üretti ve yapılandırılmış OCR bunlarla eşleştirilemiyor"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+msgid ""
+"--sidecar-json produced nothing: structured OCR does not cover every page of "
+"the output"
+msgstr ""
+"--sidecar-json hiçbir şey üretmedi: yapılandırılmış OCR çıktının tüm "
+"sayfalarını kapsamıyor"
+
+#: src/bigocrpdf/cli_ocr_commands.py
+#, python-brace-format
+msgid "--sidecar-json not written: {error}"
+msgstr "--sidecar-json yazılmadı: {error}"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid page specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Geçersiz sayfa belirtimi '{part}'. '1-5' veya '1,3,7' gibi sayılar ve "
+"aralıklar kullanın."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid ""
+"Invalid range specification '{part}'. Use numbers and ranges like '1-5' or "
+"'1,3,7'."
+msgstr ""
+"Geçersiz aralık belirtimi '{part}'. '1-5' veya '1,3,7' gibi sayılar ve "
+"aralıklar kullanın."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "Invalid page order '{order}'. List page numbers like '3,1,2'."
+msgstr ""
+"Geçersiz sayfa sırası '{order}'. Sayfa numaralarını '3,1,2' gibi sıralayın."
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be at least {minimum}"
+msgstr "{option} en az {minimum} olmalıdır"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} must be between {minimum} and {maximum}"
+msgstr "{option}, {minimum} ile {maximum} arasında olmalıdır"
+
+#: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} hiçbir sayfa belirtmiyor"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--save-preprocessed works only with --dewarp-only"
+msgstr "--save-preprocessed yalnızca --dewarp-only ile çalışır"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--sidecar-json cannot be combined with --dewarp-only"
+msgstr "--sidecar-json, --dewarp-only ile birlikte kullanılamaz"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--size must be a finite number greater than 0"
+msgstr "--size, 0'dan büyük sonlu bir sayı olmalıdır"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix bir dosya adının başlangıcıdır ve '/' içeremez"
+
+#: src/bigocrpdf/cli_parser.py
+msgid ""
+"--preserve-text-layout reads the PDF text layer, so it cannot be combined "
+"with --from-json"
+msgstr ""
+"--preserve-text-layout PDF metin katmanını okuduğu için --from-json ile "
+"birlikte kullanılamaz"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "BigOcrPdf - comprehensive PDF toolbox."
+msgstr "BigOcrPdf - kapsamlı PDF araç kutusu."
+
 #: src/bigocrpdf/cli_parser.py
 msgid "Verbose logging (DEBUG)"
 msgstr "Ayrıntılı günlük (DEBUG)"
@@ -209,8 +419,12 @@ msgid "Output PDF file"
 msgstr "Çıkış PDF dosyası"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Pages to process (e.g. '7', '3-10', '1,3,7'). Default: all."
-msgstr "İşlenecek sayfalar (ör. '7', '3-10', '1,3,7'). Varsayılan: tümü."
+msgid ""
+"Pages to process (e.g. '7', '3-10', '1,3,7'); only these pages are written "
+"to the output. Default: all."
+msgstr ""
+"İşlenecek sayfalar (ör. '7', '3-10', '1,3,7'); çıktıya yalnızca bu sayfalar "
+"yazılır. Varsayılan: tümü."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Parallel workers (0 = auto). Default: 0."
@@ -235,8 +449,16 @@ msgstr ""
 "dosyalar için)."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "PDF text handling mode (default: auto)."
-msgstr "PDF metin işleme modu (varsayılan: auto)."
+msgid ""
+"How pages that already have text are handled: 'auto' keeps text it can trust "
+"and reads the rest; 'auto_verified' reads every page and takes the existing "
+"text for each line the reading confirms; 'ocr' reads every page as an image. "
+"'geometric' is another name for 'auto'. Default: auto."
+msgstr ""
+"Zaten metin içeren sayfaların nasıl işleneceği: 'auto' güvenilir metni korur "
+"ve gerisini okur; 'auto_verified' her sayfayı okur ve okumanın doğruladığı "
+"her satırda mevcut metni kullanır; 'ocr' her sayfayı görüntü olarak okur. "
+"'geometric', 'auto' için başka bir addır. Varsayılan: auto."
 
 #: src/bigocrpdf/cli_parser.py src/bigocrpdf/ui/advanced_dialog.py
 msgid ""
@@ -307,8 +529,12 @@ msgid "Remove dark borders"
 msgstr "Koyu kenarları kaldır"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Enable vintage look (sepia/BW)."
-msgstr "Vintage görünümü etkinleştir (sepya/SB)."
+msgid ""
+"Enable the vintage look: slightly softened, or black and white with --"
+"vintage-bw."
+msgstr ""
+"Vintage görünümü etkinleştir: hafifçe yumuşatılmış ya da --vintage-bw ile "
+"siyah beyaz."
 
 #: src/bigocrpdf/cli_parser.py
 msgid "Vintage in black & white"
@@ -337,8 +563,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Çıkış PDF'inde görüntü biçimi. Varsayılan: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "JPEG/WebP görüntü kalitesi (1-95, varsayılan: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "JPEG görüntü kalitesi (1-95, varsayılan: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -525,6 +751,64 @@ msgstr "Etkileşimli grafik düzenleyiciyi aç"
 msgid "PDF file to edit"
 msgstr "Düzenlenecek PDF dosyası"
 
+#: src/bigocrpdf/cli_pdf_commands.py src/bigocrpdf/services/pdf_operations.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
+#: src/bigocrpdf/ui/settings_queue_mixin.py
+#, python-brace-format
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} sayfa"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+#, python-brace-format
+msgid "Split into {count} part ({pages} in total)"
+msgid_plural "Split into {count} parts ({pages} in total)"
+msgstr[0] "{count} parçaya bölündü (toplam {pages})"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "File:"
+msgstr "Dosya:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Pages:"
+msgstr "Sayfa sayısı:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Size:"
+msgstr "Boyut:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "{megabytes:.2f} MB ({bytes:,} bytes)"
+msgstr "{megabytes:.2f} MB ({bytes:,} bayt)"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Version:"
+msgstr "Sürüm:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Encrypted:"
+msgstr "Şifreli:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Yes"
+msgstr "Evet"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "No"
+msgstr "Hayır"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Title:"
+msgstr "Başlık:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Author:"
+msgstr "Yazar:"
+
+#: src/bigocrpdf/cli_pdf_commands.py
+msgid "Creator:"
+msgstr "Oluşturucu:"
+
 #: src/bigocrpdf/config.py
 msgid "Add OCR to your PDF documents to make them searchable"
 msgstr "PDF belgelerinize OCR ekleyerek onları aranabilir hale getirin"
@@ -556,7 +840,6 @@ msgid "Some files were not processed"
 msgstr "Bazı dosyalar işlenemedi"
 
 #: src/bigocrpdf/processing_controller.py
-#: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
 msgid "Saved {ok}; {n} failed"
 msgstr "Kaydedilen: {ok}; başarısız: {n}"
@@ -586,12 +869,20 @@ msgid "Please select a destination folder"
 msgstr "Lütfen bir hedef klasör seçin."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Failed to start OCR processing"
-msgstr "OCR işleme başlatılamadı."
+msgid "The previous run is still stopping. Try again in a moment."
+msgstr "Önceki işlem hâlâ durduruluyor. Birazdan yeniden deneyin."
+
+#: src/bigocrpdf/processing_controller.py src/bigocrpdf/ui/header_bar.py
+msgid "OCR can start once the images are PDFs"
+msgstr "Görüntüler PDF'ye dönüştürüldükten sonra OCR başlatılabilir"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Starting…"
 msgstr "Başlatılıyor…"
+
+#: src/bigocrpdf/processing_controller.py
+msgid "Failed to start OCR processing"
+msgstr "OCR işleme başlatılamadı."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing started"
@@ -667,6 +958,25 @@ msgid "Page {pages} could not be read: {cause}"
 msgid_plural "Pages {pages} could not be read: {cause}"
 msgstr[0] "Sayfa {pages} okunamadı: {cause}"
 
+#: src/bigocrpdf/services/ocr/backend.py
+#, python-brace-format
+msgid ""
+"Page {pages} already has an OCR text layer and was left unchanged. Enable "
+"'Replace Existing OCR' to read it again."
+msgid_plural ""
+"Pages {pages} already have an OCR text layer and were left unchanged. Enable "
+"'Replace Existing OCR' to read them again."
+msgstr[0] ""
+"Sayfa {pages}: zaten bir OCR metin katmanı olduğu için değiştirilmeden "
+"bırakıldı. Yeniden okumak için 'Mevcut OCR’yi değiştir' seçeneğini "
+"etkinleştirin."
+
+#: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
+#: src/bigocrpdf/services/ocr/backend_text_layer.py
+#: src/bigocrpdf/services/screen_capture.py
+msgid "Unsupported or corrupted image file."
+msgstr "Desteklenmeyen veya bozuk görüntü dosyası."
+
 #: src/bigocrpdf/services/ocr/backend_embedded_image_pipeline.py
 #: src/bigocrpdf/services/ocr/pipeline_chunked_ocr.py
 #, python-brace-format
@@ -701,6 +1011,12 @@ msgid_plural "{count} pages re-encoded with JBIG2"
 msgstr[0] "{count} sayfa JBIG2 ile yeniden kodlandı"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "{count} page re-encoded with CCITT G4"
+msgid_plural "{count} pages re-encoded with CCITT G4"
+msgstr[0] "{count} sayfa CCITT G4 ile yeniden kodlandı"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Converting to PDF/A..."
 msgstr "PDF/A'ya dönüştürülüyor..."
 
@@ -710,17 +1026,43 @@ msgid "Saved as a regular PDF, not PDF/A: {reason}"
 msgstr "PDF/A değil, normal PDF olarak kaydedildi: {reason}"
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
+#, python-brace-format
+msgid "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+msgstr ""
+"Kendi PDF/A beyanıyla olduğu gibi bırakıldı; PDF/A'ya dönüştürülmedi: "
+"{reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "PDF boyut sınırına göre bölünüyor..."
-
-#: src/bigocrpdf/services/ocr/backend_text_layer.py
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported or corrupted image file."
-msgstr "Desteklenmeyen veya bozuk görüntü dosyası."
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "the text layer could not be added"
 msgstr "metin katmanı eklenemedi"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses CMYK colors without a CMYK color profile"
+msgstr "belge, CMYK renk profili olmadan CMYK renkler kullanıyor"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it uses fonts that are not embedded"
+msgstr "belge, gömülü olmayan yazı tipleri kullanıyor"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains JavaScript"
+msgstr "belge JavaScript içeriyor"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it contains embedded files"
+msgstr "belge gömülü dosyalar içeriyor"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "it is encrypted"
+msgstr "belge şifreli"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "its color output intent is not RGB"
+msgstr "belgenin renk çıktı amacı RGB değil"
 
 #: src/bigocrpdf/services/ocr/pdf_assembly.py
 msgid "no sRGB color profile is installed"
@@ -741,22 +1083,12 @@ msgid "image {number} of {count}: {cause}"
 msgstr "görüntü {number}/{count}: {cause}"
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-#, python-brace-format
-msgid ""
-"Page {page} already has an OCR text layer and was left unchanged. Enable "
-"'replace existing OCR' to process it again."
-msgstr ""
-"{page}. sayfada zaten bir OCR metin katmanı bulunduğundan sayfa "
-"değiştirilmeden bırakıldı. Yeniden işlemek için “Mevcut OCR’yi değiştir” "
-"seçeneğini etkinleştirin."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
-msgid "Extracting images..."
-msgstr "Görüntüler çıkarılıyor..."
-
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Analyzing PDF structure..."
 msgstr "PDF yapısı analiz ediliyor..."
+
+#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+msgid "No images were found to read; the file keeps its own text."
+msgstr "Okunacak görüntü bulunamadı; dosya kendi metnini koruyor."
 
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
 msgid "Saving PDF..."
@@ -777,6 +1109,16 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Dosya bulunamadı. Taşındı veya silindi mi?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Could not find {name}. Was it moved or deleted?"
+msgstr "{name} bulunamadı. Taşınmış veya silinmiş olabilir mi?"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "{name} dosyasını okuma izniniz yok."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Bu klasöre yazılamıyor. Farklı bir konum seçin."
 
@@ -790,12 +1132,131 @@ msgid "The PDF file appears to be damaged or invalid: {error}"
 msgstr "PDF dosyası hasarlı veya geçersiz görünüyor: {error}"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages outside the document ({total} page): {pages}"
+msgid_plural "Pages outside the document ({total} pages): {pages}"
+msgstr[0] "Belge dışındaki sayfalar (toplam {total} sayfa): {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No page ranges to split"
+msgstr "Bölünecek sayfa aralığı yok"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges outside the document ({total} page): {ranges}"
+msgid_plural "Ranges outside the document ({total} pages): {ranges}"
+msgstr[0] "Belge dışındaki aralıklar (toplam {total} sayfa): {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Ranges given more than once: {ranges}"
+msgstr "Birden fazla kez verilen aralıklar: {ranges}"
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Giriş dosyası sağlanmadı."
 
 #: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Okunabilir giriş dosyası sağlanmadı."
+#, python-brace-format
+msgid "Merged {count} file into {pages}"
+msgid_plural "Merged {count} files into {pages}"
+msgstr[0] "{count} dosya {pages} olarak birleştirildi"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to extract"
+msgstr "Çıkarılacak sayfa yok"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Extracted {count} page"
+msgid_plural "Extracted {count} pages"
+msgstr[0] "{count} sayfa çıkarıldı"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to delete"
+msgstr "Silinecek sayfa yok"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "Cannot delete all pages from the document"
+msgstr "Belgedeki tüm sayfalar silinemez"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Deleted {count} page, {remaining} left"
+msgid_plural "Deleted {count} pages, {remaining} left"
+msgstr[0] "{count} sayfa silindi, {remaining} kaldı"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to insert"
+msgstr "Eklenecek sayfa yok"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid ""
+"Position {position} is outside the document (1 to {last}, or 0 to append)"
+msgstr ""
+"{position} konumu belgenin dışında (1 ile {last} arası ya da sona eklemek "
+"için 0)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Inserted {count} page at position {position}"
+msgid_plural "Inserted {count} pages at position {position}"
+msgstr[0] "{count} sayfa {position} konumuna eklendi"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Pages turn by 90, 180 or 270 degrees, not {angle}"
+msgstr "Sayfalar 90, 180 veya 270 derece döndürülebilir, {angle} değil"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No rotation needed"
+msgstr "Döndürme gerekmiyor"
+
+#: src/bigocrpdf/services/pdf_operations.py
+msgid "No pages to rotate"
+msgstr "Döndürülecek sayfa yok"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Rotated {count} page by {angle}°"
+msgid_plural "Rotated {count} pages by {angle}°"
+msgstr[0] "{count} sayfa {angle}° döndürüldü"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Already compact at {size:.2f} MB: saved an unchanged copy"
+msgstr ""
+"Zaten {size:.2f} MB ile yeterince küçük: değiştirilmemiş bir kopya kaydedildi"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Compressed {before:.2f} MB → {after:.2f} MB ({percent:.1f}% smaller)"
+msgstr ""
+"Sıkıştırıldı: {before:.2f} MB → {after:.2f} MB (%{percent:.1f} daha küçük)"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "missing {pages}"
+msgstr "eksik: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "repeated {pages}"
+msgstr "yinelenen: {pages}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "The order must list the document's {total} page once: {problems}"
+msgid_plural "The order must list each of the {total} pages once: {problems}"
+msgstr[0] ""
+"Sıralama, {total} sayfanın her birini bir kez içermelidir: {problems}"
+
+#: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "Reordered {count} page"
+msgid_plural "Reordered {count} pages"
+msgstr[0] "{count} sayfa yeniden sıralandı"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -828,10 +1289,15 @@ msgstr "{0} işlenirken bellek tükendi"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
+msgid "Saved as {path}, but processing stopped: {error}"
+msgstr "{path} olarak kaydedildi, ancak işlem durdu: {error}"
+
+#: src/bigocrpdf/services/processor.py
+#, python-brace-format
 msgid "Processing cancelled by user during file: {0}"
 msgstr "{0} dosyası işlenirken işlem kullanıcı tarafından iptal edildi."
 
-#: src/bigocrpdf/services/processor.py
+#: src/bigocrpdf/services/processor.py src/bigocrpdf/ui/history_dialog.py
 msgid "No page could be processed."
 msgstr "Hiçbir sayfa işlenemedi."
 
@@ -842,11 +1308,6 @@ msgstr "{0} işlenirken hata: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
-msgid "Error: File not found or invalid: {0}"
-msgstr "Hata: Dosya bulunamadı veya geçersiz: {0}"
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
 msgid "Processed {filename}: Pages: {pages} · Words: {words}"
 msgstr "İşlendi {filename}: Sayfalar: {pages} · Kelimeler: {words}"
 
@@ -854,11 +1315,6 @@ msgstr "İşlendi {filename}: Sayfalar: {pages} · Kelimeler: {words}"
 #, python-brace-format
 msgid "Could not determine output directory for {0}"
 msgstr "{0} için çıktı dizini belirlenemedi."
-
-#: src/bigocrpdf/services/processor.py
-#, python-brace-format
-msgid "Error creating output path for {0}: {1}"
-msgstr "{0} için çıktı yolu oluşturulurken hata: {1}"
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -911,25 +1367,25 @@ msgid "Image file is too large to process safely."
 msgstr "Görüntü dosyası güvenle işlenemeyecek kadar büyük."
 
 #: src/bigocrpdf/services/screen_capture.py
-msgid "No supported image decoder is available."
-msgstr "Desteklenen bir görüntü kod çözücüsü kullanılamıyor."
-
-#: src/bigocrpdf/services/screen_capture.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-msgid "Image dimensions exceed the configured safety limit."
-msgstr "Görüntü boyutları yapılandırılmış güvenlik sınırını aşıyor."
-
-#: src/bigocrpdf/services/screen_capture.py
-msgid "Unsupported image format."
-msgstr "Desteklenmeyen görüntü biçimi."
-
-#: src/bigocrpdf/services/screen_capture.py
 msgid "Animated or multi-page images are not supported."
 msgstr "Animasyonlu veya çok sayfalı görüntüler desteklenmiyor."
 
 #: src/bigocrpdf/services/screen_capture.py
+msgid "Image dimensions exceed the configured safety limit."
+msgstr "Görüntü boyutları yapılandırılmış güvenlik sınırını aşıyor."
+
+#: src/bigocrpdf/services/screen_capture.py
 msgid "Image file changed while it was being read. Please try again."
 msgstr "Görüntü dosyası okunurken değişti. Lütfen yeniden deneyin."
+
+#: src/bigocrpdf/services/settings.py
+msgid "Empty file path provided"
+msgstr "Boş dosya yolu sağlandı."
+
+#: src/bigocrpdf/services/settings.py
+#, python-brace-format
+msgid "Not an existing regular file: {0}"
+msgstr "Var olan normal bir dosya değil: {0}"
 
 #: src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -948,15 +1404,6 @@ msgid "No valid files were found to add"
 msgstr "Eklenecek geçerli dosya bulunamadı."
 
 #: src/bigocrpdf/services/settings.py
-msgid "Empty file path provided"
-msgstr "Boş dosya yolu sağlandı."
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "File does not exist: {0}"
-msgstr "Dosya mevcut değil: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "File already in list: {0}"
 msgstr "Dosya zaten listede: {0}"
@@ -965,22 +1412,6 @@ msgstr "Dosya zaten listede: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Geçerli dosya ekleniyor: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "Seçilen {count} dosya kaydedildi"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Seçilen dosyaları kaydederken hata: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Seçilen dosyaları yüklerken hata: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1079,15 +1510,17 @@ msgid "Remote locations are not supported"
 msgstr "Uzak konumlar desteklenmiyor."
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
-#: src/bigocrpdf/ui/file_save_controller.py src/bigocrpdf/ui/header_bar.py
-#: src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#: src/bigocrpdf/ui/pdf_options_controller.py
-#: src/bigocrpdf/ui/session_recovery_controller.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#: src/bigocrpdf/ui/terminal_page.py
-msgid "Cancel"
-msgstr "İptal et"
+msgid "File Already Exists"
+msgstr "Dosya zaten mevcut"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "The file '{0}' already exists. What would you like to do?"
+msgstr "'{0}' dosyası zaten mevcut. Ne yapmak istersiniz?"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+msgid "Overwrite"
+msgstr "Üzerine yaz"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 msgid "Cancelling…"
@@ -1158,8 +1591,15 @@ msgstr "Seçilen dosyalar dışa aktarılıyor…"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
-msgid "Cancelled — saved {ok} of {total}"
-msgstr "İptal edildi — {total} içinden {ok} kaydedildi"
+msgid "Cancelled: saved {ok} of {total} file"
+msgid_plural "Cancelled: saved {ok} of {total} files"
+msgstr[0] "İptal edildi: {total} dosyadan {ok} tanesi kaydedildi"
+
+#: src/bigocrpdf/ui/conclusion_export_mixin.py
+#, python-brace-format
+msgid "Saved {ok}; {n} file failed"
+msgid_plural "Saved {ok}; {n} files failed"
+msgstr[0] "{ok} kaydedildi; {n} dosya başarısız oldu"
 
 #: src/bigocrpdf/ui/conclusion_export_mixin.py
 #, python-brace-format
@@ -1240,14 +1680,7 @@ msgstr "Çıkış dosyaları"
 msgid "Selected: {count}"
 msgstr "Seçilen: {count}"
 
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "{count} page"
-msgid_plural "{count} pages"
-msgstr[0] "{count} sayfa"
-
-#: src/bigocrpdf/ui/conclusion_ui_mixin.py
+#: src/bigocrpdf/ui/conclusion_ui_mixin.py src/bigocrpdf/ui/history_dialog.py
 msgid "Open the processed file"
 msgstr "İşlenmiş dosyayı aç"
 
@@ -1306,11 +1739,11 @@ msgstr "Sayfa yönünü düzelt"
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid ""
-"Detects and fixes pages that are upside-down or sideways, automatically "
-"rotating them to the correct orientation."
+"Detects pages turned sideways and turns them upright, reading each both ways "
+"up to choose the direction."
 msgstr ""
-"Ters veya yan duran sayfaları algılar ve düzeltir, otomatik olarak doğru "
-"yöne döndürür."
+"Yan dönmüş sayfaları algılar ve düzeltir; yönü belirlemek için her sayfayı "
+"iki yönde de okur."
 
 #: src/bigocrpdf/ui/corrections_dialog.py
 msgid "Enhance Readability"
@@ -1353,6 +1786,41 @@ msgstr ""
 "iyileştirir. Her biri belirli bir sorunu giderir."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Birden fazla görüntü yapıştırıldı"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "{count} görsel yapıştırdınız. Nasıl eklemek istersiniz?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Birden fazla görüntü bırakıldı"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "{count} görsel bıraktınız. Nasıl eklemek istersiniz?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Birden fazla görüntü seçildi"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "{count} görsel seçtiniz. Nasıl eklemek istersiniz?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Dosya eklerken hata oluştu"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Ayrı PDF'ler oluştur"
 
@@ -1362,13 +1830,25 @@ msgstr "Tek PDF olarak birleştir"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
 #, python-brace-format
-msgid "Merged {count} image into one PDF"
-msgid_plural "Merged {count} images into one PDF"
-msgstr[0] "{count} görsel tek bir PDF’de birleştirildi"
+msgid "Could not read the image {files}"
+msgid_plural "Could not read the images {files}"
+msgstr[0] "Görüntü okunamadı: {files}"
 
 #: src/bigocrpdf/ui/dialogs_manager.py
-msgid "Error merging images"
-msgstr "Görüntüleri birleştirirken hata oluştu."
+#, python-brace-format
+msgid "Go back to the queue to add {files}"
+msgstr "Eklemek için kuyruğa geri dönün: {files}"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{names} and {count} more"
+msgid_plural "{names} and {count} more"
+msgstr[0] "{names} ve {count} tane daha"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "Already in the queue: {files}"
+msgstr "Zaten kuyrukta: {files}"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1382,23 +1862,6 @@ msgstr "Metin Çıkarma"
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Failed"
 msgstr "Kaydedilemedi"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "File Already Exists"
-msgstr "Dosya zaten mevcut"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-#, python-brace-format
-msgid "The file '{0}' already exists. What would you like to do?"
-msgstr "'{0}' dosyası zaten mevcut. Ne yapmak istersiniz?"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Overwrite"
-msgstr "Üzerine yaz"
-
-#: src/bigocrpdf/ui/file_save_controller.py
-msgid "Auto-Rename"
-msgstr "Otomatik yeniden adlandırma"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 #, python-brace-format
@@ -1421,22 +1884,8 @@ msgid "PDFs and Images"
 msgstr "PDF'ler ve görseller"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Dosya eklerken hata oluştu"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Geçerli dosya seçilmedi."
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Birden fazla görüntü seçildi"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "{count} görsel seçtiniz. Nasıl eklemek istersiniz?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -1449,6 +1898,23 @@ msgstr "Hedef klasör seçerken hata"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Destination folder selected"
 msgstr "Hedef klasör seçildi"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/history_dialog.py
+msgid "Processing History"
+msgstr "İşlem geçmişi"
+
+#: src/bigocrpdf/ui/header_bar.py
+msgid "Reset Settings"
+msgstr "Ayarları Sıfırla"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+msgid "Keyboard Shortcuts"
+msgstr "Klavye kısayolları"
+
+#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
+msgid "About"
+msgstr "Hakkında"
 
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Toggle sidebar"
@@ -1480,21 +1946,6 @@ msgstr "Liste görünümü (ızgara için tıklayın)"
 msgid "Menu"
 msgstr "Menü"
 
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/window_ui.py
-msgid "Reset Settings"
-msgstr "Ayarları Sıfırla"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "Keyboard Shortcuts"
-msgstr "Klavye kısayolları"
-
-#: src/bigocrpdf/ui/header_bar.py src/bigocrpdf/ui/image_ocr_window.py
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-#: src/bigocrpdf/ui/window_ui.py
-msgid "About"
-msgstr "Hakkında"
-
 #: src/bigocrpdf/ui/header_bar.py
 msgid "Clear file queue?"
 msgstr "Dosya kuyruğunu temizle?"
@@ -1510,6 +1961,10 @@ msgid "Grid view (click for list)"
 msgstr "Izgara görünümü (liste için tıklayın)"
 
 #: src/bigocrpdf/ui/header_bar.py
+msgid "Converting Images…"
+msgstr "Görüntüler dönüştürülüyor…"
+
+#: src/bigocrpdf/ui/header_bar.py
 msgid "Start OCR processing"
 msgstr "OCR işlemeyi başlat"
 
@@ -1519,11 +1974,26 @@ msgid ""
 msgstr ""
 "OCR kullanılamıyor. Gerekli motoru yükleyin ve uygulamayı yeniden başlatın."
 
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "No Files Processed Yet"
+msgstr "Henüz işlenmiş dosya yok"
+
+#: src/bigocrpdf/ui/history_dialog.py
+msgid "Each file you process with OCR is listed here."
+msgstr "OCR ile işlediğiniz her dosya burada listelenir."
+
 #: src/bigocrpdf/ui/image_ocr_window.py
 msgid "No image found in clipboard"
 msgstr "Panoda görüntü bulunamadı."
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+#, python-brace-format
+msgid "Pasted images are limited to {limit} megapixels; open the file instead"
+msgstr ""
+"Yapıştırılan görüntüler en fazla {limit} megapiksel olabilir; bunun yerine "
+"dosyayı açın"
+
+#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/window_controller.py
 msgid "Could not read the clipboard image"
 msgstr "Panodaki görüntü okunamadı"
 
@@ -1598,6 +2068,14 @@ msgid "Open an image file"
 msgstr "Bir resim dosyası açın"
 
 #: src/bigocrpdf/ui/image_ocr_window.py
+msgid "The image could not be read. Please try again."
+msgstr "Görüntü okunamadı. Lütfen yeniden deneyin."
+
+#: src/bigocrpdf/ui/image_ocr_window.py
+msgid "Could not read the image"
+msgstr "Görüntü okunamadı"
+
+#: src/bigocrpdf/ui/image_ocr_window.py
 msgid "Open Image to OCR"
 msgstr "OCR için Görüntü Aç"
 
@@ -1615,7 +2093,8 @@ msgstr "Seçilen görüntü açılamadı"
 msgid "Could not copy text to the clipboard"
 msgstr "Metin panoya kopyalanamadı"
 
-#: src/bigocrpdf/ui/image_ocr_window.py src/bigocrpdf/ui/widgets.py
+#: src/bigocrpdf/ui/image_ocr_window.py
+#: src/bigocrpdf/ui/text_viewer_controller.py src/bigocrpdf/ui/widgets.py
 msgid "Copied to clipboard"
 msgstr "Panoya kopyalandı"
 
@@ -1748,8 +2227,9 @@ msgid "Select all pages"
 msgstr "Tüm sayfaları seç"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Save and close"
-msgstr "Kaydet ve kapat"
+#: src/bigocrpdf/ui/pdf_options_controller.py
+msgid "Save"
+msgstr "Kaydet"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Remove or restore selected pages"
@@ -1790,8 +2270,8 @@ msgid "Drag external files onto the editor to add them"
 msgstr "Eklemek için dış dosyaları düzenleyiciye sürükleyin"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
-msgid "Use the menu to compress or split documents"
-msgstr "Belgeleri sıkıştırmak veya bölmek için menüyü kullanın"
+msgid "Use the sidebar to compress or split documents"
+msgstr "Belgeleri sıkıştırmak veya bölmek için kenar çubuğunu kullanın"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_help_controller.py
 msgid "Got it"
@@ -1805,6 +2285,17 @@ msgstr "Düzenleyici açılırken göster"
 #, python-brace-format
 msgid "Failed to add file {}: {}"
 msgstr "Dosya eklenemedi {}: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+msgid "No image or PDF in the clipboard"
+msgstr "Panoda görüntü veya PDF yok"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_page_actions_mixin.py
+#: src/bigocrpdf/window_controller.py
+#, python-brace-format
+msgid "Could not read the pasted image: {error}"
+msgstr "Yapıştırılan görüntü okunamadı: {error}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
@@ -1920,22 +2411,22 @@ msgstr "Belge bölme için hazırlanamadı."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 #, python-brace-format
+msgid "Split failed: {}"
+msgstr "Bölme başarısız: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+#, python-brace-format
 msgid "Parts: {parts} · Pages: {pages}"
 msgstr "Oluşturulan dosyalar: {parts} · Sayfalar: {pages}"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-#, python-brace-format
-msgid "Split failed: {}"
-msgstr "Bölme başarısız: {}"
+msgid "Splitting…"
+msgstr "Bölünüyor…"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "PDF Düzenleyici - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "PDF dosyası açılamadı veya dosyada sayfa yok."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -1974,6 +2465,15 @@ msgstr ""
 "diskte boş alan bulunduğunu denetleyin, ardından yeniden kaydedin."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
+#, python-brace-format
+msgid "Could not write the file: {error}"
+msgstr "Dosya yazılamadı: {error}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Closing…"
+msgstr "Kapatılıyor…"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Saving…"
 msgstr "Kaydediliyor…"
 
@@ -1990,6 +2490,10 @@ msgstr "document.pdf"
 #, python-brace-format
 msgid "Saved: {}"
 msgstr "Kaydedildi: {}"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Include at least one page to save the PDF."
+msgstr "PDF'yi kaydetmek için en az bir sayfayı dahil edin."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 msgid "Error saving changes."
@@ -2139,10 +2643,6 @@ msgid "Save changes and go back"
 msgstr "Değişiklikleri kaydet ve geri dön"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
-msgid "Current file"
-msgstr "Geçerli dosya"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window_layout.py
 msgid "Document status"
 msgstr "Belge durumu"
 
@@ -2244,27 +2744,12 @@ msgid "Include this page in the final document"
 msgstr "Bu sayfayı son belgeye dahil et."
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Include page {} in the final document"
-msgstr "Sayfa {}'yi son belgeye dahil et"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the left"
 msgstr "Bu sayfayı sola döndür."
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the left"
-msgstr "Sayfa {}'yi sola döndür"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Rotate this page to the right"
 msgstr "Bu sayfayı sağa döndür."
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Rotate page {} to the right"
-msgstr "Sayfa {}'yi sağa döndür"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Horizontal Flip"
@@ -2279,17 +2764,37 @@ msgid "Mirror this page (Horizontal/Vertical)"
 msgstr "Bu sayfayı aynala (Yatay/Dikey)"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
-#, python-brace-format
-msgid "Mirror page {}"
-msgstr "Sayfa {}'yi aynala"
-
-#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as image"
 msgstr "Sayfayı görüntü olarak kaydet"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 msgid "Save page as PDF"
 msgstr "Sayfayı PDF olarak kaydet"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "{file}, page {page}"
+msgstr "{file}, sayfa {page}"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Include page {} in the final document"
+msgstr "Sayfa {}'yi son belgeye dahil et"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the left"
+msgstr "Sayfa {}'yi sola döndür"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Rotate page {} to the right"
+msgstr "Sayfa {}'yi sağa döndür"
+
+#: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
+#, python-brace-format
+msgid "Mirror page {}"
+msgstr "Sayfa {}'yi aynala"
 
 #: src/bigocrpdf/ui/pdf_editor/page_thumbnail.py
 #: src/bigocrpdf/ui/settings_queue_mixin.py
@@ -2314,10 +2819,6 @@ msgstr "Sayfayı kaydetmek için bu bilgisayarda bir klasör seçin."
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "PDF Output Options"
 msgstr "PDF Çıktı Seçenekleri"
-
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "Save"
-msgstr "Kaydet"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Preview"
@@ -2345,11 +2846,12 @@ msgstr "Uyarı"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid ""
-"To replace original files, also enable 'Overwrite Existing Files' below and "
-"save to the same folder"
+"A file of that name in the output folder gets -1 added to the new name; to "
+"replace it, also enable 'Overwrite Existing Files' below"
 msgstr ""
-"Orijinal dosyaları değiştirmek için aşağıdaki 'Mevcut dosyaların üzerine "
-"yaz' seçeneğini de etkinleştirin ve aynı klasöre kaydedin."
+"Çıktı klasöründe bu adda bir dosya varsa yeni ada -1 eklenir; o dosyayı "
+"değiştirmek için aşağıdaki 'Mevcut dosyaların üzerine yaz' seçeneğini de "
+"etkinleştirin"
 
 #: src/bigocrpdf/ui/pdf_options_controller.py
 msgid "Filename Suffix"
@@ -2738,25 +3240,11 @@ msgstr "PDF düzenleyici açılamadı."
 msgid "Changes saved"
 msgstr "Değişiklikler kaydedildi"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Birden fazla görüntü bırakıldı"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "{count} görsel bıraktınız. Nasıl eklemek istersiniz?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
 msgid_plural "{count} files in queue"
 msgstr[0] "Kuyrukta {count} dosya"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "All files removed from queue"
-msgstr "Tüm dosyalar kuyruktan kaldırıldı"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset All Settings?"
@@ -2784,11 +3272,6 @@ msgid "Settings restored to defaults"
 msgstr "Ayarlar varsayılanlara geri yüklendi"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
-#, python-brace-format
-msgid "{active} of {total} enabled"
-msgstr "{active} / {total} etkin"
-
-#: src/bigocrpdf/ui/settings_sidebar_mixin.py src/bigocrpdf/ui/terminal_page.py
 msgid "Keep Original"
 msgstr "Orijinali koru"
 
@@ -2815,6 +3298,11 @@ msgstr "Maksimum (95%)"
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "Black & White"
 msgstr "Siyah Beyaz"
+
+#: src/bigocrpdf/ui/settings_sidebar_mixin.py
+#, python-brace-format
+msgid "{active} of {total} enabled"
+msgstr "{active} / {total} etkin"
 
 #: src/bigocrpdf/ui/settings_sidebar_mixin.py
 msgid "No limit"
@@ -2889,11 +3377,6 @@ msgstr "OCR işleme ilerlemesi"
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Preparing processing..."
 msgstr "İşlem hazırlanıyor..."
-
-#: src/bigocrpdf/ui/terminal_page.py
-#, python-brace-format
-msgid "JPEG {quality}%"
-msgstr "JPEG {quality}%"
 
 #: src/bigocrpdf/ui/terminal_page.py
 msgid "Recognition"
@@ -2988,10 +3471,12 @@ msgid "{percent}%"
 msgstr "{percent}%"
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
-msgid ""
-"OCR processing was completed for this file, but the extracted text could not "
-"be found."
-msgstr "Bu dosya için OCR işlemi tamamlandı, ancak çıkarılan metin bulunamadı."
+msgid "No Text Found"
+msgstr "Metin bulunamadı"
+
+#: src/bigocrpdf/ui/text_viewer_controller.py
+msgid "OCR finished for this file, but no text was found in it."
+msgstr "Bu dosya için OCR tamamlandı, ancak içinde metin bulunamadı."
 
 #: src/bigocrpdf/ui/text_viewer_controller.py
 #, python-brace-format
@@ -3140,11 +3625,6 @@ msgstr "OCR motoru yüklenemedi."
 
 #: src/bigocrpdf/ui/widgets.py
 #, python-brace-format
-msgid "Could not open {name}: {error}"
-msgstr "{name} açılamadı: {error}"
-
-#: src/bigocrpdf/ui/widgets.py
-#, python-brace-format
 msgid "CSS file not found: {0}"
 msgstr "CSS dosyası bulunamadı: {0}"
 
@@ -3160,6 +3640,10 @@ msgstr "Özel CSS stilleri yüklendi."
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Main"
 msgstr "Ana"
+
+#: src/bigocrpdf/ui/window_ui.py
+msgid "Converting images to PDF"
+msgstr "Görüntüler PDF'ye dönüştürülüyor"
 
 #: src/bigocrpdf/ui/window_ui.py
 msgid "Try Again"
@@ -3178,6 +3662,11 @@ msgstr ""
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format
+msgid "Cannot determine free space: {error}"
+msgstr "Boş alan belirlenemedi: {error}"
+
+#: src/bigocrpdf/utils/temp_manager.py
+#, python-brace-format
 msgid ""
 "Not enough disk space. Need {needed:.0f} MB but only {free:.0f} MB available."
 msgstr ""
@@ -3190,6 +3679,10 @@ msgid "No write permission for folder: {path}"
 msgstr "Klasör için yazma izni yok: {path}"
 
 #: src/bigocrpdf/window_controller.py
+msgid "Could not read the files in the clipboard"
+msgstr "Panodaki dosyalar okunamadı"
+
+#: src/bigocrpdf/window_controller.py
 msgid "No supported files in clipboard"
 msgstr "Panoda desteklenen dosya yok."
 
@@ -3200,18 +3693,13 @@ msgid_plural "{count} files added from clipboard"
 msgstr[0] "Panodan {count} dosya eklendi"
 
 #: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Birden fazla görüntü yapıştırıldı"
+msgid "Image from clipboard added"
+msgstr "Panodan resim eklendi."
 
 #: src/bigocrpdf/window_controller.py
 #, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "{count} görsel yapıştırdınız. Nasıl eklemek istersiniz?"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Image from clipboard added"
-msgstr "Panodan resim eklendi."
+msgid "Pasted image {time}"
+msgstr "Yapıştırılan görüntü {time}"
 
 #: usr/share/nautilus-python/extensions/bigocrpdf-actions.py
 msgid "Text recognition (OCR)"

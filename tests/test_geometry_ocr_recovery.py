@@ -169,3 +169,67 @@ class TestSyntheticQuadAssumption:
                 continue
             shear = abs(top_right[1] - top_left[1]) / width
             assert shear < 0.15, f"region is sheared by {shear:.2f} of its width"
+
+
+def _sideways_masked_pdf(path: Path, turn: int) -> Path:
+    """A blank background under a page-wide stencil holding the text, turned
+    ``turn`` (a cv2 rotation code) as a sideways scan stores it."""
+    import zlib
+
+    import pikepdf
+
+    ink = cv2.rotate(cv2.cvtColor(render_synthetic_page(), cv2.COLOR_BGR2GRAY), turn)
+    height, width = ink.shape
+    stencil = np.packbits(ink >= 128, axis=1)
+
+    def image(pdf: pikepdf.Pdf, samples: bytes, bits: int, **extra) -> pikepdf.Stream:
+        return pikepdf.Stream(
+            pdf,
+            zlib.compress(samples),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=width,
+            Height=height,
+            BitsPerComponent=bits,
+            Filter=pikepdf.Name.FlateDecode,
+            **extra,
+        )
+
+    # 200 dpi, as _pdf_from_image places a scan.
+    page_width, page_height = width * 72 / 200, height * 72 / 200
+    with pikepdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(page_width, page_height))
+        background = bytes([255]) * (width * height)
+        page.Resources = pikepdf.Dictionary(
+            XObject=pikepdf.Dictionary(
+                Bg=image(pdf, background, 8, ColorSpace=pikepdf.Name.DeviceGray),
+                Fg=image(pdf, stencil.tobytes(), 1, ImageMask=True),
+            )
+        )
+        place = f"{page_width:g} 0 0 {page_height:g} 0 0 cm"
+        page.Contents = pdf.make_stream(f"q {place} /Bg Do Q q 0 g {place} /Fg Do Q".encode())
+        pdf.save(path)
+    return path
+
+
+@requires_models
+@pytest.mark.parametrize("turn", [cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE])
+@pytest.mark.parametrize("geometry", [True, False])
+def test_sideways_masked_page_reads_its_text(tmp_path: Path, turn: int, geometry: bool):
+    """The page keeps its layers and reads its text the way the orientation step turns it."""
+    import pikepdf
+
+    pdf = _sideways_masked_pdf(tmp_path / "masked.pdf", turn)
+    text, _ = _ocr_text(
+        pdf,
+        tmp_path,
+        enable_deskew=geometry,
+        enable_perspective_correction=geometry,
+        enable_baseline_dewarp=geometry,
+    )
+
+    cer = char_error_rate(text, GROUND_TRUTH)
+    assert cer <= 0.10, f"sideways masked page reads poorly: CER={cer:.3f}"
+    with pikepdf.open(tmp_path / "masked-ocr.pdf") as output:
+        xobjects = output.pages[0].Resources.XObject
+        assert sorted(xobjects.keys()) == ["/Bg", "/Fg"]

@@ -228,12 +228,15 @@ class BackendTextLayerMixin(OCRJobHost):
         page_num,
     ) -> tuple[int, float, float, tuple[int, int]]:
         """Compute overlay-mode parameters for an OCR image of ``proc_size`` (w, h),
-        measured turned by /Rotate unless the worker already rotated it.
+        measured turned by /Rotate unless the worker already rotated it, then
+        by the orientation the worker found.
 
         Returns (pdf_rotation, pdf_width, pdf_height, ocr_img_size), the page
-        size taken in the frame the OCR image was measured in.
+        size taken in the frame the OCR image was measured in; pdf_rotation
+        turns that frame back to the page's user space.
         """
         rotation = page_info.get("rotation", 0)
+        orientation = result.get("orientation_angle", 0)
         ocr_img_w, ocr_img_h = proc_size
         if not result.get("image_prerotated") and rotation in (90, 270):
             ocr_img_w, ocr_img_h = ocr_img_h, ocr_img_w
@@ -245,9 +248,11 @@ class BackendTextLayerMixin(OCRJobHost):
             # A prerotated image shows the page as displayed, turned from its MediaBox.
             if result.get("image_prerotated") and rotation in (90, 270):
                 pdf_width, pdf_height = pdf_height, pdf_width
+            if orientation in (90, 270):
+                pdf_width, pdf_height = pdf_height, pdf_width
         else:
             pdf_width, pdf_height = float(ocr_img_w), float(ocr_img_h)
-        return rotation, pdf_width, pdf_height, (ocr_img_w, ocr_img_h)
+        return (rotation + orientation) % 360, pdf_width, pdf_height, (ocr_img_w, ocr_img_h)
 
     def _process_page_result(
         self,
@@ -349,8 +354,13 @@ class BackendTextLayerMixin(OCRJobHost):
 
             if redraw is not None:
                 return confidence, redraw
-            # The page's earlier OCR layer gives way only to new text.
-            return confidence, PagePlan(PageAction.OVERLAY) if regions_added else KEEP_PAGE
+            # The page's earlier OCR layer gives way only to new text. A page
+            # found sideways keeps its content and is shown turned upright.
+            if not regions_added:
+                return confidence, KEEP_PAGE
+            return confidence, PagePlan(
+                PageAction.OVERLAY, turn=int(result.get("orientation_angle", 0)) % 360
+            )
 
         finally:
             if temp_path:

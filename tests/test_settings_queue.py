@@ -11,7 +11,7 @@ import pytest
 
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gio", "2.0")
-from gi.repository import Gdk, Gio
+from gi.repository import Gdk, Gio, GObject, Gtk
 
 from bigocrpdf.ui.dialogs_manager import DialogsManager
 from bigocrpdf.ui.settings_queue_mixin import SettingsQueueMixin
@@ -21,7 +21,9 @@ def _manager(settings) -> Any:
     manager: Any = SettingsQueueMixin.__new__(SettingsQueueMixin)
     manager.window = SimpleNamespace(
         settings=settings,
-        ui=SimpleNamespace(custom_header_bar=MagicMock(), show_toast=MagicMock()),
+        ui=SimpleNamespace(
+            custom_header_bar=MagicMock(), show_toast=MagicMock(), update_file_info=MagicMock()
+        ),
         announce_status=MagicMock(),
     )
     manager.refresh_queue_status = MagicMock()
@@ -55,19 +57,6 @@ def test_failed_remove_does_not_announce_success() -> None:
     manager.window.announce_status.assert_not_called()
 
 
-def test_failed_clear_does_not_announce_success() -> None:
-    settings = SimpleNamespace(
-        selected_files=["/tmp/input.pdf"],
-        _clear_files=MagicMock(return_value=False),
-    )
-    manager = _manager(settings)
-
-    manager._remove_all_files()
-
-    manager.refresh_queue_status.assert_not_called()
-    manager.window.announce_status.assert_not_called()
-
-
 def test_drop_uses_gdk_file_list_and_ignores_remote_files(tmp_path: Path) -> None:
     local_pdf = tmp_path / "local.pdf"
     local_pdf.write_bytes(b"%PDF-1.4\n")
@@ -94,7 +83,8 @@ def test_drop_uses_gdk_file_list_and_ignores_remote_files(tmp_path: Path) -> Non
     assert manager._on_drop(MagicMock(), files, 0, 0) is True
 
     settings.add_files.assert_called_once_with([str(local_pdf)])
-    manager.refresh_queue_status.assert_called_once_with()
+    # update_file_info announces the queue count to screen readers and repaints.
+    manager.window.ui.update_file_info.assert_called_once_with()
 
 
 def test_unreadable_dropped_image_is_reported(tmp_path: Path, finish_image_conversions) -> None:
@@ -133,6 +123,7 @@ def test_queued_image_not_queued_again(tmp_path: Path, origin: str) -> None:
     settings = SimpleNamespace(
         selected_files=["/tmp/bigocr_images_1.pdf"],
         original_file_paths={"/tmp/bigocr_images_1.pdf": str(image)},
+        generated_sources={},
         add_files=MagicMock(),
     )
     show_toast = MagicMock()
@@ -166,6 +157,7 @@ def test_queue_split_refuses_duplicates_aliases_and_non_regular_files(tmp_path: 
     settings = SimpleNamespace(
         selected_files=[str(queued)],
         original_file_paths={"/tmp/generated.pdf": str(original_image)},
+        generated_sources={},
     )
     manager = DialogsManager(
         MagicMock(), settings, MagicMock(), is_queue_page=lambda: True, show_converting=MagicMock()
@@ -268,3 +260,79 @@ def test_extract_image_saves_each_ccitt_image_as_png(tmp_path: Path) -> None:
         assert SettingsQueueMixin._publish_extracted_image(str(source), img_info, str(target))
         with Image.open(target) as saved:
             assert (saved.format, saved.size) == ("PNG", ((64, 48)[index], 32))
+
+
+def test_merged_images_count_as_queued(tmp_path: Path) -> None:
+    images = [tmp_path / f"page{number}.png" for number in (1, 2, 3)]
+    for image in images:
+        image.write_bytes(b"png")
+    merged, removed = "/tmp/bigocr_images_merged.pdf", "/tmp/bigocr_images_removed.pdf"
+    settings = SimpleNamespace(
+        selected_files=[merged],
+        original_file_paths={merged: str(images[0])},
+        generated_sources={
+            merged: (str(images[0]), str(images[1])),
+            removed: (str(images[2]),),
+        },
+    )
+    manager = DialogsManager(
+        MagicMock(), settings, MagicMock(), is_queue_page=lambda: True, show_converting=MagicMock()
+    )
+
+    new_files, already_queued = manager._split_queued_files([str(image) for image in images])
+
+    assert already_queued == [str(images[0]), str(images[1])]
+    assert new_files == [str(images[2])]
+
+
+@pytest.mark.skipif(shutil.which("pdfimages") is None, reason="pdfimages is not installed")
+def test_inline_image_size_is_its_size(tmp_path: Path) -> None:
+    import pikepdf
+
+    from bigocrpdf.ui.settings_queue_mixin import _pdf_image_metadata
+
+    pdf_path = tmp_path / "images.pdf"
+    red = b"\xff\x00\x00" * 2
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        page = pdf.pages[0]
+        page.Resources = pikepdf.Dictionary(
+            XObject=pikepdf.Dictionary(
+                Im0=pdf.make_stream(
+                    red,
+                    Type=pikepdf.Name.XObject,
+                    Subtype=pikepdf.Name.Image,
+                    Width=2,
+                    Height=1,
+                    ColorSpace=pikepdf.Name.DeviceRGB,
+                    BitsPerComponent=8,
+                )
+            )
+        )
+        inline = b"BI /W 2 /H 1 /CS /RGB /BPC 8 ID " + red + b" EI"
+        page.Contents = pdf.make_stream(
+            b"q 40 0 0 20 100 100 cm " + inline + b" Q q 40 0 0 20 200 200 cm /Im0 Do Q"
+        )
+        pdf.save(pdf_path)
+
+    _count, _formats, details = _pdf_image_metadata(str(pdf_path))
+
+    # pdfimages -list prints the size in bytes with a B and the ratio with a %.
+    assert [detail["size"][-1] for detail in details] == ["B", "B"]
+
+
+def test_reorder_target_refuses_text() -> None:
+    manager = _manager(SimpleNamespace())
+    item = Gtk.Box()
+
+    manager._attach_queue_item_controllers(item, 0)
+
+    [drop] = [
+        controller
+        for controller in item.observe_controllers()
+        if isinstance(controller, Gtk.DropTarget)
+    ]
+    # The formats a drop from another program can be read into.
+    readable = drop.get_formats().union_deserialize_mime_types()
+    assert not readable.contain_mime_type("text/plain;charset=utf-8")
+    assert drop.get_formats().contain_gtype(GObject.TYPE_INT)

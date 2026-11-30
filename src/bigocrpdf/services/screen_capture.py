@@ -217,7 +217,8 @@ class ImageOcrRequest:
 
 
 MAX_IMAGE_FILE_BYTES = 192 * 1024 * 1024
-# The most pixels image OCR reads: a larger image file is reduced to it.
+# The most pixels image OCR reads: a larger image file is reduced to it, a
+# larger pasted image refused.
 DIRECT_IMAGE_HARD_MAX_MEGAPIXELS = 24.0
 
 

@@ -27,6 +27,7 @@ Name[sv]=Känn igen text i skannad PDF (OCR)
 Name[tr]=Taranmış PDF içinde metni tanı (OCR)
 Name[uk]=Розпізнати текст у відсканованому PDF (OCR)
 Name[zh]=识别扫描 PDF 中的文本（OCR）
+Name[be]=Распазнаванне тэксту ў сканаваным PDF (OCR)
 
 GenericName=PDF text recognition tool (OCR)
 GenericName[pt]=Ferramenta de reconhecimento de texto em PDF (OCR)
@@ -56,6 +57,7 @@ GenericName[sv]=Verktyg för textigenkänning i PDF (OCR)
 GenericName[tr]=PDF metin tanıma aracı (OCR)
 GenericName[uk]=Інструмент розпізнавання тексту в PDF (OCR)
 GenericName[zh]=PDF 文本识别工具（OCR）
+GenericName[be]=Інструмент распазнавання тэксту ў PDF (OCR)
 
 Comment=Convert scanned PDFs into searchable, copyable documents using OCR
 Comment[pt]=Converta PDFs escaneados em documentos pesquisáveis e copiáveis usando OCR
@@ -85,6 +87,7 @@ Comment[sv]=Konvertera skannade PDF:er till sökbara och kopierbara dokument med
 Comment[tr]=OCR kullanarak taranmış PDF'leri aranabilir ve kopyalanabilir belgelere dönüştürün
 Comment[uk]=Перетворює відскановані PDF на документи з пошуком і копіюванням за допомогою OCR
 Comment[zh]=使用 OCR 将扫描的 PDF 转换为可搜索、可复制的文档
+Comment[be]=Пераўтварае сканаваныя PDF у дакументы з пошукам і капіяваннем з дапамогай OCR
 
 Exec=bigocrpdf %F
 Terminal=false
@@ -121,5 +124,6 @@ Keywords[sv]=PDF;OCR;skanna;text;sök;dokument;konvertera;
 Keywords[tr]=PDF;OCR;tarama;metin;ara;belge;dönüştür;
 Keywords[uk]=PDF;OCR;сканування;текст;пошук;документ;перетворення;
 Keywords[zh]=PDF;OCR;扫描;文本;搜索;文档;转换;
+Keywords[be]=PDF;OCR;сканаванне;тэкст;пошук;дакумент;пераўтварэнне;
 StartupNotify=true
 StartupWMClass=bigocrpdf

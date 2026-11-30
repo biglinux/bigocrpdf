@@ -10,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib
 
+from bigocrpdf.ui.pdf_editor.editor_help_controller import EditorHelpController
 from bigocrpdf.ui.pdf_options_controller import PDFOptionsController
 from bigocrpdf.ui.welcome_dialog_controller import WelcomeDialogController
 
@@ -40,7 +41,7 @@ def _options_settings() -> SimpleNamespace:
     )
 
 
-@pytest.mark.parametrize("dialog", ["welcome", "pdf options"])
+@pytest.mark.parametrize("dialog", ["welcome", "pdf options", "editor help"])
 def test_closed_dialogs_are_freed(monkeypatch, tmp_path, dialog) -> None:
     if Gdk.Display.get_default() is None:
         pytest.skip("no display")
@@ -51,6 +52,8 @@ def test_closed_dialogs_are_freed(monkeypatch, tmp_path, dialog) -> None:
     if dialog == "welcome":
         controller = WelcomeDialogController(window, tmp_path / "show-welcome")
         open_dialog = controller.show
+    elif dialog == "editor help":
+        open_dialog = EditorHelpController(window, tmp_path / "show-editor-help").show
     else:
         options = PDFOptionsController(window, _options_settings())
         open_dialog = lambda: options.show_pdf_options_dialog(lambda _saved: None)  # noqa: E731
