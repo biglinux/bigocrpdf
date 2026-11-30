@@ -1,6 +1,7 @@
 """Behavioral contracts for the flat OcrSettings API."""
 
 import json
+from dataclasses import fields
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,6 +13,7 @@ from bigocrpdf.services.ocr.config import (
     DEFAULT_ENABLE_BILEVEL_COMPRESSION,
     DEFAULT_FORCE_BILEVEL_COMPRESSION,
     DEFAULT_PAGE_LAYOUT,
+    OCRConfig,
 )
 from bigocrpdf.services.settings import OcrSettings
 from bigocrpdf.utils import config_manager as config_manager_module
@@ -168,8 +170,9 @@ def test_save_settings_reports_persistence_failure(
     settings = OcrSettings()
     settings._config.save = lambda: False
 
-    with pytest.raises(OSError, match="Could not persist settings"):
-        settings.save_settings(str(tmp_path))
+    assert settings.save_settings(str(tmp_path)) is False
+    # The destination applies to this session even though it reached no file.
+    assert settings.destination_folder == str(tmp_path)
 
 
 def test_legacy_selected_file_list_still_loads(
@@ -560,3 +563,20 @@ def test_clear_rolls_back_and_preserves_files_when_queue_save_fails(
     assert user_file.exists()
 
     assert settings._clear_files()
+
+
+def test_snapshot_passes_shared_preferences(
+    settings_environment: tuple[Path, dict[str, ConfigManager]],
+) -> None:
+    settings = OcrSettings()
+    shared = {item.name for item in fields(OCRConfig)} & settings_module._PERSISTED_SETTINGS.keys()
+    for name in shared:
+        setattr(settings, name, ("marked", name))
+    settings.parallel_workers = 7
+
+    config = settings._snapshot_ocr_config()
+
+    assert {name: getattr(config, name) for name in shared} == {
+        name: ("marked", name) for name in shared
+    }
+    assert config.workers == 7

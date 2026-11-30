@@ -23,7 +23,7 @@ from bigocrpdf.services.ocr.renderer import (
     text_lines,
 )
 from bigocrpdf.utils import pdf_utils
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, describe_error
 
 logger = logging.getLogger(__name__)
 
@@ -457,7 +457,7 @@ def overlay_text_on_original(
                 merge_single_page(orig_page, text_page, original, page_num)
             except (pikepdf.PikepdfError, ValueError):
                 logger.warning(f"Failed to merge text layer for page {page_num + 1}", exc_info=True)
-                unmerged[page_num + 1] = _("its text layer could not be added")
+                unmerged[page_num + 1] = _("the text layer could not be added")
 
         original.save(
             output_pdf_path,
@@ -514,7 +514,7 @@ def smart_merge_pdfs(
                     merge_single_page(original.pages[i], text_layer.pages[i], original, i)
                 except (pikepdf.PikepdfError, ValueError):
                     logger.warning(f"Failed to merge text layer for page {i + 1}", exc_info=True)
-                    unmerged[i + 1] = _("its text layer could not be added")
+                    unmerged[i + 1] = _("the text layer could not be added")
                 overlay_count += 1
 
         logger.info(
@@ -532,7 +532,39 @@ def smart_merge_pdfs(
     return unmerged
 
 
-def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> None:
+def _declare_pdfa(pdf: pikepdf.Pdf, icc_data: bytes) -> None:
+    """Add the sRGB output intent and the XMP conformance claim PDF/A-2b needs."""
+    # 1. Create and embed sRGB ICC stream
+    icc_stream = pdf.make_stream(icc_data)
+    icc_stream[pikepdf.Name.N] = 3  # Number of color components (RGB)
+
+    # 2. Build OutputIntent dictionary
+    output_intent = pikepdf.Dictionary(
+        Type=pikepdf.Name.OutputIntent,
+        S=pikepdf.Name("/GTS_PDFA1"),
+        OutputConditionIdentifier=pikepdf.String("sRGB IEC61966-2.1"),
+        RegistryName=pikepdf.String("http://www.color.org"),
+        Info=pikepdf.String("sRGB IEC61966-2.1"),
+        DestOutputProfile=icc_stream,
+    )
+
+    # 3. Add OutputIntents array to document catalog
+    pdf.Root.OutputIntents = pikepdf.Array([output_intent])
+
+    # 4. Set XMP metadata with PDF/A-2b conformance
+    with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
+        meta["pdfaid:part"] = "2"
+        meta["pdfaid:conformance"] = "B"
+        # Preserve existing title/author or set sensible defaults
+        if "/Title" in pdf.docinfo:
+            meta["dc:title"] = str(pdf.docinfo["/Title"])
+        if "/Author" in pdf.docinfo:
+            meta["dc:creator"] = [str(pdf.docinfo["/Author"])]
+        meta["xmp:CreatorTool"] = "BigOCRPDF"
+        meta["pdf:Producer"] = "BigOCRPDF (pikepdf)"
+
+
+def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "default") -> str | None:
     """Convert PDF to PDF/A-2b format using pikepdf metadata injection.
 
     Instead of re-rendering the entire PDF through Ghostscript (which
@@ -549,6 +581,10 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
         output_pdf: Path for PDF/A output
         page_layout: Viewer page-layout setting written to the catalog
             ``/PageLayout`` ("default" leaves it unset).
+
+    Returns:
+        None when ``output_pdf`` is PDF/A; otherwise why it is a copy of the
+        regular PDF.
     """
     import shutil
 
@@ -562,45 +598,18 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
     if not srgb_icc.exists():
         logger.warning("sRGB ICC profile not found, skipping PDF/A conversion")
         shutil.copy2(input_pdf, output_pdf)
-        return
+        return _("no sRGB color profile is installed")
 
     try:
         icc_data = srgb_icc.read_bytes()
 
         with pikepdf.open(input_pdf) as pdf:
-            # 0. Apply viewer page layout (no-op for "default")
+            # Apply viewer page layout (no-op for "default")
             pdf_utils.set_root_page_layout(pdf, page_layout)
 
-            # 1. Create and embed sRGB ICC stream
-            icc_stream = pdf.make_stream(icc_data)
-            icc_stream[pikepdf.Name.N] = 3  # Number of color components (RGB)
+            _declare_pdfa(pdf, icc_data)
 
-            # 2. Build OutputIntent dictionary
-            output_intent = pikepdf.Dictionary(
-                Type=pikepdf.Name.OutputIntent,
-                S=pikepdf.Name("/GTS_PDFA1"),
-                OutputConditionIdentifier=pikepdf.String("sRGB IEC61966-2.1"),
-                RegistryName=pikepdf.String("http://www.color.org"),
-                Info=pikepdf.String("sRGB IEC61966-2.1"),
-                DestOutputProfile=icc_stream,
-            )
-
-            # 3. Add OutputIntents array to document catalog
-            pdf.Root.OutputIntents = pikepdf.Array([output_intent])
-
-            # 4. Set XMP metadata with PDF/A-2b conformance
-            with pdf.open_metadata(set_pikepdf_as_editor=False) as meta:
-                meta["pdfaid:part"] = "2"
-                meta["pdfaid:conformance"] = "B"
-                # Preserve existing title/author or set sensible defaults
-                if "/Title" in pdf.docinfo:
-                    meta["dc:title"] = str(pdf.docinfo["/Title"])
-                if "/Author" in pdf.docinfo:
-                    meta["dc:creator"] = [str(pdf.docinfo["/Author"])]
-                meta["xmp:CreatorTool"] = "BigOCRPDF"
-                meta["pdf:Producer"] = "BigOCRPDF (pikepdf)"
-
-            # 5. Save preserving all streams as-is (no image re-encoding)
+            # Save preserving all streams as-is (no image re-encoding)
             #    force_version="1.7" sets PDF header to 1.7 (PDF/A-2 requires ≥1.7)
             pdf.save(
                 output_pdf,
@@ -610,9 +619,10 @@ def convert_to_pdfa(input_pdf: Path, output_pdf: Path, page_layout: str = "defau
                 force_version="1.7",
             )
 
-        logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
-
-    except Exception:
-        logger.exception("PDF/A conversion failed")
+    except (pikepdf.PikepdfError, OSError, ValueError) as error:
+        logger.exception("PDF/A conversion failed; publishing the regular PDF")
         shutil.copy2(input_pdf, output_pdf)
-        logger.warning("Using non-PDF/A output due to conversion failure")
+        return describe_error(error)
+
+    logger.info(f"PDF/A-2b conversion successful: {output_pdf}")
+    return None

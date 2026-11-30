@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Romanian\n"
@@ -86,10 +86,6 @@ msgid_plural "Opened {count} files"
 msgstr[0] "S-a deschis {count} fișier"
 msgstr[1] "S-au deschis {count} fișiere"
 msgstr[2] "S-au deschis {count} de fișiere"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Eroare la deschiderea fișierelor"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -625,6 +621,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "Fișier procesat {current}/{total}: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "Copia text (.txt) nu a fost salvată: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "Copia ODF (.odt) nu a fost salvată: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "A fost declanșat callback-ul de finalizare a procesării OCR."
 
@@ -635,14 +641,14 @@ msgstr ""
 "probabil operația a fost anulată."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "Unele pagini nu au text"
+msgid "Some files are incomplete"
+msgstr "Unele fișiere sunt incomplete"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
+msgid "Every file was saved, but each one below is missing something."
 msgstr ""
-"Toate fișierele au fost salvate, dar paginile de mai jos nu au putut fi "
-"citite."
+"Toate fișierele au fost salvate, dar fiecăruia dintre cele de mai jos îi "
+"lipsește ceva."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -654,8 +660,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Salvate, dar unele pagini nu au putut fi citite:"
+msgid "Saved, but incomplete:"
+msgstr "Salvate, dar incomplete:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -669,11 +675,6 @@ msgstr "Procesarea OCR anulată"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Textul extras a fost salvat în: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Eșec la salvarea fișierului text: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -723,7 +724,11 @@ msgid "Converting to PDF/A..."
 msgstr "Se convertește în PDF/A..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "Salvat ca PDF obișnuit, nu PDF/A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Se împarte PDF-ul după limita de dimensiune..."
 
@@ -731,6 +736,14 @@ msgstr "Se împarte PDF-ul după limita de dimensiune..."
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Fișier imagine nesuportat sau corupt."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "stratul de text nu a putut fi adăugat"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "nu este instalat niciun profil de culoare sRGB"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -978,16 +991,6 @@ msgid "Adding valid file: {0}"
 msgstr "Se adaugă fișierul valid: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Setările au fost salvate cu succes."
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Eroare la salvarea setărilor: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1199,26 +1202,6 @@ msgid "Processing Summary"
 msgstr "Rezumatul procesării"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "Fișiere procesate"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "Pagini procesate"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "Timp de procesare"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Dimensiune fișier de ieșire"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Modificare dimensiune fișier"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Fișiere procesate:"
 
@@ -1247,10 +1230,6 @@ msgid "Select files for bulk actions"
 msgstr "Selectează fișiere pentru acțiuni în masă"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Fișiere de ieșire"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Selectate: 0"
 
@@ -1261,6 +1240,30 @@ msgstr "Selectează tot"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Golește"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "Fișiere procesate"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "Pagini procesate"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "Timp de procesare"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Dimensiune fișier de ieșire"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Modificare dimensiune fișier"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Fișiere de ieșire"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1934,10 +1937,6 @@ msgid "Pages per file:"
 msgstr "Pagini per fișier:"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Împarte"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Împarte după dimensiune"
 
@@ -1950,6 +1949,10 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Dimensiune maximă (MB):"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Împarte"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2540,10 +2543,6 @@ msgstr "Adaugă HHMM la numele fișierului"
 msgid "Select Folder for Text Files"
 msgstr "Alege dosarul pentru fișierele text"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "Setările de ieșire PDF au fost salvate"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Reiei sesiunea anterioară?"
@@ -2833,6 +2832,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Resetează"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Eroare la salvarea setărilor: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3237,8 +3241,20 @@ msgid "Main"
 msgstr "Vizualizare principală"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Încearcă din nou"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Rezultate"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Setările tale nu au fost salvate și se vor pierde la închiderea aplicației: "
+"{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

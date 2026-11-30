@@ -153,32 +153,14 @@ class TestSaveOdfFile:
             content = archive.read("content.xml").decode("utf-8")
         assert "draw:frame" in content
 
-    def test_an_unwritable_destination_reports_failure_without_raising(
-        self, searchable_pdf: Path, monkeypatch
-    ):
+    def test_an_unwritable_destination_raises(self, searchable_pdf: Path, monkeypatch):
         monkeypatch.setattr(
             "bigocrpdf.utils.tsv_odf_converter.convert_pdf_to_odf",
             lambda *args, **kwargs: (_ for _ in ()).throw(OSError("read-only filesystem")),
         )
 
-        result = save_odf_file(
-            str(searchable_pdf),
-        )
-
-        assert result is None
-
-    def test_an_unexpected_error_is_contained(self, searchable_pdf: Path, monkeypatch):
-        """A broken converter must not take the whole export down."""
-        monkeypatch.setattr(
-            "bigocrpdf.utils.tsv_odf_converter.convert_pdf_to_odf",
-            lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("boom")),
-        )
-
-        result = save_odf_file(
-            str(searchable_pdf),
-        )
-
-        assert result is None
+        with pytest.raises(OSError, match="read-only filesystem"):
+            save_odf_file(str(searchable_pdf))
 
 
 class TestOdtDocumentStructure:

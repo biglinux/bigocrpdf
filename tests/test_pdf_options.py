@@ -195,7 +195,7 @@ def test_save_rejects_missing_required_text_folder() -> None:
     callback.assert_not_called()
 
 
-def test_save_does_not_confirm_when_persistence_fails(tmp_path: Path) -> None:
+def test_failed_save_closes_and_reports(tmp_path: Path) -> None:
     settings = MagicMock()
     settings._save_all_settings.return_value = False
     controller = PDFOptionsController(MagicMock(), settings)
@@ -222,8 +222,8 @@ def test_save_does_not_confirm_when_persistence_fails(tmp_path: Path) -> None:
         callback,
     )
 
-    dialog.close.assert_not_called()
-    callback.assert_not_called()
+    dialog.close.assert_called_once_with()
+    callback.assert_called_once_with(False)
 
 
 def test_save_persists_sanitized_values_and_confirms(tmp_path: Path) -> None:

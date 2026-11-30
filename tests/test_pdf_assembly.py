@@ -439,3 +439,41 @@ def test_unmerged_page_is_reported(tmp_path: Path, standalone: list[bool] | None
     assert list(unmerged) == [2]
     with pikepdf.open(tmp_path / "out.pdf") as merged:
         assert len(merged.pages) == 2
+
+
+class TestConvertToPdfa:
+    """PDF/A is a promise to the person; a regular PDF says why it is one."""
+
+    def test_readable_pdf_becomes_pdfa(self, tmp_path: Path):
+        source = tmp_path / "in.pdf"
+        target = tmp_path / "out.pdf"
+        pdf = pikepdf.new()
+        pdf.add_blank_page()
+        pdf.save(source)
+
+        assert pdf_assembly.convert_to_pdfa(source, target) is None
+
+        with pikepdf.open(target) as result:
+            assert result.open_metadata()["pdfaid:part"] == "2"
+            assert "/OutputIntents" in result.Root
+
+    def test_unreadable_pdf_is_copied_with_reason(self, tmp_path: Path):
+        source = tmp_path / "in.pdf"
+        target = tmp_path / "out.pdf"
+        source.write_bytes(b"not a PDF")
+
+        reason = pdf_assembly.convert_to_pdfa(source, target)
+
+        assert reason
+        assert target.read_bytes() == b"not a PDF"
+
+    def test_missing_color_profile_is_the_reason(self, tmp_path: Path):
+        source = tmp_path / "in.pdf"
+        target = tmp_path / "out.pdf"
+        source.write_bytes(b"%PDF-1.7 placeholder")
+
+        with patch.object(pdf_assembly.Path, "exists", return_value=False):
+            reason = pdf_assembly.convert_to_pdfa(source, target)
+
+        assert reason == "no sRGB color profile is installed"
+        assert target.read_bytes() == source.read_bytes()

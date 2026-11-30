@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_file_atomically
+from bigocrpdf.utils.i18n import describe_error
 from bigocrpdf.utils.logger import logger
 
 # Configuration directory - defined locally to avoid circular imports
@@ -137,6 +138,8 @@ class ConfigManager:
         self._config: dict[str, Any] = {}
         self._base_config: dict[str, Any] = {}
         self._force_replace_digest: str | None = None
+        # Why the last save failed, while the file on disk lags behind memory.
+        self.save_error: str | None = None
 
         # Ensure config directory exists
         Path(self.config_path).parent.mkdir(parents=True, exist_ok=True)
@@ -374,8 +377,10 @@ class ConfigManager:
                 self._write_config_file(published_config)
         except (OSError, TypeError, ValueError) as e:
             logger.error(f"Error saving config: {e}")
+            self.save_error = describe_error(e)
             return False
 
+        self.save_error = None
         self._adopt_published(published_config)
         logger.debug("Configuration saved to JSON")
         return True

@@ -1,6 +1,6 @@
 """Headless contracts for OCR batch completion states."""
 
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
 import pytest
@@ -185,10 +185,12 @@ def test_success_releases_generated_input_after_all_consumers_finish():
     )
     window = SimpleNamespace(
         _closed=False,
+        _copy_notes={},
         ocr_processor=processor,
         settings=settings,
         ui=ui,
     )
+    window._save_copies = MethodType(ProcessingController._save_copies, window)
 
     with (
         patch(
@@ -211,7 +213,12 @@ def test_success_releases_generated_input_after_all_consumers_finish():
     assert events == ["compare", "display-name", "terminal", "remove"]
 
 
-def _completion_window(total: int, successful: int, page_warnings: dict[str, str] | None = None):
+def _completion_window(
+    total: int,
+    successful: int,
+    output_notes: dict[str, str] | None = None,
+    copy_notes: dict[str, str] | None = None,
+):
     output_files = [f"output-{index}.pdf" for index in range(successful)]
     terminal_page_manager = SimpleNamespace(
         show_completion_ui=MagicMock(),
@@ -226,13 +233,14 @@ def _completion_window(total: int, successful: int, page_warnings: dict[str, str
         show_toast=MagicMock(),
     )
     settings = SimpleNamespace(processed_files=output_files)
-    return SimpleNamespace(
+    window = SimpleNamespace(
         _closed=False,
+        _copy_notes=dict(copy_notes or {}),
         ocr_processor=SimpleNamespace(
             get_total_count=MagicMock(return_value=total),
             get_successful_input_count=MagicMock(return_value=successful),
             get_failures=MagicMock(return_value=[("scan.pdf", "damaged")]),
-            get_page_warnings=MagicMock(return_value=page_warnings or {}),
+            get_output_notes=MagicMock(return_value=dict(output_notes or {})),
         ),
         nav_manager=SimpleNamespace(navigate_to_conclusion=MagicMock()),
         reset_to_settings=MagicMock(),
@@ -243,6 +251,8 @@ def _completion_window(total: int, successful: int, page_warnings: dict[str, str
         _schedule_conclusion_page=MagicMock(),
         _present_batch_completion=MagicMock(),
     )
+    window._result_notes = MethodType(ProcessingController._result_notes, window)
+    return window
 
 
 def test_scheduled_conclusion_replaces_previous_one_shot_timer():
@@ -317,18 +327,15 @@ def test_processing_completion_routes_each_truthful_state(successful, expected_s
     ):
         ProcessingController._on_processing_complete(window)
 
+    window.ui.show_toast.assert_not_called()
     if successful == 3:
-        window.ui.show_toast.assert_called_once_with(
-            "OCR processing completed successfully for 3 files"
-        )
         window._schedule_conclusion_page.assert_called_once_with()
         window._present_batch_completion.assert_not_called()
     else:
-        window.ui.show_toast.assert_not_called()
-        outcome, failures, unread_pages = window._present_batch_completion.call_args.args
+        outcome, failures, incomplete = window._present_batch_completion.call_args.args
         assert outcome.state is expected_state
         assert failures == [("scan.pdf", "damaged")]
-        assert unread_pages == []
+        assert incomplete == []
         # The page behind the dialog is where its outcome leads.
         assert window.nav_manager.navigate_to_conclusion.called is bool(successful)
         assert window.reset_to_settings.called is not bool(successful)
@@ -344,11 +351,15 @@ def test_processing_completion_routes_each_truthful_state(successful, expected_s
         window.ui.conclusion_page_manager.update_conclusion_page.assert_not_called()
 
 
-def test_unread_pages_get_own_heading():
+def test_incomplete_files_get_own_heading():
     window = _completion_window(
-        total=1,
-        successful=1,
-        page_warnings={"/out/scan.pdf": "Page 2 could not be read: corrupt"},
+        total=2,
+        successful=2,
+        output_notes={"/out/scan.pdf": "Page 2 could not be read: corrupt"},
+        copy_notes={
+            "/out/scan.pdf": "The text copy (.txt) was not saved: disk full",
+            "/out/form.pdf": "The ODF copy (.odt) was not saved: no space",
+        },
     )
 
     with (
@@ -369,12 +380,14 @@ def test_unread_pages_get_own_heading():
     (outcome,) = window._present_batch_completion.call_args.args
     kwargs = window._present_batch_completion.call_args.kwargs
     assert outcome.state is _BatchCompletionState.SUCCESS
-    assert outcome.title == "Some pages have no text"
+    assert outcome.title == "Some files are incomplete"
+    scan_note = "Page 2 could not be read: corrupt\nThe text copy (.txt) was not saved: disk full"
+    form_note = "The ODF copy (.odt) was not saved: no space"
     assert kwargs == {
         "failures": [],
-        "unread_pages": [("scan.pdf", "Page 2 could not be read: corrupt")],
+        "incomplete": [("scan.pdf", scan_note), ("form.pdf", form_note)],
     }
-    assert window.settings.page_failures == {"/out/scan.pdf": "Page 2 could not be read: corrupt"}
+    assert window.settings.result_notes == {"/out/scan.pdf": scan_note, "/out/form.pdf": form_note}
 
 
 @pytest.mark.parametrize("successful", (1, 0))
@@ -436,10 +449,12 @@ def test_result_postprocessing_finishes_before_gtk_publication():
     terminal = SimpleNamespace(update_processing_status=MagicMock())
     controller = SimpleNamespace(
         _closed=False,
+        _copy_notes={},
         ocr_processor=processor,
         settings=settings,
         ui=SimpleNamespace(terminal_page_manager=terminal),
     )
+    controller._save_copies = MethodType(ProcessingController._save_copies, controller)
 
     with (
         patch(
@@ -507,7 +522,7 @@ def test_closed_controller_skips_result_postprocessing():
     idle_add.assert_not_called()
 
 
-def test_partial_lists_unread_pages_apart():
+def test_partial_lists_incomplete_files_apart():
     dialog = MagicMock()
     controller = SimpleNamespace(parent=MagicMock(), reset_to_settings=MagicMock())
     with (
@@ -524,6 +539,37 @@ def test_partial_lists_unread_pages_apart():
     details = dialog.set_extra_child.call_args.args[0]
     label = details.get_first_child().get_child().get_child()
     assert label.get_label() == (
-        "b.pdf: No page\n\nSaved, but some pages could not be read:\n"
-        "a-ocr.pdf: Page 2 could not be read: corrupt"
+        "b.pdf: No page\n\nSaved, but incomplete:\na-ocr.pdf: Page 2 could not be read: corrupt"
     )
+
+
+@pytest.mark.parametrize(
+    ("failing_writer", "error", "note"),
+    (
+        ("save_text_file", OSError("disk full"), "The text copy (.txt) was not saved: disk full"),
+        ("save_odf_file", ValueError("bad table"), "The ODF copy (.odt) was not saved: bad table"),
+    ),
+)
+def test_failed_copy_becomes_result_note(failing_writer, error, note):
+    settings = SimpleNamespace(
+        save_txt=True,
+        txt_folder="",
+        separate_txt_folder=False,
+        save_odf=True,
+        odf_include_images=False,
+    )
+    controller = SimpleNamespace(settings=settings)
+    writers = {"save_text_file": MagicMock(), "save_odf_file": MagicMock()}
+    writers[failing_writer].side_effect = error
+
+    with (
+        patch("bigocrpdf.processing_controller._", side_effect=lambda text: text),
+        patch("bigocrpdf.processing_controller.save_text_file", writers["save_text_file"]),
+        patch("bigocrpdf.processing_controller.save_odf_file", writers["save_odf_file"]),
+    ):
+        notes = ProcessingController._save_copies(controller, "out.pdf", "text", [])
+
+    # One copy failing still leaves the other written.
+    writers["save_text_file"].assert_called_once()
+    writers["save_odf_file"].assert_called_once()
+    assert notes == [note]

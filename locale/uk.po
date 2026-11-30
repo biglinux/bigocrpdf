@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Ukrainian\n"
@@ -85,10 +85,6 @@ msgid_plural "Opened {count} files"
 msgstr[0] "Відкрито {count} файл"
 msgstr[1] "Відкрито {count} файли"
 msgstr[2] "Відкрито {count} файлів"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "Помилка під час відкриття файлів"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -628,6 +624,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "Оброблений файл {current}/{total}: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "Текстову копію (.txt) не збережено: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "Копію ODF (.odt) не збережено: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "Зворотний виклик після завершення обробки OCR спрацював"
 
@@ -638,12 +644,12 @@ msgstr ""
 "операцію було скасовано."
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "На деяких сторінках немає тексту"
+msgid "Some files are incomplete"
+msgstr "Деякі файли неповні"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
-msgstr "Усі файли збережено, але не вдалося прочитати наведені нижче сторінки."
+msgid "Every file was saved, but each one below is missing something."
+msgstr "Усі файли збережено, але в кожному з наведених нижче чогось бракує."
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -655,8 +661,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "Збережено, але не вдалося прочитати деякі сторінки:"
+msgid "Saved, but incomplete:"
+msgstr "Збережено, але не повністю:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -670,11 +676,6 @@ msgstr "Обробку OCR скасовано"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "Витягнутий текст збережено в: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "Не вдалося зберегти текстовий файл: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -724,7 +725,11 @@ msgid "Converting to PDF/A..."
 msgstr "Конвертація в PDF/A..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "Збережено як звичайний PDF, а не PDF/A: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "Розділення PDF за обмеженням розміру..."
 
@@ -732,6 +737,14 @@ msgstr "Розділення PDF за обмеженням розміру..."
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "Файл зображення не підтримується або пошкоджений."
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "не вдалося додати текстовий шар"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "не встановлено колірний профіль sRGB"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -979,16 +992,6 @@ msgid "Adding valid file: {0}"
 msgstr "Додавання дійсного файлу: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "Налаштування успішно збережено"
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "Помилка збереження налаштувань: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1198,26 +1201,6 @@ msgid "Processing Summary"
 msgstr "Підсумок обробки"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "Файлів оброблено"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "Сторінок оброблено"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "Час обробки"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "Розмір вихідного файлу"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "Зміна розміру файлу"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "Оброблені файли:"
 
@@ -1246,10 +1229,6 @@ msgid "Select files for bulk actions"
 msgstr "Виберіть файли для масових дій"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "Вихідні файли"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "Вибрано: 0"
 
@@ -1260,6 +1239,30 @@ msgstr "Вибрати все"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "Очистити"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "Файлів оброблено"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "Сторінок оброблено"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "Час обробки"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "Розмір вихідного файлу"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "Зміна розміру файлу"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "Вихідні файли"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1931,10 +1934,6 @@ msgid "Pages per file:"
 msgstr "Сторінок на файл:"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "Розділити"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "Розділити за розміром файлу"
 
@@ -1946,6 +1945,10 @@ msgstr ""
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "Макс. розмір (МБ):"
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "Розділити"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2535,10 +2538,6 @@ msgstr "Додати HHMM до імені файлу"
 msgid "Select Folder for Text Files"
 msgstr "Виберіть папку для текстових файлів"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "Налаштування виводу PDF збережено"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "Відновити попередній сеанс?"
@@ -2829,6 +2828,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "Скинути"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "Помилка збереження налаштувань: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3230,8 +3234,20 @@ msgid "Main"
 msgstr "Головна"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "Спробувати ще раз"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "Результати"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr ""
+"Ваші налаштування не збережено, їх буде втрачено після закриття програми: "
+"{error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

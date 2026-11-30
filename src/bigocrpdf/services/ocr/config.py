@@ -203,20 +203,26 @@ class OcrLayoutBlock:
     rows: list[list[str]] = field(default_factory=list)
     raw_lines: list[str] = field(default_factory=list)
     indent_chars: int = 0
-    y_top: float = 0.0
+    y_top: float = 0.0  # Top-down, as pdftotext's TSV gives it
     reading_order: int = 0
 
 
 @dataclass
+class DocElement(OcrLayoutBlock):
+    """A layout block as the TXT, Markdown and ODT exports lay it out."""
+
+    text_align: str = ""  # Geometry-derived ODT alignment: center or end.
+
+
+@dataclass
 class OCRBoxData:
-    """Structured OCR box data for high-fidelity export."""
+    """An OCR box placed in percent of its page; the TXT export splits two-page
+    spreads with it."""
 
     text: str
-    x: float  # X position as percentage of page width (0-100)
-    y: float  # Y position as percentage of page height (0-100)
-    width: float  # Width as percentage of page width
-    height: float  # Height in points (estimated font size)
-    confidence: float = 0.0
+    x_percent: float  # Left edge, of the page width
+    y_percent: float  # Top edge, of the page height
+    width_percent: float  # Of the page width
     page_num: int = 0
 
 
@@ -273,6 +279,9 @@ class ProcessingStats:
     warnings: list[str] = field(default_factory=list)
     # Pages left without text because OCR failed on them, with the cause.
     failed_pages: dict[int, str] = field(default_factory=dict)
+    # What the person should know about the published file beyond its pages,
+    # such as a PDF/A request that produced a regular PDF.
+    output_notes: list[str] = field(default_factory=list)
     full_text: str = ""
     ocr_boxes: list[OCRBoxData] = field(default_factory=list)
     ocr_document: OcrDocument = field(default_factory=OcrDocument)

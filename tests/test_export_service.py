@@ -6,6 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
+
 from bigocrpdf.services.export_service import save_text_file
 
 
@@ -37,9 +39,9 @@ class TestSaveTextFile:
             assert result is not None
             assert result.endswith("my_scan_ocr.txt")
 
-    def test_returns_none_on_write_error(self):
-        result = save_text_file("/nonexistent/dir/file.pdf", "text")
-        assert result is None
+    def test_write_error_propagates(self):
+        with pytest.raises(FileNotFoundError):
+            save_text_file("/nonexistent/dir/file.pdf", "text")
 
     def test_empty_text_creates_empty_file(self):
         with tempfile.TemporaryDirectory() as tmp:

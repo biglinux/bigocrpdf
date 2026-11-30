@@ -20,7 +20,7 @@ from bigocrpdf.services.export_service import save_odf_file, save_text_file
 from bigocrpdf.services.processor import OcrProcessor
 from bigocrpdf.ui.widgets import failure_details
 from bigocrpdf.utils.comparison import compare_pdfs
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _, describe_error, ngettext
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import check_disk_space, check_writable
 from bigocrpdf.utils.timer import safe_remove_source
@@ -136,6 +136,8 @@ class ProcessingController:
         self.process_start_time = 0.0
         self.conclusion_timer_id: int | None = None
         self._closed = False
+        # The TXT and ODF copies of each output that could not be written, and why.
+        self._copy_notes: dict[str, str] = {}
 
     def _validate_ocr_settings(self) -> bool:
         """Validate OCR settings before processing.
@@ -198,13 +200,13 @@ class ProcessingController:
         settings_page = self.ui.settings_page_manager
         save_in_same_folder = self.get_save_in_same_folder()
 
+        destination = self.settings.destination_folder
         if settings_page.dest_entry is not None:
-            self.settings.destination_folder = settings_page.dest_entry.get_text()
+            destination = settings_page.dest_entry.get_text()
 
-        self.settings.save_settings(
-            self.settings.destination_folder,
-            save_in_same_folder,
-        )
+        # A failed save is reported, never a reason to refuse the run.
+        saved = self.settings.save_settings(destination, save_in_same_folder)
+        self.ui.report_settings_saved(saved)
 
     def start(self, _button: Gtk.Button | None = None) -> bool:
         """Process the selected files with OCR.
@@ -241,6 +243,7 @@ class ProcessingController:
             on_file_complete=self._on_file_processed,
             on_all_complete=self._on_processing_complete,
         )
+        self._copy_notes = {}
 
         success = self.ocr_processor.process_with_api()
         if not success:
@@ -319,12 +322,7 @@ class ProcessingController:
             return
 
         boxes = ocr_boxes or []
-        if self.settings.save_txt and extracted_text:
-            separate = self.settings.txt_folder if self.settings.separate_txt_folder else None
-            save_text_file(output_file, extracted_text, separate, boxes)
-
-        if self.settings.save_odf and extracted_text:
-            save_odf_file(output_file, include_images=self.settings.odf_include_images)
+        copy_notes = self._save_copies(output_file, extracted_text, boxes)
 
         comparison = compare_pdfs(
             input_path=input_file,
@@ -338,6 +336,8 @@ class ProcessingController:
                 return GLib.SOURCE_REMOVE
 
             self.settings.extracted_text[output_file] = extracted_text
+            if copy_notes:
+                self._copy_notes[output_file] = "\n".join(copy_notes)
             self.settings.ocr_boxes[output_file] = boxes
             self.settings.comparison_results.append(comparison)
             logger.debug(
@@ -360,6 +360,41 @@ class ProcessingController:
             return GLib.SOURCE_REMOVE
 
         GLib.idle_add(publish_result)
+
+    def _save_copies(self, output_file: str, extracted_text: str, boxes: list) -> list[str]:
+        """Write the TXT and ODF copies the settings ask for; return a note for
+        each copy that could not be written."""
+        notes = []
+        if self.settings.save_txt and extracted_text:
+            separate = self.settings.txt_folder if self.settings.separate_txt_folder else None
+            try:
+                save_text_file(output_file, extracted_text, separate, boxes)
+            except OSError as error:
+                logger.exception("Could not save the text copy of %s", output_file)
+                notes.append(
+                    _("The text copy (.txt) was not saved: {error}").format(
+                        error=describe_error(error)
+                    )
+                )
+        if self.settings.save_odf and extracted_text:
+            try:
+                save_odf_file(output_file, include_images=self.settings.odf_include_images)
+            except Exception as error:
+                # A converter bug costs the copy, never the OCR result it is made from.
+                logger.exception("Could not save the ODF copy of %s", output_file)
+                notes.append(
+                    _("The ODF copy (.odt) was not saved: {error}").format(
+                        error=describe_error(error)
+                    )
+                )
+        return notes
+
+    def _result_notes(self) -> dict[str, str]:
+        """What the person should know about each output file, by its path."""
+        notes = self.ocr_processor.get_output_notes()
+        for output, copy_note in self._copy_notes.items():
+            notes[output] = f"{notes[output]}\n{copy_note}" if output in notes else copy_note
+        return notes
 
     def _on_processing_complete(self) -> None:
         """Callback when all files are processed with OCR."""
@@ -387,8 +422,8 @@ class ProcessingController:
             terminal_page.update_terminal_progress(1.0, "100%")
             terminal_page.stop_progress_monitor()
 
-            page_warnings = self.ocr_processor.get_page_warnings()
-            self.settings.page_failures = page_warnings
+            result_notes = self._result_notes()
+            self.settings.result_notes = result_notes
             if outcome.successful_files:
                 self.ui.conclusion_page_manager.update_conclusion_page()
 
@@ -397,28 +432,25 @@ class ProcessingController:
 
             # The dialog opens over the page its outcome leads to, never over
             # the finished progress view.
-            unread_pages = [
-                (os.path.basename(output), reason) for output, reason in page_warnings.items()
-            ]
+            incomplete = [(os.path.basename(output), note) for output, note in result_notes.items()]
             if outcome.action is _BatchCompletionAction.SHOW_RESULTS:
-                if not unread_pages:
-                    self.ui.show_toast(outcome.message)
+                if not incomplete:
                     self._schedule_conclusion_page()
                     return GLib.SOURCE_REMOVE
                 self.nav_manager.navigate_to_conclusion()
                 saved = replace(
                     outcome,
-                    title=_("Some pages have no text"),
-                    message=_("Every file was saved, but the pages below could not be read."),
+                    title=_("Some files are incomplete"),
+                    message=_("Every file was saved, but each one below is missing something."),
                 )
-                self._present_batch_completion(saved, failures=[], unread_pages=unread_pages)
+                self._present_batch_completion(saved, failures=[], incomplete=incomplete)
                 return GLib.SOURCE_REMOVE
 
             if outcome.action is _BatchCompletionAction.REVIEW_PARTIAL:
                 self.nav_manager.navigate_to_conclusion()
             else:
                 self.reset_to_settings()
-            self._present_batch_completion(outcome, self.ocr_processor.get_failures(), unread_pages)
+            self._present_batch_completion(outcome, self.ocr_processor.get_failures(), incomplete)
 
             return GLib.SOURCE_REMOVE
 
@@ -448,10 +480,10 @@ class ProcessingController:
         self,
         outcome: _BatchCompletion,
         failures: list[tuple[str, str]],
-        unread_pages: list[tuple[str, str]],
+        incomplete: list[tuple[str, str]],
     ) -> None:
         """Explain a batch that did not fully succeed: each failed file and its
-        cause, then each saved file whose pages could not be read."""
+        cause, then each saved file that is missing something, and what."""
         dialog = Adw.AlertDialog(heading=outcome.title, body=outcome.message)
         if outcome.action is _BatchCompletionAction.REVIEW_PARTIAL:
             # The failed files are still queued; the results page's Back clears them.
@@ -467,9 +499,9 @@ class ProcessingController:
             ]
 
         details = lines(failures)
-        if failures and unread_pages:
-            details += ["", _("Saved, but some pages could not be read:")]
-        details += lines(unread_pages)
+        if failures and incomplete:
+            details += ["", _("Saved, but incomplete:")]
+        details += lines(incomplete)
         if details:
             dialog.set_extra_child(failure_details("\n".join(details)))
         dialog.present(cast(Gtk.Widget, self.parent))

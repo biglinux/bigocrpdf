@@ -12,7 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk
 
-from bigocrpdf.utils.i18n import _
+from bigocrpdf.utils.i18n import _, describe_error
 from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.pdf_utils import is_regular_file, run_confined
 
@@ -162,7 +162,7 @@ class PageThumbnailExporter:
                     copy_file_atomically(extracted, save_path, overwrite=True)
                 except (OSError, ValueError) as error:
                     logger.error(f"Could not save page image {save_path}: {error}")
-                    return str(error)
+                    return describe_error(error)
                 finally:
                     self._remove_temp_image_dir(tmpdir)
                 return None

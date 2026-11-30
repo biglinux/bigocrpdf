@@ -45,7 +45,7 @@ class DialogsManager:
         )
         self._pdf_options = PDFOptionsController(parent, settings)
 
-    def show_pdf_options_dialog(self, callback: Callable) -> None:
+    def show_pdf_options_dialog(self, callback: Callable[[bool], None]) -> None:
         """Present PDF output settings."""
         self._pdf_options.show_pdf_options_dialog(callback)
 

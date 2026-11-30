@@ -180,7 +180,7 @@ class ConclusionExportMixin(ConclusionPageState):
         state[key] = value
         setattr(self.window.settings, attr, value)
         save_settings()
-        self.window.settings._config.save()
+        self.window.ui.report_settings_saved(self.window.settings._config.save())
 
     def _show_export_file_dialog(
         self,

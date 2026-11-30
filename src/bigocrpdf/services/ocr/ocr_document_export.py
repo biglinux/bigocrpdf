@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from copy import deepcopy
+from dataclasses import dataclass, fields
 from statistics import median
+from typing import Any
 
 from bigocrpdf.services.ocr.config import (
+    DocElement,
     OcrDocument,
     OcrLayoutBlock,
     OcrLine,
@@ -28,7 +31,7 @@ from bigocrpdf.utils.tsv_odf_converter import (
     fix_cross_page_breaks,
     process_page,
 )
-from bigocrpdf.utils.tsv_parser import DocElement, Word
+from bigocrpdf.utils.tsv_parser import Word
 
 _FORM_FIELD_GAP_PX = 120.0
 _SYNTHETIC_WORD_HEIGHT = 12.0
@@ -198,31 +201,21 @@ def _apply_horizontal_alignment(page: OcrPage, elements: list[DocElement]) -> No
             element.text_align = "end"
 
 
+def _block_fields(block: OcrLayoutBlock) -> dict[str, Any]:
+    """The layout block fields of `block`, copied so the two records share no list."""
+    return {item.name: deepcopy(getattr(block, item.name)) for item in fields(OcrLayoutBlock)}
+
+
 def _layout_blocks_from_elements(elements: list[DocElement]) -> list[OcrLayoutBlock]:
     return [
-        OcrLayoutBlock(
-            kind=element.kind,
-            text=element.text,
-            rows=[list(row) for row in element.rows],
-            raw_lines=list(element.raw_lines),
-            indent_chars=element.indent_chars,
-            y_top=element.y_top,
-            reading_order=index,
-        )
+        OcrLayoutBlock(**{**_block_fields(element), "reading_order": index})
         for index, element in enumerate(elements)
     ]
 
 
 def _layout_blocks_to_elements(blocks: list[OcrLayoutBlock]) -> list[DocElement]:
     return [
-        DocElement(
-            kind=block.kind,
-            text=block.text,
-            rows=[list(row) for row in block.rows],
-            raw_lines=list(block.raw_lines),
-            indent_chars=block.indent_chars,
-            y_top=block.y_top,
-        )
+        DocElement(**_block_fields(block))
         for block in sorted(blocks, key=lambda item: (item.reading_order, item.y_top))
     ]
 

@@ -273,3 +273,22 @@ def test_failed_images_are_named(tmp_path: Path) -> None:
     assert (read, texts) == (1, ["Hello"])
     assert stats.failed_pages == {4: "image 1 of 3: truncated; image 3 of 3: decoder broke"}
     assert engine._ocr_image_in_page.call_args_list[1].kwargs["image_of"] == (2, 3)
+
+
+def test_fax_image_keeps_photos_as_extracted(tmp_path: Path) -> None:
+    """Only the CCITT image is decoded; the JPEG stays the file the PDF holds."""
+    from PIL import Image
+
+    source = tmp_path / "mixed.pdf"
+    fax = Image.new("1", (800, 1000), 1)
+    fax.paste(0, (100, 100, 700, 200))
+    photo = Image.new("RGB", (400, 300), (200, 120, 40))
+    photo.save(source, save_all=True, append_images=[fax], resolution=100)
+    images_dir = tmp_path / "images"
+    images_dir.mkdir()
+
+    extracted = MixedContentMixin._extract_images(source, images_dir)
+
+    assert [path.name for path in extracted] == ["img-000.jpg", "img-001.png"]
+    with Image.open(extracted[1]) as page:
+        assert page.size == (800, 1000)

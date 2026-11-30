@@ -1,5 +1,6 @@
 """Tests for config_manager module."""
 
+import errno
 import json
 import os
 import tempfile
@@ -128,6 +129,22 @@ class TestConfigManager:
         with tempfile.TemporaryDirectory() as d:
             cm = self._make_manager(d)
             assert cm.save() is True
+
+    def test_save_error_names_last_failure(self, tmp_path: Path, monkeypatch):
+        cm = ConfigManager(config_path=str(tmp_path / "settings.json"))
+
+        error = OSError(errno.ENOSPC, "No space left on device", cm.config_path)
+
+        def refuse(_config):
+            raise error
+
+        monkeypatch.setattr(cm, "_write_config_file", refuse)
+        assert cm.save() is False
+        assert cm.save_error == f"No space left on device: {cm.config_path}"
+
+        monkeypatch.undo()
+        assert cm.save() is True
+        assert cm.save_error is None
 
     def test_set_overwrites_existing(self):
         with tempfile.TemporaryDirectory() as d:

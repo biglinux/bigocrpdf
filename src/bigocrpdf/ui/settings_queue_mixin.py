@@ -1289,7 +1289,7 @@ class SettingsQueueMixin:
 
     def _show_pdf_options_dialog(self) -> None:
         """Show PDF output options dialog."""
-        self.window.ui.dialogs_manager.show_pdf_options_dialog(lambda _: None)
+        self.window.ui.dialogs_manager.show_pdf_options_dialog(self.window.ui.report_settings_saved)
 
     def cleanup(self) -> None:
         """Release queue-owned asynchronous resources."""

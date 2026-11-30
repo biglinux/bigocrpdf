@@ -450,7 +450,10 @@ class PDFImageExtractor:
     """
 
     # Extensions that OpenCV and PIL cannot read natively
-    _UNSUPPORTED_EXTENSIONS = frozenset({".jb2e", ".jb2g", ".ccitt"})
+    _UNSUPPORTED_EXTENSIONS = frozenset({".jb2e", ".ccitt"})
+    # pdfimages -all writes a CCITT image's decode parameters and a JBIG2
+    # image's globals beside the image, under the same number.
+    _SIDECAR_EXTENSIONS = frozenset({".params", ".jb2g"})
 
     def __init__(
         self,
@@ -784,7 +787,7 @@ class PDFImageExtractor:
 
     def _find_file_for_index(self, output_dir: Path, idx: int) -> Path | None:
         for pattern in (f"obj-{idx:03d}.*", f"obj-{idx:04d}.*"):
-            matches = [path for path in output_dir.glob(pattern) if is_regular_file(path)]
-            if matches:
-                return matches[0]
+            for path in output_dir.glob(pattern):
+                if path.suffix.lower() not in self._SIDECAR_EXTENSIONS and is_regular_file(path):
+                    return path
         return None

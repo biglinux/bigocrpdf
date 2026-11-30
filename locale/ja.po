@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-22 23:13-0300\n"
+"POT-Creation-Date: 2026-11-23 15:26-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team\n"
 "Language-Team: Japanese\n"
@@ -79,10 +79,6 @@ msgstr[0] "コマンドラインから {count} ファイルを追加しました
 msgid "Opened {count} file"
 msgid_plural "Opened {count} files"
 msgstr[0] "{count} ファイルを開きました"
-
-#: src/bigocrpdf/application.py
-msgid "Error opening files"
-msgstr "ファイルを開く際にエラーが発生しました"
 
 #: src/bigocrpdf/application.py src/bigocrpdf/services/settings.py
 #, python-brace-format
@@ -610,6 +606,16 @@ msgid "Processed file {current}/{total}: {filename}"
 msgstr "ファイル {current}/{total} を処理しました: {filename}"
 
 #: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The text copy (.txt) was not saved: {error}"
+msgstr "テキストのコピー (.txt) を保存できませんでした: {error}"
+
+#: src/bigocrpdf/processing_controller.py
+#, python-brace-format
+msgid "The ODF copy (.odt) was not saved: {error}"
+msgstr "ODFのコピー (.odt) を保存できませんでした: {error}"
+
+#: src/bigocrpdf/processing_controller.py
 msgid "OCR processing complete callback triggered"
 msgstr "OCR処理完了コールバックがトリガーされました"
 
@@ -620,12 +626,14 @@ msgstr ""
 "ンセルされた可能性があります。"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Some pages have no text"
-msgstr "テキストのないページがあります"
+msgid "Some files are incomplete"
+msgstr "一部のファイルが不完全です"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Every file was saved, but the pages below could not be read."
-msgstr "すべてのファイルを保存しましたが、以下のページを読み取れませんでした。"
+msgid "Every file was saved, but each one below is missing something."
+msgstr ""
+"すべてのファイルを保存しましたが、以下の各ファイルには不足しているものがあり"
+"ます。"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "Back to Queue"
@@ -637,8 +645,8 @@ msgid "{file}: {reason}"
 msgstr "{file}: {reason}"
 
 #: src/bigocrpdf/processing_controller.py
-msgid "Saved, but some pages could not be read:"
-msgstr "保存しましたが、一部のページを読み取れませんでした:"
+msgid "Saved, but incomplete:"
+msgstr "保存しましたが、不完全です:"
 
 #: src/bigocrpdf/processing_controller.py
 msgid "OCR processing cancelled by user"
@@ -652,11 +660,6 @@ msgstr "OCR処理がキャンセルされました。"
 #, python-brace-format
 msgid "Saved extracted text to: {0}"
 msgstr "抽出したテキストを保存しました: {0}"
-
-#: src/bigocrpdf/services/export_service.py
-#, python-brace-format
-msgid "Failed to save text file: {0}"
-msgstr "テキストファイルの保存に失敗しました: {0}"
 
 #: src/bigocrpdf/services/ocr/backend.py
 #, python-brace-format
@@ -702,7 +705,11 @@ msgid "Converting to PDF/A..."
 msgstr "PDF/Aに変換中..."
 
 #: src/bigocrpdf/services/ocr/backend_pipeline.py
-#: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
+#, python-brace-format
+msgid "Saved as a regular PDF, not PDF/A: {reason}"
+msgstr "PDF/Aではなく通常のPDFとして保存しました: {reason}"
+
+#: src/bigocrpdf/services/ocr/backend_pipeline.py
 msgid "Splitting PDF by size limit..."
 msgstr "サイズ制限によるPDFの分割..."
 
@@ -710,6 +717,14 @@ msgstr "サイズ制限によるPDFの分割..."
 #: src/bigocrpdf/services/screen_capture.py
 msgid "Unsupported or corrupted image file."
 msgstr "対応していない、または破損している画像ファイルです。"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "the text layer could not be added"
+msgstr "テキストレイヤーを追加できませんでした"
+
+#: src/bigocrpdf/services/ocr/pdf_assembly.py
+msgid "no sRGB color profile is installed"
+msgstr "sRGBカラープロファイルがインストールされていません"
 
 #: src/bigocrpdf/services/ocr/pdf_extractor.py
 #: src/bigocrpdf/services/ocr/pipeline_mixed_content.py
@@ -952,16 +967,6 @@ msgid "Adding valid file: {0}"
 msgstr "有効なファイルを追加中: {0}"
 
 #: src/bigocrpdf/services/settings.py
-msgid "Settings saved successfully"
-msgstr "設定が正常に保存されました"
-
-#: src/bigocrpdf/services/settings.py
-#: src/bigocrpdf/ui/settings_reset_controller.py
-#, python-brace-format
-msgid "Error saving settings: {0}"
-msgstr "設定の保存中にエラーが発生しました: {0}"
-
-#: src/bigocrpdf/services/settings.py
 #, python-brace-format
 msgid "Saved {count} selected file"
 msgid_plural "Saved {count} selected files"
@@ -1166,26 +1171,6 @@ msgid "Processing Summary"
 msgstr "処理概要"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Files processed"
-msgstr "処理済みファイル"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Pages processed"
-msgstr "処理済みページ"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Processing time"
-msgstr "処理時間"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output file size"
-msgstr "出力ファイルサイズ"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "File size change"
-msgstr "ファイルサイズの変化"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Files processed:"
 msgstr "処理されたファイル："
 
@@ -1214,10 +1199,6 @@ msgid "Select files for bulk actions"
 msgstr "一括操作のためのファイルを選択してください"
 
 #: src/bigocrpdf/ui/conclusion_page_builder.py
-msgid "Output files"
-msgstr "出力ファイル"
-
-#: src/bigocrpdf/ui/conclusion_page_builder.py
 msgid "Selected: 0"
 msgstr "選択数: 0"
 
@@ -1228,6 +1209,30 @@ msgstr "すべて選択"
 #: src/bigocrpdf/ui/conclusion_page_builder.py src/bigocrpdf/ui/header_bar.py
 msgid "Clear"
 msgstr "クリア"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Files processed"
+msgstr "処理済みファイル"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Pages processed"
+msgstr "処理済みページ"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Processing time"
+msgstr "処理時間"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output file size"
+msgstr "出力ファイルサイズ"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "File size change"
+msgstr "ファイルサイズの変化"
+
+#: src/bigocrpdf/ui/conclusion_page_state.py
+msgid "Output files"
+msgstr "出力ファイル"
 
 #: src/bigocrpdf/ui/conclusion_ui_mixin.py
 #, python-brace-format
@@ -1881,10 +1886,6 @@ msgid "Pages per file:"
 msgstr "ファイルあたりのページ数："
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
-msgid "Split"
-msgstr "分割"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Split by File Size"
 msgstr "ファイルサイズで分割"
 
@@ -1895,6 +1896,10 @@ msgstr "各部分が指定サイズ以内になるように文書を分割しま
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Max size (MB):"
 msgstr "最大サイズ（MB）："
+
+#: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
+msgid "Split"
+msgstr "分割"
 
 #: src/bigocrpdf/ui/pdf_editor/editor_tools_controller.py
 msgid "Select Output Directory"
@@ -2477,10 +2482,6 @@ msgstr "ファイル名にHHMMを追加する"
 msgid "Select Folder for Text Files"
 msgstr "テキストファイルのフォルダーを選択"
 
-#: src/bigocrpdf/ui/pdf_options_controller.py
-msgid "PDF output settings saved"
-msgstr "PDF出力設定が保存されました"
-
 #: src/bigocrpdf/ui/session_recovery_controller.py
 msgid "Resume Previous Session?"
 msgstr "前のセッションを再開しますか？"
@@ -2763,6 +2764,11 @@ msgstr ""
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Reset"
 msgstr "リセット"
+
+#: src/bigocrpdf/ui/settings_reset_controller.py
+#, python-brace-format
+msgid "Error saving settings: {0}"
+msgstr "設定の保存中にエラーが発生しました: {0}"
 
 #: src/bigocrpdf/ui/settings_reset_controller.py
 msgid "Settings restored to defaults"
@@ -3152,8 +3158,18 @@ msgid "Main"
 msgstr "メイン"
 
 #: src/bigocrpdf/ui/window_ui.py
+msgid "Try Again"
+msgstr "再試行"
+
+#: src/bigocrpdf/ui/window_ui.py
 msgid "Results"
 msgstr "結果"
+
+#: src/bigocrpdf/ui/window_ui.py
+#, python-brace-format
+msgid ""
+"Your settings were not saved and will be lost when the app closes: {error}"
+msgstr "設定を保存できませんでした。アプリを閉じると失われます: {error}"
 
 #: src/bigocrpdf/utils/temp_manager.py
 #, python-brace-format

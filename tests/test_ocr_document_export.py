@@ -14,6 +14,7 @@ import pytest
 
 from bigocrpdf.cli import _cmd_export_odf, _cmd_export_txt
 from bigocrpdf.services.ocr.config import (
+    DocElement,
     OcrDocument,
     OcrLayoutBlock,
     OcrLine,
@@ -43,7 +44,7 @@ from bigocrpdf.utils.tsv_odf_converter import (
     create_text,
     fix_cross_page_breaks,
 )
-from bigocrpdf.utils.tsv_parser import DocElement, Word
+from bigocrpdf.utils.tsv_parser import Word
 
 
 def _box(left: float, top: float, width: float, height: float = 10.0) -> list[list[float]]:

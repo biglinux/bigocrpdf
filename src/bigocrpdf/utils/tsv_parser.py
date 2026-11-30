@@ -8,7 +8,7 @@ import csv
 import io
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from bigocrpdf.utils.pdf_utils import run_confined
 
@@ -53,18 +53,6 @@ class TextLine:
                 parts.append(" ")
             parts.append(self.words[i].text)
         return "".join(parts)
-
-
-@dataclass
-class DocElement:
-    kind: str
-    text: str = ""
-    rows: list[list[str]] = field(default_factory=list)
-    # TXT-only metadata (ignored by ODF generation)
-    raw_lines: list[str] = field(default_factory=list)
-    indent_chars: int = 0
-    y_top: float = 0.0  # Top-down Y position (matches pdftotext TSV coordinates)
-    text_align: str = ""  # Geometry-derived ODT alignment: center or end.
 
 
 FOOTER_REGION_Y = 780.0

@@ -139,9 +139,7 @@ class BackendTextLayerMixin(OCRJobHost):
                 logger.exception("Error formatting text")
                 stats.full_text += " ".join(r.text for r in ocr_results) + "\n\n"
 
-            # Collect structured OCR data (pixel coords + pixel dimensions
-            # so that percentage calculations and height→point conversions
-            # are each applied exactly once)
+            # Pixel coordinates and the image size, so the percentages are taken once.
             stats.ocr_boxes.extend(
                 self._text_formatting.collect_boxes(
                     ocr_results,
