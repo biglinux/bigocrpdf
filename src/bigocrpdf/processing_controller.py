@@ -17,6 +17,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk
 
 from bigocrpdf.services.export_service import save_odf_file, save_text_file
+from bigocrpdf.services.ocr.config import OutputNote
 from bigocrpdf.services.processor import OcrProcessor
 from bigocrpdf.ui.widgets import failure_details
 from bigocrpdf.utils.comparison import compare_pdfs
@@ -137,7 +138,7 @@ class ProcessingController:
         self.conclusion_timer_id: int | None = None
         self._closed = False
         # The TXT and ODF copies of each output that could not be written, and why.
-        self._copy_notes: dict[str, str] = {}
+        self._copy_notes: dict[str, list[OutputNote]] = {}
 
     def _validate_ocr_settings(self) -> bool:
         """Validate OCR settings before processing.
@@ -223,6 +224,10 @@ class ProcessingController:
 
         if self.ocr_processor.has_active_worker():
             self.ui.show_toast(_("Failed to start OCR processing"))
+            return False
+
+        if self.ui.dialogs_manager.is_converting:
+            self.ui.show_toast(_("OCR can start once the images are PDFs"))
             return False
 
         self._get_settings_from_ui()
@@ -345,7 +350,7 @@ class ProcessingController:
 
             self.settings.extracted_text[output_file] = text
             for part, notes in copy_notes.items():
-                self._copy_notes[part] = "\n".join(notes)
+                self._copy_notes[part] = [OutputNote(note, missing=True) for note in notes]
             self.settings.comparison_results.append(comparison)
             logger.debug(
                 "Comparison: %sMB -> %sMB (%+.1f%%)",
@@ -396,11 +401,11 @@ class ProcessingController:
                 )
         return notes
 
-    def _result_notes(self) -> dict[str, str]:
+    def _result_notes(self) -> dict[str, list[OutputNote]]:
         """What the person should know about each output file, by its path."""
         notes = self.ocr_processor.get_output_notes()
-        for output, copy_note in self._copy_notes.items():
-            notes[output] = f"{notes[output]}\n{copy_note}" if output in notes else copy_note
+        for output, copy_notes in self._copy_notes.items():
+            notes[output] = notes.get(output, []) + copy_notes
         return notes
 
     def _on_processing_complete(self) -> None:
@@ -439,7 +444,11 @@ class ProcessingController:
 
             # The dialog opens over the page its outcome leads to, never over
             # the finished progress view.
-            incomplete = [(os.path.basename(output), note) for output, note in result_notes.items()]
+            incomplete = [
+                (os.path.basename(output), "\n".join(missing))
+                for output, notes in result_notes.items()
+                if (missing := [note.text for note in notes if note.missing])
+            ]
             if outcome.action is _BatchCompletionAction.SHOW_RESULTS:
                 if not incomplete:
                     self._schedule_conclusion_page()

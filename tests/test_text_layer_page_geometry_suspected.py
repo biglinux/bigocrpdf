@@ -6,7 +6,7 @@ happen, or that it does:
 * **MediaBox origin**: nothing subtracts a non-zero origin, yet the layer is
   not offset after merging into the original page. Both the layer and the
   original are drawn in the same content-stream space, so the origin cancels.
-  ``TestMediaBoxOrigin`` checks it through the real ``overlay_text_on_original``
+  ``TestMediaBoxOrigin`` checks it through the real ``merge_text_layer``
   with positive and negative origins.
 
 * **/UserUnit**: it scales the physical interpretation of user space; it does
@@ -33,8 +33,9 @@ from bigocrpdf.services.ocr.backend_text_layer import BackendTextLayerMixin
 from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _processed_page_dimensions,
 )
+from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.page_worker import page_is_standalone
-from bigocrpdf.services.ocr.pdf_assembly import overlay_text_on_original
+from bigocrpdf.services.ocr.pdf_assembly import PageAction, PagePlan, merge_text_layer
 from tests.positional_oracle import (
     by_token,
     extract_words,
@@ -69,7 +70,7 @@ def _merged_displacement(tmp_path: Path, **page_attrs) -> tuple[float, float]:
         truth_to_metric_quads(layer, PAGE, IMAGE), IMAGE, PAGE, tmp_path / "layer.pdf"
     )
     merged = tmp_path / "merged.pdf"
-    overlay_text_on_original(original, text_layer, merged)
+    merge_text_layer(original, text_layer, merged, [PagePlan(PageAction.OVERLAY)])
 
     words = by_token(extract_words(merged))
     assert "L00AAA" in words, "the OCR layer did not survive the merge"
@@ -197,7 +198,7 @@ class TestStandaloneIsForcedByGeometry:
             "original_pdf_rotation": pdf_rotation,
         }
 
-        assert page_is_standalone(result, "original", force_overlay=False) is True
+        assert page_is_standalone(result, OCRConfig(), force_overlay=False) is True
 
 
 class TestForceOverlayWithGeometry:
@@ -211,14 +212,19 @@ class TestForceOverlayWithGeometry:
     """
 
     def test_force_overlay_keeps_a_corrected_page_standalone(self):
-        assert page_is_standalone(_corrected_page(), "original", force_overlay=True) is True
+        assert page_is_standalone(_corrected_page(), OCRConfig(), force_overlay=True) is True
 
     @pytest.mark.parametrize("export_format", ["original", "jpeg"])
     def test_force_overlay_applies_to_an_uncorrected_page(self, export_format):
         """The original purpose survives: preserve the untouched composite."""
         result = _corrected_page() | {"geometry_applied": False, "orientation_angle": 90}
 
-        assert page_is_standalone(result, export_format, force_overlay=True) is False
+        assert (
+            page_is_standalone(
+                result, OCRConfig(image_export_format=export_format), force_overlay=True
+            )
+            is False
+        )
 
 
 def _corrected_page() -> dict:

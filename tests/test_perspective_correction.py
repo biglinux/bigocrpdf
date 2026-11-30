@@ -140,8 +140,11 @@ def test_validate_correction_rejects_validation_errors():
     assert PerspectiveCorrector._validate_correction(original, invalid, "test") is False
 
 
-def _skewed_form(*, text_outside_frame: bool, background: int = 255, frame: bool = True):
-    """A slightly rotated page: text in a printed frame, optionally a header outside it."""
+def _skewed_form(
+    *, text_outside_frame: bool, background: int = 255, frame: bool = True, page_number=False
+):
+    """A slightly rotated page: text in a printed frame, optionally a header and
+    footer or a page number alone outside it."""
     height, width = 1754, 1240
     page = np.full((height, width, 3), 255, dtype=np.uint8)
     x0, y0 = width // 12, height // 12
@@ -152,6 +155,8 @@ def _skewed_form(*, text_outside_frame: bool, background: int = 255, frame: bool
     if text_outside_frame:
         cv2.putText(page, "HEADER OUTSIDE THE FRAME", (x0, y0 - 30), 0, 1.2, (0, 0, 0), 3)
         cv2.putText(page, "footer page 1", (x0, height - y0 + 60), 0, 1, (0, 0, 0), 2)
+    if page_number:
+        cv2.putText(page, "7", (width // 2, height - y0 + 50), 0, 1, (0, 0, 0), 2)
     if background != 255:
         canvas = np.full_like(page, background)
         small = cv2.resize(page, (width * 9 // 10, height * 9 // 10))
@@ -164,6 +169,17 @@ def _skewed_form(*, text_outside_frame: bool, background: int = 255, frame: bool
 
 def test_contour_correction_keeps_text_outside_a_printed_frame():
     image = _skewed_form(text_outside_frame=True)
+    corrector = PerspectiveCorrector(skip_skew=True)
+
+    result = corrector(image)
+
+    assert corrector.last_method != "contour_four_point"
+    assert result.shape == image.shape
+
+
+def test_contour_correction_keeps_a_page_number_outside_a_printed_frame():
+    """One digit is far below any share of the outside area, and still text."""
+    image = _skewed_form(text_outside_frame=False, page_number=True)
     corrector = PerspectiveCorrector(skip_skew=True)
 
     result = corrector(image)

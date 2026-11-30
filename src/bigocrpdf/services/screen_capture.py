@@ -12,7 +12,6 @@ import subprocess
 import tempfile
 import threading
 import time
-import warnings
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -20,7 +19,6 @@ from urllib.parse import unquote, urlparse
 
 import numpy as np
 from gi.repository import Gio, GLib
-from PIL import Image, ImageOps, UnidentifiedImageError
 
 from bigocrpdf.services.ocr import ppocr_native
 from bigocrpdf.services.ocr.config import (
@@ -32,13 +30,13 @@ from bigocrpdf.services.ocr.text_formatting_controller import (
     TextFormattingController,
 )
 from bigocrpdf.utils.i18n import _
-from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import (
-    is_jpeg,
-    open_jpeg_within,
-    rgb_image,
-    safe_image_formats,
+from bigocrpdf.utils.image_pages import (
+    IMAGE_FILE_EXTENSIONS,
+    ImageFile,
+    ImageTooLargeError,
+    UnreadableImageError,
 )
+from bigocrpdf.utils.logger import logger
 from bigocrpdf.utils.temp_manager import mkstemp as tm_mkstemp
 from bigocrpdf.utils.temp_manager import remove_file as tm_remove
 
@@ -222,19 +220,9 @@ MAX_IMAGE_FILE_BYTES = 192 * 1024 * 1024
 DIRECT_IMAGE_HARD_MAX_MEGAPIXELS = 24.0
 
 
-def _image_ocr_formats() -> tuple[str, ...]:
-    """The page-image allowlist without JPEG 2000, which image OCR does not accept."""
-    return tuple(name for name in safe_image_formats() if name != "JPEG2000")
-
-
 def get_supported_image_extensions() -> frozenset[str]:
-    """Return extensions backed by the safe runtime decoder allowlist."""
-    formats = frozenset(_image_ocr_formats())
-    return frozenset(
-        extension
-        for extension, image_format in Image.registered_extensions().items()
-        if image_format in formats
-    )
+    """The extensions of the image files image OCR reads."""
+    return frozenset(IMAGE_FILE_EXTENSIONS)
 
 
 @dataclass(frozen=True)
@@ -1114,10 +1102,6 @@ class ScreenCaptureService:
                 )
                 image_snapshot.seek(0)
 
-                safe_formats = _image_ocr_formats()
-                if not safe_formats:
-                    raise ImageInputError(_("No supported image decoder is available."))
-
                 max_megapixels = float(config.max_image_megapixels)
                 if not math.isfinite(max_megapixels) or max_megapixels <= 0:
                     max_megapixels = DEFAULT_MAX_IMAGE_MEGAPIXELS
@@ -1126,58 +1110,9 @@ class ScreenCaptureService:
                     DIRECT_IMAGE_HARD_MAX_MEGAPIXELS,
                 )
                 max_pixels = int(max_megapixels * 1_000_000)
-                # A camera JPEG over the limit decodes at a reduced scale.
-                snapshot_is_jpeg = is_jpeg(image_snapshot)
-
-                def open_snapshot() -> Image.Image:
-                    if not snapshot_is_jpeg:
-                        return Image.open(image_snapshot, formats=safe_formats)
-                    try:
-                        return open_jpeg_within(image_snapshot, max_pixels, max_pixels)[0]
-                    except ValueError as e:
-                        raise ImageInputError(
-                            _("Image dimensions exceed the configured safety limit.")
-                        ) from e
-
-                with warnings.catch_warnings():
-                    warnings.simplefilter("error", Image.DecompressionBombWarning)
-                    try:
-                        with open_snapshot() as probe:
-                            ScreenCaptureService._validate_image_header(
-                                probe,
-                                max_pixels,
-                                safe_formats,
-                            )
-                            probe.verify()
-
-                        request.raise_if_cancelled()
-                        image_snapshot.seek(0)
-
-                        with open_snapshot() as source:
-                            ScreenCaptureService._validate_image_header(
-                                source,
-                                max_pixels,
-                                safe_formats,
-                            )
-                            request.raise_if_cancelled()
-                            oriented = ImageOps.exif_transpose(source)
-                            try:
-                                pixels = ScreenCaptureService._image_to_rgb_array(
-                                    oriented,
-                                )
-                            finally:
-                                oriented.close()
-                    except (
-                        Image.DecompressionBombError,
-                        Image.DecompressionBombWarning,
-                        UnidentifiedImageError,
-                        OSError,
-                        SyntaxError,
-                        ValueError,
-                    ) as e:
-                        if isinstance(e, ImageInputError):
-                            raise
-                        raise ImageInputError(_("Unsupported or corrupted image file.")) from e
+                pixels = ScreenCaptureService._decode_snapshot(
+                    image_snapshot, image_path, max_pixels, request
+                )
 
         except ImageInputError:
             raise
@@ -1249,35 +1184,26 @@ class ScreenCaptureService:
         request.raise_if_cancelled()
 
     @staticmethod
-    def _image_to_rgb_array(image: Image.Image) -> np.ndarray:
-        """Return owned 8-bit RGB pixels of the image as a page shows it."""
-        rgb = rgb_image(image)
+    def _decode_snapshot(
+        snapshot, image_path: str, max_pixels: int, request: ImageOcrRequest
+    ) -> np.ndarray:
+        """The 8-bit RGB pixels of the one page the snapshot of ``image_path``
+        holds, whose extension names its format; a JPEG over ``max_pixels``
+        decodes reduced, any other image over it is refused."""
         try:
-            return np.array(rgb, dtype=np.uint8)
-        finally:
-            if rgb is not image:
-                rgb.close()
-
-    @staticmethod
-    def _validate_image_header(
-        image: Image.Image,
-        max_pixels: int,
-        safe_formats: tuple[str, ...],
-    ) -> None:
-        """Validate image metadata before allocating its pixel buffer."""
-        if image.format not in safe_formats:
-            raise ImageInputError(_("Unsupported image format."))
-        width, height = image.size
-        if width <= 0 or height <= 0:
-            raise ImageInputError(_("Unsupported or corrupted image file."))
-        if width * height > max_pixels:
-            raise ImageInputError(_("Image dimensions exceed the configured safety limit."))
-        try:
-            image.seek(1)
-        except EOFError:
-            image.seek(0)
-        else:
-            raise ImageInputError(_("Animated or multi-page images are not supported."))
+            with ImageFile(f"/proc/self/fd/{snapshot.fileno()}", name=image_path) as image:
+                if image.page_count() > 1:
+                    raise ImageInputError(_("Animated or multi-page images are not supported."))
+                request.raise_if_cancelled()
+                with image.page(0, max_pixels) as page:
+                    if page.mode == "RGB":
+                        return np.array(page, dtype=np.uint8)
+                    with page.convert("RGB") as rgb:
+                        return np.array(rgb, dtype=np.uint8)
+        except ImageTooLargeError as e:
+            raise ImageInputError(_("Image dimensions exceed the configured safety limit.")) from e
+        except UnreadableImageError as e:
+            raise ImageInputError(_("Unsupported or corrupted image file.")) from e
 
     @staticmethod
     def _ensure_unchanged_file(initial_stat: os.stat_result, current_stat: os.stat_result) -> None:

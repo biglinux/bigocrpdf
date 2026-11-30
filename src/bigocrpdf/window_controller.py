@@ -70,6 +70,7 @@ class WindowController:
             settings,
             ui.settings_page_manager.sync_ui_to_settings,
             ui.show_toast,
+            ui.report_settings_saved,
         )
 
     def setup_window_actions(self) -> None:
@@ -232,12 +233,11 @@ class WindowController:
             return
 
         def on_queued(queued: int) -> None:
-            remove_file(tmp_path)
             if queued:
                 self.ui.update_file_info()
                 self.ui.show_toast(_("Image from clipboard added"))
 
-        self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]], on_queued)
+        self.ui.dialogs_manager.queue_images_as_pdfs([[tmp_path]], on_queued, remove_sources=True)
 
     def setup_global_drag_drop(self) -> None:
         """Set up global drag and drop for the entire window."""

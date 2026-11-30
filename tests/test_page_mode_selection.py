@@ -14,7 +14,7 @@ from unittest.mock import Mock
 import pytest
 
 from bigocrpdf.services.ocr.backend_text_layer import BackendTextLayerMixin
-from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
 from bigocrpdf.services.ocr.page_worker import page_is_standalone
 from bigocrpdf.services.ocr.pdf_extractor import Extraction
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import ChunkedOCRMixin
@@ -27,8 +27,11 @@ class _ModeBackend(BackendTextLayerMixin):
         self.config = SimpleNamespace(image_export_format="original")
 
 
-def determine_mode(result: dict, proc_w: int, proc_h: int, export_format: str = "original") -> bool:
-    return page_is_standalone(result | {"proc_w": proc_w, "proc_h": proc_h}, export_format, False)
+def determine_mode(
+    result: dict, proc_w: int, proc_h: int, export_format: str = "original", vintage=False
+) -> bool:
+    config = OCRConfig(image_export_format=export_format, enable_vintage_look=vintage)
+    return page_is_standalone(result | {"proc_w": proc_w, "proc_h": proc_h}, config, False)
 
 
 def _page(**overrides) -> dict:
@@ -103,6 +106,10 @@ class TestExportFormat:
     def test_the_default_formats_do_not_replace_the_image(self, export_format):
         assert determine_mode(_page(), 2814, 3864, export_format=export_format) is False
 
+    def test_the_vintage_look_replaces_the_image(self):
+        """The look is drawn on the processed image; the original would hide it."""
+        assert determine_mode(_page(), 2814, 3864, vintage=True) is True
+
 
 class TestDiagnosticLogging:
     def test_the_geometry_change_line_is_logged_only_when_it_changed(self, caplog):
@@ -158,7 +165,7 @@ def test_oversized_page_keeps_its_image(export_format: str, keeps_original: bool
 def test_page_render_text_spans_the_page(tmp_path, page_rendered: bool, expected_rect):
     """OCR of a page render is measured on the whole page, not on its image."""
     backend = _ModeBackend()
-    backend._render_ocr_to_page = Mock(return_value=0.0)
+    backend._render_ocr_to_page = Mock(return_value=(0.0, 0))
     out = tmp_path / "page.png"
     out.write_bytes(b"")
     result = {

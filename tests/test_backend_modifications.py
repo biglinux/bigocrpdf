@@ -9,6 +9,7 @@ import pytest
 
 from bigocrpdf.services.ocr.backend import OCRConfig, ProfessionalPDFOCR, failed_pages_message
 from bigocrpdf.services.ocr.config import ProcessingStats
+from bigocrpdf.services.ocr.pdf_assembly import KEEP_PAGE, PageAction, PagePlan, merge_text_layer
 from bigocrpdf.services.ocr.pdf_extractor import Extraction
 
 
@@ -38,7 +39,7 @@ class TestBackendModifications(unittest.TestCase):
         self.backend.extractor = MagicMock()
         self.backend._finalize_output = MagicMock()
         self.backend._calculate_final_stats = MagicMock()
-        self.backend._process_page_result = MagicMock(return_value=(0.95, False))
+        self.backend._process_page_result = MagicMock(return_value=(0.95, KEEP_PAGE))
         worker = MagicMock(threads=4)
         worker.wait_ready.return_value = 3
         worker.gpu_fallback = {}
@@ -90,7 +91,9 @@ class TestBackendModifications(unittest.TestCase):
             patch(
                 "bigocrpdf.services.ocr.backend_pipeline.apply_final_rotation_to_pdf",
             ) as mock_apply_final,
-            patch("bigocrpdf.services.ocr.backend_pipeline.overlay_text_on_original") as overlay,
+            patch(
+                "bigocrpdf.services.ocr.backend_pipeline.merge_text_layer", return_value={}
+            ) as merge,
         ):
             self.backend._process_image_only_pdf(input_pdf, output_pdf)
 
@@ -116,8 +119,8 @@ class TestBackendModifications(unittest.TestCase):
             item = next(w for w in all_work_items if w["page_num"] == page_num)
             self.assertIsNotNone(item["img_path"])
 
-        # Verify overlay was used (no standalone pages in mock)
-        overlay.assert_called_once()
+        merge.assert_called_once()
+        assert merge.call_args.args[3] == [KEEP_PAGE] * 4
 
         # Verify apply_final_rotation_to_pdf was called
         mock_apply_final.assert_called_once()
@@ -280,23 +283,28 @@ def _merged_pdf(path: Path, pages: list[dict[str, pikepdf.Stream]]) -> None:
 
 
 def _post_process(
-    tmp_path: Path, config: OCRConfig, standalone: list[bool], encodings: dict[int, str]
+    tmp_path: Path, config: OCRConfig, redrawn: list[bool], encodings: dict[int, str]
 ) -> Path:
     """Run the post-processing phase over the merged PDF already at merged.pdf."""
     from bigocrpdf.services.ocr.rotation import PageRotation, apply_editor_modifications
 
     backend: Any = ProfessionalPDFOCR(config)
-    backend._page_standalone_flags = standalone
+    backend._page_plans = [
+        PagePlan(PageAction.REDRAW) if page_redrawn else PagePlan(PageAction.OVERLAY)
+        for page_redrawn in redrawn
+    ]
     backend._page_original_encodings = encodings
-    backend._merge_text_layer_pdf = MagicMock(return_value={})
     backend._finalize_output = MagicMock(return_value=[])
     rotations = apply_editor_modifications(
-        [PageRotation(page_number=number) for number in range(1, len(standalone) + 1)],
+        [PageRotation(page_number=number) for number in range(1, len(redrawn) + 1)],
         config.page_modifications,
     )
     merged = tmp_path / "merged.pdf"
     ctx = {"page_rotations": rotations, "native_text_pages": set()}
-    with patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False):
+    with (
+        patch("bigocrpdf.services.ocr.bilevel_optimizer.jbig2enc_available", return_value=False),
+        patch("bigocrpdf.services.ocr.backend_pipeline.merge_text_layer", return_value={}),
+    ):
         backend._post_process_pdf(
             tmp_path / "in.pdf",
             tmp_path / "out.pdf",
@@ -391,19 +399,16 @@ def _page_text(path: Path, page: int) -> str:
     return result.stdout
 
 
-@pytest.mark.parametrize("image_format", ["original", "jpeg"])
-def test_page_left_blank_keeps_original(tmp_path: Path, image_format: str) -> None:
-    """A page the text layer leaves blank (typed, failed) comes from the original."""
+def test_kept_page_comes_from_original(tmp_path: Path) -> None:
+    """A page planned to stay (typed, failed) comes from the original beside a redrawn one."""
     original = tmp_path / "in.pdf"
     layer = tmp_path / "text.pdf"
     _typed_pdf(original, ["SCANWORD", "NATIVEWORD"])
     _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}, {}])
-    config = OCRConfig()
-    config.image_export_format = image_format
     merged = tmp_path / "merged.pdf"
 
-    unmerged = ProfessionalPDFOCR(config)._merge_text_layer_pdf(
-        original, layer, merged, [True, False]
+    unmerged = merge_text_layer(
+        original, layer, merged, [PagePlan(PageAction.REDRAW, pikepdf.Matrix()), KEEP_PAGE]
     )
 
     assert unmerged == {}
@@ -443,6 +448,7 @@ def _add_large_pages(pdf: pikepdf.Pdf) -> None:
             ColorSpace=pikepdf.Name.DeviceGray,
         )
         page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=noise))
+        page.Contents = pdf.make_stream(b"/Im0 Do")
 
 
 def test_split_pdfa_parts_stay_pdfa(tmp_path: Path) -> None:
@@ -507,18 +513,20 @@ def test_split_parts_keep_document_settings(tmp_path: Path) -> None:
             assert "/PageLabels" not in result.Root
 
 
-@pytest.mark.parametrize(("rotate", "keeps_link"), [(0, True), (90, False)])
+@pytest.mark.parametrize(
+    ("annotation_map", "keeps_link"), [(pikepdf.Matrix(), True), (None, False)]
+)
 def test_standalone_page_keeps_document_references(
-    tmp_path: Path, rotate: int, keeps_link: bool
+    tmp_path: Path, annotation_map: pikepdf.Matrix | None, keeps_link: bool
 ) -> None:
     """A page redrawn from its processed image stays the page bookmarks point at.
 
-    Its links stay where the redrawn page keeps their frame; the old drawing goes.
+    Its links follow the plan's map, or go without one; the old drawing goes.
     """
     original = tmp_path / "in.pdf"
     with pikepdf.Pdf.new() as pdf:
         page = pdf.add_blank_page(page_size=(200, 200))
-        page.Rotate = rotate
+        page.Rotate = 90
         page.Contents = pdf.make_stream(b"% ORIGINALDRAWING")
         link = pikepdf.Dictionary(
             Type=pikepdf.Name.Annot,
@@ -535,8 +543,8 @@ def test_standalone_page_keeps_document_references(
     _merged_pdf(layer, [{"Page": lambda pdf: _jpeg(pdf, True)}])
     merged = tmp_path / "merged.pdf"
 
-    unmerged = ProfessionalPDFOCR(OCRConfig())._merge_text_layer_pdf(
-        original, layer, merged, [True]
+    unmerged = merge_text_layer(
+        original, layer, merged, [PagePlan(PageAction.REDRAW, annotation_map)]
     )
 
     assert unmerged == {}
@@ -553,3 +561,38 @@ def test_standalone_page_keeps_document_references(
             if isinstance(obj, pikepdf.Stream) and obj.get("/Subtype") != pikepdf.Name.Image
         ]
         assert not any(b"ORIGINALDRAWING" in drawing.read_bytes() for drawing in drawings)
+
+
+def test_size_split_parts_stay_within_the_limit(tmp_path: Path) -> None:
+    """Pages sharing one resource dictionary take only their own image into a part."""
+    import os
+
+    merged = tmp_path / "merged.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        images = {
+            f"/Im{index}": pdf.make_stream(
+                os.urandom(600 * 1024),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            for index in range(3)
+        }
+        resources = pdf.make_indirect(pikepdf.Dictionary(XObject=pikepdf.Dictionary(images)))
+        for index in range(3):
+            page = pdf.add_blank_page(page_size=(200, 200))
+            page.obj.Resources = resources
+            page.Contents = pdf.make_stream(f"/Im{index} Do".encode())
+        pdf.save(merged)
+    config = OCRConfig()
+    config.max_file_size_mb = 1
+
+    parts = ProfessionalPDFOCR(config)._finalize_output(
+        merged, tmp_path / "out.pdf", ProcessingStats(), None
+    )
+
+    assert len(parts) == 3
+    assert all(part.stat().st_size < 1024 * 1024 for part in parts)

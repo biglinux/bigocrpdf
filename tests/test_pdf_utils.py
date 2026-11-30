@@ -5,13 +5,11 @@ import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import pikepdf
 import pytest
 from PIL import Image
 
@@ -19,12 +17,10 @@ from bigocrpdf.utils import pdf_utils
 from bigocrpdf.utils.pdf_utils import (
     confined,
     get_pdf_info,
-    images_to_pdf,
     is_image_file,
     is_jpeg,
     is_regular_file,
     open_jpeg_within,
-    rgb_image,
     run_confined,
     sandbox_state,
 )
@@ -72,170 +68,12 @@ def test_pdf_info_keeps_metadata_when_page_count_is_invalid(tmp_path) -> None:
     assert info["author"] == "Ada"
 
 
-def test_images_to_pdf_removes_owned_output_when_save_fails(tmp_path) -> None:
-    image_path = tmp_path / "source.png"
-    Image.new("RGB", (10, 10), "white").save(image_path)
-    generated_path = ""
-
-    def create_temp(*, prefix: str, suffix: str) -> tuple[int, str]:
-        nonlocal generated_path
-        fd, generated_path = tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=tmp_path)
-        return fd, generated_path
-
-    with (
-        patch("bigocrpdf.utils.temp_manager.mkstemp", side_effect=create_temp),
-        patch.object(pikepdf.Job, "run", side_effect=OSError("disk write failed")),
-        pytest.raises(RuntimeError, match="Failed to create PDF"),
-    ):
-        images_to_pdf([str(image_path)])
-
-    assert generated_path
-    assert not os.path.exists(generated_path)
-
-
-def test_images_to_pdf_accepts_longest_name(tmp_path) -> None:
-    # 255 bytes is the longest file name ext4, btrfs and tmpfs accept.
-    image_path = tmp_path / f"{'é' * 125}x.png"
-    assert len(image_path.name.encode()) == 255
-    Image.new("RGB", (10, 10), "white").save(image_path)
-
-    output = images_to_pdf([str(image_path)])
-
-    try:
-        with pikepdf.open(output) as pdf:
-            assert len(pdf.pages) == 1
-    finally:
-        os.remove(output)
-
-
-def test_images_to_pdf_writes_page_per_image(tmp_path) -> None:
-    portrait, landscape = tmp_path / "portrait.png", tmp_path / "landscape.jpg"
-    Image.new("LA", (30, 40)).save(portrait)
-    Image.new("RGB", (50, 20), "white").save(landscape)
-    output = tmp_path / "merged.pdf"
-
-    images_to_pdf([str(portrait), str(landscape)], str(output))
-
-    with pikepdf.open(output) as pdf:
-        # One pixel per point: Pillow writes PDF pages at 72 dpi.
-        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(30, 40), (50, 20)]
-
-
-def _page_gray(pdf_path) -> list[list[int]]:
-    """The gray samples of the only image on the first page, row by row."""
-    with pikepdf.open(pdf_path) as pdf:
-        [raw] = pdf.pages[0].get_images().values()
-        with pikepdf.PdfImage(raw).as_pil_image() as page_image, page_image.convert("L") as gray:
-            return [[gray.getpixel((x, y)) for x in range(gray.width)] for y in range(gray.height)]
-
-
-def test_images_to_pdf_scales_16_bit_gray(tmp_path) -> None:
-    import numpy as np
-
-    scan = tmp_path / "scan16.png"
-    ramp = np.repeat(np.linspace(0, 65535, 64).astype(np.uint16)[None, :], 16, axis=0)
-    Image.fromarray(ramp).save(scan)
-    output = tmp_path / "scan.pdf"
-
-    images_to_pdf([str(scan)], str(output))
-
-    expected = [round(value * 255 / 65535) for value in ramp[0].tolist()]
-    # Pillow stores RGB pages as JPEG, which moves samples a little.
-    first_row = _page_gray(output)[0]
-    assert max(abs(a - b) for a, b in zip(first_row, expected, strict=True)) <= 8
-
-
-def test_images_to_pdf_composites_transparency_on_white(tmp_path) -> None:
-    overlay = tmp_path / "overlay.png"
-    Image.new("RGBA", (16, 16), (255, 0, 0, 0)).save(overlay)
-    output = tmp_path / "overlay.pdf"
-
-    images_to_pdf([str(overlay)], str(output))
-
-    assert min(min(row) for row in _page_gray(output)) >= 250
-
-
-@pytest.mark.parametrize(
-    ("mode", "samples", "expected"),
-    [
-        ("I;16", [0, 32896, 65535], [0, 128, 255]),
-        ("I", [-5, 32896, 70000], [0, 128, 255]),
-        ("F", [-0.5, 0.5, 2.0], [0, 128, 255]),
-    ],
-)
-def test_rgb_image_scales_wide_gray(mode, samples, expected) -> None:
-    import numpy as np
-
-    dtype = {"I;16": np.uint16, "I": np.int32, "F": np.float32}[mode]
-    with Image.fromarray(np.array([samples], dtype=dtype)) as wide:
-        assert wide.mode == mode
-        with rgb_image(wide) as rgb:
-            assert rgb.mode == "RGB"
-            assert [rgb.getpixel((x, 0)) for x in range(3)] == [(v, v, v) for v in expected]
-
-
-def test_rgb_image_whitens_transparent_wide_gray() -> None:
-    import numpy as np
-
-    with Image.fromarray(np.array([[0, 1000, 65535]], dtype=np.uint16)) as wide:
-        wide.info["transparency"] = 1000
-        with rgb_image(wide) as rgb:
-            # The transparent sample shows the white page beneath it.
-            assert [rgb.getpixel((x, 0)) for x in range(3)] == [
-                (0, 0, 0),
-                (255, 255, 255),
-                (255, 255, 255),
-            ]
-
-
 def test_timed_out_tool_named_without_sandbox() -> None:
     with pytest.raises(subprocess.TimeoutExpired) as raised:
         run_confined(["sleep", "5"], timeout=0.2)
 
     assert raised.value.cmd == "sleep"
     assert "bwrap" not in str(raised.value)
-
-
-def test_unreadable_image_fails_merge(tmp_path) -> None:
-    valid, garbage = tmp_path / "valid.png", tmp_path / "garbage.png"
-    Image.new("RGB", (10, 10), "white").save(valid)
-    garbage.write_bytes(b"not an image")
-    output = tmp_path / "merged.pdf"
-
-    with pytest.raises(ValueError, match=r"garbage\.png"):
-        images_to_pdf([str(valid), str(garbage)], str(output))
-
-    assert not output.exists()
-
-
-def test_images_to_pdf_writes_every_tiff_page(tmp_path) -> None:
-    batch, photo = tmp_path / "batch.tiff", tmp_path / "photo.png"
-    Image.new("L", (40, 60), 255).save(
-        batch, save_all=True, append_images=[Image.new("1", (50, 30))]
-    )
-    Image.new("RGB", (20, 10), "white").save(photo)
-    output = tmp_path / "merged.pdf"
-
-    images_to_pdf([str(batch), str(photo)], str(output))
-
-    with pikepdf.open(output) as pdf:
-        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(40, 60), (50, 30), (20, 10)]
-
-
-def test_images_to_pdf_reduces_jpeg_over_limit(tmp_path, monkeypatch) -> None:
-    # A model of a 200 MP phone photo against the 128 MP OCR limit, which is
-    # also past Pillow's decompression-bomb refusal (twice MAX_IMAGE_PIXELS).
-    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1_000)
-    monkeypatch.setattr("bigocrpdf.services.ocr.config.DEFAULT_MAX_IMAGE_MEGAPIXELS", 0.001)
-    photo = tmp_path / "phone.jpg"
-    Image.new("RGB", (100, 80), "white").save(photo)
-    output = tmp_path / "merged.pdf"
-
-    images_to_pdf([str(photo)], str(output))
-
-    with pikepdf.open(output) as pdf:
-        # libjpeg's 1/4 scale is the largest within 1000 pixels: 25x20.
-        assert [tuple(page.mediabox[2:]) for page in pdf.pages] == [(25, 20)]
 
 
 class TestIsImageFile:

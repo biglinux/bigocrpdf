@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
 import gi
@@ -13,7 +14,8 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk
 
 from bigocrpdf.ui.pdf_editor.editor_window_host import EditorWindowHost
-from bigocrpdf.ui.pdf_editor.page_model import PageState
+from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
+from bigocrpdf.ui.pdf_editor.page_thumbnail_export import run_in_worker
 from bigocrpdf.ui.pdf_editor.thumbnail_renderer import get_thumbnail_renderer
 from bigocrpdf.ui.widgets import get_default_clipboard, offers_copied_files, read_copied_files
 from bigocrpdf.utils.i18n import _
@@ -37,6 +39,19 @@ def _valid_external_drop_paths(files: Gdk.FileList) -> list[str]:
     ]
 
 
+def _count_pages(file_paths: list[str]) -> list[tuple[str, int | Exception]]:
+    """Each file's page count, or why it could not be read. Blocks."""
+    renderer = get_thumbnail_renderer()
+    counts: list[tuple[str, int | Exception]] = []
+    for path in file_paths:
+        try:
+            counts.append((path, renderer.get_page_count(path)))
+        except Exception as error:  # reported per file on the main loop
+            logger.exception(f"Failed to add file {path}")
+            counts.append((path, error))
+    return counts
+
+
 class EditorPageActionsMixin(EditorWindowHost):
     """Mixin providing page-level actions for the PDF editor."""
 
@@ -48,49 +63,73 @@ class EditorPageActionsMixin(EditorWindowHost):
         if not valid_paths:
             return False
 
-        return self._add_files_to_document(valid_paths, "dropped") > 0
+        return self._add_files_to_document(valid_paths, "dropped")
 
-    def _add_files_to_document(self, file_paths: list[str], origin: str = "opened") -> int:
-        """Add external files (PDFs or images) to the current document.
-
-        ``origin`` names how the files arrived, for the log.
+    def _add_files_to_document(
+        self,
+        file_paths: list[str],
+        origin: str = "opened",
+        on_added: Callable[[int], None] | None = None,
+    ) -> bool:
+        """Count the pages of ``file_paths`` (PDFs or images) in a worker,
+        with editing locked, then add them in order and pass how many pages
+        were added to ``on_added``. False, starting nothing, while there is
+        no document or a worker holds it. ``origin`` names how the files
+        arrived, for the log.
         """
         if not self._document or self._saving:
-            return 0
+            return False
+        document = self._document
+        self._set_saving(True, _("Adding pages…"))
+        run_in_worker(
+            lambda: _count_pages(file_paths),
+            lambda counts: self._add_counted_pages(document, counts, origin, on_added),
+        )
+        return True
 
+    def _add_counted_pages(
+        self,
+        document: PDFDocument,
+        counts: list[tuple[str, int | Exception]],
+        origin: str,
+        on_added: Callable[[int], None] | None,
+    ) -> None:
+        self._set_saving(False)
         added_pages: list[PageState] = []
-        current_total = self._document.total_pages
-        renderer = get_thumbnail_renderer()
-
-        for path in file_paths:
-            try:
-                page_count = renderer.get_page_count(path)
-                if page_count > 0:
-                    for i in range(page_count):
-                        added_pages.append(
-                            PageState(
-                                page_number=i + 1,
-                                position=current_total + len(added_pages),
-                                source_file=path,
-                            )
-                        )
-                    logger.info(f"Added {page_count} pages from: {path}")
-            except Exception as e:
-                logger.exception(f"Failed to add file {path}")
+        for path, page_count in counts:
+            if isinstance(page_count, Exception):
                 self._show_error(
-                    _("Failed to add file {}: {}").format(os.path.basename(path), str(e))
+                    _("Failed to add file {}: {}").format(os.path.basename(path), str(page_count))
                 )
+                continue
+            for i in range(page_count):
+                added_pages.append(
+                    PageState(
+                        page_number=i + 1,
+                        position=document.total_pages + len(added_pages),
+                        source_file=path,
+                    )
+                )
+            logger.info(f"Added {page_count} pages from: {path}")
+        if document is not self._document:
+            # The editor holds another document now: these pages belong to none.
+            added_pages.clear()
 
         added_count = len(added_pages)
         if added_count > 0:
             self._push_undo()
-            self._document.pages.extend(added_pages)
-            self._document.total_pages += added_count
-            self._document.mark_modified()
+            document.pages.extend(added_pages)
+            document.total_pages += added_count
+            document.mark_modified()
             self._page_grid.refresh()
             self._update_status_bar()
-            logger.info(f"Added {added_count} {origin} pages. Total: {self._document.total_pages}")
-        return added_count
+            logger.info(f"Added {added_count} {origin} pages. Total: {document.total_pages}")
+        if on_added is not None:
+            on_added(added_count)
+        if self._close_after_save:
+            # The close asked for while the files were read: it asks about the changes now.
+            self._close_after_save = False
+            self.close()
 
     def _on_key_pressed(
         self,
@@ -206,7 +245,11 @@ class EditorPageActionsMixin(EditorWindowHost):
             logger.error(f"Editor: failed to save clipboard image: {e}")
             return
 
-        if self._add_files_to_document([tmp_path], "pasted") == 0:
+        def added(page_count: int) -> None:
+            if page_count == 0:
+                remove_file(tmp_path)
+
+        if not self._add_files_to_document([tmp_path], "pasted", added):
             remove_file(tmp_path)
 
     def _on_add_files_clicked(self, _button: Gtk.Button) -> None:

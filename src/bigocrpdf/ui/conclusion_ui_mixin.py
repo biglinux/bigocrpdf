@@ -140,13 +140,15 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
         row = Adw.ActionRow()
         row.set_use_markup(False)
         row.set_title(os.path.basename(output_file))
-        notes = self.window.settings.result_notes.get(output_file)
+        notes = self.window.settings.result_notes.get(output_file, [])
         if notes:
-            # What the file is missing stays in view, selectable.
-            row.set_subtitle(f"{os.path.dirname(output_file)}\n{notes}")
+            # What the person should know about the file stays in view, selectable.
+            texts = "\n".join(note.text for note in notes)
+            row.set_subtitle(f"{os.path.dirname(output_file)}\n{texts}")
             row.set_subtitle_selectable(True)
         else:
             row.set_subtitle(os.path.dirname(output_file))
+        incomplete = any(note.missing for note in notes)
 
         self._add_file_statistics_to_row(row, pages, file_size, comparison)
 
@@ -158,7 +160,7 @@ class ConclusionStatsFileListMixin(ConclusionPageState):
             check.connect("toggled", self._on_row_check_toggled, output_file)
             row.add_prefix(check)
         else:
-            icon = "dialog-warning-symbolic" if notes else "x-office-document-symbolic"
+            icon = "dialog-warning-symbolic" if incomplete else "x-office-document-symbolic"
             # The subtitle says what the warning icon shows.
             row.add_prefix(
                 Gtk.Image(icon_name=icon, accessible_role=Gtk.AccessibleRole.PRESENTATION)

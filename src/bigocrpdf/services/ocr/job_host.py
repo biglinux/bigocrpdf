@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import threading
     from collections.abc import Callable
     from pathlib import Path
 
@@ -11,7 +12,9 @@ if TYPE_CHECKING:
     from reportlab.pdfgen import canvas
 
     from bigocrpdf.services.ocr.config import OCRConfig, OCRResult, ProcessingStats
+    from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame, PagePlan
     from bigocrpdf.services.ocr.pdf_extractor import PDFImageExtractor
+    from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
     from bigocrpdf.services.ocr.ppocr_native import Worker
     from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
     from bigocrpdf.services.ocr.renderer import TextLayerRenderer
@@ -28,7 +31,10 @@ class OCRJobHost:
 
     if TYPE_CHECKING:
         config: OCRConfig
+        cancel_event: threading.Event
         extractor: PDFImageExtractor
+        image_decoder: PdfImageDecoder
+        _original_images: dict[tuple[int, int], pikepdf.Object]
         preprocessor: ImagePreprocessor
         renderer: TextLayerRenderer
         _text_formatting: TextFormattingController
@@ -45,7 +51,7 @@ class OCRJobHost:
             page_rotations: list[dict],
             page_num: int,
             stats: ProcessingStats,
-        ) -> tuple[float, bool]: ...
+        ) -> tuple[float, PagePlan]: ...
 
         @staticmethod
         def _ocr_via_persistent(
@@ -58,13 +64,11 @@ class OCRJobHost:
 
         def _ocr_image_in_page(
             self,
-            img_path: Path,
             img_pos,
             pdf: pikepdf.Pdf,
             page: pikepdf.Page,
             page_num: int,
-            page_width: float,
-            page_height: float,
+            frame: DisplayFrame,
             stats: ProcessingStats,
             ocr_worker: Worker,
             skip_preprocessing: bool = False,

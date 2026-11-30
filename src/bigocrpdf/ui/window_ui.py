@@ -48,6 +48,8 @@ class BigOcrPdfUI:
             self.window,
             self.window.settings,
             self.show_toast,
+            is_queue_page=lambda: self.main_stack.get_visible_child_name() == "main_view",
+            show_converting=self._show_converting,
         )
         self.toast_overlay = Adw.ToastOverlay()
 
@@ -102,6 +104,11 @@ class BigOcrPdfUI:
         toast.set_use_markup(False)
         toast.set_timeout(timeout)
         self.toast_overlay.add_toast(toast)
+
+    def _show_converting(self, converting: bool) -> None:
+        self.custom_header_bar.set_converting(converting)
+        if converting:
+            self.window.announce_status(_("Converting images to PDF"))
 
     def update_file_info(self) -> None:
         """Publish the current queue count and refresh its visible page."""
@@ -301,7 +308,10 @@ class BigOcrPdfUI:
     def report_settings_saved(self, saved: bool) -> None:
         """Show the settings banner while the saved settings lag behind the window."""
         if saved:
-            self.settings_banner.set_revealed(False)
+            if self.settings_banner.get_revealed():
+                self.settings_banner.set_revealed(False)
+                # The settings may have been read from the file only by this save.
+                self.settings_page_manager.sync_ui_to_settings()
             return
         self.settings_banner.set_title(
             _("Your settings were not saved and will be lost when the app closes: {error}").format(
@@ -315,6 +325,7 @@ class BigOcrPdfUI:
         and the caller gets every failure together."""
         failures = []
         for clean in (
+            self.dialogs_manager.close,
             self.settings_page_manager.cleanup,
             self.terminal_page_manager.cleanup,
             self.conclusion_page_manager.reset_page,

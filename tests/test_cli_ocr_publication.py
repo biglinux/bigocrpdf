@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 import pikepdf
 import pytest
@@ -19,6 +19,7 @@ from bigocrpdf.services.ocr.config import (
     OCRConfig,
     OcrDocument,
     OcrPage,
+    OutputNote,
     ProcessingStats,
 )
 from bigocrpdf.services.ocr.ocr_document_io import (
@@ -464,11 +465,12 @@ def test_sidecar_json_refusal_keeps_the_pdf(tmp_path: Path, caplog) -> None:
     assert _pdf_page_count(published) == 2
 
 
-def test_cli_warns_of_unread_pages_and_output_notes(tmp_path: Path) -> None:
+def test_cli_warns_only_of_missing_content(tmp_path: Path, caplog) -> None:
+    """Unread pages are a warning; how the file was written is information."""
     source = tmp_path / "source.pdf"
     _write_pdf(source, pages=3)
     output = tmp_path / "output.pdf"
-    note = "Saved as a regular PDF: PDF/A conversion failed"
+    not_pdfa = "Saved as a regular PDF, not PDF/A: it is encrypted"
 
     def process(_source, staged, progress_callback):
         _write_pdf(Path(staged), pages=3)
@@ -476,24 +478,34 @@ def test_cli_warns_of_unread_pages_and_output_notes(tmp_path: Path) -> None:
             pages_total=3,
             pages_processed=3,
             failed_pages={2: "image stream is corrupt"},
-            output_notes=[note],
+            skipped_pages={3},
+            output_notes=[OutputNote(not_pdfa, missing=False)],
         )
 
-    logger = logging.Logger("test")  # noqa: LOG001  # isolated: reaches no root handler
+    logger = logging.getLogger("test_cli_notes")
     with (
         patch(
             "bigocrpdf.services.ocr.backend.ProfessionalPDFOCR",
             return_value=SimpleNamespace(process=process),
         ),
-        patch.object(logger, "warning") as warning,
+        caplog.at_level(logging.INFO, logger=logger.name),
     ):
         result = _run_full_ocr(_args(source, output), OCRConfig(), None, logger)
 
     assert result == 0
     assert _pdf_page_count(output) == 3
-    assert warning.call_args_list == [
-        call("Page 2 could not be read: image stream is corrupt"),
-        call(note),
+    logged = [(record.levelno, record.getMessage()) for record in caplog.records]
+    done = next(index for index, (_level, text) in enumerate(logged) if text.startswith("Done:"))
+    assert logged[done + 1 :] == [
+        (logging.WARNING, "Page 2 could not be read: image stream is corrupt"),
+        (
+            logging.INFO,
+            (
+                "Page 3 already has an OCR text layer and was left unchanged. "
+                "Enable 'Replace Existing OCR' to read it again."
+            ),
+        ),
+        (logging.INFO, not_pdfa),
     ]
 
 

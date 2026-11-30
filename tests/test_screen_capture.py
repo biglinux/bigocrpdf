@@ -838,11 +838,11 @@ def test_image_loader_rejects_pixel_budget_before_array_conversion(
     array_conversion.assert_not_called()
 
 
-def test_image_loader_rejects_animated_or_multipage_images(tmp_path):
-    image_path = tmp_path / "animated.gif"
+def test_image_loader_rejects_multipage_images(tmp_path):
+    image_path = tmp_path / "batch.tiff"
     first = Image.new("RGB", (2, 2), "black")
     second = Image.new("RGB", (2, 2), "white")
-    first.save(image_path, save_all=True, append_images=[second], format="GIF")
+    first.save(image_path, save_all=True, append_images=[second])
 
     with pytest.raises(
         screen_capture_module.ImageInputError,
@@ -936,8 +936,8 @@ def test_image_loader_rejects_encoded_size_before_pillow_open(
     image_path = tmp_path / "huge.png"
     with image_path.open("wb") as stream:
         stream.truncate(screen_capture_module.MAX_IMAGE_FILE_BYTES + 1)
-    pillow_open = MagicMock(side_effect=AssertionError("decoder was reached"))
-    monkeypatch.setattr(screen_capture_module.Image, "open", pillow_open)
+    decoder = MagicMock(side_effect=AssertionError("decoder was reached"))
+    monkeypatch.setattr(screen_capture_module, "ImageFile", decoder)
 
     with pytest.raises(
         screen_capture_module.ImageInputError,
@@ -948,19 +948,16 @@ def test_image_loader_rejects_encoded_size_before_pillow_open(
             OCRConfig(),
         )
 
-    pillow_open.assert_not_called()
+    decoder.assert_not_called()
 
 
-def test_image_loader_accepts_content_independent_of_filename_extension(tmp_path):
-    image_path = tmp_path / "scan.unknown"
+@pytest.mark.parametrize("name", ["scan.unknown", "scan.jpg"])
+def test_image_loader_reads_only_the_format_the_extension_names(tmp_path, name):
+    image_path = tmp_path / name
     Image.new("RGB", (2, 2), "white").save(image_path, format="PNG")
 
-    loaded = ScreenCaptureService()._load_image_for_ocr(
-        str(image_path),
-        OCRConfig(),
-    )
-
-    assert loaded.shape == (2, 2, 3)
+    with pytest.raises(screen_capture_module.ImageInputError, match="Unsupported or corrupted"):
+        ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
 
 
 def test_image_loader_rejects_disallowed_content_with_image_extension(tmp_path):
@@ -980,13 +977,13 @@ def test_image_loader_rejects_disallowed_content_with_image_extension(tmp_path):
 def test_image_loader_refuses_empty_file_before_decoding(monkeypatch, tmp_path):
     image_path = tmp_path / "empty.png"
     image_path.touch()
-    pillow_open = MagicMock(side_effect=AssertionError("decoder was reached"))
-    monkeypatch.setattr(screen_capture_module.Image, "open", pillow_open)
+    decoder = MagicMock(side_effect=AssertionError("decoder was reached"))
+    monkeypatch.setattr(screen_capture_module, "ImageFile", decoder)
 
     with pytest.raises(screen_capture_module.ImageInputError, match="Unsupported or corrupted"):
         ScreenCaptureService()._load_image_for_ocr(str(image_path), OCRConfig())
 
-    pillow_open.assert_not_called()
+    decoder.assert_not_called()
 
 
 def test_image_loader_refuses_oversized_file_before_copying(monkeypatch, tmp_path):

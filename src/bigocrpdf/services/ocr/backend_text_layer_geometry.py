@@ -171,3 +171,63 @@ def _processed_page_dimensions(
     if should_swap:
         return mediabox_height, mediabox_width
     return mediabox_width, mediabox_height
+
+
+def _turn_unit_square(s: float, t: float, degrees: int) -> tuple[float, float]:
+    """A point of the unit square, y growing down, after the square turns
+    ``degrees`` clockwise, as cv2.rotate turns an image."""
+    if degrees == 90:
+        return 1 - t, s
+    if degrees == 180:
+        return 1 - s, 1 - t
+    if degrees == 270:
+        return t, 1 - s
+    return s, t
+
+
+def redrawn_page_map(
+    result: dict,
+    page_info: dict,
+    page_rendered: bool,
+    page_size: tuple[float, float],
+) -> pikepdf.Matrix | None:
+    """The affine map from the original page's user space onto the page drawn
+    from the processed image across ``page_size``, or None when dewarp,
+    perspective or deskew moved the pixels, which no affine map follows.
+
+    The worker's image shows the page's image rectangle (the whole MediaBox
+    for a render) as displayed; it turns that by the orientation found,
+    trims the borders, and the page may draw the result upside down.
+    """
+    mediabox = page_info.get("mediabox")
+    if result["geometry_applied"] or not mediabox:
+        return None
+    x0, y0, x1, y1 = (float(value) for value in mediabox)
+    image_rect = None if page_rendered else page_info.get("image_rect")
+    left, bottom, width, height = image_rect or (x0, y0, x1 - x0, y1 - y0)
+    display_turn = result["original_pdf_rotation"] if result["image_prerotated"] else 0
+    page_width, page_height = page_size
+
+    def redrawn(x: float, y: float) -> tuple[float, float]:
+        s, t = (x - left) / width, (bottom + height - y) / height
+        s, t = _turn_unit_square(s, t, display_turn)
+        s, t = _turn_unit_square(s, t, result["orientation_angle"])
+        if result.get("crop_applied"):
+            offset_x, offset_y = result["crop_offset_px"]
+            full_width, full_height = result["crop_original_size_px"]
+            s = (s * full_width - offset_x) / result["proc_w"]
+            t = (t * full_height - offset_y) / result["proc_h"]
+        if result.get("image_upside_down"):
+            s, t = _turn_unit_square(s, t, 180)
+        return s * page_width, (1 - t) * page_height
+
+    origin_x, origin_y = redrawn(0, 0)
+    unit_x, unit_y = redrawn(1, 0), redrawn(0, 1)
+    return pikepdf.Matrix(
+        unit_x[0] - origin_x,
+        unit_x[1] - origin_y,
+        unit_y[0] - origin_x,
+        unit_y[1] - origin_y,
+        origin_x,
+        origin_y,
+    )

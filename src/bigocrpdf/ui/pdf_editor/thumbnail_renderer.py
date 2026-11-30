@@ -1,4 +1,5 @@
-"""Editor thumbnails, rendered by pdftoppm or Pillow in a thread pool, with an LRU cache."""
+"""Editor thumbnails, rendered by pdftoppm or read through utils/image_pages.py in a
+thread pool, with an LRU cache."""
 
 import os
 import subprocess
@@ -18,18 +19,13 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GdkPixbuf, GLib
 
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import (
-    confined,
-    get_pdf_page_count,
-    image_page_count,
-    is_image_file,
-    open_page_image,
-    upright_image_page,
-)
+from bigocrpdf.utils.pdf_utils import confined, get_pdf_page_count, is_image_file
 
 DocumentIdentity = tuple[str, int | None, int | None, int | None, int | None]
 ThumbnailCallback = Callable[[GdkPixbuf.Pixbuf | None], None]
 ThumbnailCacheKey = tuple[DocumentIdentity, int, int, int, int]
+# How many thumbnail widths an image page's thumbnail may be tall.
+_MAX_IMAGE_THUMBNAIL_ASPECT = 4
 
 
 @dataclass
@@ -341,26 +337,29 @@ class ThumbnailRenderer:
 
     @staticmethod
     def _render_image_page(path: str, page_num: int, size: int) -> GdkPixbuf.Pixbuf:
-        """Draw page ``page_num`` of an image file as the editor saves it: upright
-        by its EXIF orientation, alpha dropped."""
+        """Draw page ``page_num`` of an image file as the editor saves it,
+        upright, ``size`` wide unless that would make it more than
+        ``_MAX_IMAGE_THUMBNAIL_ASPECT`` widths tall."""
         from PIL import Image
 
-        with open_page_image(path) as image:
-            # A JPEG decodes at the smallest scale that still covers the thumbnail.
-            image.draft("RGB", (size, size))
-            with upright_image_page(image, page_num) as page:
-                height = max(1, round(page.height * size / page.width))
-                with page.convert("RGB") as rgb:
-                    thumbnail = rgb.resize((size, height), Image.Resampling.LANCZOS)
+        from bigocrpdf.utils.image_pages import MAX_PAGE_PIXELS, ImageFile
+
+        box = (size, size * _MAX_IMAGE_THUMBNAIL_ASPECT)
+        with ImageFile(path) as image, image.page(page_num, MAX_PAGE_PIXELS, box) as page:
+            scale = min(box[0] / page.width, box[1] / page.height)
+            width = max(1, round(page.width * scale))
+            height = max(1, round(page.height * scale))
+            with page.convert("RGB") as rgb:
+                thumbnail = rgb.resize((width, height), Image.Resampling.LANCZOS)
         with thumbnail:
             return GdkPixbuf.Pixbuf.new_from_bytes(
                 GLib.Bytes.new(thumbnail.tobytes()),
                 GdkPixbuf.Colorspace.RGB,
                 False,
                 8,
-                size,
+                width,
                 height,
-                size * 3,
+                width * 3,
             )
 
     def _render_pdf_page_pdftoppm(
@@ -501,10 +500,14 @@ class ThumbnailRenderer:
         return pixbuf
 
     def get_page_count(self, pdf_path: str) -> int:
-        """Get the number of pages in a PDF or an image file."""
+        """The pages of a PDF, or of an image file, which raises
+        ``UnreadableImageError`` when it cannot be read. Blocks: call it off
+        the GTK main loop."""
         if is_image_file(pdf_path):
-            with open_page_image(pdf_path) as image:
-                return image_page_count(image)
+            from bigocrpdf.utils.image_pages import ImageFile
+
+            with ImageFile(pdf_path) as image:
+                return image.page_count()
         return get_pdf_page_count(pdf_path)
 
     def clear_page_cache(self, pdf_path: str, page_num: int) -> None:

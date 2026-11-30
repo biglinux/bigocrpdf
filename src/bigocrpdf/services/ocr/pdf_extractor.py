@@ -15,7 +15,6 @@ from bigocrpdf.services.ocr.pdf_image_analysis import (
     PdfImageInfo,
     _get_page_xobjects,
     extract_image_positions,
-    match_positions_to_images,
     parse_pdfimages_list,
 )
 from bigocrpdf.services.ocr.pdf_page_geometry import (
@@ -42,7 +41,6 @@ __all__ = [
     "has_native_text",
     "has_trusted_native_text",
     "load_image_with_exif_rotation",
-    "match_positions_to_images",
     "merge_page_fonts",
     "page_has_ocr_text",
     "parse_pdfimages_list",
@@ -63,16 +61,24 @@ def _page_has_invisible_ocr_text(page: pikepdf.Page) -> bool:
 def _page_text_state(page: pikepdf.Page) -> tuple[bool, bool]:
     """Return ``(has_visible_text, has_invisible_ocr_text)`` for one page."""
     try:
-        ops = list(pikepdf.parse_content_stream(page))
+        state = _scan_page_text(page)
     except pikepdf.PdfError:
         return _page_text_state_from_raw(page)
-    return _scan_page_text_ops(ops)
+    return state.has_visible_text, state.has_invisible_ocr_text
+
+
+# Operators that show text (ISO 32000-2, 9.4.3).
+TEXT_SHOW_OPERATORS = frozenset({"Tj", "TJ", "'", '"'})
+# A form drawing forms this deep is malformed or built to exhaust the reader.
+_MAX_FORM_DEPTH = 16
 
 
 @dataclass
 class _PageTextScanState:
     has_visible_text: bool = False
     has_invisible_ocr_text: bool = False
+    text_shows: int = 0
+    fonts: set[str] = field(default_factory=set)
     graphics_state_is_invisible: bool = False
     in_text: bool = False
     text_block_is_invisible: bool = False
@@ -84,6 +90,46 @@ def _scan_page_text_ops(ops: list[Any]) -> tuple[bool, bool]:
     for operands, operator in ops:
         _update_page_text_scan_state(state, operands, str(operator))
     return state.has_visible_text, state.has_invisible_ocr_text
+
+
+def _scan_page_text(page: pikepdf.Page) -> _PageTextScanState:
+    """The text a page shows, its own content and the forms it draws."""
+    state = _PageTextScanState()
+    _scan_drawing_text(page, page.obj.get("/Resources"), state, set(), 0)
+    return state
+
+
+def _scan_drawing_text(
+    drawing: pikepdf.Page | pikepdf.Stream,
+    resources: object,
+    state: _PageTextScanState,
+    read_forms: set[tuple[int, int]],
+    depth: int,
+) -> None:
+    """Scan a page or form, and each form it draws once per page, as drawn
+    inside q/Q with the graphics state at the Do."""
+    xobjects = resources.get("/XObject") if isinstance(resources, pikepdf.Dictionary) else None
+    for instruction in pikepdf.parse_content_stream(drawing):
+        operands, op = list(instruction.operands), str(instruction.operator)
+        form = _drawn_form(xobjects, operands) if op == "Do" else None
+        if form is None:
+            _update_page_text_scan_state(state, operands, op)
+        elif form.objgen not in read_forms and depth < _MAX_FORM_DEPTH:
+            read_forms.add(form.objgen)
+            _update_page_text_scan_state(state, [], "q")
+            form_resources = form.get("/Resources", resources)
+            _scan_drawing_text(form, form_resources, state, read_forms, depth + 1)
+            _update_page_text_scan_state(state, [], "Q")
+
+
+def _drawn_form(xobjects: object, operands: list) -> pikepdf.Stream | None:
+    """The form XObject a Do draws, or None for an image or a missing name."""
+    if not isinstance(xobjects, pikepdf.Dictionary) or not operands:
+        return None
+    xobject = xobjects.get(str(operands[0]))
+    if isinstance(xobject, pikepdf.Stream) and xobject.get("/Subtype") == pikepdf.Name.Form:
+        return xobject
+    return None
 
 
 def _update_page_text_scan_state(
@@ -102,6 +148,9 @@ def _update_page_text_scan_state(
     if op == "gs" and is_ocr_invisible_graphics_state(operands):
         state.graphics_state_is_invisible = True
         return
+    if op == "Tf" and operands:
+        state.fonts.add(str(operands[0]))
+        return
     if op == "BT":
         state.in_text = True
         state.text_block_is_invisible = state.graphics_state_is_invisible
@@ -115,11 +164,12 @@ def _update_page_text_scan_state(
             state.graphics_state_is_invisible or is_invisible_render_mode(operands)
         )
         return
-    if op in {"Tj", "TJ"} and state.in_text:
+    if op in TEXT_SHOW_OPERATORS and state.in_text:
         _record_page_text_operator(state)
 
 
 def _record_page_text_operator(state: _PageTextScanState) -> None:
+    state.text_shows += 1
     if state.text_block_is_invisible:
         state.has_invisible_ocr_text = True
     else:
@@ -230,21 +280,12 @@ def _page_dimensions(page: pikepdf.Page) -> tuple[float, float]:
 
 
 def _page_has_substantial_vector_text(page: pikepdf.Page) -> bool:
-    fonts = page.get("/Resources", {}).get("/Font", {})
-    if len(fonts) < 2:
-        return False
-    contents = page.get("/Contents")
-    if contents is None:
-        return False
+    """Whether the page shows text at least 20 times in two fonts or more."""
     try:
-        raw = (
-            b"".join(bytes(ref.read_bytes()) for ref in contents)
-            if isinstance(contents, pikepdf.Array)
-            else bytes(contents.read_bytes())
-        )
+        state = _scan_page_text(page)
     except pikepdf.PdfError:
         return False
-    return raw.count(b"Tj") + raw.count(b"TJ") >= 20
+    return state.text_shows >= 20 and len(state.fonts) >= 2
 
 
 def _append_fallback_or_skip_text_page(

@@ -69,6 +69,7 @@ def test_rejected_processing_validation_does_not_disable_start():
     processing = SimpleNamespace(
         ocr_dependency=_OCR_AVAILABLE,
         ocr_processor=processor,
+        ui=SimpleNamespace(dialogs_manager=SimpleNamespace(is_converting=False)),
         _get_settings_from_ui=MagicMock(side_effect=lambda: events.append("sync")),
         _validate_ocr_settings=MagicMock(side_effect=lambda: events.append("validate") or False),
     )
@@ -91,6 +92,7 @@ def test_failed_processing_start_restores_start_button():
         ui=SimpleNamespace(
             custom_header_bar=SimpleNamespace(start_button=start_button),
             show_toast=MagicMock(),
+            dialogs_manager=SimpleNamespace(is_converting=False),
         ),
         _cleanup_ocr_processor=MagicMock(),
         process_start_time=0.0,
@@ -103,6 +105,24 @@ def test_failed_processing_start_restores_start_button():
 
     assert started is False
     assert start_button.set_sensitive.call_args_list == [call(False), call(True)]
+
+
+def test_processing_waits_for_converting_images():
+    processor = MagicMock()
+    processor.has_active_worker.return_value = False
+    processing = SimpleNamespace(
+        ocr_dependency=_OCR_AVAILABLE,
+        ocr_processor=processor,
+        ui=SimpleNamespace(
+            show_toast=MagicMock(), dialogs_manager=SimpleNamespace(is_converting=True)
+        ),
+        _get_settings_from_ui=MagicMock(),
+        _validate_ocr_settings=MagicMock(),
+    )
+
+    assert ProcessingController.start(processing) is False
+    processing.ui.show_toast.assert_called_once()
+    processor.process_with_api.assert_not_called()
 
 
 def test_processing_start_rejects_worker_that_is_still_stopping():
@@ -408,7 +428,7 @@ def test_pending_clipboard_read_cannot_mutate_queue_after_page_transition():
     controller.ui.dialogs_manager.queue_files.assert_not_called()
 
 
-def test_clipboard_texture_discards_png_after_conversion_failure():
+def test_clipboard_texture_hands_its_png_to_the_conversion():
     clipboard = MagicMock()
     texture = clipboard.read_texture_finish.return_value
     texture.save_to_png_bytes.return_value.get_data.return_value = b"png"
@@ -425,13 +445,14 @@ def test_clipboard_texture_discards_png_after_conversion_failure():
         patch("bigocrpdf.window_controller.remove_file") as remove_file,
     ):
         queue = controller.ui.dialogs_manager.queue_images_as_pdfs
-        queue.side_effect = lambda _groups, on_done: on_done(0)
+        queue.side_effect = lambda _groups, on_done, **_options: on_done(0)
         controller._on_clipboard_texture_ready(clipboard, MagicMock())
 
     opened_file.assert_called_once_with(10, "wb")
     opened_file().write.assert_called_once_with(b"png")
     assert queue.call_args.args[0] == [["/tmp/paste.png"]]
-    remove_file.assert_called_once_with("/tmp/paste.png")
+    assert queue.call_args.kwargs == {"remove_sources": True}
+    remove_file.assert_not_called()
     controller.ui.update_file_info.assert_not_called()
 
 
@@ -442,7 +463,11 @@ def test_unreadable_pasted_image_is_reported(tmp_path, finish_image_conversions)
     garbage.write_bytes(b"not an image")
     controller = _make_window_controller()
     controller.ui.dialogs_manager = DialogsManager(
-        MagicMock(), controller.settings, controller.ui.show_toast
+        MagicMock(),
+        controller.settings,
+        controller.ui.show_toast,
+        is_queue_page=lambda: True,
+        show_converting=MagicMock(),
     )
 
     controller._on_clipboard_files_ready([str(garbage)], False)
@@ -462,7 +487,11 @@ def _controller_queueing_into_owner(
     controller = _make_window_controller()
     controller.settings.original_file_paths = {}
     controller.ui.dialogs_manager = DialogsManager(
-        MagicMock(), controller.settings, controller.ui.show_toast
+        MagicMock(),
+        controller.settings,
+        controller.ui.show_toast,
+        is_queue_page=lambda: True,
+        show_converting=MagicMock(),
     )
     paths = []
     for name in names:
@@ -488,7 +517,7 @@ def test_clipboard_uri_toast_reports_only_files_actually_queued(tmp_path):
     controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
 
 
-def test_multiple_clipboard_images_wait_for_merge_choice_before_counting(tmp_path):
+def test_clipboard_counts_pdfs_now_and_images_after_merge_choice(tmp_path):
     controller, (document, first, second) = _controller_queueing_into_owner(
         tmp_path, ["document.pdf", "first.png", "second.png"]
     )
@@ -500,11 +529,11 @@ def test_multiple_clipboard_images_wait_for_merge_choice_before_counting(tmp_pat
 
     controller.settings.add_files.assert_called_once_with([document])
     assert merge.call_args.args[:2] == ([first, second], "pasted")
-    controller.ui.show_toast.assert_not_called()
+    controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
 
     merge.call_args.args[2](2)
 
-    controller.ui.show_toast.assert_called_once_with("3 files added from clipboard")
+    controller.ui.show_toast.assert_called_with("2 files added from clipboard")
 
 
 def test_clipboard_png_is_removed_when_writing_it_fails():
@@ -552,6 +581,7 @@ def test_ui_cleanup_continues_after_terminal_cleanup_failure():
     terminal_cleanup = MagicMock(side_effect=RuntimeError("failed"))
     conclusion_reset = MagicMock()
     ui = SimpleNamespace(
+        dialogs_manager=SimpleNamespace(close=MagicMock()),
         settings_page_manager=SimpleNamespace(cleanup=settings_cleanup),
         terminal_page_manager=SimpleNamespace(cleanup=terminal_cleanup),
         conclusion_page_manager=SimpleNamespace(reset_page=conclusion_reset),
@@ -567,7 +597,7 @@ def test_ui_cleanup_continues_after_terminal_cleanup_failure():
 
 
 def test_reset_syncs_settings_owner_before_toast():
-    settings = SimpleNamespace(reset_to_defaults=MagicMock())
+    settings = SimpleNamespace(reset_to_defaults=MagicMock(), save_error=None)
     event_order = []
 
     def sync_ui_to_settings():
@@ -583,29 +613,36 @@ def test_reset_syncs_settings_owner_before_toast():
         show_toast=MagicMock(side_effect=lambda _message: event_order.append("toast")),
     )
 
+    report_settings_saved = MagicMock()
     reset = SettingsResetController(
         MagicMock(),
         settings,
         settings_page_manager.sync_ui_to_settings,
         controller.ui.show_toast,
+        report_settings_saved,
     )
     reset._on_response(MagicMock(), "reset")
 
     settings.reset_to_defaults.assert_called_once_with()
     settings_page_manager.sync_ui_to_settings.assert_called_once_with()
+    report_settings_saved.assert_called_once_with(True)
     assert event_order == ["sync", "toast"]
 
 
 def test_failed_reset_resyncs_and_reports_error():
-    settings = SimpleNamespace(reset_to_defaults=MagicMock(side_effect=OSError("disk full")))
+    settings = SimpleNamespace(
+        reset_to_defaults=MagicMock(side_effect=OSError("disk full")), save_error="disk full"
+    )
     sync = MagicMock()
     show_toast = MagicMock()
-    reset = SettingsResetController(MagicMock(), settings, sync, show_toast)
+    report_settings_saved = MagicMock()
+    reset = SettingsResetController(MagicMock(), settings, sync, show_toast, report_settings_saved)
 
     reset._on_response(MagicMock(), "reset")
 
     sync.assert_called_once_with()
     show_toast.assert_called_once_with("Error saving settings: disk full")
+    report_settings_saved.assert_called_once_with(False)
 
 
 def test_full_width_header_uses_system_decoration_layout():

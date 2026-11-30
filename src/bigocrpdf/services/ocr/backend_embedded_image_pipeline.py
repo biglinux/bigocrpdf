@@ -14,13 +14,16 @@ from bigocrpdf.services.ocr.ocr_postprocess import read_refined
 from bigocrpdf.services.ocr.ocr_runtime_diagnostics import (
     record_ocr_runtime_diagnostics,
 )
-from bigocrpdf.services.ocr.page_worker import _apply_pdf_rotation, turn_image
-from bigocrpdf.services.ocr.pdf_assembly import append_text_to_page, create_text_layer_commands
-from bigocrpdf.services.ocr.pdf_extractor import (
-    extract_image_positions,
-    load_image_with_exif_rotation,
+from bigocrpdf.services.ocr.page_worker import turn_image
+from bigocrpdf.services.ocr.pdf_assembly import (
+    DisplayFrame,
+    append_text_to_page,
+    create_text_layer_commands,
+    in_display_frame,
+    page_display_frame,
+    strip_invisible_text,
 )
-from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
+from bigocrpdf.services.ocr.pdf_extractor import ImagePosition, extract_image_positions
 from bigocrpdf.services.ocr.pipeline_mixed_content import _prefer_native_text, record_image_failure
 from bigocrpdf.services.ocr.ppocr_native import (
     OCR_IMAGE_SUFFIX,
@@ -31,6 +34,7 @@ from bigocrpdf.services.ocr.ppocr_native import (
     temp_file,
 )
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
+from bigocrpdf.utils.decoding_child import as_page_mode
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
@@ -38,33 +42,39 @@ from bigocrpdf.utils.logger import logger
 class BackendEmbeddedImagePipelineMixin(OCRJobHost):
     """OCR images embedded inside otherwise native-text PDF pages."""
 
-    def _extract_xobj_image(self, xobj, xobj_name: str):
-        """Extract a numpy RGB array from a PDF XObject, or None."""
+    def _extract_xobj_image(self, xobj, xobj_name: str) -> np.ndarray | None:
+        """A PDF image XObject large enough to hold text, as ``_decode_xobject`` gives it."""
         try:
             px_w, px_h = int(xobj.get("/Width", 0)), int(xobj.get("/Height", 0))
         except (TypeError, ValueError):
             return None
         if px_w < MIN_TEXT_BOX_WIDTH_PX or px_h < MIN_TEXT_BOX_HEIGHT_PX:
             return None
-        source = open_pdf_image(xobj, self.config.max_image_megapixels * 1_000_000)
+        return self._decode_xobject(xobj, xobj_name)
+
+    def _decode_xobject(self, xobj, xobj_name: str) -> np.ndarray | None:
+        """A PDF image XObject's pixels in BGR as stored, or None when they
+        cannot be decoded within the configured size and the decoder's limits."""
+        source = self.image_decoder.open(xobj, self.config.max_image_megapixels * 1_000_000)
         if source is None:
             logger.warning(
                 f"Skipping {xobj_name}: it cannot be decoded within "
                 f"{self.config.max_image_megapixels:g} MP and the decoder's limits"
             )
             return None
-        with source, source.convert("RGB") as rgb_image:
-            return np.array(rgb_image)
+        with source, as_page_mode(source) as page, page.convert("RGB") as rgb:
+            return cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
 
     def _ocr_page_embedded_images(
         self,
         img_positions,
         xobjects,
+        frame: DisplayFrame,
         ocr_worker: Worker,
         stats,
         page_num,
     ) -> list[str]:
-        """OCR all embedded images in one page; return text overlay commands."""
+        """OCR all embedded images in one page; return text commands laid out in ``frame``."""
         text_commands: list[str] = []
         page_results: list[OCRResult] = []
         page_image_size = (0, 0)
@@ -77,26 +87,22 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             img_array = self._extract_xobj_image(xobjects[img_pos.name], img_pos.name)
             if img_array is None:
                 continue
-            img_array = turn_image(img_array, img_pos.turn)
+            img_array = turn_image(img_array, _displayed_turn(img_pos, frame))
             image_results = self._ocr_via_persistent(
                 img_array, ocr_worker, stats, page_num, (number, len(readable))
             )
             if not image_results:
                 continue
             img_h, img_w = img_array.shape[:2]
-            scale_x = img_pos.width / img_w if img_w else 1
-            scale_y = img_pos.height / img_h if img_h else 1
-            cmds = create_text_layer_commands(
+            rect = _displayed_rect(img_pos, frame)
+            text_commands += create_text_layer_commands(
                 image_results,
-                img_pos.x,
-                img_pos.y,
-                img_pos.height,
-                scale_x,
-                scale_y,
+                rect.llx,
+                rect.lly,
+                rect.height,
+                rect.width / img_w,
+                rect.height / img_h,
             )
-            for cmd in cmds:
-                if cmd not in ("q", "Q"):
-                    text_commands.append(cmd)
             page_results.extend(image_results)
             page_image_size = (img_w, img_h)
             logger.debug(
@@ -187,13 +193,15 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 if "/Resources" in page and "/XObject" in page.Resources
                 else {}
             )
+            frame = page_display_frame(page)
             page_text_commands = self._ocr_page_embedded_images(
-                img_positions, xobjects, ocr_worker, stats, page_num
+                img_positions, xobjects, frame, ocr_worker, stats, page_num
             )
             if page_text_commands:
-                # append_text_to_page wraps the page's content in q/Q, so the layer
-                # is drawn in default user space whatever transform the page leaves.
-                append_text_to_page(pdf, page, ["q", *page_text_commands, "Q"])
+                # The merge kept this page whole, its earlier OCR layer
+                # included, which the new layer replaces.
+                strip_invisible_text(page, pdf)
+                append_text_to_page(pdf, page, in_display_frame(frame, page_text_commands))
 
     @staticmethod
     def _ocr_via_persistent(
@@ -221,53 +229,53 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
 
     def _ocr_image_in_page(
         self,
-        img_path: Path,
-        img_pos,
+        img_pos: ImagePosition,
         pdf: "pikepdf.Pdf",
         page: "pikepdf.Page",
         page_num: int,
-        page_width: float,
-        page_height: float,
+        frame: DisplayFrame,
         stats: ProcessingStats,
         ocr_worker: Worker,
         skip_preprocessing: bool = False,
         image_of: tuple[int, int] = (1, 1),
     ) -> list[str]:
-        img = load_image_with_exif_rotation(
-            img_path, self.config.max_image_megapixels, self.config.max_render_megapixels
-        )
-        if img is None:
-            logger.warning(f"Could not load image: {img_path}")
-            return []
-        # pdfimages writes the pixels as stored; they are read, and their text
-        # placed, as the page's drawing shows them.
-        img, *_ = _apply_pdf_rotation(img, str(img_path), page_num, 0, img_pos.turn)
+        """OCR one image the page draws; return its text commands laid out in ``frame``.
 
-        # A photo decoded at a reduced JPEG scale is read, never written back
-        # over its full-size original.
+        The image is read as the page shows it, /Rotate included.
+        """
         try:
             xobj = page.Resources.XObject[img_pos.name]
-            stored_pixels = int(xobj.Width) * int(xobj.Height)
-        except (AttributeError, KeyError, TypeError, ValueError):
-            stored_pixels = 0
-        reduced = stored_pixels > img.shape[0] * img.shape[1]
+        except (AttributeError, KeyError):
+            logger.warning(f"Page {page_num}: its resources hold no image {img_pos.name}")
+            return []
+        # An XObject several draws share is written back once, at its first
+        # draw; the later ones read it as it was.
+        original = self._original_images.get(xobj.objgen)
+        img = self._decode_xobject(xobj if original is None else original, img_pos.name)
+        if img is None:
+            record_image_failure(
+                stats, page_num, image_of, _("Unsupported or corrupted image file.")
+            )
+            return []
+        mirrored, degrees = _displayed_turn(img_pos, frame)
+        img = turn_image(img, (mirrored, degrees))
         if skip_preprocessing:
             processed_img = img
         else:
             processed_img = self.preprocessor.process(img, cancel_check=self._raise_if_cancelled)
-            if not reduced:
-                mirrored, degrees = img_pos.turn
-                self._replace_pdf_image(
-                    page,
-                    img_pos.name,
-                    turn_image(
-                        apply_independent_effects(processed_img, self.config),
-                        (mirrored, degrees if mirrored else -degrees),
-                    ),
-                    geometry_kept=not (
-                        self.preprocessor.geometry_applied or self.preprocessor.crop_applied
-                    ),
-                )
+        if not skip_preprocessing and original is None:
+            self._original_images[xobj.objgen] = xobj.copy()
+            self._replace_pdf_image(
+                page,
+                img_pos.name,
+                turn_image(
+                    apply_independent_effects(processed_img, self.config),
+                    (mirrored, degrees if mirrored else -degrees),
+                ),
+                geometry_kept=not (
+                    self.preprocessor.geometry_applied or self.preprocessor.crop_applied
+                ),
+            )
 
         image_results = self._ocr_via_persistent(
             processed_img, ocr_worker, stats, page_num, image_of
@@ -277,8 +285,9 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             return []
 
         img_h, img_w = processed_img.shape[:2]
-        scale_x = img_pos.width / img_w
-        scale_y = img_pos.height / img_h
+        rect = _displayed_rect(img_pos, frame)
+        scale_x = rect.width / img_w
+        scale_y = rect.height / img_h
 
         source_path = getattr(pdf, "filename", None)
         if source_path:
@@ -287,19 +296,12 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
                 page_num,
                 image_results,
                 (img_w, img_h),
-                (img_pos.x, img_pos.y, img_pos.width, img_pos.height),
+                (rect.llx, rect.lly, rect.width, rect.height),
             )
 
         text_commands = create_text_layer_commands(
-            image_results,
-            img_pos.x,
-            img_pos.y,
-            img_pos.height,
-            scale_x,
-            scale_y,
+            image_results, rect.llx, rect.lly, rect.height, scale_x, scale_y
         )
-        append_text_to_page(pdf, page, text_commands)
-
         record_ocr_page(
             stats,
             page_num,
@@ -307,42 +309,35 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
             (img_w, img_h),
             self.config.dpi,
         )
-
-        formatted_text = self._text_formatting.format(image_results, float(img_w))
-
         self._record_positioned_ocr_boxes(
-            image_results, img_pos, scale_x, scale_y, page_width, page_height, page_num, stats
+            image_results, rect, scale_x, scale_y, frame, page_num, stats
         )
-
-        logger.debug(
-            f"Added {len(image_results)} text regions for image at ({img_pos.x:.1f}, {img_pos.y:.1f})"
-        )
-
-        return [formatted_text] if formatted_text else []
+        logger.debug(f"Read {len(image_results)} text regions in {img_pos.name}")
+        return text_commands
 
     @staticmethod
     def _record_positioned_ocr_boxes(
         ocr_results: list[OCRResult],
-        img_pos,
+        rect: pikepdf.Rectangle,
         scale_x: float,
         scale_y: float,
-        page_width: float,
-        page_height: float,
+        frame: DisplayFrame,
         page_num: int,
         stats: ProcessingStats,
     ) -> None:
         for result in ocr_results:
             xs = [p[0] for p in result.box]
             ys = [p[1] for p in result.box]
-            box_x = min(xs) * scale_x + img_pos.x
-            box_y = min(ys) * scale_y + img_pos.y
+            box_x = min(xs) * scale_x + rect.llx
+            # Pixel rows count down from the image's top; the frame's y counts up.
+            box_top = frame.height - rect.ury + min(ys) * scale_y
             box_w = (max(xs) - min(xs)) * scale_x
             stats.ocr_boxes.append(
                 OCRBoxData(
                     text=result.text,
-                    x_percent=(box_x / page_width) * 100 if page_width > 0 else 0,
-                    y_percent=(box_y / page_height) * 100 if page_height > 0 else 0,
-                    width_percent=(box_w / page_width) * 100 if page_width > 0 else 0,
+                    x_percent=(box_x / frame.width) * 100 if frame.width > 0 else 0,
+                    y_percent=(box_top / frame.height) * 100 if frame.height > 0 else 0,
+                    width_percent=(box_w / frame.width) * 100 if frame.width > 0 else 0,
                     page_num=page_num,
                 )
             )
@@ -385,11 +380,25 @@ class BackendEmbeddedImagePipelineMixin(OCRJobHost):
         xobj[pikepdf.Name.Height] = h
         xobj[pikepdf.Name.ColorSpace] = colorspace
         xobj[pikepdf.Name.BitsPerComponent] = 8
-        # pdfimages applied /Decode to the extracted image, and /SMaskInData
-        # describes the JPEG 2000 data just replaced.
+        # The decoder applied /Decode to the samples it decoded, and
+        # /SMaskInData describes the JPEG 2000 data just replaced.
         for key in (pikepdf.Name.Decode, pikepdf.Name.SMaskInData):
             if key in xobj:
                 del xobj[key]
+
+
+def _displayed_turn(img_pos: ImagePosition, frame: DisplayFrame) -> tuple[bool, int]:
+    """How the page, /Rotate included, shows the image's stored pixels."""
+    mirrored, degrees = img_pos.turn
+    return mirrored, (degrees + frame.rotation) % 360
+
+
+def _displayed_rect(img_pos: ImagePosition, frame: DisplayFrame) -> pikepdf.Rectangle:
+    """Where the page shows the image, in ``frame``."""
+    drawn = pikepdf.Rectangle(
+        img_pos.x, img_pos.y, img_pos.x + img_pos.width, img_pos.y + img_pos.height
+    )
+    return frame.to_user.inverse().transform(drawn)
 
 
 def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
@@ -397,8 +406,8 @@ def _jpeg_can_replace(xobj: pikepdf.Stream, same_pixels: bool) -> bool:
 
     A stencil mask is painted in the fill color, a color key names colors the
     enhancement changes, and a soft mask with /Matte holds colors premultiplied
-    in the image's color space. pdfimages copies JPEG and JPEG 2000 streams as
-    stored, without their /Decode. A mask image covers the image's square, so
+    in the image's color space. The decoder returns JPEG and JPEG 2000 streams
+    as stored, without their /Decode. A mask image covers the image's square, so
     it stays aligned only over the same pixels.
     """
     soft_mask = xobj.get(pikepdf.Name.SMask)

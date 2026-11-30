@@ -39,7 +39,7 @@ BigOCRPDF is a Linux GTK 4.22+/libadwaita 1.9+ application on Python 3.12+. Pyth
 GTK state, asynchronous delivery, OCR orchestration, and PDF/document models.
 Shell is limited to validation, staging, and packaging.
 
-The base runtime includes GTK4, libadwaita, glycin, ppocr-native, the text-layer font
+The base runtime includes GTK4, libadwaita, ppocr-native, the text-layer font
 Noto Sans from `noto-fonts`, Poppler tools, bubblewrap, pikepdf, Pillow, OpenCV,
 NumPy, SciPy, ReportLab, and odfpy. `jbig2enc` is optional; when it is absent,
 bilevel output must continue through CCITT Group 4. JBIG2 stays in lossless
@@ -81,18 +81,46 @@ process and the OCR diagnostics record `sandbox: "none (<reason>)"`. A tool
 that fails inside the sandbox has failed: it is never retried unconfined. Files
 a tool writes are read only when they are regular files, never links.
 
-The application process decodes no image it reads from a user's PDF: a few
+The application process decodes no image from outside the app: a few
 kilobytes of Flate or JPEG can decode to gigabytes, and the decoders are C code.
-`services/ocr/pdf_image_decoder.open_pdf_image` is the one decoder for an image
-XObject. A JPEG or JPEG 2000 stream, behind ASCII filters at most, goes to
-glycin's sandboxed loaders, its size checked from the header before any pixel
-is decoded. Every other image (Flate or LZW samples with their color space and
-/Decode, CCITT, JBIG2, a JPEG in an Indexed, Separation, DeviceN or Lab color
-space) goes to `services/ocr/pdf_image_child`, a process whose address space is
-limited to what the image's declared pixels need, which runs jbig2dec through
-`confined`. Both are limited to `PDF_IMAGE_DECODE_TIMEOUT_SECS`. An image's
-masks are never decoded. A decoder failure, a limit or the timeout is a refusal,
-never an exception that fails the job.
+Every such image goes to the decoding process, `utils/decoding_child`, which
+`utils/decoding_process.DecodingProcess` starts through `confined` with a
+cleared environment and no network, dying with its parent. It forks a decoder
+per image, with Pillow (libjpeg, OpenJPEG, libtiff, libwebp, libavif) or
+pikepdf, whose address space is limited to what the image's declared samples
+need, whose CPU time to `IMAGE_DECODE_TIMEOUT_SECS` per image, and which
+leaves no core dump. The parent reads each answer within that time and refuses
+one that is not an image of an allowed mode within the request's pixels, so a
+decoder an image took over cannot make it buffer more. A decoder failure, a
+limit or the timeout is a refusal (`ImageDecodeError`), never an exception that
+fails the job; the OCR diagnostics record `image_decoder: "ready"`, or
+`"unavailable (<reason>)"` with one warning when the process cannot run.
+
+`services/ocr/pdf_image_decoder.PdfImageDecoder` is the one decoder for an
+image XObject and for the JPEG and JPEG 2000 files `pdfimages` writes as
+stored; an OCR job and a compress run each own one, and the scanned-page
+workers one per process. An XObject is copied raw into a PDF of its own and
+decoded by the PDF image model, `services/ocr/pdf_image_child` (color space,
+/Decode, Flate, LZW, CCITT, JBIG2, DCT, JPX), imported into the decoding
+process at its first PDF image; jbig2dec runs inside it on memory files. A
+scanned page's photo past the pixel budget is decoded at a reduced JPEG scale.
+A stream must hold the format its filter names: a PDF reader shows nothing for
+a PNG or SVG under /DCTDecode. A JPEG is read as stored, whatever its Exif
+orientation says, as a PDF draws it. A decode ends at once when its job is
+cancelled. An image's masks are never decoded, and pages whose images have
+masks or a Separation or DeviceN color space are rendered by Poppler instead.
+
+An image file a person gives the app (queue, editor, page export, image OCR)
+is read only through `utils/image_pages.ImageFile`, which opens it once and
+has the decoding process read only the Pillow format its extension names. A
+TIFF makes at most `DEFAULT_MAX_PDF_PAGES` pages, counted before any is
+decoded. A page comes upright and in mode 1, L or RGB. Decoding blocks, so it
+never runs on the GTK main loop. A PDF page made of an image is one point per
+pixel, whatever its size, and keeps the image's data: a JPEG is drawn as
+stored, turned by the page's matrix, its Exif, XMP, comments and other
+metadata left out; bilevel pages are CCITT G4, gray and lossless color pages
+Flate, and only color pages whose data was lossy (JPEG, lossy WebP, AVIF, a
+JPEG-compressed TIFF) are encoded as JPEG again.
 
 ## OCR and PDF invariants
 
@@ -135,8 +163,9 @@ never an exception that fails the job.
   and its cause, the CLI logs them as a warning and exits 0, and the window
   lists them on the file's row and in the completion dialog. A document none
   of whose pages could be read fails, as does an unreadable input file.
-- Pillow opens outside images only in the formats `utils/pdf_utils.py`
-  allows: it picks a decoder from the content, whatever the file is called.
+- Pillow opens the images extracted from a user's PDF only in the formats
+  `utils/pdf_utils.py` allows: it picks a decoder from the content, whatever
+  the file is called.
 
 OCR or geometry changes require a focused regression plus a representative
 benchmark. File-size or line-count pressure alone is not a reason to rewrite an
@@ -197,7 +226,10 @@ announce readiness or success before those sources resolve.
 
 Render information already held by the caller immediately. File page counts,
 Poppler metadata, thumbnails, and other I/O must not block the GTK main loop.
-Worker results may update only a still-live row/document.
+Worker results may update only a still-live row/document. Images queued in
+the main window become PDFs on one worker, in the order asked: an image on
+its way counts as queued, OCR waits for it, and its PDF joins the queue only
+while the window is open on the queue.
 
 Required controls are keyboard reachable and have stable AT-SPI names. Icon-only
 actions have a matching accessible name and native tooltip. Status changes need a
@@ -206,13 +238,13 @@ real accessible event; an invisible label is not proof of an announcement.
 Use native GTK/libadwaita components and theme tokens. Do not add visual decoration
 or custom transient widgets when the toolkit already owns the interaction.
 
-The supported floor is what Ubuntu 26.04 LTS ships: GTK 4.22, libadwaita 1.9 and
-glycin 2.1 (GObject introspection `Gly` 2). It is not the version we develop
-against. A future AppImage builds on Ubuntu 26.04, so it carries the same floor.
-`tests/test_api_floor.py` reads the installed introspection data and fails when
-the code uses a GTK, libadwaita or glycin class, function, constructor, method,
-property or enumeration member introduced after `_MIN_GTK_VERSION` or
-`_MIN_ADW_VERSION` in `bigocrpdf/__init__.py`, or after glycin 2.1.
+The supported floor is what Ubuntu 26.04 LTS ships: GTK 4.22 and libadwaita
+1.9. It is not the version we develop against. A future AppImage builds on
+Ubuntu 26.04, so it carries the same floor. `tests/test_api_floor.py` reads the
+installed introspection data and fails when the code uses a GTK or libadwaita
+class, function, constructor, method, property or enumeration member
+introduced after `_MIN_GTK_VERSION` or `_MIN_ADW_VERSION` in
+`bigocrpdf/__init__.py`.
 
 Every symbolic icon the interface references is bundled as a `hicolor` theme
 under `src/bigocrpdf/resources/icontheme/`, which `utils/icons.py` appends to the

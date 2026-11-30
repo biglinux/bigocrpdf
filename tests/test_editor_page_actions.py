@@ -1,11 +1,13 @@
 """Regression tests for editor actions that own undo snapshots."""
 
 import dataclasses
+import os
 from types import MethodType, SimpleNamespace
 from typing import Any, cast
 from unittest.mock import MagicMock, call, patch
 
 import gi
+import pytest
 
 gi.require_version("Adw", "1")
 gi.require_version("Gdk", "4.0")
@@ -37,7 +39,18 @@ def _owner(document: PDFDocument, *, selected: set[int] | None = None) -> Any:
             _show_error=MagicMock(),
             _update_status_bar=MagicMock(),
             _saving=False,
+            _set_saving=MagicMock(),
+            _close_after_save=False,
+            _display_path=document.path,
         ),
+    )
+
+
+def _counting_in_place():
+    """Run the page count the editor hands its worker at once, in this thread."""
+    return patch(
+        "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.run_in_worker",
+        side_effect=lambda work, deliver: deliver(work()),
     )
 
 
@@ -69,16 +82,24 @@ def test_rotate_real_target_records_one_snapshot() -> None:
 def test_add_files_records_snapshot_only_after_pages_are_discovered() -> None:
     document = PDFDocument(path="source.pdf", total_pages=1)
     owner = _owner(document)
+    owner._add_counted_pages = MethodType(EditorPageActionsMixin._add_counted_pages, owner)
     renderer = MagicMock()
     renderer.get_page_count.side_effect = [0, 2]
+    added = MagicMock()
 
-    with patch(
-        "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.get_thumbnail_renderer",
-        return_value=renderer,
+    with (
+        patch(
+            "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.get_thumbnail_renderer",
+            return_value=renderer,
+        ),
+        _counting_in_place(),
     ):
-        added = EditorPageActionsMixin._add_files_to_document(owner, ["empty.pdf", "added.pdf"])
+        EditorPageActionsMixin._add_files_to_document(
+            owner, ["empty.pdf", "added.pdf"], on_added=added
+        )
 
-    assert added == 2
+    added.assert_called_once_with(2)
+    assert owner._set_saving.call_args_list == [call(True, "Adding pages…"), call(False)]
     owner._push_undo.assert_called_once_with()
     assert document.total_pages == 3
     assert [page.position for page in document.pages] == [0, 1, 2]
@@ -88,53 +109,62 @@ def test_add_files_records_snapshot_only_after_pages_are_discovered() -> None:
 def test_add_files_without_pages_does_not_record_snapshot() -> None:
     document = PDFDocument(path="source.pdf", total_pages=1)
     owner = _owner(document)
+    owner._add_counted_pages = MethodType(EditorPageActionsMixin._add_counted_pages, owner)
     renderer = MagicMock()
     renderer.get_page_count.return_value = 0
+    added = MagicMock()
 
-    with patch(
-        "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.get_thumbnail_renderer",
-        return_value=renderer,
+    with (
+        patch(
+            "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.get_thumbnail_renderer",
+            return_value=renderer,
+        ),
+        _counting_in_place(),
     ):
-        added = EditorPageActionsMixin._add_files_to_document(owner, ["empty.pdf"])
+        EditorPageActionsMixin._add_files_to_document(owner, ["empty.pdf"], on_added=added)
 
-    assert added == 0
+    added.assert_called_once_with(0)
     owner._push_undo.assert_not_called()
     assert document.modified is False
     assert document.total_pages == 1
 
 
-def test_external_drop_reports_failure_when_no_pages_are_added() -> None:
+def test_external_drop_refused_while_a_worker_holds_the_document() -> None:
     document = PDFDocument(path="source.pdf", total_pages=1)
     owner = _owner(document)
+    owner._saving = True
     owner._add_files_to_document = MethodType(EditorPageActionsMixin._add_files_to_document, owner)
-    renderer = MagicMock()
-    renderer.get_page_count.return_value = 0
 
-    with (
-        patch(
-            "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin._valid_external_drop_paths",
-            return_value=["empty.pdf"],
-        ),
-        patch(
-            "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin.get_thumbnail_renderer",
-            return_value=renderer,
-        ),
+    with patch(
+        "bigocrpdf.ui.pdf_editor.editor_page_actions_mixin._valid_external_drop_paths",
+        return_value=["added.pdf"],
     ):
         handled = EditorPageActionsMixin._on_external_file_drop(
             owner, MagicMock(), MagicMock(), 0, 0
         )
 
     assert handled is False
+    owner._set_saving.assert_not_called()
     owner._push_undo.assert_not_called()
 
 
-def test_rejected_clipboard_texture_removes_owned_png() -> None:
+def _refused(_paths, _origin, _on_added) -> bool:
+    return False
+
+
+def _read_without_pages(_paths, _origin, on_added) -> bool:
+    on_added(0)
+    return True
+
+
+@pytest.mark.parametrize("add_files", [_refused, _read_without_pages])
+def test_rejected_clipboard_texture_removes_owned_png(add_files) -> None:
     owner = _owner(PDFDocument(path="source.pdf", total_pages=1))
     clipboard = MagicMock()
     texture = MagicMock()
     texture.save_to_png_bytes.return_value.get_data.return_value = b"png"
     clipboard.read_texture_finish.return_value = texture
-    owner._add_files_to_document = MagicMock(return_value=0)
+    owner._add_files_to_document = MagicMock(side_effect=add_files)
 
     with (
         patch(
@@ -488,7 +518,7 @@ def test_edits_wait_for_running_save() -> None:
     owner._paste_from_clipboard = MagicMock()
 
     assert EditorPageActionsMixin._handle_ctrl_shortcut(owner, Gdk.KEY_z)
-    assert EditorPageActionsMixin._add_files_to_document(owner, ["added.pdf"]) == 0
+    assert EditorPageActionsMixin._add_files_to_document(owner, ["added.pdf"]) is False
 
     owner._undo.assert_not_called()
     assert document.total_pages == 1
@@ -565,3 +595,87 @@ def test_include_all_row_claims_no_shortcut() -> None:
     # No shortcut includes every page: Ctrl+A selects them instead.
     assert "Ctrl+" not in include_all.get_tooltip_text()
     Sidebar._on_include_all.assert_called_once()
+
+
+def test_split_of_an_unreadable_image_page_reports_it_and_leaves_no_file(tmp_path) -> None:
+    from bigocrpdf.utils import temp_manager
+
+    garbage = tmp_path / "garbage.png"
+    garbage.write_bytes(b"not an image")
+    document = PDFDocument(
+        path=str(tmp_path / "source.pdf"),
+        pages=[PageState(page_number=1, position=0, source_file=str(garbage))],
+    )
+    owner = _owner(document)
+    owner._actions = {"split-pages": MagicMock(), "split-size": MagicMock()}
+    owner._show_busy = MagicMock()
+    owner._end_busy = MagicMock()
+    owner._show_info = MagicMock()
+    controller = EditorToolsController.__new__(EditorToolsController)
+    controller._owner = owner
+    dialog = MagicMock()
+    dialog.select_folder_finish.return_value.get_path.return_value = str(tmp_path / "parts")
+    created: list[str] = []
+    make_temp = temp_manager.mkstemp
+
+    def tracked_temp(**options: str) -> tuple[int, str]:
+        fd, path = make_temp(**options)
+        created.append(path)
+        return fd, path
+
+    with (
+        patch(
+            "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+            side_effect=lambda work, deliver: deliver(work()),
+        ),
+        patch("bigocrpdf.utils.temp_manager.mkstemp", side_effect=tracked_temp),
+    ):
+        controller._finish_split(dialog, MagicMock(), "pages", 1)
+
+    owner._show_error.assert_called_once_with("Failed to prepare document for splitting.")
+    owner._end_busy.assert_called_once_with()
+    owner._actions["split-pages"].set_enabled.assert_called_with(True)
+    assert created
+    assert not any(os.path.exists(path) for path in created)
+
+
+def _editor_made_from_image(tmp_path) -> Any:
+    """An editor whose document is the temporary PDF the image photo1.png became."""
+    owner = _owner(PDFDocument(path=str(tmp_path / "bigocr_img_x1y2.pdf"), total_pages=1))
+    owner._display_path = str(tmp_path / "photo1.png")
+    owner._default_save_dir = lambda: str(tmp_path)
+    return owner
+
+
+def test_compress_offers_a_pdf_named_after_the_image(tmp_path) -> None:
+    controller = EditorToolsController.__new__(EditorToolsController)
+    controller._owner = _editor_made_from_image(tmp_path)
+
+    with patch("bigocrpdf.ui.pdf_editor.editor_tools_controller.Gtk.FileDialog") as file_dialog:
+        controller._choose_compressed_destination(str(tmp_path / "compressed.pdf"), "")
+
+    file_dialog.return_value.set_initial_name.assert_called_once_with("compressed_photo1.pdf")
+
+
+def test_split_parts_are_named_after_the_image(tmp_path) -> None:
+    owner = _editor_made_from_image(tmp_path)
+    owner._actions = {"split-pages": MagicMock(), "split-size": MagicMock()}
+    owner._show_busy = MagicMock()
+    owner._end_busy = MagicMock()
+    owner._show_info = MagicMock()
+    controller = EditorToolsController.__new__(EditorToolsController)
+    controller._owner = owner
+    dialog = MagicMock()
+    dialog.select_folder_finish.return_value.get_path.return_value = str(tmp_path)
+
+    with (
+        patch(
+            "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+            side_effect=lambda work, deliver: deliver(work()),
+        ),
+        patch("bigocrpdf.ui.pdf_editor.page_operations.apply_changes_to_pdf", return_value=True),
+        patch("bigocrpdf.services.pdf_operations.split_by_pages") as split_by_pages,
+    ):
+        controller._finish_split(dialog, MagicMock(), "pages", 1)
+
+    assert split_by_pages.call_args.kwargs["prefix"] == "photo1"

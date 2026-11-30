@@ -9,6 +9,7 @@ Typical savings: 50-75% on text-heavy scanned pages vs JPEG/PNG.
 
 import logging
 import subprocess
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -23,7 +24,8 @@ from bigocrpdf.services.ocr.jbig2_encoder import (
     encode_jbig2,
     jbig2enc_available,
 )
-from bigocrpdf.services.ocr.pdf_image_decoder import open_pdf_image
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
+from bigocrpdf.utils.decoding_child import as_page_mode
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +35,7 @@ def optimize_bilevel_images(
     bilevel_pages: set[int],
     max_pixels: float,
     force_bilevel: bool = False,
+    cancel_event: threading.Event | None = None,
 ) -> int:
     """Re-encode suitable page images as JBIG2 or CCITT G4.
 
@@ -45,6 +48,8 @@ def optimize_bilevel_images(
         bilevel_pages: Pages, numbered from 1, whose images to re-encode.
         max_pixels: Largest image decoded; larger ones are kept as they are.
         force_bilevel: Re-encode the images of every page.
+        cancel_event: Set to stop the work, the image being decoded too,
+            with InterruptedError; the file is left as it was.
 
     Returns:
         Number of images optimized.
@@ -61,7 +66,10 @@ def optimize_bilevel_images(
     optimized = 0
 
     try:
-        with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+        with (
+            pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf,
+            PdfImageDecoder(cancel_event) as decoder,
+        ):
             for page_idx, page in enumerate(pdf.pages):
                 page_num = page_idx + 1
 
@@ -72,6 +80,7 @@ def optimize_bilevel_images(
                 for key in list(xobjects.keys()):
                     result = _try_optimize_image(
                         pdf,
+                        decoder,
                         xobjects,
                         key,
                         page_num,
@@ -91,6 +100,8 @@ def optimize_bilevel_images(
                 )
                 logger.info(f"Optimized {optimized} bilevel images in {pdf_path.name}")
 
+    except InterruptedError:
+        raise
     except (pikepdf.PikepdfError, OSError):
         logger.exception("Bilevel optimization failed")
         return 0
@@ -116,6 +127,7 @@ def _get_page_xobjects(page: pikepdf.Page) -> pikepdf.Dictionary | None:
 
 def _try_optimize_image(
     pdf: pikepdf.Pdf,
+    decoder: PdfImageDecoder,
     xobjects: pikepdf.Dictionary,
     key: str,
     page_num: int,
@@ -135,9 +147,11 @@ def _try_optimize_image(
         if not _should_optimize_image(obj, page_num, bilevel_pages, force_bilevel):
             return False
 
-        binary = _extract_binary_image(obj, max_pixels)
+        binary = _extract_binary_image(decoder, obj, max_pixels)
         return _embed_best_bilevel_encoding(pdf, xobjects, key, page_num, binary, has_jbig2)
 
+    except InterruptedError:
+        raise
     # TypeError is a size that is no number.
     except (
         pikepdf.PikepdfError,
@@ -187,12 +201,14 @@ def _should_optimize_image(
     return force_bilevel or page_num in bilevel_pages
 
 
-def _extract_binary_image(obj: pikepdf.Stream, max_pixels: float) -> np.ndarray | None:
+def _extract_binary_image(
+    decoder: PdfImageDecoder, obj: pikepdf.Stream, max_pixels: float
+) -> np.ndarray | None:
     """Extract and binarize a PDF image stream."""
-    pil_img = open_pdf_image(obj, max_pixels)
+    pil_img = decoder.open(obj, max_pixels)
     if pil_img is None:
         return None
-    with pil_img, pil_img.convert("L") as gray:
+    with pil_img, as_page_mode(pil_img) as page, page.convert("L") as gray:
         return binarize(np.array(gray))
 
 

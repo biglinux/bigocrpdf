@@ -472,7 +472,7 @@ def test_saved_image_page_is_upright_as_its_thumbnail(tmp_path: Path) -> None:
     assert min(pixels[bottom : bottom + 3]) > 200
     with pikepdf.open(output_pdf) as saved:
         assert list(saved.pages[0].MediaBox) == [0, 0, 300, 600]
-        page = _page_image(saved, 0)
+    page = _render_first_page(output_pdf, tmp_path / "render")
     red, green, _blue = page.getpixel((150, 30))
     assert red > 200 > green
     assert min(page.getpixel((150, 570))) > 200

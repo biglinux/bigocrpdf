@@ -1,10 +1,12 @@
 """Tests for perspective geometry functions."""
 
 import numpy as np
+import pytest
 
 from bigocrpdf.services.perspective_document import (
     _is_convex_quad,
     _valid_refined_quad,
+    correct_photo_perspective,
     detect_photo_document_borders,
     four_point_transform,
     order_points,
@@ -133,3 +135,74 @@ class TestPhotoBorders:
     def test_a_thin_dark_frame_is_a_scan_not_a_photo(self):
         """Every side is dark, but the page fills over 92% of the image."""
         assert detect_photo_document_borders(_photo(("top", "bottom", "left", "right"), 12)) is None
+
+
+# A 2400x3200 photograph from a camera whose focal length is 0.9 times its long
+# side, the principal point at the center.
+_FRAME = (3200, 2400)
+_FOCAL = 0.9 * 3200
+
+
+def _photographed_corners(width: float, height: float, pitch: float, yaw: float) -> np.ndarray:
+    """Where a pinhole camera sees the corners of a width x height page turned
+    by ``pitch`` about its horizontal axis, then ``yaw`` about its vertical one."""
+    rx, ry = np.radians(pitch), np.radians(yaw)
+    turn_x = np.array([[1, 0, 0], [0, np.cos(rx), -np.sin(rx)], [0, np.sin(rx), np.cos(rx)]])
+    turn_y = np.array([[np.cos(ry), 0, np.sin(ry)], [0, 1, 0], [-np.sin(ry), 0, np.cos(ry)]])
+    half_w, half_h = width / 2, height / 2
+    page = np.array(
+        [[-half_w, -half_h, 0], [half_w, -half_h, 0], [half_w, half_h, 0], [-half_w, half_h, 0]]
+    )
+    camera = page @ (turn_y @ turn_x).T + [0, 0, 1.6 * _FOCAL * height / _FRAME[0]]
+    image_h, image_w = _FRAME
+    x = _FOCAL * camera[:, 0] / camera[:, 2] + image_w / 2
+    y = _FOCAL * camera[:, 1] / camera[:, 2] + image_h / 2
+    return np.stack([x, y], axis=1).astype(np.float32)
+
+
+def _corrected_aspect(corners: np.ndarray) -> float:
+    corrected = correct_photo_perspective(np.zeros(_FRAME, np.uint8), corners)
+    return corrected.shape[0] / corrected.shape[1]
+
+
+class TestCorrectPhotoPerspective:
+    """The page takes its true proportions, A4's or Letter's when close to them."""
+
+    @pytest.mark.parametrize(
+        ("width", "height", "expected"),
+        [(210, 297, 297 / 210), (8.5, 11, 11 / 8.5), (200, 200, 1.0), (297, 210, 210 / 297)],
+    )
+    @pytest.mark.parametrize(("pitch", "yaw"), [(20, 10), (-25, -8), (10, 20), (30, 15)])
+    def test_a_tilted_page_keeps_its_proportions(self, width, height, expected, pitch, yaw):
+        scale = 1400 / max(width, height)
+        corners = _photographed_corners(width * scale, height * scale, pitch, yaw)
+
+        assert _corrected_aspect(corners) == pytest.approx(expected, rel=0.01)
+
+    @pytest.mark.parametrize(
+        ("width", "height", "expected"),
+        [
+            (850, 1100, (850, 1100)),
+            (1000, 1400, (1000, 1414)),
+            (1400, 1000, (1414, 1000)),
+            (900, 900, (900, 900)),
+        ],
+    )
+    def test_a_page_seen_head_on_keeps_its_proportions(self, width, height, expected):
+        corners = np.array([[0, 0], [width, 0], [width, height], [0, height]], np.float32)
+
+        corrected = correct_photo_perspective(
+            np.zeros((height + 20, width + 20), np.uint8), corners
+        )
+
+        assert (corrected.shape[1], corrected.shape[0]) == expected
+
+    @pytest.mark.parametrize(("pitch", "yaw"), [(20, 0), (0, 20), (-20, 0), (30, 0), (0, -30)])
+    @pytest.mark.parametrize(("width", "height"), [(1000, 1200), (1200, 1000)])
+    def test_a_page_tilted_about_one_axis_nears_its_proportions(self, width, height, pitch, yaw):
+        """One vanishing point gives no focal length; a phone's, near the
+        camera's 0.9, keeps the page within 2% at a 20 degree tilt, 5% at 30."""
+        corners = _photographed_corners(width, height, pitch, yaw)
+        tolerance = 0.02 if max(abs(pitch), abs(yaw)) <= 20 else 0.05
+
+        assert _corrected_aspect(corners) == pytest.approx(height / width, rel=tolerance)

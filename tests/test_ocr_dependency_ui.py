@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, call, patch
 
 import gi
 import pytest
+from PIL import Image
 
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
@@ -324,33 +325,73 @@ def test_file_categorization_rejects_unknown_inputs_instead_of_treating_them_as_
     assert unsupported == ["/tmp/archive.pdf.gz", "/tmp/notes.txt"]
 
 
-def test_image_editor_bootstrap_failure_removes_owned_pdf_and_says_why(tmp_path) -> None:
-    temp_pdf = tmp_path / "bootstrap.pdf"
-    descriptor = os.open(temp_pdf, os.O_CREAT | os.O_RDWR, 0o600)
-    application = SimpleNamespace(_open_standalone_editor=MagicMock())
-
+def _open_in_editor(image_paths: list[str], *, closed_meanwhile: bool = False) -> MagicMock:
+    """The editor ``_open_images_in_editor`` shows, its conversion run at
+    once, ``closed_meanwhile`` as when the person closed it during that."""
+    editor = MagicMock(_close_after_save=closed_meanwhile)
     with (
+        patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", return_value=editor),
         patch(
-            "bigocrpdf.ui.pdf_editor.thumbnail_renderer.get_thumbnail_renderer",
-            return_value=MagicMock(get_page_count=MagicMock(return_value=1)),
+            "bigocrpdf.ui.pdf_editor.page_thumbnail_export.run_in_worker",
+            side_effect=lambda work, deliver: (editor.converting(), deliver(work())),
         ),
-        patch(
-            "bigocrpdf.utils.temp_manager.mkstemp",
-            return_value=(descriptor, str(temp_pdf)),
-        ),
-        patch(
-            "bigocrpdf.utils.temp_manager.remove_file",
-            wraps=lambda path: os.remove(path),
-        ) as remove_file,
-        patch("PIL.Image.open", side_effect=OSError("invalid image")),
     ):
-        BigOcrPdfApp._open_images_in_editor(cast(Any, application), MagicMock(), ["broken.png"])
+        BigOcrPdfApp._open_images_in_editor(cast(Any, SimpleNamespace()), MagicMock(), image_paths)
+    return editor
 
-    remove_file.assert_called_once_with(str(temp_pdf))
-    assert not temp_pdf.exists()
-    editor = application._open_standalone_editor.return_value
+
+def test_editor_shows_while_converting(tmp_path) -> None:
+    photo, second = tmp_path / "photo.png", tmp_path / "second.png"
+    for path in (photo, second):
+        Image.new("RGB", (8, 8)).save(path)
+
+    editor = _open_in_editor([str(photo), str(second)])
+
+    calls = [entry[0] for entry in editor.method_calls]
+    assert calls[:3] == ["present", "_set_saving", "converting"]
+    pdf_path, source_path = editor.show_document.call_args.args
+    assert pdf_path.endswith(".pdf")
+    assert source_path == str(photo)
+    editor._add_files_to_document.assert_called_once_with([str(second)])
+
+
+def test_unreadable_first_image_opens_an_editor_that_says_why(tmp_path) -> None:
+    broken = tmp_path / "broken.png"
+    broken.write_bytes(b"not an image")
+
+    editor = _open_in_editor([str(broken)])
+
     [message] = editor._show_error.call_args.args
     assert message.startswith("Could not open broken.png: ")
+    editor.show_document.assert_not_called()
+
+
+def test_unreadable_first_image_keeps_the_others(tmp_path) -> None:
+    broken, photo, third = tmp_path / "broken.png", tmp_path / "photo.png", tmp_path / "third.png"
+    broken.write_bytes(b"not an image")
+    for path in (photo, third):
+        Image.new("RGB", (8, 8)).save(path)
+
+    editor = _open_in_editor([str(broken), str(photo), str(third)])
+
+    [message] = editor._show_error.call_args.args
+    assert message.startswith("Could not open broken.png: ")
+    pdf_path, source_path = editor.show_document.call_args.args
+    assert pdf_path.endswith(".pdf")
+    assert source_path == str(photo)
+    editor._add_files_to_document.assert_called_once_with([str(third)])
+
+
+def test_closed_editor_leaves_no_pdf(tmp_path) -> None:
+    made = tmp_path / "made.pdf"
+    made.write_bytes(b"%PDF-1.4")
+
+    with patch("bigocrpdf.utils.image_pages.images_to_pdf", return_value=str(made)):
+        editor = _open_in_editor(["photo.png"], closed_meanwhile=True)
+
+    editor.close.assert_called_once_with()
+    editor.show_document.assert_not_called()
+    assert not made.exists()
 
 
 def test_unsupported_input_dialog_names_rejected_paths() -> None:
@@ -808,89 +849,122 @@ def test_image_application_quit_prepares_windows_before_quitting() -> None:
     app.quit.assert_called_once_with()
 
 
-class _ClosableWindow:
-    """A window that leaves the application's list when it accepts a close request."""
+class _Window:
+    """A window that leaves the application's list when destroyed."""
 
-    def __init__(self, open_windows: list[Any], closed: list[str], name: str) -> None:
+    def __init__(
+        self, open_windows: list[Any], title: str, *, unsaved: bool = False, saving: bool = False
+    ) -> None:
         self._open_windows = open_windows
-        self._closed = closed
-        self.name = name
-        self.refuses_close = False
+        self.title = title
+        self.unsaved = unsaved
+        self._saving = saving
+        self._close_after_save = False
+        self.prepared = False
         open_windows.append(self)
 
-    def get_visible(self) -> bool:
-        return True
+    def get_title(self) -> str:
+        return self.title
 
-    def close(self) -> None:
-        if not self.refuses_close:
-            self._open_windows.remove(self)
-            self._closed.append(self.name)
+    def has_unsaved_changes(self) -> bool:
+        return self.unsaved
+
+    def destroy(self) -> None:
+        self._open_windows.remove(self)
 
 
-class _MainWindow(_ClosableWindow):
+class _EditorWindow(_Window):
     pass
 
 
-class _EditorWindow(_ClosableWindow):
-    def run_after_close(self, callback) -> None:
-        self.after_close = callback
-
-
-def _quitting_application(open_windows: list[Any]) -> SimpleNamespace:
-    return SimpleNamespace(get_windows=lambda: list(open_windows), quit=MagicMock())
-
-
-def test_pdf_application_quit_closes_every_window_main_window_last() -> None:
-    open_windows: list[Any] = []
-    closed: list[str] = []
-    _MainWindow(open_windows, closed, "main")
-    _ClosableWindow(open_windows, closed, "editor")
-    app = _quitting_application(open_windows)
-
-    with patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow):
+def _quit(open_windows: list[Any]) -> tuple[SimpleNamespace, MagicMock]:
+    """Run app.quit on ``open_windows``; the application and the question it presented."""
+    app = SimpleNamespace(
+        get_windows=lambda: list(open_windows),
+        get_active_window=lambda: open_windows[0],
+        quit=MagicMock(),
+    )
+    app._close_every_window = MethodType(BigOcrPdfApp._close_every_window, app)
+    app._on_quit_answered = MethodType(BigOcrPdfApp._on_quit_answered, app)
+    app._prepare_windows_for_shutdown = lambda windows: [
+        setattr(window, "prepared", True) for window in windows
+    ]
+    with (
+        patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", _EditorWindow),
+        patch("bigocrpdf.application.Adw.AlertDialog") as alert_class,
+    ):
         BigOcrPdfApp._on_quit_action(cast(Any, app))
+    return app, alert_class
 
-    assert closed == ["editor", "main"]
+
+def test_quit_closes_every_window_without_unsaved_changes() -> None:
+    open_windows: list[Any] = []
+    windows = [_Window(open_windows, "main"), _EditorWindow(open_windows, "PDF Editor - a.pdf")]
+
+    app, alert_class = _quit(open_windows)
+
+    alert_class.assert_not_called()
+    assert open_windows == []
+    assert all(window.prepared for window in windows)
     app.quit.assert_called_once_with()
 
 
-def test_pdf_application_quit_stops_at_an_editor_with_unsaved_changes() -> None:
+def test_quit_asks_once_about_every_unsaved_editor() -> None:
     open_windows: list[Any] = []
-    closed: list[str] = []
-    _MainWindow(open_windows, closed, "main")
-    editor = _ClosableWindow(open_windows, closed, "editor")
-    editor.refuses_close = True
-    app = _quitting_application(open_windows)
+    main = _Window(open_windows, "main")
+    _EditorWindow(open_windows, "PDF Editor - a.pdf", unsaved=True)
+    _EditorWindow(open_windows, "PDF Editor - b.pdf")
+    _EditorWindow(open_windows, "PDF Editor - c.png", unsaved=True)
 
-    with patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow):
-        BigOcrPdfApp._on_quit_action(cast(Any, app))
+    app, alert_class = _quit(open_windows)
 
-    assert closed == []
+    alert_class.assert_called_once()
+    body = alert_class.call_args.kwargs["body"]
+    assert "PDF Editor - a.pdf\nPDF Editor - c.png" in body
+    assert "b.pdf" not in body
+    question = alert_class.return_value
+    question.present.assert_called_once_with(main)
+    assert len(open_windows) == 4
+    app.quit.assert_not_called()
+
+    [(signal, answer)] = [entry.args for entry in question.connect.call_args_list]
+    assert signal == "response"
+    answer(question, "cancel")
+    assert len(open_windows) == 4
+    app.quit.assert_not_called()
+
+    answer(question, "quit")
+    assert open_windows == []
+    app.quit.assert_called_once_with()
+
+
+def test_quit_waits_for_a_running_save() -> None:
+    """An editor whose save runs is not asked to discard it: the other windows
+    close, and the editor closes, ending the app, once its save ends."""
+    open_windows: list[Any] = []
+    main = _Window(open_windows, "main")
+    saving = _EditorWindow(open_windows, "PDF Editor - a.pdf", unsaved=True, saving=True)
+
+    app, alert_class = _quit(open_windows)
+
+    alert_class.assert_not_called()
+    assert open_windows == [saving]
+    assert main.prepared and not saving.prepared
+    assert saving._close_after_save
     app.quit.assert_not_called()
 
 
-def test_pdf_application_quit_resumes_once_the_editor_closes() -> None:
-    open_windows: list[Any] = []
-    closed: list[str] = []
-    _MainWindow(open_windows, closed, "main")
-    editor = _EditorWindow(open_windows, closed, "editor")
-    editor.refuses_close = True
-    app = _quitting_application(open_windows)
-    app._on_quit_action = lambda *_args: BigOcrPdfApp._on_quit_action(cast(Any, app))
+def test_editor_reports_unsaved_changes() -> None:
+    from bigocrpdf.ui.pdf_editor.editor_window import PDFEditorWindow
+    from bigocrpdf.ui.pdf_editor.page_model import PDFDocument
 
-    with (
-        patch("bigocrpdf.application.BigOcrPdfWindow", _MainWindow),
-        patch("bigocrpdf.ui.pdf_editor.editor_window.PDFEditorWindow", _EditorWindow),
-    ):
-        app._on_quit_action()
-        app.quit.assert_not_called()
-        # The person answers Discard: the editor closes and runs what it was given.
-        editor.refuses_close = False
-        editor.close()
-        editor.after_close()
-
-    assert closed == ["editor", "main"]
-    app.quit.assert_called_once_with()
+    editor = PDFEditorWindow.__new__(PDFEditorWindow)
+    editor._document = None
+    assert not editor.has_unsaved_changes()
+    editor._document = PDFDocument(path="a.pdf", total_pages=1)
+    assert not editor.has_unsaved_changes()
+    editor._document.mark_modified()
+    assert editor.has_unsaved_changes()
 
 
 def test_pdf_application_shutdown_prepares_windows_before_releasing_renderer() -> None:

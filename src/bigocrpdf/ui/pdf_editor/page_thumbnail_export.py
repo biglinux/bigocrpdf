@@ -79,7 +79,7 @@ class PageThumbnailExporter:
     ) -> tuple[str | None, str]:
         if is_image_file(source):
             return self._image_file_page(source, page_num, tmpdir)
-        if self._count_page_images(source, page_num) == 1:
+        if self._count_page_images(source, page_num) == 1 and _shows_stored_image(source, page_num):
             extracted, ext = self._extract_single_page_image(source, page_num, tmpdir)
             if extracted:
                 return extracted, ext
@@ -87,20 +87,18 @@ class PageThumbnailExporter:
 
     @staticmethod
     def _image_file_page(source: str, page_num: int, tmpdir: str) -> tuple[str | None, str]:
-        """The image file itself when it makes one page, else its frame
+        """The image file itself when it makes one page, else its page
         ``page_num`` written as PNG in ``tmpdir``."""
-        from PIL import Image
+        from bigocrpdf.utils.image_pages import MAX_PAGE_PIXELS, ImageFile, UnreadableImageError
 
-        from bigocrpdf.utils.pdf_utils import image_page_count, open_image, upright_image_page
-
+        path = os.path.join(tmpdir, f"page-{page_num}.png")
         try:
-            with open_image(source) as image:
-                if image_page_count(image) == 1:
+            with ImageFile(source) as image:
+                if image.page_count() == 1:
                     return source, os.path.splitext(source)[1].lower()
-                path = os.path.join(tmpdir, f"page-{page_num}.png")
-                with upright_image_page(image, page_num - 1) as page:
+                with image.page(page_num - 1, MAX_PAGE_PIXELS) as page:
                     page.save(path)
-        except (OSError, ValueError, Image.DecompressionBombError) as error:
+        except (OSError, UnreadableImageError) as error:
             logger.error(f"Could not read page {page_num} of {source}: {error}")
             return None, ".png"
         return path, ".png"
@@ -262,7 +260,6 @@ class PageThumbnailExporter:
         """Extract a single page into a new PDF; return the failure message, if any."""
         if is_image_file(source):
             import pikepdf
-            from PIL import Image
 
             from bigocrpdf.ui.pdf_editor.page_model import PageState, PDFDocument
             from bigocrpdf.ui.pdf_editor.page_operations import publish_changes_to_pdf
@@ -275,7 +272,7 @@ class PageThumbnailExporter:
                 OSError,
                 ValueError,
                 IndexError,
-                Image.DecompressionBombError,
+                RuntimeError,
             ) as error:
                 logger.error("Failed to save the image page as PDF: %s", error)
                 return describe_error(error)
@@ -288,6 +285,27 @@ class PageThumbnailExporter:
             return None
         logger.error("Failed to extract page as PDF: %s", result.message)
         return result.message
+
+
+def _shows_stored_image(source: str, page_num: int) -> bool:
+    """Whether page ``page_num`` (1-based) shows its image as stored: no
+    /Rotate, and a drawing that neither turns nor mirrors it. A page that
+    cannot be read this way is not taken for one."""
+    import pikepdf
+
+    from bigocrpdf.services.ocr.pdf_image_analysis import page_image_positions
+    from bigocrpdf.services.ocr.rotation import inherited_rotation
+
+    try:
+        with pikepdf.open(source) as pdf:
+            page = pdf.pages[page_num - 1]
+            if inherited_rotation(page) % 360:
+                return False
+            positions = page_image_positions(page, page_num)
+    except (pikepdf.PdfError, OSError, IndexError) as error:
+        logger.warning(f"Could not read how page {page_num} draws its image: {error}")
+        return False
+    return [position.turn for position in positions] == [(False, 0)]
 
 
 def run_in_worker[T](work: Callable[[], T], on_done: Callable[[T], None]) -> None:

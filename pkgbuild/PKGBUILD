@@ -7,8 +7,6 @@ pkgdesc="The simplest way to apply OCR to your PDF files, making it possible to 
 depends=(
 	'gtk4>=4.22'
 	'libadwaita>=1.9'
-	# Sandboxed image decoding, through its Gly 2 introspection data
-	'glycin>=2.1'
 	'hicolor-icon-theme'
 	'python>=3.12'
 	'python-gobject'
@@ -20,9 +18,13 @@ depends=(
 	'noto-fonts'
 	# PDF processing
 	'python-pikepdf'
+	# Decodes image files and PDF images (JPEG, JPEG 2000, TIFF, WebP, AVIF),
+	# in the image decoder's sandbox
 	'python-pillow'
 	'python-reportlab'
 	'poppler'
+	# Decodes the JBIG2 images of PDFs, in the image decoder's sandbox
+	'jbig2dec'
 	# The sandbox the Poppler tools read untrusted PDFs in
 	'bubblewrap'
 	# Image processing

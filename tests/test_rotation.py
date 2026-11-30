@@ -110,7 +110,7 @@ def test_worker_shows_image_as_drawn(
     preprocessor = SimpleNamespace(config=SimpleNamespace(enable_orientation_detection=True))
 
     oriented, detected, prerotated, height, width = page_worker._orient_page_image(
-        image, "missing.png", 1, pdf_rotation, False, {"image_turn": image_turn}, preprocessor
+        image, 1, pdf_rotation, False, {"image_turn": image_turn}, preprocessor
     )
 
     source = np.fliplr(image) if image_turn[0] else image
@@ -125,7 +125,7 @@ def test_skipped_geometry_keeps_orientation(monkeypatch) -> None:
     monkeypatch.setattr(page_worker, "detect_orientation", lambda *_args: 90)
 
     oriented, detected, *_ = page_worker._orient_page_image(
-        image, "missing.png", 1, 0, False, {"skip_geometric": True}, preprocessor
+        image, 1, 0, False, {"skip_geometric": True}, preprocessor
     )
 
     assert detected == 0

@@ -318,12 +318,12 @@ class TestConfigManager:
     ):
         config_path = tmp_path / "settings.json"
         config_path.write_text('{"version":', encoding="utf-8")
-        concurrent = json.dumps({"version": 1, "ocr": {"quality": "best"}})
+        concurrent = {"version": 1, "ocr": {"quality": "best"}, "rapidocr": {"dpi": 600}}
         real_backup = config_manager_module.write_file_atomically
 
         def backup_then_concurrent_write(*args, **kwargs):
             published = real_backup(*args, **kwargs)
-            config_path.write_text(concurrent, encoding="utf-8")
+            config_path.write_text(json.dumps(concurrent), encoding="utf-8")
             return published
 
         monkeypatch.setattr(
@@ -332,8 +332,50 @@ class TestConfigManager:
 
         manager = ConfigManager(config_path=str(config_path))
 
-        assert config_path.read_text(encoding="utf-8") == concurrent
+        persisted = json.loads(config_path.read_text(encoding="utf-8"))
+        assert persisted["ocr"]["quality"] == "best"
+        assert persisted["rapidocr"] == {"dpi": 600}
+        assert manager.get("rapidocr.dpi") == 600
+        assert manager.save_error is None
+
+    def test_recovering_instance_saves_after_another_published(self, tmp_path: Path, monkeypatch):
+        config_path = tmp_path / "settings.json"
+        config_path.write_text('{"version":', encoding="utf-8")
+        error = OSError(errno.EROFS, "Read-only file system", str(config_path))
+
+        def refuse(_manager, _config):
+            raise error
+
+        # The first instance preserves the invalid file but cannot publish defaults.
+        monkeypatch.setattr(ConfigManager, "_write_config_file", refuse)
+        first = ConfigManager(config_path=str(config_path))
+        monkeypatch.undo()
+        assert first.save_error is not None
+        second = ConfigManager(config_path=str(config_path))
+        second.set("output.suffix", "searchable")
+
+        first.set("ocr.quality", "best")
+
+        assert first.save_error is None
+        persisted = json.loads(config_path.read_text(encoding="utf-8"))
+        assert persisted["ocr"]["quality"] == "best"
+        assert persisted["output"]["suffix"] == "searchable"
+        first.set("ocr.alignment", "none")
+        assert first.reload() is True
+        assert first.get("ocr.alignment") == "none"
+
+    def test_uncreatable_folder_keeps_defaults_in_memory(self, tmp_path: Path):
+        blocker = tmp_path / "config"
+        blocker.write_text("", encoding="utf-8")
+        config_path = blocker / "bigocrpdf" / "settings.json"
+
+        manager = ConfigManager(config_path=str(config_path))
+
+        assert manager.get("ocr.quality") == DEFAULT_CONFIG["ocr"]["quality"]
+        assert manager.save_error == f"Not a directory: {config_path}"
+        assert manager.reset_to_defaults() is False
         assert manager.save_error is not None
+        assert blocker.read_text(encoding="utf-8") == ""
 
     def test_save_refuses_merge_into_invalid_document(self, tmp_path: Path):
         config_path = tmp_path / "settings.json"

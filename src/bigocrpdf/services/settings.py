@@ -8,7 +8,6 @@ from copy import deepcopy
 from dataclasses import fields
 from typing import Any
 
-from bigocrpdf.config import CONFIG_DIR
 from bigocrpdf.services.ocr.config import (
     DEFAULT_AUTO_DETECT_QUALITY,
     DEFAULT_BOX_THRESH,
@@ -37,6 +36,7 @@ from bigocrpdf.services.ocr.config import (
     DEFAULT_VINTAGE_BW,
     DEFAULT_WORKERS,
     OCRConfig,
+    OutputNote,
 )
 from bigocrpdf.utils.config_manager import DEFAULT_CONFIG, get_config_manager
 from bigocrpdf.utils.i18n import _, ngettext
@@ -133,8 +133,6 @@ _PERSISTED_SETTINGS: dict[str, tuple[str, Any]] = {
 }
 
 _PAGE_LAYOUT_KEY = "output.page_layout"
-_ODF_SETTING_NAMES = ("save_odf", "odf_include_images", "odf_open_after_export")
-_MD_SETTING_NAMES = ("md_include_front_matter", "md_open_after_export")
 
 
 class OcrSettings:
@@ -205,25 +203,17 @@ class OcrSettings:
         # Attributes that stay directly on OcrSettings (cross-cutting / transient)
         self.extracted_text: dict[str, str] = {}
         self.comparison_results: list[Any] = []
-        # Output file -> the pages it holds without their text, and why.
-        self.result_notes: dict[str, str] = {}
-
-        # Ensure config directory exists
-        os.makedirs(CONFIG_DIR, exist_ok=True)
+        # Output file -> what the person should know about it.
+        self.result_notes: dict[str, list[OutputNote]] = {}
 
         self.load_settings()
 
     def load_settings(self) -> None:
-        """Load all settings from JSON configuration."""
-        if not self._config.reload():
-            raise OSError("Could not refresh settings from disk")
+        """Load all settings from JSON configuration; a file that cannot be read
+        leaves the settings in memory, with the cause in ``save_error``."""
+        self._config.reload()
         self._load_persisted_settings()
         self.file_modifications = {}
-
-        # Only initialize destination folder if it isn't already set
-        if not self.destination_folder:
-            self._initialize_destination_folder()
-
         logger.info("Settings loaded from JSON configuration")
 
     def _snapshot_ocr_config(self) -> OCRConfig:
@@ -260,6 +250,17 @@ class OcrSettings:
                     logger.warning(f"Ignoring setting {key}: {type(value).__name__} value")
                 value = deepcopy(default)
             setattr(self, attribute, value)
+        # What the configuration holds for each attribute: a save writes only
+        # the attributes that differ, so a value never edited here never
+        # replaces a newer one another process saved.
+        self._persisted_values = {
+            attribute: deepcopy(getattr(self, attribute)) for attribute in _PERSISTED_SETTINGS
+        }
+        # Loaded while the file could not be read or lagged behind memory: the
+        # first save that reaches the file loads what it holds.
+        self._loaded_before_sync = self._config.save_error is not None
+        if not self.destination_folder:
+            self._initialize_destination_folder()
 
     def add_files(self, file_paths: list[str]) -> int:
         """Add files to the selected files list
@@ -443,29 +444,21 @@ class OcrSettings:
         return self._config.save_error
 
     def _save_all_settings(self) -> bool:
-        """Save all settings to JSON configuration."""
-        self._save_persisted_settings()
-        self._save_editor_settings()
-        if not self._config.save():
-            return False
-        logger.debug("All settings saved to JSON configuration")
-        return True
-
-    def _save_editor_settings(self) -> None:
+        """Save the settings edited since they were loaded; False when the file
+        could not be written, with the cause in ``save_error``."""
+        for attribute, (key, _default) in _PERSISTED_SETTINGS.items():
+            value = getattr(self, attribute)
+            if value != self._persisted_values[attribute]:
+                self._config.set(key, value, save_immediately=False)
+                self._persisted_values[attribute] = deepcopy(value)
         if self.page_ranges:
             self._config.set("editor.page_ranges", self.page_ranges, save_immediately=False)
-
-    def _save_odf_settings(self) -> None:
-        self._save_persisted_settings(_ODF_SETTING_NAMES)
-
-    def _save_md_settings(self) -> None:
-        self._save_persisted_settings(_MD_SETTING_NAMES)
-
-    def _save_persisted_settings(self, attributes=None) -> None:
-        for attribute in attributes or _PERSISTED_SETTINGS:
-            key, default = _PERSISTED_SETTINGS[attribute]
-            value = getattr(self, attribute, deepcopy(default))
-            self._config.set(key, value, save_immediately=False)
+        if not self._config.save():
+            return False
+        if self._loaded_before_sync:
+            self._load_persisted_settings()
+        logger.debug("All settings saved to JSON configuration")
+        return True
 
     def get_pdf_suffix(self) -> str:
         """Get the formatted PDF suffix with date elements if enabled
@@ -575,10 +568,7 @@ class OcrSettings:
         """Reset all settings to their default values and save; the file queue
         and the results of the current run stay."""
         if not self._config.reset_to_defaults():
-            raise OSError("Could not reset settings")
+            raise OSError(self._config.save_error)
 
         self._load_persisted_settings()
-        if not self.destination_folder:
-            self._initialize_destination_folder()
-
         logger.info("All settings have been reset to defaults")

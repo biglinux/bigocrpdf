@@ -19,11 +19,13 @@ from PIL import Image
 
 from bigocrpdf.services.ocr.config import OCRConfig
 from bigocrpdf.services.ocr.pdf_extractor import load_image_with_exif_rotation
+from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.services.ocr.pdf_page_geometry import render_page_for_ocr
 from bigocrpdf.services.ocr.ppocr_native import OCR_IMAGE_SUFFIX, Detector
 from bigocrpdf.services.ocr.preprocess_enhance import apply_independent_effects
 from bigocrpdf.services.ocr.preprocess_orientation import correct_orientation, detect_orientation
 from bigocrpdf.services.ocr.preprocessor import ImagePreprocessor
+from bigocrpdf.utils.decoding_child import as_page_mode
 from bigocrpdf.utils.logger import DEFAULT_LOG_FORMAT
 from bigocrpdf.utils.pdf_utils import open_image_header
 
@@ -32,6 +34,11 @@ logger = logging.getLogger(__name__)
 # One per pool process: it starts on the first page that needs it, and its
 # worker exits with the process when its input closes.
 _detector = Detector()
+# Likewise for the decoding process of the JPEG and JPEG 2000 streams.
+_decoder = PdfImageDecoder()
+# The streams ``pdfimages -all`` writes as the PDF stores them, by the name it
+# gives them; it writes every other image in an encoding of its own.
+_STORED_FILTERS = {".jpg": "/DCTDecode", ".jp2": "/JPXDecode"}
 
 _IJG_LUMA_BASE = [
     16,
@@ -252,13 +259,12 @@ def turn_image(image: np.ndarray, turn: tuple[bool, int]) -> np.ndarray:
 
 def _apply_pdf_rotation(
     original_img: np.ndarray,
-    img_path: str,
     page_num: int,
     pdf_rotation: int,
     image_turn: tuple[bool, int],
 ) -> tuple[np.ndarray, int, int, bool]:
-    """Turn the image as the page shows it: the turn of its drawing matrix,
-    then /Rotate, accounting for EXIF orientation.
+    """Turn the image, read as stored, as the page shows it: the turn of its
+    drawing matrix, then /Rotate.
 
     Returns:
         Tuple of (rotated_image, orig_h, orig_w, image_prerotated).
@@ -268,26 +274,7 @@ def _apply_pdf_rotation(
     if pdf_rotation == 0 and image_turn == (False, 0):
         return original_img, orig_h, orig_w, False
 
-    exif_degrees = 0
-    try:
-        with open_image_header(img_path) as pil_check:
-            exif_data = pil_check.getexif()
-            exif_orient = exif_data.get(274, 1)
-            _exif_to_deg = {1: 0, 2: 0, 3: 180, 4: 180, 5: 90, 6: 90, 7: 270, 8: 270}
-            exif_degrees = _exif_to_deg.get(exif_orient, 0)
-    except (OSError, ValueError):
-        logger.debug("EXIF orientation read failed for page %d", page_num, exc_info=True)
-
-    # The loaded pixels already carry the EXIF turn; a mirror reverses its sense.
-    exif_undo = exif_degrees if mirrored else -exif_degrees
-    effective_rotation = (pdf_rotation + image_degrees + exif_undo) % 360
-
-    if exif_degrees:
-        logger.info(
-            f"Page {page_num}: EXIF orientation={exif_degrees}°, "
-            f"PDF /Rotate={pdf_rotation}° → effective={effective_rotation}°"
-        )
-
+    effective_rotation = (pdf_rotation + image_degrees) % 360
     original_img = turn_image(original_img, (mirrored, effective_rotation))
     if effective_rotation != 0:
         orig_h, orig_w = original_img.shape[:2]
@@ -297,8 +284,7 @@ def _apply_pdf_rotation(
 
     logger.info(
         f"Page {page_num}: Image is display-oriented "
-        f"(pdf_rotation={pdf_rotation}°, image_turn={image_degrees}°, "
-        f"mirrored={mirrored}, exif={exif_degrees}°)"
+        f"(pdf_rotation={pdf_rotation}°, image_turn={image_degrees}°, mirrored={mirrored})"
     )
     return original_img, orig_h, orig_w, True
 
@@ -373,9 +359,23 @@ def _create_page_preprocessor(
 
 
 def _load_page_source_image(img_path: str, config: OCRConfig) -> np.ndarray | None:
-    return load_image_with_exif_rotation(
-        Path(img_path), config.max_image_megapixels, config.max_render_megapixels
+    """The page's image in BGR: a JPEG or JPEG 2000 stream from the PDF read as
+    stored through ``PdfImageDecoder``, any other file pdfimages or pdftoppm wrote."""
+    stored = _STORED_FILTERS.get(Path(img_path).suffix.lower())
+    if stored is None:
+        return load_image_with_exif_rotation(
+            Path(img_path), config.max_image_megapixels, config.max_render_megapixels
+        )
+    source = _decoder.open_stored(
+        Path(img_path).read_bytes(),
+        stored,
+        config.max_image_megapixels * 1_000_000,
+        config.max_render_megapixels * 1_000_000,
     )
+    if source is None:
+        return None
+    with source, as_page_mode(source) as page, page.convert("RGB") as rgb:
+        return cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
 
 
 def _replace_with_rendered_source(
@@ -415,7 +415,6 @@ def _replace_with_rendered_source(
 
 def _orient_page_image(
     original_img: np.ndarray,
-    img_path: str,
     page_num: int,
     pdf_rotation: int,
     has_rendered_source: bool,
@@ -428,7 +427,7 @@ def _orient_page_image(
         image_prerotated = pdf_rotation != 0
     else:
         original_img, orig_h, orig_w, image_prerotated = _apply_pdf_rotation(
-            original_img, img_path, page_num, pdf_rotation, image_turn
+            original_img, page_num, pdf_rotation, image_turn
         )
 
     # The PDF states how the page is turned, or the page keeps its geometry.
@@ -495,19 +494,20 @@ def _page_success_result(
         "success": True,
     }
     result["standalone"] = page_is_standalone(
-        result, args["config"].image_export_format, args.get("force_overlay", False)
+        result, args["config"], args.get("force_overlay", False)
     )
     return result
 
 
-def page_is_standalone(result: dict[str, Any], export_format: str, force_overlay: bool) -> bool:
+def page_is_standalone(result: dict[str, Any], config: OCRConfig, force_overlay: bool) -> bool:
     """Whether the PDF page is drawn from the processed image (standalone),
     or keeps its original image with the OCR text laid over it (overlay).
 
     ``result`` holds the page's sizes in pixels before and after
-    preprocessing and what moved its pixels. Appearance effects (scanner,
-    vintage) never make a page standalone: re-encoding a low-quality JPEG
-    loses detail and breaks the layers of a mixed-raster page.
+    preprocessing and what moved its pixels. The scanner effect never makes a
+    page standalone: re-encoding a low-quality JPEG loses detail and breaks the
+    layers of a mixed-raster page. The vintage look does, since it exists only
+    to be shown.
     """
     # force_overlay keeps the original composite of a masked or oversized
     # page, unless a geometric correction moved the pixels: no inverse
@@ -536,6 +536,10 @@ def page_is_standalone(result: dict[str, Any], export_format: str, force_overlay
             f"{change_ratio:.1%}), using processed image in PDF"
         )
         return True
+    if config.enable_vintage_look:
+        logger.debug(f"Page {page_num}: using processed image (vintage look)")
+        return True
+    export_format = config.image_export_format
     if export_format not in ("original", ""):
         logger.debug(f"Page {page_num}: using processed image (export format: {export_format})")
         return True
@@ -603,7 +607,6 @@ def process_page(args: dict[str, Any]) -> dict[str, Any]:
         pdf_rotation = args.get("pdf_rotation", 0)
         original_img, orientation_angle, image_prerotated, orig_h, orig_w = _orient_page_image(
             original_img,
-            img_path,
             page_num,
             pdf_rotation,
             bool(rendered_source_path),

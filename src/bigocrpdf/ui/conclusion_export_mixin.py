@@ -40,7 +40,6 @@ class ConclusionExportMixin(ConclusionPageState):
                         value,
                         switch_state,
                         "images",
-                        settings._save_odf_settings,
                     ),
                 ),
                 (
@@ -52,7 +51,6 @@ class ConclusionExportMixin(ConclusionPageState):
                         value,
                         switch_state,
                         "open_after",
-                        settings._save_odf_settings,
                     ),
                 ),
             ),
@@ -174,13 +172,11 @@ class ConclusionExportMixin(ConclusionPageState):
         value: bool,
         state: dict[str, bool],
         key: str,
-        save_settings: Callable[[], None],
     ) -> None:
         """Persist one export option and update its dialog-local snapshot."""
         state[key] = value
         setattr(self.window.settings, attr, value)
-        save_settings()
-        self.window.ui.report_settings_saved(self.window.settings._config.save())
+        self.window.ui.report_settings_saved(self.window.settings._save_all_settings())
 
     def _show_export_file_dialog(
         self,
@@ -385,7 +381,6 @@ class ConclusionExportMixin(ConclusionPageState):
                         value,
                         state,
                         "front_matter",
-                        settings._save_md_settings,
                     ),
                 ),
                 (
@@ -397,7 +392,6 @@ class ConclusionExportMixin(ConclusionPageState):
                         value,
                         state,
                         "open_after",
-                        settings._save_md_settings,
                     ),
                 ),
             ),

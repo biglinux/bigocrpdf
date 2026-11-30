@@ -292,21 +292,29 @@ def _grained_ramp(channels: int) -> np.ndarray:
     return (np.arange(200)[None, :, None] + grain).astype(np.uint8)
 
 
-def test_compress_writes_cmyk_as_cmyk(tmp_path: Path) -> None:
+@pytest.mark.parametrize("stored_as", ["samples", "jpeg"])
+def test_compress_writes_cmyk_as_cmyk(tmp_path: Path, stored_as: str) -> None:
     import io
 
     from PIL import Image
 
     samples = _grained_ramp(4)
+    encoding = {}
+    data = samples.tobytes()
+    if stored_as == "jpeg":
+        buffer = io.BytesIO()
+        Image.fromarray(samples, "CMYK").save(buffer, "JPEG", quality=100)
+        data, encoding = buffer.getvalue(), {"Filter": pikepdf.Name.DCTDecode}
     source = _pdf_with_image(
         tmp_path / "in.pdf",
-        data=samples.tobytes(),
+        data=data,
         Type=pikepdf.Name.XObject,
         Subtype=pikepdf.Name.Image,
         Width=200,
         Height=200,
         ColorSpace=pikepdf.Name.DeviceCMYK,
         BitsPerComponent=8,
+        **encoding,
     )
 
     result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf", image_dpi=600)
@@ -508,7 +516,7 @@ def test_compress_never_decodes_bilevel_images(tmp_path: Path, encoding) -> None
         Filter=encoding,
     )
 
-    with patch.object(pdf_operations, "open_pdf_image") as decode:
+    with patch.object(pdf_operations.PdfImageDecoder, "open") as decode:
         result = pdf_operations.compress_pdf(source, tmp_path / "out.pdf")
 
     assert result.success
@@ -561,3 +569,47 @@ def _saved(pdf: pikepdf.Pdf) -> bytes:
     buffer = BytesIO()
     pdf.save(buffer)
     return buffer.getvalue()
+
+
+def _pages_sharing_resources(path: Path, pages: int, image_bytes: int) -> None:
+    """Pages that share one /Resources dictionary, each drawing its own image of it."""
+    with pikepdf.Pdf.new() as pdf:
+        images = {
+            f"/Im{index}": pdf.make_stream(
+                os.urandom(image_bytes),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=1,
+                Height=1,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceGray,
+            )
+            for index in range(pages)
+        }
+        resources = pdf.make_indirect(pikepdf.Dictionary(XObject=pikepdf.Dictionary(images)))
+        for index in range(pages):
+            page = pdf.add_blank_page(page_size=(200, 200))
+            page.obj.Resources = resources
+            page.Contents = pdf.make_stream(f"q 200 0 0 200 0 0 cm /Im{index} Do Q".encode())
+        pdf.save(path)
+
+
+@pytest.mark.parametrize(
+    "split",
+    [
+        lambda source, parts: pdf_operations.split_by_size(source, parts, 0.5),
+        lambda source, parts: pdf_operations.split_by_pages(source, parts, 1),
+        lambda source, parts: pdf_operations.split_by_ranges(source, parts, [(1, 2), (3, 4)]),
+    ],
+)
+def test_split_parts_carry_only_their_pages_images(tmp_path: Path, split) -> None:
+    """Pages sharing one resource dictionary leave the others' images behind."""
+    source = tmp_path / "shared.pdf"
+    _pages_sharing_resources(source, 4, 300 * 1024)
+
+    result = split(source, tmp_path / "parts")
+
+    sizes = [Path(part).stat().st_size for part in result.output_files]
+    assert len(sizes) > 1
+    assert max(sizes) < 0.7 * 1024 * 1024
+    assert sum(sizes) < 1.2 * source.stat().st_size
