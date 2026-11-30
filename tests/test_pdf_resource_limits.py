@@ -9,8 +9,7 @@ import pytest
 from bigocrpdf.services.ocr import backend as backend_module
 from bigocrpdf.services.ocr.backend import ProfessionalPDFOCR
 from bigocrpdf.services.ocr.config import OCRConfig, ProcessingStats
-from bigocrpdf.services.ocr.pdf_extractor import _page_dimensions
-from bigocrpdf.services.ocr.pdf_image_analysis import inspect_pdf_resource_metrics
+from bigocrpdf.services.ocr.pdf_image_analysis import inspect_pdf_resource_metrics, page_size_points
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.services.ocr.pipeline_chunked_ocr import _chunk_result_render_size
 from bigocrpdf.services.ocr.rotation import extract_page_rotations
@@ -79,6 +78,20 @@ def test_inspection_accounts_for_page_user_unit(tmp_path: Path) -> None:
     assert metrics.page_dimensions == ((6120.0, 7920.0),)
 
 
+@pytest.mark.parametrize("media_box", [[0, 0, 0, 792], [0, 0, 612, 0]])
+def test_inspection_refuses_page_without_area(tmp_path: Path, media_box: list[int]) -> None:
+    """Guards: security refusal: a page of no width or height has no size to
+    budget its render by."""
+    pdf_path = tmp_path / "flat.pdf"
+    _write_metadata_only_pdf(pdf_path)
+    with pikepdf.open(pdf_path, allow_overwriting_input=True) as pdf:
+        pdf.pages[0]["/MediaBox"] = pikepdf.Array(media_box)
+        pdf.save(pdf_path)
+
+    with pytest.raises(ValueError, match="invalid dimensions"):
+        inspect_pdf_resource_metrics(pdf_path)
+
+
 def test_image_only_fallback_budget_accounts_for_user_unit(tmp_path: Path) -> None:
     pdf_path = tmp_path / "large-user-unit.pdf"
     _write_metadata_only_pdf(pdf_path)
@@ -89,7 +102,7 @@ def test_image_only_fallback_budget_accounts_for_user_unit(tmp_path: Path) -> No
 
     rotations = extract_page_rotations(pdf_path)
     with pikepdf.open(pdf_path) as pdf:
-        assert _page_dimensions(pdf.pages[0]) == (1224.0, 1584.0)
+        assert page_size_points(pdf.pages[0]) == (1224.0, 1584.0)
     rotation_dicts = [{"mediabox": rotations[0].mediabox, "page_rotation": rotations[0]}]
 
     assert _chunk_result_render_size(0, rotation_dicts) == (1224.0, 1584.0)

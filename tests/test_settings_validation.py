@@ -2,6 +2,7 @@
 
 import errno
 import json
+import os
 from dataclasses import fields
 from pathlib import Path
 
@@ -373,22 +374,18 @@ def test_queue_mutations_drop_the_state_of_removed_entries(
         path.write_bytes(b"%PDF-1.4\n")
     settings = OcrSettings()
     assert settings.add_files([str(first), str(second)]) == 2
-    settings.page_ranges = {str(first): (1, 2), str(second): (2, 3)}
     settings.file_modifications = {str(first): {"pages": []}, str(second): {"pages": []}}
     settings.original_file_paths = {str(first): "first.png", str(second): "second.png"}
 
     assert settings._remove_file(str(first)) is True
-    assert str(first) not in settings.page_ranges
     assert str(first) not in settings.file_modifications
     assert str(first) not in settings.original_file_paths
     assert settings._replace_file(str(second), str(replacement)) is True
     assert settings.selected_files == [str(replacement)]
-    assert str(second) not in settings.page_ranges
     assert str(second) not in settings.file_modifications
     assert settings.original_file_paths == {str(replacement): "second.png"}
 
     assert settings._clear_files() is True
-    assert settings.page_ranges == {}
     assert settings.file_modifications == {}
     assert settings.original_file_paths == {}
     assert settings.selected_files == []
@@ -416,14 +413,12 @@ def test_full_processing_reset_clears_all_queue_state(
     source.write_bytes(b"%PDF-1.4\n")
     settings = OcrSettings()
     assert settings.add_files([str(source)]) == 1
-    settings.page_ranges[str(source)] = (1, 1)
     settings.file_modifications[str(source)] = {"pages": []}
     settings.original_file_paths[str(source)] = "source.png"
 
     settings.reset_processing_state(full=True)
 
     assert settings.selected_files == []
-    assert settings.page_ranges == {}
     assert settings.file_modifications == {}
     assert settings.original_file_paths == {}
 
@@ -651,3 +646,38 @@ def test_queue_changes_write_nothing_to_the_config_folder(
     finally:
         tmp_path.chmod(0o700)
     assert settings.selected_files == []
+
+
+def test_generated_input_destination_is_original_folder(
+    settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
+) -> None:
+    photos, scratch = tmp_path / "photos", tmp_path / "scratch"
+    photos.mkdir()
+    scratch.mkdir()
+    generated = scratch / "bigocrpdf_images_1.pdf"
+    generated.write_bytes(b"%PDF-1.7\n")
+    settings = OcrSettings()
+    settings.destination_folder = ""
+
+    assert settings._add_generated_file(str(generated), str(photos / "receipt.png")) is True
+
+    assert settings.destination_folder == str(photos)
+    settings.reset_to_defaults()
+    assert settings.destination_folder == str(photos)
+
+
+def test_queue_takes_only_regular_files(
+    settings_environment: tuple[Path, dict[str, ConfigManager]], tmp_path: Path
+) -> None:
+    document = tmp_path / "scan.pdf"
+    document.write_bytes(b"%PDF-1.7\n")
+    folder = tmp_path / "folder.pdf"
+    folder.mkdir()
+    fifo = tmp_path / "fifo.pdf"
+    os.mkfifo(fifo)
+    settings = OcrSettings()
+
+    added = settings.add_files([str(folder), str(fifo), str(document)])
+
+    assert added == 1
+    assert settings.selected_files == [str(document)]

@@ -174,7 +174,21 @@ def _answer_file(request: dict[str, Any], payload: bytes) -> None:
             else:
                 page, scale = _page(image, fit), 1
             with page:
-                _write_image(page, scale=scale, lossy=_lossy(image, payload))
+                _write_image(
+                    page, scale=scale, lossy=_lossy(image, payload), dpi=_upright_dpi(image)
+                )
+
+
+def _upright_dpi(image: Image.Image) -> list[float] | None:
+    """The resolution the file states, across and down the page as shown,
+    or None when it states none."""
+    dpi = image.info.get("dpi")
+    if not (isinstance(dpi, tuple) and len(dpi) == 2):
+        return None
+    across, down = float(dpi[0]), float(dpi[1])
+    if image.getexif().get(_ORIENTATION, 1) in (5, 6, 7, 8):
+        across, down = down, across
+    return [across, down]
 
 
 def _page_count(image: Image.Image, max_pages: int) -> int:
@@ -241,6 +255,7 @@ def _answer_stored_jpeg(payload: bytes, max_pixels: int) -> None:
         "page": (height, width) if orientation in (6, 8) else (width, height),
         "orientation": orientation,
         "adobe": adobe,
+        "dpi": _upright_dpi(image),
     }
     _write_frame({"stored": stored, "length": len(data)}, data)
 

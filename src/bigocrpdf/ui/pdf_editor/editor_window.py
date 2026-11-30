@@ -453,6 +453,11 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         self._file_writes += 1
         run_in_worker(guarded, finish)
 
+    def _editing_locked(self) -> bool:
+        """Whether edits wait: a worker holds the document, or the editor is
+        closing (a quit, or a close decided while files were written)."""
+        return self._saving or self._quit_when_written or self._close_prepared
+
     def writing_files(self) -> bool:
         """Whether files are being written: quitting waits for them."""
         return self._file_writes > 0
@@ -492,8 +497,7 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
             self._add_button_header,
             self._apply_button,
         ):
-            # An editor a confirmed quit closes once its files are written takes no edits.
-            widget.set_sensitive(not saving and not self._quit_when_written)
+            widget.set_sensitive(not self._editing_locked())
         if saving:
             self._show_busy(message or _("Saving…"))
         else:
@@ -747,11 +751,15 @@ class PDFEditorWindow(EditorWindowLayoutMixin, EditorPageActionsMixin, Adw.Windo
         return self._document is not None and self._document.modified
 
     def _close_window(self) -> None:
-        """Close the window."""
+        """Close the window; with files still being written, once they are,
+        editing locked meanwhile."""
         self._prepare_close()
         if self._on_close_callback:
             self._on_close_callback()
         self.close()
+        if self.writing_files():
+            self._set_saving(self._saving)
+            self._show_busy(_("Closing…"))
 
     def _prepare_close(self) -> None:
         """Idempotently save the window size and cancel window-owned timers

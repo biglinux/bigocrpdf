@@ -16,6 +16,8 @@ from bigocrpdf.services.ocr.backend_text_layer_geometry import (
     _extract_image_placements_from_pdf,
 )
 from bigocrpdf.services.ocr.config import OutputNote, ProcessingStats
+from bigocrpdf.services.ocr.jbig2_encoder import jbig2enc_available
+from bigocrpdf.services.ocr.ocr_document_pages import average_confidence
 from bigocrpdf.services.ocr.pdf_assembly import (
     PageAction,
     PagePlan,
@@ -333,17 +335,20 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             force_bilevel=force_bilevel,
             cancel_event=self.cancel_event,
         )
-        if n_opt:
-            stats.output_notes.append(
-                OutputNote(
-                    ngettext(
-                        "{count} page re-encoded with JBIG2",
-                        "{count} pages re-encoded with JBIG2",
-                        n_opt,
-                    ).format(count=n_opt),
-                    missing=False,
-                )
-            )
+        if not n_opt:
+            return
+        # optimize_bilevel_images encodes CCITT G4 wherever jbig2enc is missing.
+        if jbig2enc_available():
+            note = ngettext(
+                "{count} image re-encoded with JBIG2", "{count} images re-encoded with JBIG2", n_opt
+            ).format(count=n_opt)
+        else:
+            note = ngettext(
+                "{count} image re-encoded with CCITT G4",
+                "{count} images re-encoded with CCITT G4",
+                n_opt,
+            ).format(count=n_opt)
+        stats.output_notes.append(OutputNote(note, missing=False))
 
     def _finalize_output(
         self,
@@ -369,6 +374,7 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         """
         import shutil
 
+        not_pdfa = None
         if self.config.convert_to_pdfa:
             if progress_callback:
                 progress_callback(90, 100, _("Converting to PDF/A..."))
@@ -376,12 +382,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             not_pdfa = convert_to_pdfa(merged_pdf, output_pdf, self.config.page_layout)
             if not_pdfa is None:
                 return self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=True)
-            stats.output_notes.append(
-                OutputNote(
-                    _("Saved as a regular PDF, not PDF/A: {reason}").format(reason=not_pdfa),
-                    missing=False,
-                )
-            )
         # A regular PDF is saved again only for a non-default /PageLayout;
         # otherwise it is an instant rename, which keeps a copied input whole.
         if self.config.page_layout != "default":
@@ -395,7 +395,18 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
         else:
             shutil.move(str(merged_pdf), str(output_pdf))
 
-        return self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=False)
+        parts = self._split_if_over_limit(output_pdf, progress_callback, declared_pdfa=False)
+        if not_pdfa is not None:
+            note = _("Saved as a regular PDF, not PDF/A: {reason}")
+            if not parts:
+                # Only a file published as the input was keeps the input's claim.
+                with pikepdf.open(output_pdf) as published:
+                    if published.open_metadata().get("pdfaid:part"):
+                        note = _(
+                            "Left as it was, with its own PDF/A claim; not made PDF/A: {reason}"
+                        )
+            stats.output_notes.append(OutputNote(note.format(reason=not_pdfa), missing=False))
+        return parts
 
     def _split_if_over_limit(
         self,
@@ -463,5 +474,6 @@ class BackendPipelineMixin(BackendEmbeddedImagePipelineMixin, ChunkedOCRMixin, M
             start_time: Processing start time
         """
         stats.processing_time_seconds = time.time() - start_time
-        if stats.total_text_regions > 0:
-            stats.average_confidence = stats.average_confidence / stats.total_text_regions
+        # From the recorded pages, which every reading path records; a sum one
+        # path accumulates misses the regions another read.
+        stats.average_confidence = average_confidence(stats)

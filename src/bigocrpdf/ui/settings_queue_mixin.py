@@ -34,14 +34,12 @@ def _run_pdf_info_command(command: list[str], timeout: int) -> str:
     """Output of a Poppler tool whose last argument is the PDF it reads."""
     pdf_path = os.path.abspath(command[-1])
     try:
-        environment = os.environ.copy()
-        environment["LC_ALL"] = "C"
         result = run_confined(
             [*command[:-1], pdf_path],
             read=[pdf_path],
             timeout=timeout,
             check=False,
-            env=environment,
+            env={"LC_ALL": "C"},
         )
     except (OSError, subprocess.SubprocessError) as error:
         logger.debug("PDF metadata command failed: %s", error)

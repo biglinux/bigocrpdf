@@ -1,6 +1,9 @@
 """Tests for gettext locale discovery."""
 
 import errno
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -52,3 +55,41 @@ def test_find_locale_dir_supports_staged_source_tree(
 )
 def test_describe_error_reads_as_sentence(error: Exception, text: str) -> None:
     assert i18n.describe_error(error) == text
+
+
+def test_gui_help_description_is_translated(tmp_path: Path) -> None:
+    from bigocrpdf.config import APP_DESCRIPTION_KEY
+
+    catalog = tmp_path / "pt_BR.po"
+    catalog.write_text(
+        'msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n\n'
+        f'msgid "{APP_DESCRIPTION_KEY}"\nmsgstr "Descrição traduzida"\n',
+        encoding="utf-8",
+    )
+    compiled = tmp_path / "locale" / "pt_BR" / "LC_MESSAGES" / "bigocrpdf.mo"
+    compiled.parent.mkdir(parents=True)
+    subprocess.run(
+        ["msgfmt", "-o", str(compiled), str(catalog)], check=True, timeout=60, capture_output=True
+    )
+    environment = {
+        **os.environ,
+        "LANGUAGE": "pt_BR",
+        "BIGOCRPDF_LOCALE_DIR": str(tmp_path / "locale"),
+        "PYTHONPATH": os.pathsep.join(sys.path),
+    }
+    script = (
+        "import sys; sys.argv = ['bigocrpdf', '--help']\n"
+        "from bigocrpdf.utils.i18n import setup_i18n; setup_i18n()\n"
+        "from bigocrpdf.config import parse_command_line; parse_command_line()\n"
+    )
+
+    printed = subprocess.run(
+        [sys.executable, "-c", script],
+        env=environment,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=60,
+        check=True,
+    ).stdout
+
+    assert "Descrição traduzida" in printed

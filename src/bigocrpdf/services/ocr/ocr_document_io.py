@@ -12,9 +12,12 @@ overwrite retire the parts it replaced without guessing from file names.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import hmac
 import json
+import math
+import operator
 import os
 import re
 import stat
@@ -40,6 +43,7 @@ from bigocrpdf.utils.durable_writes import (
     regular_file_mode,
     write_text_atomically,
 )
+from bigocrpdf.utils.logger import logger
 
 OCR_JSON_VERSION = 2
 _LEGACY_JSON_VERSION = 1
@@ -223,6 +227,9 @@ def publish_ocr_pdfs(
             raise ValueError("OCR output family must use the publication directory")
 
     source_mode = _mode_of_regular_file_in(source, directory) if source is not None else None
+    family_mode = None
+    if overwrite and canonical_family_root is not None:
+        family_mode = _narrowest_mode(_existing_family_files(canonical_family_root))
     for index, (staged_pdf, requested) in enumerate(items):
         _validated_pdf_page_count(staged_pdf)
         if canonical_family_root is not None and len(items) > 1:
@@ -236,7 +243,12 @@ def publish_ocr_pdfs(
             )
         # Last: the mode can forbid the rewrite above.
         replaced_mode = regular_file_mode(requested) if overwrite else None
-        mode = replaced_mode if replaced_mode is not None else source_mode
+        if family_mode is not None:
+            mode = family_mode
+        elif replaced_mode is not None:
+            mode = replaced_mode
+        else:
+            mode = source_mode
         if mode is not None:
             os.chmod(staged_pdf, mode)
 
@@ -270,24 +282,32 @@ def publish_ocr_pdfs(
         return targets
 
 
-def _retire_stale_family_parts(family_root: Path, active: set[Path]) -> None:
-    """Remove outputs of an earlier run that this overwrite replaced.
+def _existing_family_files(family_root: Path) -> list[Path]:
+    """The outputs an earlier run left for this family.
 
-    The plain output name is the user's chosen target; a numbered part is
-    removed only if its own metadata says it belongs to this family.
+    The plain output name is the user's chosen target; a numbered part counts
+    only if its own metadata says it belongs to this family.
     """
     numbered_pdf = re.compile(
         rf"^{re.escape(family_root.stem)}-([0-9]{{2,}}){re.escape(family_root.suffix)}$"
     )
-    stale = []
-    if family_root not in active and os.path.lexists(family_root):
-        stale.append(family_root)
+    files = [family_root] if os.path.lexists(family_root) else []
     for entry in family_root.parent.iterdir():
         match = numbered_pdf.fullmatch(entry.name)
-        if match is None or entry in active:
-            continue
-        if _is_split_family_part(entry, family_root, int(match.group(1))):
-            stale.append(entry)
+        if match is not None and _is_split_family_part(entry, family_root, int(match.group(1))):
+            files.append(entry)
+    return files
+
+
+def _narrowest_mode(paths: list[Path]) -> int | None:
+    """The access every one of the regular files among *paths* allows, or None without one."""
+    modes = [mode for path in paths if (mode := regular_file_mode(path)) is not None]
+    return functools.reduce(operator.and_, modes) if modes else None
+
+
+def _retire_stale_family_parts(family_root: Path, active: set[Path]) -> None:
+    """Remove outputs of an earlier run that this overwrite replaced."""
+    stale = [path for path in _existing_family_files(family_root) if path not in active]
     for path in stale:
         path.unlink(missing_ok=True)
     if stale:
@@ -308,7 +328,20 @@ def _write_split_family(pdf_path: Path, family: _SplitFamily) -> None:
             meta[_XMP_PART_COUNT] = str(family.part_count)
             claims_pdfa = "pdfaid:part" in meta
         if claims_pdfa:
-            pdf.Root.Metadata.write(_with_split_family_schema(pdf.Root.Metadata.read_bytes()))
+            from xml.parsers.expat import ExpatError
+
+            from bigocrpdf.services.ocr.pdf_assembly import remove_pdfa_claim
+
+            try:
+                schema = _with_split_family_schema(pdf.Root.Metadata.read_bytes())
+            except ExpatError as error:
+                # A packet the strict parser refuses (an undefined entity some
+                # producers write) cannot declare the schema PDF/A requires for
+                # the family keys: the part keeps no claim it would not meet.
+                logger.warning(f"Split part {pdf_path.name} is no longer PDF/A: {error}")
+                remove_pdfa_claim(pdf)
+            else:
+                pdf.Root.Metadata.write(schema)
         pdf.save(
             pdf_path,
             object_stream_mode=pikepdf.ObjectStreamMode.preserve,
@@ -598,12 +631,50 @@ def _document_to_dict(document: OcrDocument) -> dict[str, Any]:
 
 def _document_from_dict(payload: dict[str, Any]) -> OcrDocument:
     document = OcrDocument(diagnostics=dict(payload.get("diagnostics") or {}))
-    for page_payload in payload.get("pages") or []:
-        document.append_page(_page_from_dict(page_payload))
+    for number, page_payload in enumerate(payload.get("pages") or []):
+        field = f"pages[{number}]"
+        document.append_page(_page_from_dict(_entry(page_payload, field), field))
     return document
 
 
-def _page_from_dict(payload: dict[str, Any]) -> OcrPage:
+def _entry(value: Any, field: str) -> dict[str, Any]:
+    """``value`` as the object the contract has at ``field``."""
+    if not isinstance(value, dict):
+        raise ValueError(f"{field} is not an object")  # noqa: TRY004  # the loader refuses a malformed sidecar by ValueError
+    return value
+
+
+def _entries(payload: dict[str, Any], key: str, field: str) -> list[tuple[dict[str, Any], str]]:
+    """The objects listed under ``key`` of the object at ``field``, each with its own field."""
+    return [
+        (_entry(value, f"{field}.{key}[{number}]"), f"{field}.{key}[{number}]")
+        for number, value in enumerate(payload.get(key) or [])
+    ]
+
+
+def _numbers(values: Any, field: str) -> list[float]:
+    numbers = [float(value) for value in values or []]
+    if not all(math.isfinite(number) for number in numbers):
+        raise ValueError(f"{field} holds a number that is not finite")
+    return numbers
+
+
+def _bbox(values: Any, field: str) -> list[float]:
+    """A box of four edges, or none."""
+    bbox = _numbers(values, field)
+    if len(bbox) not in (0, 4):
+        raise ValueError(f"{field} holds {len(bbox)} numbers, not 0 or 4")
+    return bbox
+
+
+def _points(values: Any, field: str) -> list[list[float]]:
+    points = [_numbers(point, f"{field}[{number}]") for number, point in enumerate(values or [])]
+    if any(len(point) != 2 for point in points):
+        raise ValueError(f"{field} holds a point that is not x and y")
+    return points
+
+
+def _page_from_dict(payload: dict[str, Any], field: str) -> OcrPage:
     return OcrPage(
         page_index=int(payload["page_index"]),
         width_px=int(payload["width_px"]),
@@ -612,14 +683,15 @@ def _page_from_dict(payload: dict[str, Any]) -> OcrPage:
         text_results=[
             OCRResult(
                 text=str(result.get("text") or ""),
-                box=result.get("box") or [],
+                box=_points(result.get("box"), f"{where}.box"),
                 confidence=float(result.get("confidence") or 0.0),
             )
-            for result in payload.get("text_results") or []
+            for result, where in _entries(payload, "text_results", field)
         ],
-        lines=[_line_from_dict(line) for line in payload.get("lines") or []],
+        lines=[_line_from_dict(line, where) for line, where in _entries(payload, "lines", field)],
         layout_blocks=[
-            _layout_block_from_dict(block) for block in payload.get("layout_blocks") or []
+            _layout_block_from_dict(block, where)
+            for block, where in _entries(payload, "layout_blocks", field)
         ],
         native_text=str(payload.get("native_text") or ""),
         text_layer_quality=str(payload.get("text_layer_quality") or "absent"),
@@ -628,33 +700,31 @@ def _page_from_dict(payload: dict[str, Any]) -> OcrPage:
     )
 
 
-def _line_from_dict(payload: dict[str, Any]) -> OcrLine:
+def _line_from_dict(payload: dict[str, Any], field: str) -> OcrLine:
     return OcrLine(
         text=str(payload.get("text") or ""),
-        bbox=[float(value) for value in payload.get("bbox") or []],
-        words=[_word_from_dict(word) for word in payload.get("words") or []],
+        bbox=_bbox(payload.get("bbox"), f"{field}.bbox"),
+        words=[
+            OcrWord(
+                text=str(word.get("text") or ""),
+                bbox=_bbox(word.get("bbox"), f"{where}.bbox"),
+                confidence=float(word.get("confidence") or 0.0),
+            )
+            for word, where in _entries(payload, "words", field)
+        ],
         reading_order=int(payload.get("reading_order") or 0),
         source=str(payload.get("source") or "ocr"),
     )
 
 
-def _word_from_dict(payload: dict[str, Any]) -> OcrWord:
-    return OcrWord(
-        text=str(payload.get("text") or ""),
-        bbox=[float(value) for value in payload.get("bbox") or []],
-        confidence=float(payload.get("confidence") or 0.0),
-    )
-
-
-def _layout_block_from_dict(payload: dict[str, Any]) -> OcrLayoutBlock:
+def _layout_block_from_dict(payload: dict[str, Any], field: str) -> OcrLayoutBlock:
+    rows = payload.get("rows") or []
+    if not all(isinstance(row, list | tuple) and row for row in rows):
+        raise ValueError(f"{field}.rows holds a row that is not a list of cells")
     return OcrLayoutBlock(
         kind=str(payload.get("kind") or "paragraph"),
         text=str(payload.get("text") or ""),
-        rows=[
-            [str(cell) for cell in row]
-            for row in payload.get("rows") or []
-            if isinstance(row, (list, tuple))
-        ],
+        rows=[[str(cell) for cell in row] for row in rows],
         raw_lines=[str(line) for line in payload.get("raw_lines") or []],
         indent_chars=int(payload.get("indent_chars") or 0),
         y_top=float(payload.get("y_top") or 0.0),

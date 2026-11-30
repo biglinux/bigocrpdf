@@ -76,6 +76,22 @@ class TestPdfExtractorErrorHandling:
         result = has_native_text(Path("/definitely/not/here.pdf"))
         assert result is False
 
+    def test_null_content_entry_skipped(self, tmp_path: Path):
+        """A /Contents array holding a dangling reference, beside a stream qpdf
+        cannot decode, still has its readable stream checked."""
+        from bigocrpdf.services.ocr.pdf_extractor import has_native_text
+
+        source = tmp_path / "dangling.pdf"
+        with pikepdf.new() as pdf:
+            page = pdf.add_blank_page()
+            undecodable = pdf.make_stream(b"")
+            undecodable.write(b"not zlib data", filter=pikepdf.Name.FlateDecode)
+            typed = pdf.make_stream(b"BT /F1 12 Tf 10 10 Td (Typed) Tj ET")
+            page.Contents = pikepdf.Array([undecodable, typed, None])
+            pdf.save(source)
+
+        assert has_native_text(source) is True
+
     def test_a_page_without_images_has_no_image_positions(self):
         from bigocrpdf.services.ocr.pdf_extractor import (
             extract_image_positions,

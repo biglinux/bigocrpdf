@@ -86,17 +86,6 @@ class GeometryTrace:
             if len(self.steps) < MAX_STEPS:
                 self.steps.append(record)
 
-    def step_named(self, step: str) -> GeometryStep | None:
-        """The most recent record for ``step``, for tests and callers."""
-        for record in reversed(self.steps):
-            if record.step == step:
-                return record
-        return None
-
-    @property
-    def applied_steps(self) -> list[str]:
-        return [record.step for record in self.steps if record.applied]
-
     def as_dict(self) -> dict[str, Any]:
         return {
             "steps": [record.as_dict() for record in self.steps],

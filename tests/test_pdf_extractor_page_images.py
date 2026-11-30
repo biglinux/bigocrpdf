@@ -27,19 +27,21 @@ from bigocrpdf.services.ocr.pdf_assembly import DisplayFrame, append_text_to_pag
 from bigocrpdf.services.ocr.pdf_extractor import (
     Extraction,
     PDFImageExtractor,
-    _add_pdfimages_mapping_line,
-    _PageImage,
     _small_page_image_reason,
     load_image_with_exif_rotation,
 )
-from bigocrpdf.services.ocr.pdf_image_analysis import ImagePosition
+from bigocrpdf.services.ocr.pdf_image_analysis import (
+    ImagePosition,
+    ListedImage,
+    parse_pdfimages_line,
+)
 from bigocrpdf.services.ocr.pdf_image_decoder import PdfImageDecoder
 from bigocrpdf.utils.pdf_utils import open_jpeg_within
 
 # A page whose box maps one point per source pixel, as ImageMagick and phone
 # photo converters produce: the image spans it at 72 ppi.
 PHOTO_PAGE = (1920.0, 2560.0)
-PHOTO_IMAGE = _PageImage(index=0, width=1920, height=2560, x_ppi=72, y_ppi=72)
+PHOTO_IMAGE = ListedImage(1, 0, "image", 1920, 2560, "icc", "jpeg", 72, 72, 8)
 
 
 def test_full_page_image_at_72_ppi_is_used_as_is():
@@ -48,31 +50,39 @@ def test_full_page_image_at_72_ppi_is_used_as_is():
 
 
 def test_full_page_scan_at_300_ppi_is_used_as_is():
-    scan = _PageImage(index=0, width=2550, height=3300, x_ppi=300, y_ppi=300)
+    scan = PHOTO_IMAGE._replace(width=2550, height=3300, x_ppi=300, y_ppi=300)
     assert _small_page_image_reason((612.0, 792.0), scan) is None
 
 
 def test_logo_on_a_page_falls_back_to_rendering():
-    logo = _PageImage(index=0, width=600, height=600, x_ppi=300, y_ppi=300)
+    logo = PHOTO_IMAGE._replace(width=600, height=600, x_ppi=300, y_ppi=300)
     reason = _small_page_image_reason((612.0, 792.0), logo)
     assert reason is not None
     assert "24%w" in reason
 
 
 def test_unknown_placement_resolution_keeps_the_image():
-    unplaced = _PageImage(index=0, width=1920, height=2560, x_ppi=0, y_ppi=0)
+    unplaced = PHOTO_IMAGE._replace(width=1920, height=2560, x_ppi=0, y_ppi=0)
     assert _small_page_image_reason(PHOTO_PAGE, unplaced) is None
 
 
 def test_oversized_scan_is_rendered_instead(tmp_path: Path):
     """Decoding a 150 MP scan takes gigabytes; a page render stays in budget."""
     extractor = PDFImageExtractor(max_render_megapixels=45, max_image_megapixels=128)
-    scan = _PageImage(index=0, width=10_000, height=15_000, x_ppi=1210, y_ppi=1282)
+    scan = PHOTO_IMAGE._replace(width=10_000, height=15_000, x_ppi=1210, y_ppi=1282)
     fallback_pages: list[int] = []
     extraction = Extraction([None])
 
     extractor._process_extracted_page(
-        1, 0, tmp_path, {1: [scan]}, {1: (595.0, 842.0)}, set(), fallback_pages, extraction
+        1,
+        0,
+        tmp_path,
+        {1: [scan]},
+        {1: (595.0, 842.0)},
+        set(),
+        fallback_pages,
+        extraction,
+        decoded_jpegs=set(),
     )
 
     assert fallback_pages == [1]
@@ -83,11 +93,19 @@ def _oversized_page(tmp_path: Path, suffix: str) -> tuple[list[int], Extraction]
     """Page 1 holding a 400x300 image over a 0.01 MP decode limit."""
     Image.new("RGB", (400, 300), (90, 90, 90)).save(tmp_path / f"obj-000{suffix}")
     extractor = PDFImageExtractor(max_render_megapixels=45, max_image_megapixels=0.01)
-    image = _PageImage(index=0, width=400, height=300, x_ppi=72, y_ppi=72)
+    image = PHOTO_IMAGE._replace(width=400, height=300, x_ppi=72, y_ppi=72)
     fallback_pages: list[int] = []
     extraction = Extraction([None])
     extractor._process_extracted_page(
-        1, 0, tmp_path, {1: [image]}, {1: (400.0, 300.0)}, set(), fallback_pages, extraction
+        1,
+        0,
+        tmp_path,
+        {1: [image]},
+        {1: (400.0, 300.0)},
+        set(),
+        fallback_pages,
+        extraction,
+        decoded_jpegs=set(),
     )
     return fallback_pages, extraction
 
@@ -124,26 +142,27 @@ def test_oversized_png_is_refused(tmp_path: Path):
 
 
 def test_mapping_line_reads_placement_resolution():
-    mapping: dict[int, list[_PageImage]] = {}
-    layers: dict[int, list[_PageImage]] = {}
     line = "   1     0 image    1920  2560  icc     3   8  jpeg   no         8  0    72    72  550K 3.8%"
 
-    _add_pdfimages_mapping_line(line, mapping, layers)
-
-    assert mapping == {1: [PHOTO_IMAGE]}
-    assert not layers
+    assert parse_pdfimages_line(line) == PHOTO_IMAGE
 
 
 @pytest.mark.parametrize("kind", ["mask", "smask", "stencil"])
 def test_mapping_line_records_layer(kind: str):
-    mapping: dict[int, list[_PageImage]] = {}
-    layers: dict[int, list[_PageImage]] = {}
     line = f"   2     3 {kind:<8} 1920  2560  gray    1   1  jbig2  no        11  0    72    72   12K 1.0%"
 
-    _add_pdfimages_mapping_line(line, mapping, layers)
+    assert parse_pdfimages_line(line) == ListedImage(
+        2, 3, kind, 1920, 2560, "gray", "jbig2", 72, 72, 11
+    )
 
-    assert mapping == {}
-    assert layers == {2: [PHOTO_IMAGE._replace(index=3)]}
+
+def test_inline_image_line_read():
+    """An inline image has no object number: its line is one field shorter."""
+    line = "   1     0 image     100    40  gray    1   8  image  no   [inline]      72    72  4000B 100%"
+
+    assert parse_pdfimages_line(line) == ListedImage(
+        1, 0, "image", 100, 40, "gray", "image", 72, 72, None
+    )
 
 
 def _layered_pdf(path: Path) -> Path:
@@ -201,6 +220,52 @@ def _layered_pdf(path: Path) -> Path:
             page.Contents = pdf.make_stream(content)
         pdf.save(path)
     return path
+
+
+@pytest.mark.parametrize("in_form", [False, True])
+def test_jpeg_drawn_through_decode_is_rendered(tmp_path: Path, in_form: bool):
+    """pdfimages writes a JPEG as stored, so a page drawing it through a
+    /Decode of [1 0], itself or from inside a form, is read from a render,
+    which shows 255 - 30."""
+    source = tmp_path / "negative.pdf"
+    buffer = io.BytesIO()
+    Image.new("L", (612, 792), 30).save(buffer, "JPEG")
+    with pikepdf.new() as pdf:
+        page = pdf.add_blank_page(page_size=(612, 792))
+        image = pdf.make_stream(
+            buffer.getvalue(),
+            Type=pikepdf.Name.XObject,
+            Subtype=pikepdf.Name.Image,
+            Width=612,
+            Height=792,
+            BitsPerComponent=8,
+            ColorSpace=pikepdf.Name.DeviceGray,
+            Filter=pikepdf.Name.DCTDecode,
+            Decode=pikepdf.Array([1, 0]),
+        )
+        drawing = b"q 612 0 0 792 0 0 cm /Im0 Do Q"
+        resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+        if in_form:
+            form = pdf.make_stream(
+                drawing,
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Form,
+                BBox=pikepdf.Array([0, 0, 612, 792]),
+                Resources=resources,
+            )
+            resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Fm0=form))
+            drawing = b"/Fm0 Do"
+        page.Resources = resources
+        page.Contents = pdf.make_stream(drawing)
+        pdf.save(source)
+
+    extraction = PDFImageExtractor().extract(source, tmp_path / "images")
+
+    [page_image] = extraction.images
+    assert extraction.rendered_pages == {1}
+    assert np.asarray(Image.open(page_image).convert("L"), dtype=float).mean() == pytest.approx(
+        225, abs=2
+    )
 
 
 def test_page_wide_layers_mark_page_masked(tmp_path: Path):
@@ -307,7 +372,7 @@ def test_turned_image_written_back_as_stored(turn):
         crop_applied=False,
     )
     pipeline._raise_if_cancelled = lambda: None
-    pipeline._replace_pdf_image = MagicMock()
+    pipeline._enhanced_copy = MagicMock()
     pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30, turn=turn)
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
@@ -320,7 +385,7 @@ def test_turned_image_written_back_as_stored(turn):
     mirrored, degrees = turn
     shown = np.rot90(stored[:, ::-1] if mirrored else stored, -degrees // 90)
     assert np.array_equal(read[0], shown)
-    assert np.array_equal(pipeline._replace_pdf_image.call_args.args[2], stored)
+    assert np.array_equal(pipeline._enhanced_copy.call_args.args[2], stored)
 
 
 def test_shared_image_written_back_once():
@@ -346,8 +411,8 @@ def test_shared_image_written_back_once():
         process=brighten, geometry_applied=False, crop_applied=False
     )
     pipeline._raise_if_cancelled = lambda: None
-    pipeline._replace_pdf_image = MagicMock(
-        side_effect=BackendEmbeddedImagePipelineMixin._replace_pdf_image
+    pipeline._enhanced_copy = MagicMock(
+        side_effect=BackendEmbeddedImagePipelineMixin._enhanced_copy
     )
     pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
@@ -360,7 +425,7 @@ def test_shared_image_written_back_once():
             )
 
     assert [np.array_equal(pixels, stored) for pixels in read] == [True] * 3
-    assert pipeline._replace_pdf_image.call_count == 1
+    assert pipeline._enhanced_copy.call_count == 1
 
 
 def _turned_exif_jpeg() -> bytes:
@@ -387,7 +452,7 @@ def test_embedded_jpeg_read_as_stored_whatever_its_exif():
         process=lambda img, cancel_check: img, geometry_applied=False, crop_applied=False
     )
     pipeline._raise_if_cancelled = lambda: None
-    pipeline._replace_pdf_image = MagicMock()
+    pipeline._enhanced_copy = MagicMock()
     pipeline._ocr_via_persistent = MagicMock(return_value=[_READ_WORD])
     position = ImagePosition("/Im0", 1, 0, 0, 40, 30)
     page = SimpleNamespace(Resources=SimpleNamespace(XObject={"/Im0": image}))
@@ -398,7 +463,7 @@ def test_embedded_jpeg_read_as_stored_whatever_its_exif():
         )
 
     assert pipeline._ocr_via_persistent.call_args.args[0].shape == (30, 40, 3)
-    assert pipeline._replace_pdf_image.call_args.args[2].shape == (30, 40, 3)
+    assert pipeline._enhanced_copy.call_args.args[2].shape == (30, 40, 3)
 
 
 def test_scanned_page_jpeg_read_as_stored_whatever_its_exif(tmp_path: Path):
@@ -438,18 +503,17 @@ def test_replaced_image_draws_as_extracted():
     pdf = pikepdf.Pdf.new()
     soft_mask = _gray_image(pdf, 255)
     image = _gray_image(pdf, 40, Decode=pikepdf.Array([1, 0]), SMask=soft_mask)
-    page = _page_drawing(pdf, image)
     # The decoder applies /Decode to the samples it decodes: 255 - 40.
     extracted = np.full((20, 40, 3), 215, np.uint8)
 
-    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
-        page, "/Im0", extracted, geometry_kept=True
+    copy = BackendEmbeddedImagePipelineMixin._enhanced_copy(
+        image, "/Im0", extracted, geometry_kept=True
     )
 
-    assert image.Filter == pikepdf.Name.DCTDecode
-    assert pikepdf.Name.Decode not in image
-    assert image.SMask.objgen == soft_mask.objgen
-    drawn = np.asarray(pikepdf.PdfImage(image).as_pil_image().convert("L"))
+    assert copy.Filter == pikepdf.Name.DCTDecode
+    assert pikepdf.Name.Decode not in copy
+    assert copy.SMask.objgen == soft_mask.objgen
+    drawn = np.asarray(pikepdf.PdfImage(copy).as_pil_image().convert("L"))
     assert abs(float(drawn.mean()) - 215) < 2
 
 
@@ -480,13 +544,13 @@ def test_image_kept_when_jpeg_draws_differently(keys, extracted_size, geometry_k
         matte = {"Matte": pikepdf.Array([0])} if keys["SMask"] == "matte" else {}
         keys = {"SMask": _gray_image(pdf, 255, **matte)}
     image = _gray_image(pdf, 40, **keys)
-    page = _page_drawing(pdf, image)
     stored = image.read_raw_bytes()
 
-    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
-        page, "/Im0", np.full((*extracted_size, 3), 215, np.uint8), geometry_kept=geometry_kept
+    copy = BackendEmbeddedImagePipelineMixin._enhanced_copy(
+        image, "/Im0", np.full((*extracted_size, 3), 215, np.uint8), geometry_kept=geometry_kept
     )
 
+    assert copy is None
     assert image.read_raw_bytes() == stored
     assert image.ColorSpace == pikepdf.Name.DeviceGray
 
@@ -519,22 +583,24 @@ def test_image_written_back_only_with_text(read: list, written: bool):
             position, None, page, 1, frame, ProcessingStats(), None
         )
 
+    copy = pipeline._original_images.get(image.objgen)
     assert bool(commands) is written
-    assert (image.read_raw_bytes() != stored) is written
-    assert (int(image.Width), int(image.Height)) == ((36, 16) if written else (40, 20))
+    assert image.read_raw_bytes() == stored
+    assert (copy is not None) is written
+    if written:
+        assert (int(copy.Width), int(copy.Height)) == (36, 16)
 
 
 def test_unmasked_image_replaced_after_geometry_change():
     pdf = pikepdf.Pdf.new()
     image = _gray_image(pdf, 40)
-    page = _page_drawing(pdf, image)
 
-    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
-        page, "/Im0", np.full((10, 20, 3), 215, np.uint8), geometry_kept=False
+    copy = BackendEmbeddedImagePipelineMixin._enhanced_copy(
+        image, "/Im0", np.full((10, 20, 3), 215, np.uint8), geometry_kept=False
     )
 
-    assert (int(image.Width), int(image.Height)) == (20, 10)
-    assert image.Filter == pikepdf.Name.DCTDecode
+    assert (int(copy.Width), int(copy.Height)) == (20, 10)
+    assert copy.Filter == pikepdf.Name.DCTDecode
 
 
 def test_unrenderable_page_fails_alone(tmp_path: Path):

@@ -182,6 +182,35 @@ def test_run_refused_for_unwritable_destination(tmp_path: Path):
     controller.ui.show_toast.assert_called_once()
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes to any folder")
+def test_run_refused_for_unwritable_input_folder(tmp_path: Path):
+    writable, read_only = tmp_path / "writable", tmp_path / "read-only"
+    for folder in (writable, read_only):
+        folder.mkdir()
+        (folder / "scan.pdf").write_bytes(b"%PDF-1.7\n")
+    read_only.chmod(0o500)
+    controller = SimpleNamespace(
+        ui=SimpleNamespace(show_toast=MagicMock()),
+        settings=SimpleNamespace(
+            selected_files=[str(writable / "scan.pdf"), str(read_only / "scan.pdf")],
+            original_file_paths={},
+            destination_folder="",
+        ),
+        get_save_in_same_folder=lambda: True,
+    )
+    controller._validate_output_destination = MethodType(
+        ProcessingController._validate_output_destination, controller
+    )
+    try:
+        accepted = ProcessingController._validate_ocr_settings(controller)
+    finally:
+        read_only.chmod(0o700)
+
+    assert accepted is False
+    (toast,) = controller.ui.show_toast.call_args.args
+    assert str(read_only) in toast
+
+
 def test_run_refused_without_room_for_its_output(tmp_path: Path):
     controller = SimpleNamespace(ui=SimpleNamespace(show_toast=MagicMock()))
     free = shutil.disk_usage(tmp_path).free
@@ -498,6 +527,7 @@ def test_result_postprocessing_finishes_before_gtk_publication():
     )
     processor = SimpleNamespace(
         claim_text_copy_path=MagicMock(),
+        overwrites_existing=False,
         remove_processed_file=MagicMock(),
         get_completed_input_count=MagicMock(return_value=1),
         get_total_count=MagicMock(return_value=1),
@@ -515,7 +545,7 @@ def test_result_postprocessing_finishes_before_gtk_publication():
     with (
         patch(
             "bigocrpdf.processing_controller.save_text_file",
-            side_effect=lambda *_args: events.append("txt"),
+            side_effect=lambda *_args, **_kwargs: events.append("txt"),
         ),
         patch(
             "bigocrpdf.processing_controller.save_odf_file",
@@ -601,6 +631,8 @@ def test_partial_lists_incomplete_files_apart():
     ("failing_writer", "error", "note"),
     (
         ("save_text_file", OSError("disk full"), "The text copy (.txt) was not saved: disk full"),
+        # A converter bug costs the copy, never the OCR result it is made from.
+        ("save_text_file", IndexError("no box"), "The text copy (.txt) was not saved: no box"),
         ("save_odf_file", ValueError("bad table"), "The ODF copy (.odt) was not saved: bad table"),
     ),
 )
@@ -709,6 +741,7 @@ def test_split_output_copies_each_part(tmp_path: Path):
         _copy_notes={},
         ocr_processor=SimpleNamespace(
             claim_text_copy_path=_running_processor(settings).claim_text_copy_path,
+            overwrites_existing=False,
             remove_processed_file=MagicMock(),
             get_completed_input_count=MagicMock(return_value=1),
             get_total_count=MagicMock(return_value=1),

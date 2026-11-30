@@ -10,6 +10,7 @@ separated by a clear vertical gap near the horizontal center.
 from __future__ import annotations
 
 import itertools
+from collections import Counter
 from dataclasses import replace
 
 from bigocrpdf.services.ocr.config import OCRBoxData
@@ -88,9 +89,15 @@ def split_text_by_spreads(
         split_map: Mapping from detect_and_split_spreads
 
     Returns:
-        Reformatted text with spread pages split
+        Reformatted text with spread pages split, or ``extracted_text`` as it
+        is when it holds words no box does: a page without OCR boxes, typed
+        or blank, has no other place in the rebuilt text.
     """
     if not split_map or not ocr_boxes:
+        return extracted_text
+    box_words = Counter(word for box in ocr_boxes for word in box.text.split())
+    if Counter(extracted_text.split()) - box_words:
+        logger.info("Spread pages left joined: the text holds words no OCR box does")
         return extracted_text
 
     pages = _group_boxes_by_page(ocr_boxes)

@@ -31,15 +31,9 @@ def run_quitting_on_termination(app: "Gio.Application") -> int:
     import signal
 
     import gi
-    from gi.repository import GLib
 
-    try:
-        gi.require_version("GLibUnix", "2.0")
-        from gi.repository import GLibUnix
-
-        signal_add = GLibUnix.signal_add
-    except (ImportError, ValueError):  # GLib older than 2.80
-        signal_add = GLib.unix_signal_add
+    gi.require_version("GLibUnix", "2.0")
+    from gi.repository import GLib, GLibUnix
 
     def quit_app(*_args: object) -> bool:
         app.quit()
@@ -54,7 +48,7 @@ def run_quitting_on_termination(app: "Gio.Application") -> int:
 
     terminations = (signal.SIGTERM, signal.SIGHUP)
     for signum in terminations:
-        signal_add(GLib.PRIORITY_DEFAULT, signum, quit_app)
+        GLibUnix.signal_add(GLib.PRIORITY_DEFAULT, signum, quit_app)
     try:
         return app.run(sys.argv)
     finally:
@@ -121,7 +115,7 @@ def _check_ocr_dependencies() -> OcrDependencyState:
 
 
 def _check_gtk_dependencies() -> bool:
-    """Check if supported GTK dependencies are available.
+    """Check that GTK and libadwaita are supported and a display is open.
 
     Returns:
         True if dependencies are met, False otherwise
@@ -148,28 +142,40 @@ def _check_gtk_dependencies() -> bool:
         errors = []
         if gtk_version[:2] < _MIN_GTK_VERSION:
             errors.append(
-                f"GTK {_MIN_GTK_VERSION[0]}.{_MIN_GTK_VERSION[1]} or newer is required "
-                f"(found {'.'.join(map(str, gtk_version))})"
+                _("GTK {required} or newer is required (found {found})").format(
+                    required=".".join(map(str, _MIN_GTK_VERSION)),
+                    found=".".join(map(str, gtk_version)),
+                )
             )
         if adw_version[:2] < _MIN_ADW_VERSION:
             errors.append(
-                f"libadwaita {_MIN_ADW_VERSION[0]}.{_MIN_ADW_VERSION[1]} or newer is required "
-                f"(found {'.'.join(map(str, adw_version))})"
+                _("libadwaita {required} or newer is required (found {found})").format(
+                    required=".".join(map(str, _MIN_ADW_VERSION)),
+                    found=".".join(map(str, adw_version)),
+                )
             )
 
         if errors:
-            print("Error: Unsupported graphical runtime:", file=sys.stderr)
+            print(_("Error: Unsupported graphical runtime:"), file=sys.stderr)
             for error in errors:
                 print(f"  {error}", file=sys.stderr)
             return False
 
+        from gi.repository import Gdk
+
+        # Once an attempt failed, as PyGObject's own one on import does without a
+        # display, init_check answers True: the display decides.
+        if not Gtk.init_check() or Gdk.Display.get_default() is None:
+            print(_("Error: no graphical display is available"), file=sys.stderr)
+            return False
         return True
     except (ImportError, ValueError) as e:
-        # We can't use translations yet as dependencies are missing
-        print(f"Error: Missing dependencies: {e}", file=sys.stderr)
+        print(_("Error: Missing dependencies: {error}").format(error=e), file=sys.stderr)
         print(
-            f"Please install GTK {_MIN_GTK_VERSION[0]}.{_MIN_GTK_VERSION[1]} or newer "
-            f"and libadwaita {_MIN_ADW_VERSION[0]}.{_MIN_ADW_VERSION[1]} or newer",
+            _("Please install GTK {gtk} or newer and libadwaita {adw} or newer").format(
+                gtk=".".join(map(str, _MIN_GTK_VERSION)),
+                adw=".".join(map(str, _MIN_ADW_VERSION)),
+            ),
             file=sys.stderr,
         )
         return False

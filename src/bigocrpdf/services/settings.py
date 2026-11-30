@@ -189,9 +189,10 @@ class OcrSettings:
 
     def __init__(self) -> None:
         self.selected_files: list[str] = []
-        self.page_ranges: dict[str, tuple[int, int] | None] = {}
         self.processed_files: list[str] = []
         self.original_file_paths: dict[str, str] = {}
+        # The temporary PNG of each pasted image, and the file its output is named after.
+        self._pasted_image_names: dict[str, str] = {}
         self.file_modifications: dict[str, dict[str, Any]] = {}
 
         self.parallel_workers = DEFAULT_WORKERS
@@ -304,19 +305,32 @@ class OcrSettings:
 
         return len(valid_files)
 
+    def _name_pasted_image(self, png_path: str, original_path: str) -> None:
+        """Name the output of the image pasted into the temporary *png_path*
+        after *original_path*, a file that need not exist."""
+        self._pasted_image_names[png_path] = original_path
+
     def _add_generated_file(self, file_path: str, original_path: str) -> bool:
         """Queue a generated PDF and publish its display-name source atomically."""
         was_queued = any(
             os.path.realpath(queued_path) == os.path.realpath(file_path)
             for queued_path in self.selected_files
         )
+        # Recorded first: the default destination is the folder of the person's file.
+        previous_original = self.original_file_paths.get(file_path)
+        self.original_file_paths[file_path] = self._pasted_image_names.pop(
+            original_path, original_path
+        )
         if self.add_files([file_path]) != 1:
+            if previous_original is None:
+                self.original_file_paths.pop(file_path)
+            else:
+                self.original_file_paths[file_path] = previous_original
             if not was_queued:
                 from bigocrpdf.utils.temp_manager import remove_tracked_file
 
                 remove_tracked_file(file_path)
             return False
-        self.original_file_paths[file_path] = original_path
         return True
 
     def _remove_file(self, file_path: str) -> bool:
@@ -326,7 +340,6 @@ class OcrSettings:
             self.selected_files.remove(file_path)
         except ValueError:
             return False
-        self.page_ranges.pop(file_path, None)
         self.file_modifications.pop(file_path, None)
         self.original_file_paths.pop(file_path, None)
         if was_generated:
@@ -345,7 +358,6 @@ class OcrSettings:
         self.selected_files[index] = replacement_path
         original_path = self.original_file_paths.pop(file_path, file_path)
         self.original_file_paths[replacement_path] = original_path
-        self.page_ranges.pop(file_path, None)
         self.file_modifications.pop(file_path, None)
         if was_generated and replacement_path != file_path:
             from bigocrpdf.utils.temp_manager import remove_tracked_file
@@ -370,16 +382,12 @@ class OcrSettings:
     def _clear_files(self) -> bool:
         """Clear the queue and all state owned by its entries."""
         had_queue_state = bool(
-            self.selected_files
-            or self.page_ranges
-            or self.file_modifications
-            or self.original_file_paths
+            self.selected_files or self.file_modifications or self.original_file_paths
         )
         if not had_queue_state:
             return False
         generated_files = tuple(self.original_file_paths)
         self.selected_files.clear()
-        self.page_ranges.clear()
         self.file_modifications.clear()
         self.original_file_paths.clear()
         if generated_files:
@@ -407,9 +415,9 @@ class OcrSettings:
                 logger.warning(_("Empty file path provided"))
                 continue
 
-            # Skip non-existent files
-            if not os.path.exists(file_path):
-                logger.warning(_("File does not exist: {0}").format(file_path))
+            # A directory or a FIFO named like a PDF would fail or block the run.
+            if not os.path.isfile(file_path):
+                logger.warning(_("Not an existing regular file: {0}").format(file_path))
                 continue
 
             # OCR opens every queued file as a PDF: an image is queued as the
@@ -440,7 +448,8 @@ class OcrSettings:
 
     @property
     def save_error(self) -> str | None:
-        """Why the settings could not be saved the last time, until a save succeeds."""
+        """Why the settings file lags behind memory or could not be read, until a
+        read, save or reset reaches it."""
         return self._config.save_error
 
     def _save_all_settings(self) -> bool:
@@ -451,8 +460,6 @@ class OcrSettings:
             if value != self._persisted_values[attribute]:
                 self._config.set(key, value, save_immediately=False)
                 self._persisted_values[attribute] = deepcopy(value)
-        if self.page_ranges:
-            self._config.set("editor.page_ranges", self.page_ranges, save_immediately=False)
         if not self._config.save():
             return False
         if self._loaded_before_sync:
@@ -523,7 +530,7 @@ class OcrSettings:
             return
 
         first_file = self.selected_files[0]
-        file_folder = os.path.dirname(first_file)
+        file_folder = os.path.dirname(self.original_file_paths.get(first_file, first_file))
 
         # Check if folder is writable, if not use home directory
         if not os.access(file_folder, os.W_OK):

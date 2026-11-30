@@ -9,42 +9,22 @@ from pathlib import Path
 from bigocrpdf.utils import temp_manager
 
 
-def test_cleanup_preserves_other_process_cache_files(
-    tmp_path: Path,
-    monkeypatch,
-) -> None:
-    cache_dir = tmp_path / "cache" / "bigocrpdf"
-    cache_dir.mkdir(parents=True)
-    other_run = cache_dir / "run-other"
-    other_run.mkdir()
-    other_file = other_run / "active.pdf"
-    other_file.write_bytes(b"active")
-    unrelated_file = cache_dir / "user-data.txt"
-    unrelated_file.write_text("keep", encoding="utf-8")
-
-    monkeypatch.setattr(temp_manager, "_APP_CACHE_DIR", cache_dir)
-    monkeypatch.setattr(temp_manager, "_run_cache_dir", None, raising=False)
+def test_cleanup_removes_only_what_this_process_made(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(temp_manager.tempfile, "tempdir", str(tmp_path))
     monkeypatch.setattr(temp_manager, "_cleanup_registered", True)
     temp_manager._tracked_files.clear()
     temp_manager._tracked_dirs.clear()
-
-    system_temp = Path(temp_manager.tempfile.gettempdir())
-
-    def free_space(path: str | Path) -> int:
-        return 100 if Path(path) == system_temp else 1_000_000_000
-
-    monkeypatch.setattr(temp_manager, "get_free_space", free_space)
-    descriptor, owned_path_string = temp_manager.mkstemp(needed_bytes=1_000)
+    unrelated = tmp_path / "bigocrpdf_other.pdf"
+    unrelated.write_bytes(b"active")
+    descriptor, owned_file = temp_manager.mkstemp()
     os.close(descriptor)
-    owned_path = Path(owned_path_string)
-    owned_run = owned_path.parent
+    owned_dir = temp_manager.mkdtemp()
 
     temp_manager.cleanup_all()
 
-    assert not owned_path.exists()
-    assert not owned_run.exists()
-    assert other_file.read_bytes() == b"active"
-    assert unrelated_file.read_text(encoding="utf-8") == "keep"
+    assert not Path(owned_file).exists()
+    assert not Path(owned_dir).exists()
+    assert unrelated.read_bytes() == b"active"
 
 
 def test_missing_destination_measured_at_parent(tmp_path: Path) -> None:

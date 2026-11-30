@@ -417,3 +417,58 @@ def test_startup_removes_the_queue_earlier_versions_saved(tmp_path: Path, monkey
     assert not saved_queue.exists()
     config.init_config()
     assert sorted(path.name for path in tmp_path.iterdir()) == []
+
+
+def test_unpreservable_invalid_settings_raise_banner(tmp_path: Path) -> None:
+    folder = tmp_path / "bigocrpdf"
+    folder.mkdir()
+    config_path = folder / "settings.json"
+    config_path.write_text('{"version": "one"}', encoding="utf-8")
+    folder.chmod(0o555)
+    try:
+        manager = ConfigManager(config_path=str(config_path))
+    finally:
+        folder.chmod(0o755)
+
+    assert manager.get("ocr.quality") == DEFAULT_CONFIG["ocr"]["quality"]
+    assert manager.save_error is not None
+    assert str(folder) in manager.save_error
+    assert config_path.read_text(encoding="utf-8") == '{"version": "one"}'
+
+
+def test_reset_of_unreadable_settings_saves_later(tmp_path: Path) -> None:
+    config_path = tmp_path / "settings.json"
+    config_path.write_text(json.dumps(DEFAULT_CONFIG), encoding="utf-8")
+    config_path.chmod(0o000)
+    manager = ConfigManager(config_path=str(config_path))
+    assert manager.save_error is not None
+
+    manager.reset_to_defaults()
+    manager.set("ocr.quality", "best")
+
+    assert manager.save_error is None
+    assert json.loads(config_path.read_text(encoding="utf-8"))["ocr"]["quality"] == "best"
+
+
+def test_startup_survives_uncreatable_config_folder(tmp_path: Path, monkeypatch) -> None:
+    blocker = tmp_path / "config"
+    blocker.write_text("", encoding="utf-8")
+    monkeypatch.setattr(config, "CONFIG_DIR", str(blocker / "bigocrpdf"))
+
+    config.init_config()
+
+    assert blocker.read_text(encoding="utf-8") == ""
+
+
+def test_linked_queue_removed_at_target(tmp_path: Path, monkeypatch) -> None:
+    folder, dotfiles = tmp_path / "bigocrpdf", tmp_path / "dotfiles"
+    folder.mkdir()
+    dotfiles.mkdir()
+    target = dotfiles / "selected-file"
+    target.write_text("/home/person/private.pdf\n", encoding="utf-8")
+    (folder / "selected-file").symlink_to(target)
+    monkeypatch.setattr(config, "CONFIG_DIR", str(folder))
+
+    config.init_config()
+
+    assert not target.exists()

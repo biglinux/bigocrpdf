@@ -4,52 +4,33 @@ from pathlib import Path
 
 import pytest
 
-from bigocrpdf.cli import _parse_page_list, _parse_ranges, build_parser
+from bigocrpdf.cli import build_parser
+from bigocrpdf.cli_parser import _parse_page_ranges, _parse_ranges
 
 
-class TestParsePageList:
-    """Tests for _parse_page_list."""
+class TestParsePageRanges:
+    """Tests for _parse_page_ranges: the ranges named, unexpanded, in the order given."""
 
-    def test_single_page(self):
-        assert _parse_page_list("3") == [3]
+    @pytest.mark.parametrize(
+        ("spec", "ranges"),
+        [
+            ("3", [(3, 3)]),
+            ("1-5", [(1, 5)]),
+            ("1,3,7", [(1, 1), (3, 3), (7, 7)]),
+            ("1-3,7,10-12", [(1, 3), (7, 7), (10, 12)]),
+            (" 1 , 3 - 5 ", [(1, 1), (3, 5)]),
+            (",1,,2,", [(1, 1), (2, 2)]),
+            ("", []),
+            ("1-999999999", [(1, 999999999)]),
+        ],
+    )
+    def test_ranges_named(self, spec, ranges):
+        assert _parse_page_ranges(spec) == ranges
 
-    def test_range(self):
-        assert _parse_page_list("1-5") == [1, 2, 3, 4, 5]
-
-    def test_comma_separated(self):
-        assert _parse_page_list("1,3,7") == [1, 3, 7]
-
-    def test_mixed(self):
-        assert _parse_page_list("1-3,7,10-12") == [1, 2, 3, 7, 10, 11, 12]
-
-    def test_deduplicates(self):
-        assert _parse_page_list("1-3,2-4") == [1, 2, 3, 4]
-
-    def test_strips_whitespace(self):
-        assert _parse_page_list(" 1 , 3 - 5 ") == [1, 3, 4, 5]
-
-    def test_negative_raises(self):
-        with pytest.raises(ValueError):
-            _parse_page_list("0,1,-1,2")
-
-    @pytest.mark.parametrize("value", ["0", "3-1", "0-2"])
-    def test_non_positive_or_reversed_range_raises(self, value):
+    @pytest.mark.parametrize("value", ["0", "3-1", "0-2", "0,1,-1,2", "abc", "1-abc"])
+    def test_invalid_raises(self, value):
         with pytest.raises(ValueError, match="Invalid page specification"):
-            _parse_page_list(value)
-
-    def test_empty_parts_skipped(self):
-        assert _parse_page_list(",1,,2,") == [1, 2]
-
-    def test_invalid_raises(self):
-        with pytest.raises(ValueError, match="Invalid page specification"):
-            _parse_page_list("abc")
-
-    def test_invalid_range_raises(self):
-        with pytest.raises(ValueError, match="Invalid page specification"):
-            _parse_page_list("1-abc")
-
-    def test_empty_string(self):
-        assert _parse_page_list("") == []
+            _parse_page_ranges(value)
 
 
 class TestParseRanges:
