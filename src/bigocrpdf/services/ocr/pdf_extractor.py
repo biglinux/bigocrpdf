@@ -578,7 +578,6 @@ class PDFImageExtractor:
                 cmd, read=[pdf_path], write=[output_dir], timeout=PDF_TOOL_TIMEOUT_SECS, check=True
             )
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
-            logger.error(f"pdfimages failed: {e.stderr}")
             raise RuntimeError(f"Failed to extract images: {e}") from e
 
     def _process_extracted_page(

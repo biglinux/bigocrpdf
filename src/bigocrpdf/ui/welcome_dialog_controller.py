@@ -10,7 +10,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from bigocrpdf.config import APP_ICON_NAME
 from bigocrpdf.utils.a11y import set_a11y_label
-from bigocrpdf.utils.durable_writes import read_regular_file_bytes, write_text_atomically
+from bigocrpdf.utils.durable_writes import read_program_state_bytes, write_text_atomically
 from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
 
@@ -25,7 +25,7 @@ class WelcomeDialogController:
     def should_show(self) -> bool:
         """Return whether the welcome dialog should appear at startup."""
         try:
-            content = read_regular_file_bytes(self._config_path).decode("utf-8").strip()
+            content = read_program_state_bytes(self._config_path).decode("utf-8").strip()
         except FileNotFoundError:
             try:
                 self._config_path.parent.mkdir(parents=True, exist_ok=True)

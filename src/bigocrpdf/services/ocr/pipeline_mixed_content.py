@@ -662,7 +662,6 @@ class MixedContentMixin(OCRJobHost):
                 cmd, read=[source], write=[images_dir], timeout=PDF_TOOL_TIMEOUT_SECS, check=True
             )
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
-            logger.error(f"pdfimages failed: {e.stderr}")
             raise RuntimeError(f"Failed to extract images: {e}") from e
 
         extracted = sorted(f for f in images_dir.glob("img-*") if is_regular_file(f))

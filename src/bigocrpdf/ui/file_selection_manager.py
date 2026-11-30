@@ -10,9 +10,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from bigocrpdf.utils.i18n import _, ngettext
+from bigocrpdf.utils.i18n import _
 from bigocrpdf.utils.logger import logger
-from bigocrpdf.utils.pdf_utils import is_image_file
 
 if TYPE_CHECKING:
     from bigocrpdf.services.settings import OcrSettings
@@ -103,44 +102,17 @@ class FileSelectionManager:
 
     def add_files(self, file_paths: list[str]) -> None:
         """Queue the PDFs, and the images once turned into PDFs."""
-        image_files = [path for path in file_paths if is_image_file(path)]
-        pdf_files = [path for path in file_paths if not is_image_file(path)]
+        self.ui.dialogs_manager.queue_files(
+            file_paths, "selected", self._report_files_added, self._report_no_valid_files
+        )
 
-        if len(image_files) > 1:
-            if pdf_files:
-                self.settings.add_files(pdf_files)
-            self._show_image_merge_dialog(image_files)
-            return
-
-        added = self.settings.add_files(pdf_files)
-        if image_files:
-            # A failed conversion has already said why; nothing more is reported.
-            self.ui.dialogs_manager.queue_images_as_pdfs(
-                [image_files],
-                lambda queued: self._report_files_added(added + queued, quiet=not queued),
-            )
-        else:
-            self._report_files_added(added, quiet=False)
-
-    def _report_files_added(self, added: int, *, quiet: bool) -> None:
+    def _report_files_added(self, added: int) -> None:
         if added:
             self.ui.update_file_info()
-        elif not quiet:
-            logger.warning("No valid files were selected")
-            self.ui.show_toast(_("No valid files were selected"))
 
-    def _show_image_merge_dialog(self, image_files: list[str]) -> None:
-        """Ask whether multiple images should be merged or kept separate."""
-        self.ui.dialogs_manager.show_image_merge_dialog(
-            image_files,
-            heading=_("Multiple Images Selected"),
-            body=ngettext(
-                "You selected {count} image. How would you like to add it?",
-                "You selected {count} images. How would you like to add them?",
-                len(image_files),
-            ).format(count=len(image_files)),
-            on_complete=self.ui.update_file_info,
-        )
+    def _report_no_valid_files(self) -> None:
+        logger.warning("No valid files were selected")
+        self.ui.show_toast(_("No valid files were selected"))
 
     def show_folder_selection_dialog(self, callback: Callable[[str], None] | None = None) -> None:
         """Select a local destination folder."""

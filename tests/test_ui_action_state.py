@@ -402,11 +402,10 @@ def test_paste_shortcut_pastes_into_focused_entry():
 
 def test_pending_clipboard_read_cannot_mutate_queue_after_page_transition():
     controller = _make_window_controller("terminal")
-    controller._add_clipboard_supported_files = MagicMock()
 
     controller._on_clipboard_files_ready(["/tmp/queued.pdf"], False)
 
-    controller._add_clipboard_supported_files.assert_not_called()
+    controller.ui.dialogs_manager.queue_files.assert_not_called()
 
 
 def test_clipboard_texture_discards_png_after_conversion_failure():
@@ -446,7 +445,7 @@ def test_unreadable_pasted_image_is_reported(tmp_path, finish_image_conversions)
         MagicMock(), controller.settings, controller.ui.show_toast
     )
 
-    controller._add_clipboard_supported_files([str(garbage)])
+    controller._on_clipboard_files_ready([str(garbage)], False)
     finish_image_conversions()
 
     (toast,) = controller.ui.show_toast.call_args.args
@@ -455,35 +454,57 @@ def test_unreadable_pasted_image_is_reported(tmp_path, finish_image_conversions)
     controller.settings._add_generated_file.assert_not_called()
 
 
-def test_clipboard_uri_toast_reports_only_files_actually_queued():
+def _controller_queueing_into_owner(
+    tmp_path, names: list[str]
+) -> tuple[WindowController, list[str]]:
+    from bigocrpdf.ui.dialogs_manager import DialogsManager
+
     controller = _make_window_controller()
-    controller._supported_clipboard_files = MagicMock(
-        return_value=["one.pdf", "duplicate.pdf", "scan.png"]
+    controller.settings.original_file_paths = {}
+    controller.ui.dialogs_manager = DialogsManager(
+        MagicMock(), controller.settings, controller.ui.show_toast
     )
+    paths = []
+    for name in names:
+        (tmp_path / name).write_bytes(b"content")
+        paths.append(str(tmp_path / name))
+    return controller, paths
+
+
+def test_clipboard_uri_toast_reports_only_files_actually_queued(tmp_path):
+    controller, (one, duplicate, scan) = _controller_queueing_into_owner(
+        tmp_path, ["one.pdf", "duplicate.pdf", "scan.png"]
+    )
+    controller.settings.selected_files = [duplicate]
     controller.settings.add_files.return_value = 1
-    controller.ui.dialogs_manager.queue_images_as_pdfs.side_effect = lambda _groups, on_done: (
-        on_done(0)
+    controller.ui.dialogs_manager.queue_images_as_pdfs = MagicMock(
+        side_effect=lambda _groups, on_done: on_done(0)
     )
 
-    controller._on_clipboard_files_ready(["one.pdf", "duplicate.pdf", "scan.png"], False)
+    controller._on_clipboard_files_ready([one, duplicate, scan], False)
 
+    controller.settings.add_files.assert_called_once_with([one])
     controller.ui.update_file_info.assert_called_once_with()
     controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
 
 
-def test_multiple_clipboard_images_wait_for_merge_choice_before_counting():
-    controller = _make_window_controller()
+def test_multiple_clipboard_images_wait_for_merge_choice_before_counting(tmp_path):
+    controller, (document, first, second) = _controller_queueing_into_owner(
+        tmp_path, ["document.pdf", "first.png", "second.png"]
+    )
     controller.settings.add_files.return_value = 1
+    merge = MagicMock()
+    controller.ui.dialogs_manager._ask_to_merge = merge
 
-    with patch(
-        "bigocrpdf.window_controller.is_image_file",
-        side_effect=lambda path: path.endswith(".png"),
-    ):
-        controller._add_clipboard_supported_files(["document.pdf", "first.png", "second.png"])
+    controller._on_clipboard_files_ready([document, first, second], False)
 
-    controller.ui.show_toast.assert_called_once_with("1 file added from clipboard")
-    controller.settings.add_files.assert_called_once_with(["document.pdf"])
-    controller.ui.dialogs_manager.show_image_merge_dialog.assert_called_once()
+    controller.settings.add_files.assert_called_once_with([document])
+    assert merge.call_args.args[:2] == ([first, second], "pasted")
+    controller.ui.show_toast.assert_not_called()
+
+    merge.call_args.args[2](2)
+
+    controller.ui.show_toast.assert_called_once_with("3 files added from clipboard")
 
 
 def test_clipboard_png_is_removed_when_writing_it_fails():

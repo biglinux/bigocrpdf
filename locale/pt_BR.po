@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bigocrpdf 4.0.0\n"
 "Report-Msgid-Bugs-To: biglinux@biglinux.com.br\n"
-"POT-Creation-Date: 2026-11-27 09:36-0300\n"
+"POT-Creation-Date: 2026-11-27 12:35-0300\n"
 "PO-Revision-Date: 2026-10-03 09:30+0000\n"
 "Last-Translator: BigLinux Translation Team <biglinux@biglinux.com.br>\n"
 "Language-Team: Portuguese (Brazil)\n"
@@ -195,10 +195,35 @@ msgstr "Com tecnologia de"
 msgid "Error: {path} not found"
 msgstr "Erro: {path} não encontrado"
 
-#: src/bigocrpdf/cli.py src/bigocrpdf/cli_pdf_commands.py
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: {path} is not a file"
+msgstr "Erro: {path} não é um arquivo"
+
+#: src/bigocrpdf/cli.py
+#, python-brace-format
+msgid "Error: the output would replace {path}"
+msgstr "Erro: a saída substituiria {path}"
+
+#: src/bigocrpdf/cli.py src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/cli_pdf_commands.py
 #, python-brace-format
 msgid "Error: {message}"
 msgstr "Erro: {message}"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#, python-brace-format
+msgid "Error: {path} is not a PDF; open images with 'bigocrpdf --edit'"
+msgstr "Erro: {path} não é um PDF; abra imagens com 'bigocrpdf --edit'"
+
+#: src/bigocrpdf/cli_editor_commands.py
+msgid "Error: the editor needs a graphical display"
+msgstr "Erro: o editor precisa de um ambiente gráfico"
+
+#: src/bigocrpdf/cli_editor_commands.py
+#: src/bigocrpdf/ui/pdf_editor/editor_window.py
+msgid "Could not open PDF file or file has no pages."
+msgstr "Não foi possível abrir o arquivo PDF ou o arquivo não contém páginas."
 
 #: src/bigocrpdf/cli_export_commands.py
 #, python-brace-format
@@ -279,12 +304,21 @@ msgid "{option} must be between {minimum} and {maximum}"
 msgstr "{option} deve estar entre {minimum} e {maximum}"
 
 #: src/bigocrpdf/cli_parser.py
+#, python-brace-format
+msgid "{option} names no page"
+msgstr "{option} não indica nenhuma página"
+
+#: src/bigocrpdf/cli_parser.py
 msgid "--save-preprocessed works only with --dewarp-only"
 msgstr "--save-preprocessed só funciona com --dewarp-only"
 
 #: src/bigocrpdf/cli_parser.py
-msgid "--size must be greater than 0"
-msgstr "--size deve ser maior que 0"
+msgid "--size must be a finite number greater than 0"
+msgstr "--size deve ser um número finito maior que 0"
+
+#: src/bigocrpdf/cli_parser.py
+msgid "--prefix is the start of a file name and cannot contain '/'"
+msgstr "--prefix é o início de um nome de arquivo e não pode conter '/'"
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -447,8 +481,8 @@ msgid "Image format in output PDF. Default: original."
 msgstr "Formato de imagem no PDF de saída. Padrão: original."
 
 #: src/bigocrpdf/cli_parser.py
-msgid "Image quality for JPEG/WebP (1-95, default: 85)."
-msgstr "Qualidade da imagem para JPEG/WebP (1-95, padrão: 85)."
+msgid "Image quality for JPEG (1-95, default: 85)."
+msgstr "Qualidade da imagem para JPEG (1-95, padrão: 85)."
 
 #: src/bigocrpdf/cli_parser.py
 msgid ""
@@ -961,6 +995,11 @@ msgid "Could not find the file. Was it moved or deleted?"
 msgstr "Não foi possível encontrar o arquivo. Ele foi movido ou excluído?"
 
 #: src/bigocrpdf/services/pdf_operations.py
+#, python-brace-format
+msgid "You do not have permission to read {name}."
+msgstr "Você não tem permissão para ler {name}."
+
+#: src/bigocrpdf/services/pdf_operations.py
 msgid "Cannot write to this folder. Choose a different location."
 msgstr "Não é possível gravar nesta pasta. Escolha um local diferente."
 
@@ -976,10 +1015,6 @@ msgstr "O arquivo PDF parece estar danificado ou inválido: {error}"
 #: src/bigocrpdf/services/pdf_operations.py
 msgid "No input files provided."
 msgstr "Nenhum arquivo de entrada fornecido."
-
-#: src/bigocrpdf/services/pdf_operations.py
-msgid "No readable input files were provided."
-msgstr "Nenhum arquivo de entrada legível foi fornecido."
 
 #: src/bigocrpdf/services/processor.py
 #, python-brace-format
@@ -1152,23 +1187,6 @@ msgstr "Arquivo já está na lista: {0}"
 #, python-brace-format
 msgid "Adding valid file: {0}"
 msgstr "Adicionando arquivo válido: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Saved {count} selected file"
-msgid_plural "Saved {count} selected files"
-msgstr[0] "Salvo {count} arquivo selecionado"
-msgstr[1] "Salvos {count} arquivos selecionados"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error saving selected files: {0}"
-msgstr "Erro ao salvar arquivos selecionados: {0}"
-
-#: src/bigocrpdf/services/settings.py
-#, python-brace-format
-msgid "Error loading selected files: {0}"
-msgstr "Erro ao carregar arquivos selecionados: {0}"
 
 #: src/bigocrpdf/services/settings.py
 msgid "Processing state reset successfully"
@@ -1548,6 +1566,51 @@ msgstr ""
 "fotografados. Cada uma corrige um problema específico."
 
 #: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Pasted"
+msgstr "Várias imagens coladas"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You pasted {count} image. How would you like to add it?"
+msgid_plural "You pasted {count} images. How would you like to add them?"
+msgstr[0] "Você colou {count} imagem. Como deseja adicioná-la?"
+msgstr[1] "Você colou {count} imagens. Como deseja adicioná-las?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Dropped"
+msgstr "Várias imagens arrastadas e soltas"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You dropped {count} image. How would you like to add it?"
+msgid_plural "You dropped {count} images. How would you like to add them?"
+msgstr[0] "Você soltou {count} imagem. Como deseja adicioná-la?"
+msgstr[1] "Você soltou {count} imagens. Como deseja adicioná-las?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+msgid "Multiple Images Selected"
+msgstr "Várias imagens selecionadas"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "You selected {count} image. How would you like to add it?"
+msgid_plural "You selected {count} images. How would you like to add them?"
+msgstr[0] "Você selecionou {count} imagem. Como deseja adicioná-la?"
+msgstr[1] "Você selecionou {count} imagens. Como deseja adicioná-las?"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#, python-brace-format
+msgid "{files} is already in the queue"
+msgid_plural "{files} are already in the queue"
+msgstr[0] "{files} já está na fila"
+msgstr[1] "{files} já estão na fila"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
+#: src/bigocrpdf/ui/file_selection_manager.py
+msgid "Error adding files"
+msgstr "Erro ao adicionar arquivos"
+
+#: src/bigocrpdf/ui/dialogs_manager.py
 msgid "Separate PDFs"
 msgstr "Criar PDFs separados"
 
@@ -1568,11 +1631,6 @@ msgid "Could not read the image {files}"
 msgid_plural "Could not read the images {files}"
 msgstr[0] "Não foi possível ler a imagem {files}"
 msgstr[1] "Não foi possível ler as imagens {files}"
-
-#: src/bigocrpdf/ui/dialogs_manager.py
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Error adding files"
-msgstr "Erro ao adicionar arquivos"
 
 #: src/bigocrpdf/ui/file_save_controller.py
 msgid "Save Extracted Text"
@@ -1610,17 +1668,6 @@ msgstr "PDFs e imagens"
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "No valid files were selected"
 msgstr "Nenhum arquivo válido foi selecionado"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-msgid "Multiple Images Selected"
-msgstr "Várias imagens selecionadas"
-
-#: src/bigocrpdf/ui/file_selection_manager.py
-#, python-brace-format
-msgid "You selected {count} image. How would you like to add it?"
-msgid_plural "You selected {count} images. How would you like to add them?"
-msgstr[0] "Você selecionou {count} imagem. Como deseja adicioná-la?"
-msgstr[1] "Você selecionou {count} imagens. Como deseja adicioná-las?"
 
 #: src/bigocrpdf/ui/file_selection_manager.py
 msgid "Select destination folder"
@@ -2122,10 +2169,6 @@ msgstr "Divisão falhou: {}"
 #, python-brace-format
 msgid "PDF Editor - {}"
 msgstr "Editor de PDF - {}"
-
-#: src/bigocrpdf/ui/pdf_editor/editor_window.py
-msgid "Could not open PDF file or file has no pages."
-msgstr "Não foi possível abrir o arquivo PDF ou o arquivo não contém páginas."
 
 #: src/bigocrpdf/ui/pdf_editor/editor_window.py
 #, python-brace-format
@@ -2936,17 +2979,6 @@ msgstr "Falha ao abrir o editor de PDF"
 msgid "Changes saved"
 msgstr "Alterações salvas"
 
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-msgid "Multiple Images Dropped"
-msgstr "Várias imagens arrastadas e soltas"
-
-#: src/bigocrpdf/ui/settings_queue_mixin.py
-#, python-brace-format
-msgid "You dropped {count} image. How would you like to add it?"
-msgid_plural "You dropped {count} images. How would you like to add them?"
-msgstr[0] "Você soltou {count} imagem. Como deseja adicioná-la?"
-msgstr[1] "Você soltou {count} imagens. Como deseja adicioná-las?"
-
 #: src/bigocrpdf/ui/settings_queue_mixin.py src/bigocrpdf/ui/window_ui.py
 #, python-brace-format
 msgid "{count} file in queue"
@@ -3413,17 +3445,6 @@ msgid "{count} file added from clipboard"
 msgid_plural "{count} files added from clipboard"
 msgstr[0] "{count} arquivo adicionado da área de transferência"
 msgstr[1] "{count} arquivos adicionados da área de transferência"
-
-#: src/bigocrpdf/window_controller.py
-msgid "Multiple Images Pasted"
-msgstr "Várias imagens coladas"
-
-#: src/bigocrpdf/window_controller.py
-#, python-brace-format
-msgid "You pasted {count} image. How would you like to add it?"
-msgid_plural "You pasted {count} images. How would you like to add them?"
-msgstr[0] "Você colou {count} imagem. Como deseja adicioná-la?"
-msgstr[1] "Você colou {count} imagens. Como deseja adicioná-las?"
 
 #: src/bigocrpdf/window_controller.py
 msgid "Image from clipboard added"

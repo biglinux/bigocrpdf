@@ -296,7 +296,9 @@ def test_reduced_photo_keeps_its_original(tmp_path: Path, limit, written_back):
     Image.new("RGB", (400, 300), (90, 90, 90)).save(path)
     pipeline = BackendEmbeddedImagePipelineMixin()
     pipeline.config = OCRConfig(max_image_megapixels=limit, max_render_megapixels=0.03)
-    pipeline.preprocessor = SimpleNamespace(process=lambda img, cancel_check: img)
+    pipeline.preprocessor = SimpleNamespace(
+        process=lambda img, cancel_check: img, geometry_applied=False, crop_applied=False
+    )
     pipeline._raise_if_cancelled = lambda: None
     pipeline._replace_pdf_image = MagicMock()
     pipeline._ocr_via_persistent = MagicMock(return_value=[])
@@ -307,6 +309,83 @@ def test_reduced_photo_keeps_its_original(tmp_path: Path, limit, written_back):
     pipeline._ocr_image_in_page(path, position, None, page, 1, 400, 300, None, None)
 
     assert pipeline._replace_pdf_image.called is written_back
+
+
+def _gray_image(pdf: pikepdf.Pdf, value: int, **keys) -> pikepdf.Stream:
+    image = pikepdf.Stream(pdf, bytes([value]) * (40 * 20))
+    image.Type, image.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+    image.Width, image.Height, image.BitsPerComponent = 40, 20, 8
+    image.ColorSpace = pikepdf.Name.DeviceGray
+    for key, item in keys.items():
+        image[pikepdf.Name("/" + key)] = item
+    return image
+
+
+def _page_drawing(pdf: pikepdf.Pdf, image: pikepdf.Stream) -> pikepdf.Page:
+    page = pdf.add_blank_page(page_size=(40, 20))
+    page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+    return page
+
+
+def test_replaced_image_draws_as_extracted():
+    pdf = pikepdf.Pdf.new()
+    soft_mask = _gray_image(pdf, 255)
+    image = _gray_image(pdf, 40, Decode=pikepdf.Array([1, 0]), SMask=soft_mask)
+    page = _page_drawing(pdf, image)
+    # pdfimages -png writes the samples with /Decode applied: 255 - 40.
+    extracted = np.full((20, 40, 3), 215, np.uint8)
+
+    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
+        page, "/Im0", extracted, geometry_kept=True
+    )
+
+    assert image.Filter == pikepdf.Name.DCTDecode
+    assert pikepdf.Name.Decode not in image
+    assert image.SMask.objgen == soft_mask.objgen
+    drawn = np.asarray(pikepdf.PdfImage(image).as_pil_image().convert("L"))
+    assert abs(float(drawn.mean()) - 215) < 2
+
+
+@pytest.mark.parametrize(
+    ("keys", "extracted_size", "geometry_kept"),
+    [
+        ({"ImageMask": True}, (20, 40), True),
+        ({"Mask": pikepdf.Array([30, 50])}, (20, 40), True),
+        ({"Filter": pikepdf.Name.DCTDecode, "Decode": pikepdf.Array([1, 0])}, (20, 40), True),
+        ({"SMask": "matte"}, (20, 40), True),
+        ({"SMask": "plain"}, (20, 40), False),
+        ({"SMask": "plain"}, (10, 20), True),
+    ],
+    ids=["stencil", "color key", "jpeg with decode", "matte", "moved pixels", "resized"],
+)
+def test_image_kept_when_jpeg_draws_differently(keys, extracted_size, geometry_kept):
+    pdf = pikepdf.Pdf.new()
+    if "SMask" in keys:
+        matte = {"Matte": pikepdf.Array([0])} if keys["SMask"] == "matte" else {}
+        keys = {"SMask": _gray_image(pdf, 255, **matte)}
+    image = _gray_image(pdf, 40, **keys)
+    page = _page_drawing(pdf, image)
+    stored = image.read_raw_bytes()
+
+    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
+        page, "/Im0", np.full((*extracted_size, 3), 215, np.uint8), geometry_kept=geometry_kept
+    )
+
+    assert image.read_raw_bytes() == stored
+    assert image.ColorSpace == pikepdf.Name.DeviceGray
+
+
+def test_unmasked_image_replaced_after_geometry_change():
+    pdf = pikepdf.Pdf.new()
+    image = _gray_image(pdf, 40)
+    page = _page_drawing(pdf, image)
+
+    BackendEmbeddedImagePipelineMixin._replace_pdf_image(
+        page, "/Im0", np.full((10, 20, 3), 215, np.uint8), geometry_kept=False
+    )
+
+    assert (int(image.Width), int(image.Height)) == (20, 10)
+    assert image.Filter == pikepdf.Name.DCTDecode
 
 
 def test_unrenderable_page_fails_alone(tmp_path: Path):

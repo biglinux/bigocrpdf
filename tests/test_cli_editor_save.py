@@ -5,6 +5,8 @@ import logging
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from bigocrpdf.cli_editor_commands import _cmd_edit
 
 
@@ -28,20 +30,60 @@ def test_edit_command_checks_runtime_before_importing_editor(tmp_path: Path) -> 
     assert result == 1
 
 
-def test_edit_command_runs_the_application_editing_the_file_in_place(tmp_path: Path) -> None:
+def _edit(document: Path, *, display: bool):
+    """Run the edit command on ``document``, with or without a display, the
+    application's main loop replaced: its result and the run mock."""
     from bigocrpdf.application import BigOcrPdfApp
 
-    document = tmp_path / "document.pdf"
     with (
         patch("bigocrpdf._check_gtk_dependencies", return_value=True),
+        patch("gi.repository.Gtk.init_check", return_value=True),
+        patch("gi.repository.Gdk.Display.get_default", return_value=object() if display else None),
         patch.object(BigOcrPdfApp, "run", autospec=True, return_value=0) as run,
     ):
         result = _cmd_edit(argparse.Namespace(input=document), logging.getLogger("test"))
+    return result, run
+
+
+def test_edit_command_runs_the_application_editing_the_file_in_place(tmp_path: Path) -> None:
+    import pikepdf
+
+    document = tmp_path / "document.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        pdf.save(document)
+
+    result, run = _edit(document, display=True)
 
     [app, argv] = run.call_args.args
     assert result == 0
     assert argv == []
     assert app._edit_in_place == str(document.resolve())
+
+
+@pytest.mark.parametrize(
+    ("content", "display", "named"),
+    [(b"%PDF-1.7\nno objects", True, "Could not open"), (None, False, "graphical display")],
+    ids=["unreadable", "no-display"],
+)
+def test_edit_command_fails_without_opening_the_editor(
+    tmp_path: Path, capsys, content: bytes | None, display: bool, named: str
+) -> None:
+    import pikepdf
+
+    document = tmp_path / "document.pdf"
+    if content is None:
+        with pikepdf.Pdf.new() as pdf:
+            pdf.add_blank_page()
+            pdf.save(document)
+    else:
+        document.write_bytes(content)
+
+    result, run = _edit(document, display=display)
+
+    assert result == 1
+    assert named in capsys.readouterr().err
+    run.assert_not_called()
 
 
 def test_each_edit_command_owns_its_process_and_the_application_actions() -> None:

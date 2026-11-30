@@ -3,56 +3,27 @@
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import pytest
+
 from bigocrpdf.ui.pdf_editor.editor_help_controller import EditorHelpController
 from bigocrpdf.ui.welcome_dialog_controller import WelcomeDialogController
 
 
-def _symlinked_preference(tmp_path: Path, name: str) -> tuple[Path, Path]:
-    protected = tmp_path / f"{name}.protected"
-    protected.write_text("KEEP", encoding="utf-8")
-    preference = tmp_path / name
-    preference.symlink_to(protected)
-    return preference, protected
+@pytest.mark.parametrize("controller_type", [WelcomeDialogController, EditorHelpController])
+def test_symlinked_preference_is_read_and_saved_through_the_link(
+    tmp_path: Path, controller_type: type[WelcomeDialogController | EditorHelpController]
+) -> None:
+    target = tmp_path / "dotfile"
+    target.write_text("false", encoding="utf-8")
+    preference = tmp_path / "preference"
+    preference.symlink_to(target)
+    controller = controller_type(MagicMock(), preference)
 
+    assert controller.should_show() is False
+    controller.set_show(True)
 
-def test_welcome_preference_replaces_symlink_without_touching_target(tmp_path: Path) -> None:
-    preference, protected = _symlinked_preference(tmp_path, "welcome")
-    controller = WelcomeDialogController(MagicMock(), preference)
-
-    controller.set_show(False)
-
-    assert protected.read_text(encoding="utf-8") == "KEEP"
-    assert not preference.is_symlink()
-    assert preference.read_text(encoding="utf-8") == "false"
-
-
-def test_editor_help_preference_replaces_symlink_without_touching_target(tmp_path: Path) -> None:
-    preference, protected = _symlinked_preference(tmp_path, "editor-help")
-    controller = EditorHelpController(MagicMock(), preference)
-
-    controller.set_show(False)
-
-    assert protected.read_text(encoding="utf-8") == "KEEP"
-    assert not preference.is_symlink()
-    assert preference.read_text(encoding="utf-8") == "false"
-
-
-def test_welcome_preference_does_not_read_symlink(tmp_path: Path) -> None:
-    protected = tmp_path / "protected"
-    protected.write_text("false", encoding="utf-8")
-    preference = tmp_path / "welcome"
-    preference.symlink_to(protected)
-
-    assert WelcomeDialogController(MagicMock(), preference).should_show() is True
-
-
-def test_editor_help_preference_does_not_read_symlink(tmp_path: Path) -> None:
-    protected = tmp_path / "protected"
-    protected.write_text("false", encoding="utf-8")
-    preference = tmp_path / "editor-help"
-    preference.symlink_to(protected)
-
-    assert EditorHelpController(MagicMock(), preference).should_show() is True
+    assert preference.is_symlink()
+    assert target.read_text(encoding="utf-8") == "true"
 
 
 def test_welcome_preference_only_explicit_false_disables_dialog(tmp_path: Path) -> None:

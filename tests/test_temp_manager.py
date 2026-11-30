@@ -201,6 +201,31 @@ def test_staging_sweep_removes_only_dead_runs_of_this_user(tmp_path: Path) -> No
     }
 
 
+def test_sweep_keeps_held_directory_of_unseen_pid(tmp_path: Path) -> None:
+    """A run in another PID namespace or on a host sharing the folder looks
+    dead to the PID check; the lock its directory holds keeps it."""
+    import socket
+    import subprocess
+    import sys
+
+    dead = subprocess.Popen([sys.executable, "-c", ""])
+    dead.wait(timeout=30)
+    live = temp_manager._HeldDirectory(
+        prefix=f".bigocr_stage_{dead.pid}@{socket.gethostname()}@", dir=tmp_path
+    )
+    try:
+        (Path(live.name) / "part.pdf").write_bytes(b"%PDF")
+        an_hour_ago = time.time() - 3600
+        os.utime(live.name, (an_hour_ago, an_hour_ago))
+
+        with temp_manager.staging_directory(tmp_path, ".bigocr_stage_"):
+            pass
+
+        assert (Path(live.name) / "part.pdf").exists()
+    finally:
+        live.cleanup()
+
+
 _LATE_SIGTERM = """
 import sys, threading, time
 from bigocrpdf import run_quitting_on_termination

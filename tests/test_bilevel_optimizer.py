@@ -1,5 +1,6 @@
 """Tests for bilevel_optimizer module."""
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 import pikepdf
 import pytest
-from pikepdf import Name
+from pikepdf import Name, PdfImage
 from PIL import Image
 from reportlab.pdfgen import canvas
 
@@ -99,6 +100,44 @@ class TestOptimizeBilevelImages(_PdfTestCase):
                     self.assertEqual(obj.get("/Filter"), Name.JBIG2Decode)
                     self.assertEqual(int(obj.get("/BitsPerComponent", 0)), 1)
 
+    @unittest.skipUnless(
+        jbig2enc_available() and shutil.which("jbig2dec"), "jbig2enc or jbig2dec not installed"
+    )
+    def test_jbig2_page_keeps_every_pixel(self):
+        """Glyphs one pixel apart, which a symbol coder draws from one shape, all survive."""
+        rng = np.random.default_rng(7)
+        glyph = np.zeros((16, 12), dtype=bool)
+        glyph[2:14, 2:4] = glyph[2:14, 8:10] = glyph[2:4, 2:10] = glyph[7:9, 2:10] = True
+        bitmap = np.full((20 * 24, 20 * 18), 255, dtype=np.uint8)
+        for row in range(20):
+            for col in range(20):
+                variant = glyph.copy()
+                variant[rng.integers(0, 16), rng.integers(0, 12)] ^= True
+                bitmap[row * 24 : row * 24 + 16, col * 18 : col * 18 + 12][variant] = 0
+
+        pdf_path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "page.pdf"
+        with pikepdf.new() as pdf:
+            image = pikepdf.Stream(pdf, bitmap.tobytes())
+            image["/Type"] = Name.XObject
+            image["/Subtype"] = Name.Image
+            image["/Width"] = bitmap.shape[1]
+            image["/Height"] = bitmap.shape[0]
+            image["/BitsPerComponent"] = 8
+            image["/ColorSpace"] = Name.DeviceGray
+            page = pdf.add_blank_page(page_size=(bitmap.shape[1], bitmap.shape[0]))
+            page["/Resources"] = pikepdf.Dictionary(
+                {"/XObject": pikepdf.Dictionary({"/Im0": image})}
+            )
+            pdf.save(pdf_path)
+
+        self.assertEqual(optimize_bilevel_images(pdf_path, {1}, _MAX_PIXELS), 1)
+
+        with pikepdf.open(pdf_path) as pdf:
+            embedded = pdf.pages[0].Resources.XObject["/Im0"]
+            self.assertEqual(embedded.get("/Filter"), Name.JBIG2Decode)
+            with PdfImage(embedded).as_pil_image() as decoded, decoded.convert("L") as gray:
+                np.testing.assert_array_equal(np.asarray(gray), bitmap)
+
     def test_optimizes_all_pages_regardless_of_flags(self):
         """Optimizer processes all pages, not just standalone ones."""
         pdf_path = self.create_test_pdf(num_pages=2, bilevel=True)
@@ -179,7 +218,7 @@ class TestEmbedFunctions(unittest.TestCase):
         dummy_stream["/Height"] = 10
         xobjects["/Im0"] = dummy_stream
 
-        _embed_jbig2(pdf, xobjects, "/Im0", b"\x00\x01\x02", b"\x03\x04", 10, 10)
+        _embed_jbig2(pdf, xobjects, "/Im0", b"\x00\x01\x02", 10, 10)
 
         obj = xobjects["/Im0"]
         self.assertEqual(obj.get("/Filter"), Name.JBIG2Decode)

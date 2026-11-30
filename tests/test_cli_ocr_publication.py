@@ -409,7 +409,7 @@ def test_sidecar_json_reports_that_split_output_has_no_structured_form(
     ):
         result = _run_full_ocr(_args(source, output, ""), OCRConfig(), None, logger)
 
-    assert result == 0
+    assert result == 1
     assert "--sidecar-json needs one output PDF" in caplog.text
     assert list(tmp_path.glob("*.json")) == []
 
@@ -441,18 +441,14 @@ def test_sidecar_json_refuses_a_document_that_misses_pages(
     ):
         result = _run_full_ocr(_args(source, output, ""), OCRConfig(), None, logger)
 
-    assert result == 0
+    assert result == 1
     assert "does not cover every" in caplog.text
     assert not ocr_document_json_path(output).exists()
 
 
-def test_sidecar_json_failure_does_not_fail_a_finished_ocr(tmp_path: Path, caplog) -> None:
-    """The PDF is the deliverable; the JSON is an extra the user asked for.
-
-    The writer refuses a document that does not cover the published PDF; that
-    refusal must not reach the command's error handler, or a finished OCR
-    would report a fatal error with its PDF already on disk.
-    """
+def test_sidecar_json_refusal_keeps_the_pdf(tmp_path: Path, caplog) -> None:
+    """The writer refuses a document that does not cover the published PDF:
+    the command fails, with the PDF it already published left in place."""
     from bigocrpdf.cli_ocr_commands import _write_requested_sidecar_json
 
     published = tmp_path / "output.pdf"
@@ -461,10 +457,11 @@ def test_sidecar_json_failure_does_not_fail_a_finished_ocr(tmp_path: Path, caplo
     logger = logging.getLogger("test-sidecar-refusal")
     caplog.set_level(logging.WARNING, logger=logger.name)
 
-    _write_requested_sidecar_json("", [published], one_page, logger)
+    assert not _write_requested_sidecar_json("", [published], one_page, logger)
 
     assert "not written" in caplog.text
     assert not ocr_document_json_path(published).exists()
+    assert _pdf_page_count(published) == 2
 
 
 def test_cli_warns_of_unread_pages_and_output_notes(tmp_path: Path) -> None:
@@ -565,6 +562,42 @@ def test_dewarp_only_turns_by_rotate_only_pages_not_rendered_upright(
 
     assert result == 0
     assert cv2.imread(str(save_dir / "page_01_original.png")).shape == saved_shape
+
+
+def test_dewarp_only_saves_only_named_pages(tmp_path: Path) -> None:
+    from PIL import Image
+
+    from bigocrpdf.cli_ocr_commands import _run_dewarp_only
+    from bigocrpdf.services.ocr.pdf_extractor import Extraction
+
+    source = tmp_path / "source.pdf"
+    _write_pdf(source, pages=3)
+    images = []
+    for number in (1, 2, 3):
+        images.append(tmp_path / f"page_{number}.png")
+        Image.new("RGB", (4, 2)).save(images[-1])
+    save_dir = tmp_path / "saved"
+    args = argparse.Namespace(input=source, save_preprocessed=save_dir)
+
+    with (
+        patch(
+            "bigocrpdf.services.ocr.pdf_extractor.PDFImageExtractor.extract",
+            return_value=Extraction(images=images),
+        ) as extract,
+        patch("bigocrpdf.services.ocr.ppocr_native.Detector"),
+        patch(
+            "bigocrpdf.services.ocr.preprocessor.ImagePreprocessor",
+            return_value=SimpleNamespace(process=lambda image: image),
+        ),
+    ):
+        result = _run_dewarp_only(args, OCRConfig(), None, _logger(), page_set={1, 3})
+
+    assert result == 0
+    assert extract.call_args.kwargs["page_range"] == (1, 3)
+    assert sorted(path.name for path in save_dir.glob("*_original.png")) == [
+        "page_01_original.png",
+        "page_03_original.png",
+    ]
 
 
 def _descendants(pid: int) -> dict[int, str]:

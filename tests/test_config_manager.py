@@ -92,14 +92,14 @@ class TestConfigManager:
         config_path = tmp_path / "settings.json"
         manager = ConfigManager(str(config_path))
         manager.set("rapidocr.language", "english")
-        real_read = config_manager_module.read_regular_file_bytes
+        real_read = config_manager_module.read_program_state_bytes
 
         def fail_config_read(path):
             if Path(path) == config_path:
                 raise OSError("temporary read failure")
             return real_read(path)
 
-        monkeypatch.setattr(config_manager_module, "read_regular_file_bytes", fail_config_read)
+        monkeypatch.setattr(config_manager_module, "read_program_state_bytes", fail_config_read)
 
         assert manager.reload() is False
         assert manager.get("rapidocr.language") == "english"
@@ -155,34 +155,26 @@ class TestConfigManager:
             cm.set("ocr.language", "deu", save_immediately=False)
             assert cm.get("ocr.language") == "deu"
 
-    def test_save_replaces_symlink_without_overwriting_its_target(self, tmp_path: Path):
-        victim = tmp_path / "victim.json"
-        original = '{"version": 1, "owner": "victim"}\n'
-        victim.write_text(original, encoding="utf-8")
+    def test_symlinked_settings_are_read_and_saved_through_the_link(self, tmp_path: Path):
+        dotfiles = tmp_path / "dotfiles"
+        dotfiles.mkdir()
+        target = dotfiles / "settings.json"
+        target.write_text(json.dumps({"version": 1, "ocr": {"quality": "mine"}}), encoding="utf-8")
         config_path = tmp_path / "settings.json"
-        config_path.symlink_to(victim)
+        config_path.symlink_to(target)
 
         manager = ConfigManager(config_path=str(config_path))
+        assert manager.get("ocr.quality") == "mine"
         manager.set("ocr.language", "latin")
 
-        assert victim.read_text(encoding="utf-8") == original
-        assert not config_path.is_symlink()
-        assert ConfigManager(config_path=str(config_path)).get("ocr.language") == "latin"
-
-    def test_load_does_not_import_configuration_through_symlink(self, tmp_path: Path):
-        victim = tmp_path / "victim.json"
-        victim.write_text(
-            json.dumps({"version": 1, "ocr": {"quality": "attacker"}}),
-            encoding="utf-8",
-        )
-        config_path = tmp_path / "settings.json"
-        config_path.symlink_to(victim)
-
-        manager = ConfigManager(config_path=str(config_path))
-
-        assert manager.get("ocr.quality") == DEFAULT_CONFIG["ocr"]["quality"]
-        assert json.loads(victim.read_text(encoding="utf-8"))["ocr"]["quality"] == "attacker"
-        assert not config_path.is_symlink()
+        assert config_path.is_symlink()
+        saved = json.loads(target.read_text(encoding="utf-8"))
+        assert saved["ocr"] == {**saved["ocr"], "quality": "mine", "language": "latin"}
+        assert sorted(path.name for path in tmp_path.iterdir()) == [
+            "dotfiles",
+            "settings.json",
+            "settings.json.lock",
+        ]
 
     @pytest.mark.parametrize(
         "raw_config",

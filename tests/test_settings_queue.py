@@ -83,6 +83,9 @@ def test_drop_uses_gdk_file_list_and_ignores_remote_files(tmp_path: Path) -> Non
         add_files=MagicMock(return_value=1),
     )
     manager = _manager(settings)
+    manager.window.ui.dialogs_manager = DialogsManager(
+        MagicMock(), settings, manager.window.ui.show_toast
+    )
 
     assert manager._on_drop(MagicMock(), files, 0, 0) is True
 
@@ -117,7 +120,30 @@ def test_drop_rejects_values_outside_declared_target_type() -> None:
     manager.refresh_queue_status.assert_not_called()
 
 
-def test_filter_rejects_duplicates_aliases_and_non_regular_files(tmp_path: Path) -> None:
+@pytest.mark.parametrize("origin", ["selected", "pasted", "dropped"])
+def test_queued_image_not_queued_again(tmp_path: Path, origin: str) -> None:
+    image = tmp_path / "scan.png"
+    image.write_bytes(b"png")
+    settings = SimpleNamespace(
+        selected_files=["/tmp/bigocr_images_1.pdf"],
+        original_file_paths={"/tmp/bigocr_images_1.pdf": str(image)},
+        add_files=MagicMock(),
+    )
+    show_toast = MagicMock()
+    manager = DialogsManager(MagicMock(), settings, show_toast)
+    manager.queue_images_as_pdfs = MagicMock()
+    on_done, on_nothing_new = MagicMock(), MagicMock()
+
+    assert manager.queue_files([str(image)], origin, on_done, on_nothing_new) is False
+
+    show_toast.assert_called_once_with("scan.png is already in the queue")
+    manager.queue_images_as_pdfs.assert_not_called()
+    settings.add_files.assert_not_called()
+    on_done.assert_not_called()
+    on_nothing_new.assert_not_called()
+
+
+def test_queue_split_refuses_duplicates_aliases_and_non_regular_files(tmp_path: Path) -> None:
     queued = tmp_path / "queued.pdf"
     queued.write_bytes(b"%PDF-1.4\n")
     queued_alias = tmp_path / "queued-alias.pdf"
@@ -133,9 +159,9 @@ def test_filter_rejects_duplicates_aliases_and_non_regular_files(tmp_path: Path)
         selected_files=[str(queued)],
         original_file_paths={"/tmp/generated.pdf": str(original_image)},
     )
-    manager = _manager(settings)
+    manager = DialogsManager(MagicMock(), settings, MagicMock())
 
-    assert manager._filter_supported_files(
+    assert manager._split_queued_files(
         [
             str(queued_alias),
             str(original_image),
@@ -143,7 +169,7 @@ def test_filter_rejects_duplicates_aliases_and_non_regular_files(tmp_path: Path)
             str(new_pdf),
             str(new_pdf),
         ]
-    ) == [str(new_pdf)]
+    ) == ([str(new_pdf)], [str(queued_alias), str(original_image), str(new_pdf)])
 
 
 def test_list_refresh_does_not_render_hidden_grid() -> None:

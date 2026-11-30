@@ -57,6 +57,56 @@ class TestGetPdfInfo:
             get_pdf_info("/nonexistent/file.pdf")
 
 
+@pytest.mark.parametrize(
+    ("xmp", "expected"),
+    [
+        (None, ("Info title", "Info author", "Info creator")),
+        (
+            {"dc:title": "XMP title", "dc:creator": ["Ann", "Bob"]},
+            ("XMP title", "Ann, Bob", "Info creator"),
+        ),
+    ],
+    ids=["info-dictionary", "xmp"],
+)
+def test_info_reads_document_metadata(tmp_path: Path, xmp, expected) -> None:
+    path = tmp_path / "meta.pdf"
+    with pikepdf.Pdf.new() as pdf:
+        pdf.add_blank_page()
+        if xmp is not None:
+            with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as meta:
+                for key, value in xmp.items():
+                    meta[key] = value
+        pdf.docinfo["/Title"] = "Info title"
+        pdf.docinfo["/Author"] = "Info author"
+        pdf.docinfo["/Creator"] = "Info creator"
+        pdf.save(path)
+
+    info = get_pdf_info(path)
+
+    assert (info.title, info.author, info.creator) == expected
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads files whatever their mode")
+def test_permission_error_says_which_file(tmp_path: Path) -> None:
+    unreadable = Path(_create_test_pdf(str(tmp_path / "locked.pdf"), 2))
+    unreadable.chmod(stat.S_IWUSR)
+    readable = Path(_create_test_pdf(str(tmp_path / "open.pdf"), 2))
+    read_only = tmp_path / "read-only"
+    read_only.mkdir()
+    read_only.chmod(stat.S_IRUSR | stat.S_IXUSR)
+    try:
+        refused_read = pdf_operations.extract_pages(unreadable, tmp_path / "out.pdf", [1])
+        refused_write = pdf_operations.extract_pages(readable, read_only / "out.pdf", [1])
+    finally:
+        read_only.chmod(stat.S_IRWXU)
+        unreadable.chmod(stat.S_IRUSR | stat.S_IWUSR)
+
+    assert not refused_read.success
+    assert "read locked.pdf" in refused_read.message
+    assert not refused_write.success
+    assert "write" in refused_write.message
+
+
 def test_atomic_pdf_save_preserves_existing_destination_on_failure(tmp_path):
     destination = tmp_path / "existing.pdf"
     destination.write_bytes(b"existing")

@@ -93,6 +93,21 @@ def test_images_to_pdf_removes_owned_output_when_save_fails(tmp_path) -> None:
     assert not os.path.exists(generated_path)
 
 
+def test_images_to_pdf_accepts_longest_name(tmp_path) -> None:
+    # 255 bytes is the longest file name ext4, btrfs and tmpfs accept.
+    image_path = tmp_path / f"{'é' * 125}x.png"
+    assert len(image_path.name.encode()) == 255
+    Image.new("RGB", (10, 10), "white").save(image_path)
+
+    output = images_to_pdf([str(image_path)])
+
+    try:
+        with pikepdf.open(output) as pdf:
+            assert len(pdf.pages) == 1
+    finally:
+        os.remove(output)
+
+
 def test_images_to_pdf_writes_page_per_image(tmp_path) -> None:
     portrait, landscape = tmp_path / "portrait.png", tmp_path / "landscape.jpg"
     Image.new("LA", (30, 40)).save(portrait)
@@ -157,6 +172,28 @@ def test_rgb_image_scales_wide_gray(mode, samples, expected) -> None:
         with rgb_image(wide) as rgb:
             assert rgb.mode == "RGB"
             assert [rgb.getpixel((x, 0)) for x in range(3)] == [(v, v, v) for v in expected]
+
+
+def test_rgb_image_whitens_transparent_wide_gray() -> None:
+    import numpy as np
+
+    with Image.fromarray(np.array([[0, 1000, 65535]], dtype=np.uint16)) as wide:
+        wide.info["transparency"] = 1000
+        with rgb_image(wide) as rgb:
+            # The transparent sample shows the white page beneath it.
+            assert [rgb.getpixel((x, 0)) for x in range(3)] == [
+                (0, 0, 0),
+                (255, 255, 255),
+                (255, 255, 255),
+            ]
+
+
+def test_timed_out_tool_named_without_sandbox() -> None:
+    with pytest.raises(subprocess.TimeoutExpired) as raised:
+        run_confined(["sleep", "5"], timeout=0.2)
+
+    assert raised.value.cmd == "sleep"
+    assert "bwrap" not in str(raised.value)
 
 
 def test_unreadable_image_fails_merge(tmp_path) -> None:
